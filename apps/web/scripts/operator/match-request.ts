@@ -22,11 +22,14 @@ async function main() {
   )
     throw new Error("Set SKILLSWAP_DATA_ORIGIN for this environment.");
   if (command === "queue" && args.length === 0) {
+    // Each row: id, category, task, triedAlready, created and deadline. Both
+    // times are Almaty time, so intake time can be checked without the database.
     const rows = await listUnassignedRequests(db, operatorId);
     console.log(
       JSON.stringify(
-        rows.map(({ deadlineAt, ...row }) => ({
+        rows.map(({ createdAt, deadlineAt, ...row }) => ({
           ...row,
+          created: formatKazakhstanTime(createdAt, "en"),
           deadline: formatKazakhstanTime(deadlineAt, "en"),
         })),
         null,

@@ -210,6 +210,8 @@ async function createFixture(options: FixtureOptions = {}) {
     ratingToken,
     briefToken,
     feedbackId: feedbackIdForTest,
+    matchId,
+    proposedAt: proposedAt.toISOString(),
   };
 }
 
@@ -328,11 +330,33 @@ test.describe("participant token routes at phone width", () => {
     await expect(page.getByText("@learner_test")).toHaveCount(0);
     const confirm = page.getByRole("button", { name: "Confirm this time" });
     await confirm.focus();
+    const action = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/api/request/status",
+    );
     await page.keyboard.press("Enter");
+    expect((await action).postDataJSON()).toMatchObject({
+      action: "confirm",
+      proposal: { matchId: fixture.matchId, startsAt: fixture.proposedAt },
+    });
     await expect(
       page.getByRole("heading", { name: "Time confirmed" }),
     ).toBeVisible();
     await expect(page.getByText("@learner_test")).toBeVisible();
+    await expect(page.getByText("@mentor_test")).toBeVisible();
+
+    await page.goto("/");
+    await page
+      .locator(".language-switcher")
+      .getByRole("button", { name: "RU" })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+    await page.goto(`/request/${fixture.requestToken}`);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Время подтверждено" }),
+    ).toBeVisible();
     await expect(page.getByText("@mentor_test")).toBeVisible();
   });
 

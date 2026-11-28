@@ -357,7 +357,11 @@ test.describe("participant token routes at phone width", () => {
     await expect(
       page.getByRole("heading", { name: "Время подтверждено" }),
     ).toBeVisible();
-    await expect(page.getByText("@mentor_test")).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Контакты" })
+        .getByText("@mentor_test", { exact: true }),
+    ).toBeVisible();
   });
 
   test("M2 withdrawal is distinct on L2 and offers a valid update path", async ({

@@ -62,8 +62,8 @@ npm run e2e
 - **TC-01, изоляция аккаунтов.** Автоматически покрыт
   `apps/web/src/domain/account-isolation.integration.test.ts` (входит в
   `npm run test:db`). Вручную: аккаунт A создаёт заявку; новый
-  аккаунт B в ролях learner и mentor не видит её ни в списке, ни по прямому
-  адресу; A видит ровно одну заявку.
+  аккаунт B в ролях learner и mentor не видит её ни в кабинете, ни при
+  прямом запросе к `/api/account/requests`. У A в ответе одна заявка.
 - **Язык EN/RU после перезагрузки.** Автоматически покрыт
   `apps/web/e2e/learner/request-form.spec.ts` и
   `apps/web/src/i18n/translations.test.ts`. Вручную на ширине 360 px:

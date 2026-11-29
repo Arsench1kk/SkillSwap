@@ -21,14 +21,14 @@ The SkillSwap web platform: a mobile-first web app and the team's main product s
 
 - No payments or paid credits.
 - No AI or embedding matching.
-- Public student profiles and people search are approved product direction. The approved R01 profile fields and visibility are defined in the profile section below. Search behavior and moderation still require R02–R03. No social graph, feed, follows or likes.
+- Public student profiles and people search are approved product direction. The profile section below defines the decisions on profile fields, visibility, discovery and moderation (R01–R03). No social graph, feed, follows or likes.
 - No in-app video, chat or calendar. Google Meet and Telegram stay external.
 - No open marketplace for non-students.
 - No native mobile app.
 
 ### Account decision (2026-10-23)
 
-The user superseded the original no-account-only direction: accounts are the primary workspace path; a single account can switch between learner and mentor roles; the first audience is students in Almaty and Astana; public profiles and search are wanted. Better Auth with the existing PostgreSQL/Drizzle database is selected. The original no-account request/private-link flow remains available during transition. The profile section below defines the approved visibility rules. Moderation is an open decision under R03.
+The user superseded the original no-account-only direction: accounts are the primary workspace path; a single account can switch between learner and mentor roles; the first audience is students in Almaty and Astana; public profiles and search are wanted. Better Auth with the existing PostgreSQL/Drizzle database is selected. The original no-account request/private-link flow remains available during transition. The profile section below defines the approved visibility and moderation rules.
 
 ### What it keeps from the A6 validation work
 
@@ -370,9 +370,48 @@ link is unavailable to other viewers.
 | Authorized operator | Internal access | Internal access | Existing operator tools |
 
 Published profile pages must ask search engines not to index them. SkillSwap
-keeps contact sharing inside the existing accepted-match flow. R02 covers
-search fields and ordering. R03 covers publication eligibility, moderation,
-and handling of active sessions.
+keeps contact sharing inside the existing accepted-match flow. The sections
+below define how discovery and moderation apply this visibility model.
+
+#### Mentor discovery and request preference (R02, 2026-11-30)
+
+- A signed-in account can search profiles eligible for public display under
+  R01 and R03. Search a mentor's displayed name or initials and verified
+  skill topics, ignoring case. The city filter uses Almaty and Astana.
+  Sort alphabetically by the displayed name, with a stable order for ties.
+- Apply the same visibility rule on the server to search results, result
+  counts and direct links. Search responses contain only approved public
+  profile fields.
+- A learner may start the existing request flow from a profile. Save that
+  mentor as an optional learner preference, separate from the operator's
+  recommendation or assignment. The operator still chooses the match.
+- Recheck the profile before accepting the preference. If it is hidden,
+  restricted or otherwise unavailable, preserve the request and submit it
+  without the preference. Tell the learner what happened without exposing
+  details of an unavailable profile. If the profile becomes unavailable
+  later, the operator handles the request through the normal matching flow.
+
+#### Profile publication and moderation (R03, 2026-11-30)
+
+- An active mentor can publish their own profile after their student status
+  and at least one skill are verified. Publishing is an explicit choice.
+  A lost verification that leaves the profile ineligible hides it. After
+  verification is restored, the mentor can publish again manually. Expiry
+  of the private proof reference follows R04 and keeps the skill decision.
+- A signed-in user can report a visible profile. Route the report privately
+  to an authorized operator. The operator reviews it before deciding on
+  any restriction. Report details remain private.
+- An operator can restrict a profile and lift that restriction through the
+  private pilot tools. A restriction removes the profile from public views
+  and search and blocks publication by its owner. Lifting the restriction
+  returns the profile to hidden. The mentor may then choose to publish
+  again once eligible.
+- The operator reviews already scheduled meetings manually. Private
+  meeting access follows R05 and R07. In the first release, profile
+  restrictions are operator decisions.
+- R05 still defines who is responsible for safety cases and the response
+  commitment. The event contract for profile publication and moderation
+  belongs to R10.
 
 ### M2 Mentor brief (highest-risk screen)
 
@@ -539,7 +578,7 @@ For the coding agent and the team:
 - No hero with gradient blobs, generic stock icons, emoji as decoration, or three identical feature cards.
 - No default component-library look left unchanged (default radius, default shadows, default fonts).
 - No fake social proof, testimonials, counters, or "join 1,000 students".
-- Keep private request, brief, meeting and rating pages focused on their own flow. The workspace and mentor profiles follow the account and R01 rules.
+- Keep private request, brief, meeting and rating pages focused on their own flow. The workspace and mentor profiles follow the account and R01–R03 rules.
 - No animation that exists only to look modern.
 - No copy invented by the agent. Use the strings file.
 - No new fields, screens or events that are not in this document.

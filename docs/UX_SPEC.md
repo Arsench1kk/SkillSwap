@@ -21,14 +21,14 @@ The SkillSwap web platform: a mobile-first web app and the team's main product s
 
 - No payments or paid credits.
 - No AI or embedding matching.
-- Public student profiles and people search are approved product direction. Profile fields, discoverability, moderation, reporting/blocking, and privacy controls still need a detailed screen/data spec before implementation. No social graph, feed, follows or likes.
+- Public student profiles and people search are approved product direction. The approved R01 profile fields and visibility are defined in the profile section below. Search behavior and moderation still require R02–R03. No social graph, feed, follows or likes.
 - No in-app video, chat or calendar. Google Meet and Telegram stay external.
 - No open marketplace for non-students.
 - No native mobile app.
 
 ### Account decision (2026-10-23)
 
-The user superseded the original no-account-only direction: accounts are the primary workspace path; a single account can switch between learner and mentor roles; the first audience is students in Almaty and Astana; public profiles and search are wanted. Better Auth with the existing PostgreSQL/Drizzle database is selected. The original no-account request/private-link flow remains available during transition. The account-to-anonymised-participant mapping and public-profile privacy/moderation rules are not yet specified.
+The user superseded the original no-account-only direction: accounts are the primary workspace path; a single account can switch between learner and mentor roles; the first audience is students in Almaty and Astana; public profiles and search are wanted. Better Auth with the existing PostgreSQL/Drizzle database is selected. The original no-account request/private-link flow remains available during transition. The profile section below defines the approved visibility rules. Moderation is an open decision under R03.
 
 ### What it keeps from the A6 validation work
 
@@ -67,7 +67,7 @@ Key observations to design against:
 
 ## 4. Information architecture
 
-The account workspace has global navigation and public student discovery. Token pages remain focused, have no global navigation, and expose only the specific request, brief, session or report reached by that private link. Profile fields, moderation and privacy controls for discovery require a separate spec before implementation.
+The account workspace has global navigation and public student discovery. Token pages remain focused, have no global navigation, and expose only the specific request, brief, session or report reached by that private link. Discovery requires sign-in. A guest can open a published mentor profile by its direct link. See the R01 visibility rules below.
 
 ```
 /                      Entry (short explainer + one action)
@@ -350,6 +350,30 @@ Remove the submitted project link or file reference from SkillSwap after 30
 days from submission, or immediately when consent is withdrawn. Keep the skill
 decision and event. A pending skill needs fresh proof once its reference expires.
 
+### Mentor profile fields and visibility (R01, approved 2026-11-30)
+
+A published profile shows the mentor's display name or initials, city, and
+verified skills. A short experience description is optional. Discovery
+results may expose only approved public fields. Phone numbers,
+Telegram handles, student verification documents, and work references remain
+private, including when a mentor publishes their profile.
+
+Profiles start hidden. The mentor explicitly chooses to publish or hide their
+profile. When hidden, the profile is removed from discovery and its direct
+link is unavailable to other viewers.
+
+| Viewer | Published profile | Hidden profile | Discover mentors |
+| ------ | ----------------- | -------------- | ---------------- |
+| Guest | Direct link | Unavailable | Sign-in required |
+| Signed-in account viewing another mentor | Direct link | Unavailable | Published profiles |
+| Profile owner | Own profile | Own profile | Published profiles |
+| Authorized operator | Internal access | Internal access | Existing operator tools |
+
+Published profile pages must ask search engines not to index them. SkillSwap
+keeps contact sharing inside the existing accepted-match flow. R02 covers
+search fields and ordering. R03 covers publication eligibility, moderation,
+and handling of active sessions.
+
 ### M2 Mentor brief (highest-risk screen)
 
 This is the most important screen in the product. It must be readable on a phone in about 30 seconds.
@@ -515,7 +539,7 @@ For the coding agent and the team:
 - No hero with gradient blobs, generic stock icons, emoji as decoration, or three identical feature cards.
 - No default component-library look left unchanged (default radius, default shadows, default fonts).
 - No fake social proof, testimonials, counters, or "join 1,000 students".
-- No dashboards, no sidebars, no profile pages.
+- Keep private request, brief, meeting and rating pages focused on their own flow. The workspace and mentor profiles follow the account and R01 rules.
 - No animation that exists only to look modern.
 - No copy invented by the agent. Use the strings file.
 - No new fields, screens or events that are not in this document.

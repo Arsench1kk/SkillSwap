@@ -2,6 +2,7 @@ import {
   boolean,
   check,
   customType,
+  foreignKey,
   type AnyPgColumn,
   index,
   integer,
@@ -11,6 +12,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -148,6 +150,10 @@ export const eventName = pgEnum("event_name", [
   "match_declined",
   "session_cancelled",
   "mentor_join_submitted",
+  "skill_verification_decided",
+  "mentor_student_status_decided",
+  "operator_access_changed",
+  "consent_withdrawn",
 ]);
 export const tokenPurpose = pgEnum("token_purpose", [
   "learner_status",
@@ -234,25 +240,6 @@ export const accountParticipants = pgTable(
   ],
 );
 
-// Contact values live in this table only; event rows deliberately have no contact columns.
-export const participantContacts = pgTable(
-  "participant_contacts",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    participantId: text("participant_id")
-      .notNull()
-      .references(() => participants.participantId, { onDelete: "cascade" }),
-    contactType: contactType("contact_type").notNull(),
-    value: text("value").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    index("participant_contacts_participant_idx").on(table.participantId),
-  ],
-);
-
 export const learnerRequests = pgTable(
   "learner_requests",
   {
@@ -280,25 +267,74 @@ export const learnerRequests = pgTable(
       .defaultNow(),
   },
   (table) => [
+    unique("learner_requests_id_participant_unique").on(
+      table.id,
+      table.participantId,
+    ),
     index("learner_requests_participant_idx").on(table.participantId),
     index("learner_requests_status_idx").on(table.status),
   ],
 );
 
-export const mentorProfiles = pgTable("mentor_profiles", {
-  participantId: text("participant_id")
-    .primaryKey()
-    .references(() => participants.participantId),
-  displayName: text("display_name"),
-  experienceStatement: text("experience_statement"),
-  availabilityWindows: jsonb("availability_windows")
-    .$type<TimeWindow[]>()
-    .notNull()
-    .default([]),
-  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
-    .notNull()
-    .defaultNow(),
-});
+// Contact values live in this table only; event rows deliberately have no contact columns.
+export const participantContacts = pgTable(
+  "participant_contacts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    participantId: text("participant_id")
+      .notNull()
+      .references(() => participants.participantId, { onDelete: "cascade" }),
+    learnerRequestId: uuid("learner_request_id"),
+    contactType: contactType("contact_type").notNull(),
+    value: text("value").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("participant_contacts_participant_idx").on(table.participantId),
+    unique("participant_contacts_learner_request_unique").on(
+      table.learnerRequestId,
+    ),
+    foreignKey({
+      columns: [table.learnerRequestId, table.participantId],
+      foreignColumns: [learnerRequests.id, learnerRequests.participantId],
+      name: "participant_contacts_learner_request_owner_fk",
+    }).onDelete("cascade"),
+  ],
+);
+
+export const mentorProfiles = pgTable(
+  "mentor_profiles",
+  {
+    participantId: text("participant_id")
+      .primaryKey()
+      .references(() => participants.participantId),
+    displayName: text("display_name"),
+    experienceStatement: text("experience_statement"),
+    availabilityWindows: jsonb("availability_windows")
+      .$type<TimeWindow[]>()
+      .notNull()
+      .default([]),
+    studentStatusVerified: boolean("student_status_verified"),
+    studentStatusCheckedAt: timestamp("student_status_checked_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
+    studentStatusCheckedBy: text("student_status_checked_by").references(
+      () => participants.participantId,
+    ),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      "mentor_profiles_student_status_check",
+      sql`(${table.studentStatusVerified} IS NULL AND ${table.studentStatusCheckedAt} IS NULL AND ${table.studentStatusCheckedBy} IS NULL) OR (${table.studentStatusVerified} IS NOT NULL AND ${table.studentStatusCheckedAt} IS NOT NULL AND ${table.studentStatusCheckedBy} IS NOT NULL)`,
+    ),
+  ],
+);
 
 export const skillEvidence = pgTable(
   "skill_evidence",
@@ -310,7 +346,7 @@ export const skillEvidence = pgTable(
     category: skillCategory("category").notNull(),
     topic: text("topic").notNull(),
     proofType: text("proof_type").notNull(),
-    proofReference: text("proof_reference").notNull(),
+    proofReference: text("proof_reference"),
     verificationState: skillVerificationState("verification_state")
       .notNull()
       .default("pending"),
@@ -414,6 +450,10 @@ export const sessions = pgTable(
       .notNull()
       .references(() => matches.id),
     startsAt: timestamp("starts_at", { withTimezone: true, mode: "date" }),
+    actualStartsAt: timestamp("actual_starts_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
     endsAt: timestamp("ends_at", { withTimezone: true, mode: "date" }),
     templateVersion: text("template_version").notNull(),
     completionState: sessionCompletionState("completion_state")
@@ -428,7 +468,7 @@ export const sessions = pgTable(
     uniqueIndex("sessions_match_unique").on(table.matchId),
     check(
       "sessions_time_order",
-      sql`${table.startsAt} IS NULL OR ${table.endsAt} IS NULL OR ${table.endsAt} > ${table.startsAt}`,
+      sql`${table.endsAt} IS NULL OR coalesce(${table.actualStartsAt}, ${table.startsAt}) IS NULL OR ${table.endsAt} > coalesce(${table.actualStartsAt}, ${table.startsAt})`,
     ),
   ],
 );
@@ -607,6 +647,9 @@ export const linkTokens = pgTable(
     purpose: tokenPurpose("purpose").notNull(),
     subjectType: tokenSubjectType("subject_type").notNull(),
     subjectId: text("subject_id").notNull(),
+    recipientParticipantId: text("recipient_participant_id").references(
+      () => participants.participantId,
+    ),
     expiresAt: timestamp("expires_at", {
       withTimezone: true,
       mode: "date",

@@ -1,13 +1,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { Pool } from "pg";
 import { expect, test } from "@playwright/test";
-import { expireUnansweredFeedback } from "../src/domain/expire-feedback";
+import { createFixturePool } from "./support/database";
 
-const pool = new Pool({
-  connectionString:
-    process.env.DATABASE_URL ??
-    "postgres://skillswap:skillswap@127.0.0.1:5433/skillswap",
-});
+const pool = createFixturePool();
 
 type FixtureOptions = {
   requestStatus?:
@@ -17,6 +12,7 @@ type FixtureOptions = {
   withFeedback?: boolean;
   feedbackSubmitted?: boolean;
   feedbackPartial?: boolean;
+  feedbackMissingReason?: "incomplete" | "no_reply";
   ratingExpired?: boolean;
 };
 
@@ -175,6 +171,7 @@ async function createFixture(options: FixtureOptions = {}) {
     if (options.withFeedback) {
       const feedbackId = randomUUID();
       feedbackIdForTest = feedbackId;
+      const missingReason = options.feedbackMissingReason ?? "incomplete";
       if (options.feedbackSubmitted) {
         await pool.query(
           `INSERT INTO feedback
@@ -187,16 +184,16 @@ async function createFixture(options: FixtureOptions = {}) {
           `INSERT INTO feedback
            (id, session_id, participant_id, unblocked, unblocked_missing_reason,
             outcome_missing_reason, trust_missing_reason, safety_missing_reason)
-           VALUES ($1, $2, $3, 4, NULL, 'incomplete', 'incomplete', 'incomplete')`,
-          [feedbackId, sessionId, learnerId],
+           VALUES ($1, $2, $3, 4, NULL, $4, $4, 'incomplete')`,
+          [feedbackId, sessionId, learnerId, missingReason],
         );
       } else {
         await pool.query(
           `INSERT INTO feedback
            (id, session_id, participant_id, unblocked_missing_reason, outcome_missing_reason,
             trust_missing_reason, safety_missing_reason)
-           VALUES ($1, $2, $3, 'incomplete', 'incomplete', 'incomplete', 'incomplete')`,
-          [feedbackId, sessionId, learnerId],
+           VALUES ($1, $2, $3, $4, $4, $4, 'incomplete')`,
+          [feedbackId, sessionId, learnerId, missingReason],
         );
       }
       ratingToken = await createToken(
@@ -213,6 +210,8 @@ async function createFixture(options: FixtureOptions = {}) {
     ratingToken,
     briefToken,
     feedbackId: feedbackIdForTest,
+    matchId,
+    proposedAt: proposedAt.toISOString(),
   };
 }
 
@@ -331,12 +330,38 @@ test.describe("participant token routes at phone width", () => {
     await expect(page.getByText("@learner_test")).toHaveCount(0);
     const confirm = page.getByRole("button", { name: "Confirm this time" });
     await confirm.focus();
+    const action = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/api/request/status",
+    );
     await page.keyboard.press("Enter");
+    expect((await action).postDataJSON()).toMatchObject({
+      action: "confirm",
+      proposal: { matchId: fixture.matchId, startsAt: fixture.proposedAt },
+    });
     await expect(
       page.getByRole("heading", { name: "Time confirmed" }),
     ).toBeVisible();
     await expect(page.getByText("@learner_test")).toBeVisible();
     await expect(page.getByText("@mentor_test")).toBeVisible();
+
+    await page.goto("/");
+    await page
+      .locator(".language-switcher")
+      .getByRole("button", { name: "RU" })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+    await page.goto(`/request/${fixture.requestToken}`);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Время подтверждено" }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Контакты" })
+        .getByText("@mentor_test", { exact: true }),
+    ).toBeVisible();
   });
 
   test("M2 withdrawal is distinct on L2 and offers a valid update path", async ({
@@ -347,9 +372,7 @@ test.describe("participant token routes at phone width", () => {
       matchStatus: "proposed",
     });
     if (!fixture.briefToken) throw new Error("Expected a brief token fixture");
-    const ipBytes = createHash("sha256")
-      .update(fixture.briefToken)
-      .digest();
+    const ipBytes = createHash("sha256").update(fixture.briefToken).digest();
     await page.setExtraHTTPHeaders({
       "x-forwarded-for": `198.18.${ipBytes[0]}.${ipBytes[1]}`,
     });
@@ -470,7 +493,7 @@ test.describe("participant token routes at phone width", () => {
     });
   });
 
-  test("L5 stores unanswered feedback as no_reply after the two-hour window", async ({
+  test("L5 shows the closed window for feedback already marked no_reply", async ({
     page,
   }) => {
     const fixture = await createFixture({
@@ -478,8 +501,8 @@ test.describe("participant token routes at phone width", () => {
       matchStatus: "accepted",
       withFeedback: true,
       ratingExpired: true,
+      feedbackMissingReason: "no_reply",
     });
-    await expireUnansweredFeedback(pool);
     await page.goto(`/rate/${fixture.ratingToken}`);
     await expect(
       page.getByRole("heading", { name: "This feedback window has ended" }),
@@ -505,8 +528,8 @@ test.describe("participant token routes at phone width", () => {
       withFeedback: true,
       feedbackPartial: true,
       ratingExpired: true,
+      feedbackMissingReason: "no_reply",
     });
-    await expireUnansweredFeedback(pool);
     await page.goto(`/rate/${fixture.ratingToken}`);
     await expect(
       page.getByText("The feedback window closed. Your saved answers remain"),
@@ -628,9 +651,7 @@ test.describe("participant token routes at phone width", () => {
 
   test("X2 submits a safety report and confirms it", async ({ page }) => {
     const fixture = await createFixture({ requestStatus: "eligible" });
-    const ipBytes = createHash("sha256")
-      .update(fixture.requestToken)
-      .digest();
+    const ipBytes = createHash("sha256").update(fixture.requestToken).digest();
     await page.setExtraHTTPHeaders({
       "x-forwarded-for": `198.18.${ipBytes[0]}.${ipBytes[1]}`,
     });

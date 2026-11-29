@@ -19,8 +19,8 @@ The default local PostgreSQL port is `5433`. Never commit `.env` or real partici
 | Table                  | What it stores                                                                                                                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `participants`         | An anonymised role-prefixed participant ID, role, consent timestamps, optional campus/year, and active/withdrawn status.                                                                   |
-| `account_participants` | Links an authenticated account to a separate anonymised learner or mentor participant ID. Account IDs stay out of requests, contacts, and event rows.                                     |
-| `participant_contacts` | Phone or Telegram contact values in a separate PII table. Event records do not include or join this data.                                                                                  |
+| `account_participants` | Links an authenticated account to a separate anonymised learner or mentor participant ID. Account IDs stay out of requests, contacts, and event rows.                                      |
+| `participant_contacts` | Private phone or Telegram values. Learner request contacts are linked to their own request. Event records exclude these values.                                                            |
 | `learner_requests`     | The learner's task category, task and attempts, deadline, meeting windows, give-back offer, and request status.                                                                            |
 | `mentor_profiles`      | A mentor's display name (shown only after a match), short experience statement, and availability windows.                                                                                  |
 | `skill_evidence`       | A mentor's category/topic, proof type/reference, and pending/verified/rejected state. Verification writes require an operator and are also checked by a database trigger.                  |
@@ -33,10 +33,10 @@ The default local PostgreSQL port is `5433`. Never commit `.env` or real partici
 | `link_tokens`          | SHA-256 token hashes, purpose, text subject ID, expiry, and revocation; text IDs support both UUID entities and anonymised participant IDs. Raw tokens are returned once and never stored. |
 | `rate_limit_counters`  | Hashed rate-limit keys, time windows, counts, and expiry.                                                                                                                                  |
 | `reports`              | Private problem-report category and optional description, kept outside the event log.                                                                                                      |
-| `user`                 | Better Auth account identity, email verification state, and the account's current learner/mentor workspace role. Kept separate from participant events and contacts.                         |
-| `session`              | Better Auth login sessions, linked to a user and expired by timestamp.                                                                                                                       |
-| `account`              | Better Auth credential/provider records; password credentials are stored using Better Auth's password hashing.                                                                              |
-| `verification`         | Short-lived Better Auth email-verification and password-reset challenges.                                                                                                                    |
+| `user`                 | Better Auth account identity, email verification state, and the account's current learner/mentor workspace role. Kept separate from participant events and contacts.                       |
+| `session`              | Better Auth login sessions, linked to a user and expired by timestamp.                                                                                                                     |
+| `account`              | Better Auth credential/provider records; password credentials are stored using Better Auth's password hashing.                                                                             |
+| `verification`         | Short-lived Better Auth email-verification and password-reset challenges.                                                                                                                  |
 
 All dates are stored as PostgreSQL `timestamptz`/UTC. Use `formatKazakhstanTime(date, locale)` for display in `Asia/Almaty` with a localized zone label.
 
@@ -55,9 +55,123 @@ npm test
 npm run e2e
 ```
 
+## Tests and the test database
+
+Automated checks write fixtures, so they use a separate local database that is
+recreated freely. `testing/database-target.ts` resolves it from an explicit
+environment (`TEST_DATABASE_URL`, then `DATABASE_URL`; `.env*` files are not
+used for this) and **refuses** any host other than localhost or any database
+name without a separate `test` segment, before a pool, fixture or cleanup runs.
+
+```sh
+docker compose up -d db
+npm run db:test:prepare   # create skillswap_test if missing and migrate it
+npm run test:db           # unit + all PostgreSQL integration suites
+npm run e2e               # app server and fixtures on the same test database
+npm run db:test:reset     # drop, recreate and migrate (removes synthetic data)
+```
+
+Without a configured database, plain `npm test` still runs and prints a warning
+that the PostgreSQL suites were skipped; in CI (`CI=true`) a missing database is
+an error. E2E starts its own dev server on port 3100 with the test database and
+does not reuse a running server unless `E2E_REUSE_SERVER=1`.
+
+CI (`.github/workflows/ci.yml`) runs four independent jobs: format/lint/typecheck;
+clean migrations, unit/integration and a from-scratch production build; an
+upgrade migration from the PR base; Playwright E2E. Each job has its own runner
+and database, so build output, dev output and test artifacts do not collide.
+
 The rehearsal seed contains only synthetic rows and sets `data_origin = rehearsal` on every event it creates. Rehearsal data must never be analyzed as real demand.
 
+For manual matching and replacement, use
+`npx tsx scripts/operator/match-request.ts queue <operator-ID>` from the
+private terminal with `DATABASE_URL` and `SKILLSWAP_DATA_ORIGIN`. Each run
+processes up to 50 overdue unanswered invitations and lists available requests.
+Run `skills <operator-ID> <request-UUID>` on the same script to find eligible
+skills, then `invite <operator-ID> <request-UUID> <skill-UUID> <reason>` with
+`NEXT_PUBLIC_APP_URL` set. Send the new invitation manually. Confirmed
+meetings follow the meeting outcomes process below.
+
+A participant can cancel through their meeting link before the scheduled
+start. The request and meeting close together and Meet is removed. Review
+the 50 most recently created cancelled or missed meetings from the trusted
+operator terminal, with the same `DATABASE_URL` and `SKILLSWAP_DATA_ORIGIN`:
+
+```sh
+npx tsx scripts/operator/session-outcomes.ts <operator-ID> --list
+npx tsx scripts/operator/session-outcomes.ts <operator-ID> <session-UUID> <learner|mentor|both>
+```
+
+Use the second command once the 45-minute slot has ended and you have verified
+that the meeting did not happen. Give the absent role or roles. The outcome
+closes the request and meeting without issuing a rating link. Handle any new
+request for help manually.
+
 Schedule `npm run db:expire-feedback` as a recurring server-side job so unanswered L5 fields are marked `no_reply` after the two-hour rating window. The deployment cadence is a team decision; opening the private rating link does not run expiry processing.
+
+## Operator access
+
+On the trusted operator workstation, run the administrative CLI from
+`apps/web`. Set `SKILLSWAP_OPERATOR_ADMIN_DATABASE_URL` to the target database
+owner's connection and set `SKILLSWAP_DATA_ORIGIN`.
+
+```sh
+npx tsx scripts/operator/manage-access.ts new-id
+npx tsx scripts/operator/manage-access.ts grant <operator-id> [admin-id]
+npx tsx scripts/operator/manage-access.ts revoke <operator-id> [admin-id]
+```
+
+Pass the same operator ID when retrying a grant or revoke. A retired ID stays
+revoked. The administrator ID refers to an existing active operator if supplied.
+Keep the database-owner connection in the administrator's environment.
+Working commands use `DATABASE_URL` and an active operator ID:
+
+```sh
+npx tsx scripts/operator/publish-session.ts <operator-id> --list
+npx tsx scripts/operator/publish-session.ts <operator-id> <session-uuid> <google-meet-url>
+npm run db:export-events -- <operator-id>
+```
+
+## Consent withdrawal
+
+After receiving a withdrawal request, an active operator records it from a
+private terminal with `DATABASE_URL` and `SKILLSWAP_DATA_ORIGIN` set:
+
+```sh
+npx tsx scripts/operator/withdraw-consent.ts <operator-id> <participant-id>
+```
+
+Use the affected learner or mentor ID. Process the open request and session
+IDs in the result. Retrying preserves the original timestamp and audit event.
+
+## Skill proof retention
+
+The **Skill proof retention** GitHub workflow runs hourly at minute 17 when
+enabled. It runs the existing cleanup command and reports the number of expired
+or withdrawn proof references removed. Verification results and events stay in
+the database. Expired proof is already unavailable to the operator at the
+30-day cutoff, even if a scheduled run is delayed.
+
+Run **Actions → Skill proof retention → Run workflow → rehearsal** to check
+the command with synthetic fixtures on an isolated PostgreSQL service. Before
+enabling the pilot job:
+
+1. Apply migration `0011` to the pilot database.
+2. Use the `pilot-maintenance` GitHub environment with deployments restricted
+   to the `main` branch. Set its `SKILLSWAP_PROOF_RETENTION_DATABASE_URL`
+   secret to the pilot maintenance connection. The command reads
+   `participants` and `skill_evidence` and updates only
+   `skill_evidence.proof_reference`.
+3. Set the repository Actions variable `SKILLSWAP_PROOF_RETENTION_ENABLED` to
+   `true`. Use the `pilot` target for an immediate run on `main` and verify the
+   result in the job log. Set the variable to `false` to pause future runs.
+
+A server-side scheduler with access to the pilot database can run the same
+command from `apps/web` with an explicit `DATABASE_URL`:
+
+```sh
+node --import tsx scripts/operator/purge-skill-proofs.ts
+```
 
 ## Decisions and open questions
 
@@ -65,7 +179,7 @@ Schedule `npm run db:expire-feedback` as a recurring server-side job so unanswer
 - `state_transitions` is an additional audit table because the architecture requires every transition to preserve actor/time/source/reason, but the event dictionary has no general status-transition event. Confirm whether this separate history table is the intended long-term audit model.
 - The docs name participant status, match status, and session completion state without defining their complete vocabularies. This implementation uses the enums in `src/db/schema.ts`; confirm them before real-pilot use.
 - Reason-code values are not frozen in the docs. The schema stores them as text and requires them where specified; the closed list remains a team decision.
-- Consent wording, accepted proof types/retention, operator authentication, token lifetime, safety escalation ownership, and policy for removing/retaining data after consent withdrawal remain open before a real pilot.
+- Consent wording, retention for other private data, operator web authentication, token lifetime, safety escalation ownership, and policy for removing/retaining data after consent withdrawal remain open before a real pilot.
 - The event dictionary requires `participant_id`, `role`, and `data_origin`, but system follow-ups may have no human actor. Event rows still require the participant they concern; state-transition records allow a system actor without a participant ID.
 - `feedback.one_line_outcome` is user-authored free text. The docs do not specify whether contact-data screening or retention/deletion rules apply to it; it is deliberately not copied into events.
 - `reports.details` is optional user-authored text stored separately from events. The approved pilot category set is temporary; define access, retention, and safety escalation before real use.
@@ -74,4 +188,5 @@ Schedule `npm run db:expire-feedback` as a recurring server-side job so unanswer
 ## Accounts and email
 
 Registration and email/password sign-in use Better Auth with the existing PostgreSQL/Drizzle database. Email verification is required before sign-in; password reset and verification messages use the Resend HTTP API. Copy `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `RESEND_API_KEY`, and `AUTH_EMAIL_FROM` from `.env.example` into a local/private environment. Generate a unique secret (for example `openssl rand -base64 32`) and configure a sender verified by Resend. Never commit the secret or API key. Without the Resend key and sender, auth routes return an explicit email-configuration failure; they do not fake successful delivery.
+
 - L5 allows partial answers, preserves them, and does not allow overwriting an already saved field. A production scheduler and cadence for `db:expire-feedback` must be configured before the pilot.

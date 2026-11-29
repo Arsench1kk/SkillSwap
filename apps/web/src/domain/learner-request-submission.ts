@@ -1,136 +1,29 @@
-import { and, eq } from "drizzle-orm";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import * as schema from "@/db/schema";
 import { db } from "@/db/client";
-import {
-  accountParticipants,
-  learnerRequests,
-  participantContacts,
-  participants,
-} from "@/db/schema";
+import { learnerRequests, participantContacts } from "@/db/schema";
+import { ensureAccountParticipant } from "@/domain/account-participants";
 import { createParticipant } from "@/domain/participants";
 import { recordEvent } from "@/domain/events";
 import { createPrivateLink } from "@/domain/private-links";
 import { transitionLearnerRequest } from "@/domain/state-machines";
 import { kazakhstanLocalTimeToUtc } from "@/domain/time";
 import { z } from "zod";
+import {
+  addCalendarDays,
+  almatyDate,
+  contactIsValid,
+  type LearnerRequestInput,
+  validDateOnly,
+} from "@/domain/learner-request-submission-rules";
 
-export const learnerRequestInputSchema = z
-  .object({
-    category: z.enum(["STEM", "creative", "other"]),
-    task: z.string().trim().min(1).max(3000),
-    tried: z.string().trim().min(1).max(2000),
-    deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    windows: z.array(
-      z.object({ start: z.string().min(1), end: z.string().min(1) }),
-    ).min(2).max(3),
-    giveBack: z.string().trim().max(500),
-    contactType: z.enum(["telegram", "phone"]),
-    contact: z.string().trim().min(1).max(100),
-    consent: z.literal(true),
-  })
-  .strict();
-
-export type LearnerRequestInput = z.infer<typeof learnerRequestInputSchema>;
-
-export function validDateOnly(value: string): boolean {
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
-}
-
-export function addCalendarDays(value: string, days: number): string {
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day + days));
-  return date.toISOString().slice(0, 10);
-}
-
-function almatyDate(date: Date): string {
-  const values = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Almaty",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    })
-      .formatToParts(date)
-      .map((part) => [part.type, part.value]),
-  );
-  return `${values.year}-${values.month}-${values.day}`;
-}
-
-export function contactIsValid(type: "telegram" | "phone", value: string) {
-  return type === "telegram"
-    ? /^@?[A-Za-z0-9_]{5,32}$/.test(value)
-    : /^\+?[\d\s().-]{9,24}$/.test(value) &&
-        value.replace(/\D/g, "").length >= 9;
-}
-
-type Transaction = Parameters<
-  Parameters<NodePgDatabase<typeof schema>["transaction"]>[0]
->[0];
-
-async function findOrCreateLearnerParticipant(
-  transaction: Transaction,
-  authUserId: string,
-  now: Date,
-) {
-  const [linked] = await transaction
-    .select({ participantId: accountParticipants.participantId, status: participants.status })
-    .from(accountParticipants)
-    .innerJoin(
-      participants,
-      eq(participants.participantId, accountParticipants.participantId),
-    )
-    .where(
-      and(
-        eq(accountParticipants.authUserId, authUserId),
-        eq(accountParticipants.role, "learner"),
-      ),
-    )
-    .limit(1);
-
-  if (linked) {
-    if (linked.status !== "active") throw new Error("participant_withdrawn");
-    return linked.participantId;
-  }
-
-  const participant = await createParticipant(transaction, {
-    role: "learner",
-    consentGivenAt: now,
-  });
-  const [createdLink] = await transaction
-    .insert(accountParticipants)
-    .values({
-      authUserId,
-      role: "learner",
-      participantId: participant.participantId,
-    })
-    .onConflictDoNothing()
-    .returning({ participantId: accountParticipants.participantId });
-
-  if (createdLink) return createdLink.participantId;
-
-  await transaction
-    .delete(participants)
-    .where(eq(participants.participantId, participant.participantId));
-  const [existingLink] = await transaction
-    .select({ participantId: accountParticipants.participantId })
-    .from(accountParticipants)
-    .where(
-      and(
-        eq(accountParticipants.authUserId, authUserId),
-        eq(accountParticipants.role, "learner"),
-      ),
-    )
-    .limit(1);
-  if (!existingLink) throw new Error("participant_link_unavailable");
-  return existingLink.participantId;
-}
+// The pure rules live in learner-request-submission-rules.ts so the browser
+// form can use them. Re-exported here to keep existing imports working.
+export {
+  addCalendarDays,
+  contactIsValid,
+  learnerRequestInputSchema,
+  validDateOnly,
+  type LearnerRequestInput,
+} from "@/domain/learner-request-submission-rules";
 
 export async function submitLearnerRequest(
   input: LearnerRequestInput,
@@ -169,14 +62,18 @@ export async function submitLearnerRequest(
 
   return db.transaction(async (tx) => {
     const learner = options.authUserId
-      ? { participantId: await findOrCreateLearnerParticipant(tx, options.authUserId, now) }
+      ? await ensureAccountParticipant(tx, {
+          authUserId: options.authUserId,
+          role: "learner",
+          consentGivenAt: now,
+        })
       : await createParticipant(tx, { role: "learner", consentGivenAt: now });
 
-    await tx.insert(participantContacts).values({
+    const contact = {
       participantId: learner.participantId,
       contactType: input.contactType,
       value: input.contact,
-    });
+    };
 
     const taskCategory = input.category === "other" ? null : input.category;
     const eventContext = {
@@ -201,8 +98,10 @@ export async function submitLearnerRequest(
             : "deadline_outside_14_days",
     });
 
-    if (input.category === "other")
+    if (input.category === "other") {
+      await tx.insert(participantContacts).values(contact);
       return { status: "ineligible" as const, reason: "category" as const };
+    }
 
     const [createdRequest] = await tx
       .insert(learnerRequests)
@@ -219,6 +118,10 @@ export async function submitLearnerRequest(
         giveBack: input.giveBack || null,
       })
       .returning({ id: learnerRequests.id });
+    await tx.insert(participantContacts).values({
+      ...contact,
+      learnerRequestId: createdRequest.id,
+    });
 
     const submitted = await transitionLearnerRequest(
       tx,

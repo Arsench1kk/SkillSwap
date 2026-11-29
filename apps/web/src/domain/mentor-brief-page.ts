@@ -6,8 +6,8 @@ import {
   mentorBriefs,
   participants,
 } from "@/db/schema";
-import { recordEvent } from "@/domain/events";
 import { verifyPrivateLink } from "@/domain/private-links";
+import { resolveMentorBriefGate } from "@/domain/mentor-brief-state";
 import { transitionMentorBrief } from "@/domain/state-machines";
 import { formatKazakhstanTime } from "@/domain/time";
 
@@ -76,7 +76,6 @@ export async function getMentorBriefPage(
       mentorParticipantId: mentorBriefs.mentorParticipantId,
       mentorRole: participants.role,
       mentorStatus: participants.status,
-      templateVersion: mentorBriefs.templateVersion,
       answerBy: mentorBriefs.answerBy,
       briefStatus: mentorBriefs.status,
       requestStatus: learnerRequests.status,
@@ -105,51 +104,42 @@ export async function getMentorBriefPage(
     .where(eq(mentorBriefs.id, verified.subjectId))
     .limit(1);
 
-  if (
-    !row ||
-    row.briefId !== verified.subjectId ||
-    row.mentorRole !== "mentor" ||
-    row.mentorStatus !== "active"
-  )
-    return expired;
-  if (row.requestStatus === "cancelled") return { state: "cancelled", token };
-  if (row.briefStatus === "expired" || row.answerBy <= new Date())
-    return expired;
+  if (!row || row.briefId !== verified.subjectId) return expired;
+  const answerBy =
+    row.deadlineAt < row.answerBy ? row.deadlineAt : row.answerBy;
+  const gate = resolveMentorBriefGate({ ...row, answerBy }, new Date());
+  if (gate === "expired") return expired;
+  if (gate === "cancelled") return { state: "cancelled", token };
+  if (gate === "confirmed")
+    return {
+      state: "confirmed",
+      token,
+      proposedSlot: row.proposedSlotAt
+        ? formatKazakhstanTime(row.proposedSlotAt, "en")
+        : null,
+      confirmedTask: safeBriefText(row.taskDescription),
+    };
 
   if (row.briefStatus === "invited") {
-    const result = await transitionMentorBrief(db, row.briefId, "viewed", {
-      actor: { type: "participant", participantId: row.mentorParticipantId },
-      source: "mentor_brief_page",
-      reasonCode: "mentor_opened_brief",
-    });
-    if (result.ok) {
-      await recordEvent(
-        db,
-        {
-          participantId: row.mentorParticipantId,
-          dataOrigin: currentDataOrigin(),
-          templateVersion: row.templateVersion,
-        },
-        { eventName: "mentor_viewed" },
-      );
-    }
+    // D1-H002: status, audit row and mentor_viewed commit in one transaction,
+    // with the template version read from the brief row.
+    await transitionMentorBrief(
+      db,
+      row.briefId,
+      "viewed",
+      {
+        actor: { type: "participant", participantId: row.mentorParticipantId },
+        source: "mentor_brief_page",
+        reasonCode: "mentor_opened_brief",
+      },
+      { input: { eventName: "mentor_viewed" } },
+    );
   }
 
   if (["no_reply"].includes(row.briefStatus)) {
     return { state: "declined", token };
   }
   if (row.briefStatus === "withdrawn") return { state: "withdrawn", token };
-  if (
-    row.briefStatus === "confirmed" ||
-    row.matchStatus === "accepted" ||
-    row.requestStatus === "session_scheduled"
-  )
-    return {
-      state: "confirmed",
-      token,
-      proposedSlot: row.proposedSlotAt ? formatKazakhstanTime(row.proposedSlotAt, "en") : null,
-      confirmedTask: safeBriefText(row.taskDescription),
-    };
 
   const windows = row.preferredWindows.map((window, index) => {
     const start = new Date(window.startUtc);
@@ -178,12 +168,17 @@ export async function getMentorBriefPage(
     : null;
 
   return {
-    state: row.briefStatus === "declined" ? "declined" : isAnswered ? "answered" : "unanswered",
+    state:
+      row.briefStatus === "declined"
+        ? "declined"
+        : isAnswered
+          ? "answered"
+          : "unanswered",
     token,
     taskDescription: safeBriefText(row.taskDescription),
     triedAlready: safeBriefText(row.triedAlready),
     deadline: formatKazakhstanTime(row.deadlineAt, "en"),
-    answerBy: formatKazakhstanTime(row.answerBy, "en"),
+    answerBy: formatKazakhstanTime(answerBy, "en"),
     giveBack: row.giveBack ? safeBriefText(row.giveBack) : null,
     windows,
     proposedSlot,

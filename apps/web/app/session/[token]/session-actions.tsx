@@ -5,16 +5,29 @@ import { messages } from "@/messages/en";
 
 export function SessionActions({
   token,
-  state,
+  canCancel,
   meetUrl,
 }: {
   token: string;
-  state: string;
+  canCancel: boolean;
   meetUrl?: string | null;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [cancelled, setCancelled] = useState(state === "cancelled");
+  const [cancelled, setCancelled] = useState(false);
+  async function start() {
+    setError("");
+    try {
+      const response = await fetch("/api/session/action", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token, action: "start" }),
+      });
+      if (!response.ok) throw new Error("action_failed");
+    } catch {
+      setError(messages.sessionActionError);
+    }
+  }
   async function cancel() {
     setBusy(true);
     setError("");
@@ -46,13 +59,7 @@ export function SessionActions({
           href={meetUrl}
           target="_blank"
           rel="noreferrer"
-          onClick={() =>
-            void fetch("/api/session/action", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ token, action: "start" }),
-            })
-          }
+          onClick={() => void start()}
         >
           {messages.sessionOpenMeet}
         </a>
@@ -62,14 +69,16 @@ export function SessionActions({
           {error}
         </p>
       )}
-      <button
-        className="public-button public-button-secondary"
-        type="button"
-        disabled={busy}
-        onClick={cancel}
-      >
-        {busy ? messages.requestWorking : messages.sessionCannotAttend}
-      </button>
+      {canCancel && (
+        <button
+          className="public-button public-button-secondary"
+          type="button"
+          disabled={busy}
+          onClick={cancel}
+        >
+          {busy ? messages.requestWorking : messages.sessionCannotAttend}
+        </button>
+      )}
     </div>
   );
 }

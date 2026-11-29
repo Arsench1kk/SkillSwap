@@ -21,14 +21,14 @@ The SkillSwap web platform: a mobile-first web app and the team's main product s
 
 - No payments or paid credits.
 - No AI or embedding matching.
-- Public student profiles and people search are approved product direction. Profile fields, discoverability, moderation, reporting/blocking, and privacy controls still need a detailed screen/data spec before implementation. No social graph, feed, follows or likes.
+- Public student profiles and people search are approved product direction. The profile section below defines the decisions on profile fields, visibility, discovery and moderation (R01–R03). No social graph, feed, follows or likes.
 - No in-app video, chat or calendar. Google Meet and Telegram stay external.
 - No open marketplace for non-students.
 - No native mobile app.
 
 ### Account decision (2026-10-23)
 
-The user superseded the original no-account-only direction: accounts are the primary workspace path; a single account can switch between learner and mentor roles; the first audience is students in Almaty and Astana; public profiles and search are wanted. Better Auth with the existing PostgreSQL/Drizzle database is selected. The original no-account request/private-link flow remains available during transition. The account-to-anonymised-participant mapping and public-profile privacy/moderation rules are not yet specified.
+The user superseded the original no-account-only direction: accounts are the primary workspace path; a single account can switch between learner and mentor roles; the first audience is students in Almaty and Astana; public profiles and search are wanted. Better Auth with the existing PostgreSQL/Drizzle database is selected. The original no-account request/private-link flow remains available during transition. The profile section below defines the approved visibility and moderation rules.
 
 ### What it keeps from the A6 validation work
 
@@ -67,7 +67,7 @@ Key observations to design against:
 
 ## 4. Information architecture
 
-The account workspace has global navigation and public student discovery. Token pages remain focused, have no global navigation, and expose only the specific request, brief, session or report reached by that private link. Profile fields, moderation and privacy controls for discovery require a separate spec before implementation.
+The account workspace has global navigation and public student discovery. Token pages remain focused, have no global navigation, and expose only the specific request, brief, session or report reached by that private link. Discovery requires sign-in. A guest can open a published mentor profile by its direct link. See the R01 visibility rules below.
 
 ```
 /                      Entry (short explainer + one action)
@@ -213,6 +213,33 @@ What to expect
 
 States: mentor changed time, learner declines time, mentor withdrew. Each needs its own copy and a path back to waiting. Contact details are revealed only after the learner confirms and the mentor has accepted.
 
+#### Learner contact per request (R08, approved 26 November 2026)
+
+Keep the learner's submitted phone or Telegram in the private contact table,
+linked to the request. A later request keeps its own contact. On the confirmed
+L3 screen, show the contact for that request. For an older request, show the
+learner's contact only when the unlinked records contain one distinct option.
+Omit an ambiguous contact until the operator can clarify it.
+
+### L3 → L4 creation rule (approved 2026-11-19)
+
+Arsen approved automatic session creation when the learner confirms the mentor's
+proposed time, after the operator accepted the match and the mentor accepted it.
+The confirmation, request/brief/match updates, session creation and existing
+`match_accepted` event succeed or roll back together. One match has one session;
+repeated or concurrent confirmations must not create duplicates.
+
+The session starts in `scheduled` state with `starts_at` copied from the accepted
+proposal. The operator adds Google Meet later; `meet_url` is initially missing.
+Actual completion is unknown, so `ends_at` remains missing. The current L4 plan
+is identified by `l4-v1`; this identifier does not change its existing copy or
+45-minute time box. No new event name is introduced by scheduling.
+
+This approves only the creation step of R07. Link issuance/expiry/delivery,
+completion, actual duration, no-show, cancellation/rematching and feedback
+creation remain separate decisions/work. Do not issue participant-wide links
+or mark a session completed as a side effect of confirmation.
+
 ### 6.1 Mentor competence card (shared component)
 
 Facts only, no stars, no fake badges:
@@ -248,6 +275,32 @@ Rules
 
 The template is versioned (`template_version`). The structured template is the thing under test in `A6-H04` (unfamiliar pairs finish unaided). Do not add chat or video to this page.
 
+#### L4 private links (R07, approved 2026-11-25)
+
+After adding Google Meet, the operator manually sends each participant their own
+link to the specific meeting. The link expires 24 hours after the scheduled
+start. Reuse the existing expired-link screen for unavailable links.
+
+An existing participant-only session link keeps working while its current
+lookup returns exactly one eligible meeting. If the lookup is ambiguous, the
+operator issues an exact link. The report action remains available from scoped
+meeting pages. Completion, no-show and rating link delivery are separate rules.
+
+#### L4 cancellation and no-show (R07, approved 2026-11-28)
+
+Either participant can use the existing L4 action to cancel before the scheduled
+start. Close the meeting and its request together. Disable the Google Meet
+action. The operator reviews the closed request manually and may ask the learner
+to submit another request if help is still needed.
+
+After the 45-minute slot, an active operator checks attendance and may record
+a no-show through the private CLI if the meeting did not take place. The
+operator records whether the learner, mentor, or both were absent. Opening
+Google Meet does not verify attendance. No-show closes the meeting and request,
+disables Meet, and does not issue a rating link. Use the existing unavailable
+link screen for the closed meeting after a no-show. The scoped link still
+allows reporting while it is valid.
+
 ### L5 Rating
 
 Shown within two hours of the session (A6 E3). Three inputs only:
@@ -260,9 +313,105 @@ Plus an optional "Something was not okay" link that goes to X2.
 
 States: skipped (record as missing, never as zero), partially submitted (save any answered fields and mark unanswered fields `incomplete`; show saved answers and allow only unanswered fields to be completed), partially submitted after the window (preserve saved answers and record unanswered fields as `no_reply`), already submitted (show thank-you, no resubmit). A server-side expiry job records `no_reply` for unanswered fields after the two-hour window; opening a rating link must not itself mutate feedback.
 
+#### L5 handoff from completed meetings (R07, approved 2026-11-25)
+
+After verifying that the meeting happened, the operator enters the actual start
+and end times. The scheduled time remains available as the original plan. The
+existing `session_completed` event records the duration in whole minutes from
+these actual times. A calendar time or opening Meet does not complete a meeting.
+
+The operator copies the private rating link from the local command and sends it
+to the learner. The existing two-hour submission window is measured from actual
+completion. The link remains valid for viewing until 24 hours after actual
+completion.
+If the operator records the result after the window closes, the meeting can
+still be marked completed and the command does not issue a rating link.
+
 ### M1 Mentor join
 
-Fields: name or initials, skill categories and specific topics, proof (link or file reference, only what is needed), availability windows (Kazakhstan time), preferred contact, consent. Must state clearly what is shown to learners and when. Proof handling details are an open question.
+Fields: name or initials, skill categories and specific topics, proof (link or file reference, only what is needed), availability windows (Kazakhstan time), preferred contact, consent. Must state clearly what is shown to learners and when.
+
+#### M1 skill verification from the operator CLI (approved 2026-11-25)
+
+An active operator reviews the submitted project link or file reference from a
+private terminal. Mark the pending skill verified if the work demonstrates the
+stated skill and belongs to the mentor. Otherwise mark it rejected. Only
+verified skills appear in manual matching. The proof reference stays private to
+the operator. Record the decision with the time and operator ID, without copying
+the proof or personal details to the event.
+
+#### Student status and evidence retention (R04 and R05, approved 2026-11-25)
+
+The operator checks a current student card or enrollment confirmation without
+uploading or copying it. Store only the result, decision time, and operator ID.
+Real-pilot matching requires both confirmed student status and a verified skill.
+
+Remove the submitted project link or file reference from SkillSwap after 30
+days from submission, or immediately when consent is withdrawn. Keep the skill
+decision and event. A pending skill needs fresh proof once its reference expires.
+
+### Mentor profile fields and visibility (R01, approved 2026-11-30)
+
+A published profile shows the mentor's display name or initials, city, and
+verified skills. A short experience description is optional. Discovery
+results may expose only approved public fields. Phone numbers,
+Telegram handles, student verification documents, and work references remain
+private, including when a mentor publishes their profile.
+
+Profiles start hidden. The mentor explicitly chooses to publish or hide their
+profile. When hidden, the profile is removed from discovery and its direct
+link is unavailable to other viewers.
+
+| Viewer | Published profile | Hidden profile | Discover mentors |
+| ------ | ----------------- | -------------- | ---------------- |
+| Guest | Direct link | Unavailable | Sign-in required |
+| Signed-in account viewing another mentor | Direct link | Unavailable | Published profiles |
+| Profile owner | Own profile | Own profile | Published profiles |
+| Authorized operator | Internal access | Internal access | Existing operator tools |
+
+Published profile pages must ask search engines not to index them. SkillSwap
+keeps contact sharing inside the existing accepted-match flow. The sections
+below define how discovery and moderation apply this visibility model.
+
+#### Mentor discovery and request preference (R02, 2026-11-30)
+
+- A signed-in account can search profiles eligible for public display under
+  R01 and R03. Search a mentor's displayed name or initials and verified
+  skill topics, ignoring case. The city filter uses Almaty and Astana.
+  Sort alphabetically by the displayed name, with a stable order for ties.
+- Apply the same visibility rule on the server to search results, result
+  counts and direct links. Search responses contain only approved public
+  profile fields.
+- A learner may start the existing request flow from a profile. Save that
+  mentor as an optional learner preference, separate from the operator's
+  recommendation or assignment. The operator still chooses the match.
+- Recheck the profile before accepting the preference. If it is hidden,
+  restricted or otherwise unavailable, preserve the request and submit it
+  without the preference. Tell the learner what happened without exposing
+  details of an unavailable profile. If the profile becomes unavailable
+  later, the operator handles the request through the normal matching flow.
+
+#### Profile publication and moderation (R03, 2026-11-30)
+
+- An active mentor can publish their own profile after their student status
+  and at least one skill are verified. Publishing is an explicit choice.
+  A lost verification that leaves the profile ineligible hides it. After
+  verification is restored, the mentor can publish again manually. Expiry
+  of the private proof reference follows R04 and keeps the skill decision.
+- A signed-in user can report a visible profile. Route the report privately
+  to an authorized operator. The operator reviews it before deciding on
+  any restriction. Report details remain private.
+- An operator can restrict a profile and lift that restriction through the
+  private pilot tools. A restriction removes the profile from public views
+  and search and blocks publication by its owner. Lifting the restriction
+  returns the profile to hidden. The mentor may then choose to publish
+  again once eligible.
+- The operator reviews already scheduled meetings manually. Private
+  meeting access follows R05 and R07. In the first release, profile
+  restrictions are operator decisions.
+- R05 still defines who is responsible for safety cases and the response
+  commitment. The event contract for profile publication and moderation
+  belongs to R10.
 
 ### M2 Mentor brief (highest-risk screen)
 
@@ -293,6 +442,28 @@ States:
 - Learner cancelled (clear message, thank the mentor).
 - Brief expired.
 
+#### M2 first invitation from the operator CLI (approved 2026-11-25)
+
+An active operator selects one verified skill in the eligible request's category
+and manually sends the private brief link to that mentor. The response deadline
+and link expiry are the earlier of 48 hours after issue and the request deadline.
+The request remains in matching until the mentor proposes a valid time. Use the
+existing structured brief and existing L2/L3 states. Subsequent assignment after
+a decline or expiry follows the separate rematching rules.
+
+#### M2 manual replacement (R07/R11, approved 2026-11-28)
+
+When the operator opens the matching queue, record overdue invitations with no
+mentor response as `mentor_no_reply` once. An existing proposed time counts as
+a response. For a decline, a withdrawal before confirmation, or a recorded
+no-reply, the operator can select another verified mentor for the same request
+before its deadline. Choose a mentor who has not already received this request,
+revoke the prior brief links, and send the new link manually. Use the same
+reply deadline rules as for the first invitation.
+
+The learner returns to the existing L2 waiting state. Only the proposal shown
+to the learner can be confirmed or declined in L3.
+
 ### M3 Mentor confirmation
 
 What was sent, what happens next, who to contact, and how to withdraw. No upsell, no gamification.
@@ -309,6 +480,24 @@ Reachable from every token page. Choose a category, free text optional, submit. 
 
 Plain-language page: what is collected, who sees it, when contact details are shared, how to withdraw. The legal wording is **not** drafted here and needs review before real pilot use.
 
+#### Pilot consent withdrawal (R05, approved 27 November 2026)
+
+The participant contacts the team. An active operator records withdrawal for the
+participant ID in the private CLI. Disable participation for that role and revoke
+links addressed to it. Remove its structured phone and Telegram records and
+mentor work references. Keep the existing history apart from these contact
+records and record `consent_withdrawn`. The operator receives the IDs of open
+requests and meetings for manual follow-up.
+
+### P10 Operator access (approved 2026-11-26)
+
+The pilot uses a private CLI on a trusted workstation. Arsen or a designated
+administrator grants and revokes individual operator IDs with the target
+database owner's connection. Operators use their active operator ID for
+manual operations. The learner and mentor account roles remain separate.
+Record each grant or revocation with its timestamp and optional administrator
+participant ID.
+
 ## 7. Event mapping
 
 Event names come from `docs/DATA_DICTIONARY.md`. The front end sends events through a server endpoint; the server assigns the anonymised `participant_id`. No contact data in any event field.
@@ -324,7 +513,8 @@ Event names come from `docs/DATA_DICTIONARY.md`. The front end sends events thro
 | L3 confirm                        | `match_accepted`                      |                                                       |
 | L4 session starts                 | `session_started`                     |                                                       |
 | Session ends                      | `session_completed`                   | with duration                                         |
-| L4 "cannot make it", no one shows | `no_show`                             | `reason_code` required                                |
+| L4 participant cancels             | `session_cancelled`                   | participant and session template version              |
+| Operator verifies a no-show in L4  | `no_show`                             | absence reason, operator and session template version |
 | L5 usefulness                     | `usefulness_submitted`                |                                                       |
 | L5 trust                          | `trust_submitted`                     |                                                       |
 | X2 report                         | `safety_flag`                         | `reason_code` required                                |
@@ -388,7 +578,7 @@ For the coding agent and the team:
 - No hero with gradient blobs, generic stock icons, emoji as decoration, or three identical feature cards.
 - No default component-library look left unchanged (default radius, default shadows, default fonts).
 - No fake social proof, testimonials, counters, or "join 1,000 students".
-- No dashboards, no sidebars, no profile pages.
+- Keep private request, brief, meeting and rating pages focused on their own flow. The workspace and mentor profiles follow the account and R01–R03 rules.
 - No animation that exists only to look modern.
 - No copy invented by the agent. Use the strings file.
 - No new fields, screens or events that are not in this document.

@@ -1,8 +1,21 @@
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import type { DatabaseExecutor } from "@/db/types";
 import * as schema from "@/db/schema";
 import { events, participants } from "@/db/schema";
+
+export const operatorAccessDecision = z.enum(["granted", "revoked"]);
+
+export const operatorVerificationDecision = z.enum(["verified", "rejected"]);
+
+function isVerificationDecision(
+  name: (typeof schema.eventName.enumValues)[number],
+) {
+  return (
+    name === "skill_verification_decided" ||
+    name === "mentor_student_status_decided"
+  );
+}
 
 const eventInputSchema = z
   .object({
@@ -40,6 +53,45 @@ const eventInputSchema = z
         message: "Required for this event",
       });
     }
+    if (isVerificationDecision(event.eventName)) {
+      if (!operatorVerificationDecision.safeParse(event.reasonCode).success) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["reasonCode"],
+          message: "Required verification decision",
+        });
+      }
+      if (event.note != null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["note"],
+          message: "Verification events cannot contain notes",
+        });
+      }
+    }
+    if (event.eventName === "operator_access_changed") {
+      if (!operatorAccessDecision.safeParse(event.reasonCode).success) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["reasonCode"],
+          message: "Required operator access decision",
+        });
+      }
+      if (event.note != null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["note"],
+          message: "Operator access events cannot contain notes",
+        });
+      }
+    }
+    if (event.eventName === "consent_withdrawn" && event.note != null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["note"],
+        message: "Consent withdrawal events cannot contain notes",
+      });
+    }
     if (event.sourceChannel && !/^[a-zA-Z0-9_-]+$/.test(event.sourceChannel)) {
       ctx.addIssue({
         code: "custom",
@@ -47,24 +99,29 @@ const eventInputSchema = z
         message: "Use a non-identifying code",
       });
     }
-    if (event.note && containsContactData(event.note)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["note"],
-        message: "Notes cannot contain contact details",
-      });
+    for (const field of ["note", "reasonCode", "sourceChannel"] as const) {
+      const value = event[field];
+      if (value && containsContactData(value)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: "Event metadata cannot contain contact details",
+        });
+      }
     }
   });
 
 const emailPattern = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
-const handlePattern = /(?:^|\s)@[a-zA-Z0-9_]{2,}/;
+const handlePattern = /(?:^|[^a-zA-Z0-9_])@[a-zA-Z0-9_]{2,}/;
 const phonePattern = /(?:\+?\d[\s().-]*){9,}/;
+const contactLinkPattern = /\b(?:t\.me|telegram\.me|wa\.me)\//i;
 
 export function containsContactData(value: string): boolean {
   return (
     emailPattern.test(value) ||
     handlePattern.test(value) ||
-    phonePattern.test(value)
+    phonePattern.test(value) ||
+    contactLinkPattern.test(value)
   );
 }
 
@@ -83,23 +140,62 @@ export type EventContext = {
   actorParticipantId?: string;
 };
 
-type Transaction = Parameters<
-  Parameters<NodePgDatabase<typeof schema>["transaction"]>[0]
->[0];
-type EventDatabase = NodePgDatabase<typeof schema> | Transaction;
+const eventContextSchema = z
+  .object({
+    participantId: z.string().regex(/^[LMO]-[0-9a-f]{10}$/),
+    dataOrigin: z.enum(schema.dataOrigin.enumValues),
+    templateVersion: z
+      .string()
+      .refine((value) => value.trim().length > 0)
+      .nullable()
+      .optional(),
+    actorParticipantId: z
+      .string()
+      .regex(/^O-[0-9a-f]{10}$/)
+      .optional(),
+  })
+  .strict();
+
+export function validateEventContext(context: EventContext) {
+  return eventContextSchema.parse(context);
+}
 
 export async function recordEvent(
-  database: EventDatabase,
-  context: EventContext,
+  database: DatabaseExecutor,
+  serverContext: EventContext,
   untrustedInput: EventInput,
 ) {
   const input = validateEventInput(untrustedInput);
+  const context = validateEventContext(serverContext);
   const [participant] = await database
     .select({ role: participants.role })
     .from(participants)
     .where(eq(participants.participantId, context.participantId))
     .limit(1);
   if (!participant) throw new Error("Event participant not found");
+
+  if (
+    isVerificationDecision(input.eventName) &&
+    (participant.role !== "mentor" || !context.actorParticipantId)
+  ) {
+    throw new Error("Verification requires a mentor and operator actor");
+  }
+
+  if (
+    input.eventName === "operator_access_changed" &&
+    participant.role !== "operator"
+  ) {
+    throw new Error("Operator access requires an operator subject");
+  }
+
+  if (
+    input.eventName === "consent_withdrawn" &&
+    (participant.role === "operator" || !context.actorParticipantId)
+  ) {
+    throw new Error(
+      "Consent withdrawal requires a participant and an operator actor",
+    );
+  }
 
   if (context.actorParticipantId) {
     const [actor] = await database

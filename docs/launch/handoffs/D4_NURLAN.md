@@ -72,7 +72,7 @@
 
 - 1 декабря 2026, D4 / Нурлан → D5 и D6. Открыт [PR №42](https://github.com/Arsench1kk/SkillSwap/pull/42),
   ветка `codex/nurlan-completion-rating-boundary`, head
-  `0c733f4dc2b8ce31857f2234736f4992f5451ffc`. Base `main`
+  `a3ea97045458591404e585a20cb47b302385c9ce`. Base `main`
   `10576f1389652ce2f2d0aab6d2a0da1cb9bced86`. Опирается на завершение встречи
   через CLI из [D1-H021](D1_ARSEN.md#d1-h021) и окно L5 из D4-H001.
 - В `apps/web/src/services/sessions/complete-session.ts` команда
@@ -82,7 +82,9 @@
   Для D6 регрессия включена в `publish-session.integration.test.ts`.
   Там же проверены конкурирующие решения двух операторов о завершении и неявке:
   у встречи и заявки один итог, событие принадлежит победившему оператору.
-  Локально прошли 57 целевых тестов, lint, typecheck и Prettier.
+  Тестовые встречи создаются с уже проверенным наставником, чтобы их данные
+  не занимали места в очереди D5. На чистой базе прошли все 366 тестов проекта,
+  а также lint и typecheck.
   Доставка записи в `main` ожидает объединения [PR №9](https://github.com/Arsench1kk/SkillSwap/pull/9).
 
 ## История исходящих передач

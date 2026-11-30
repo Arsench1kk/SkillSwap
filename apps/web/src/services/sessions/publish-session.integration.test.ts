@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { db, pool } from "@/db/client";
 import {
   events,
@@ -456,6 +456,95 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await expect(
         db.select().from(feedback).where(eq(feedback.sessionId, meeting.id)),
       ).resolves.toEqual([]);
+    });
+
+    it("issues a rating link at the inclusive cutoff and rejects a retry one millisecond later", async () => {
+      const { schedule } = await pair();
+      const operator = await createParticipant(db, { role: "operator" });
+      const cutoff = new Date();
+      const actualEnd = new Date(cutoff.getTime() - 2 * hour);
+      const actualStart = new Date(actualEnd.getTime() - 45 * 60_000);
+      const meeting = await schedule("Review a spreadsheet", actualStart);
+      const input = {
+        sessionId: meeting.id,
+        operatorId: operator.participantId,
+        actualStart,
+        actualEnd,
+      };
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(cutoff);
+        const result = await completeSession(db, input);
+        if (!result.ratingLink)
+          throw new Error("Expected a link at the cutoff");
+        await expect(
+          getRatingPage(result.ratingLink.token),
+        ).resolves.toMatchObject({ state: "form" });
+        vi.setSystemTime(cutoff.getTime() + 1);
+        await expect(completeSession(db, input)).resolves.toEqual({
+          ratingLink: null,
+          reason: "window_closed",
+        });
+        await expect(
+          getRatingPage(result.ratingLink.token),
+        ).resolves.toMatchObject({ state: "skipped" });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("commits only one outcome when operators report completion and absence concurrently", async () => {
+      const { learner, schedule } = await pair();
+      const first = await createParticipant(db, { role: "operator" });
+      const second = await createParticipant(db, { role: "operator" });
+      const actualStart = new Date(Date.now() - hour);
+      const meeting = await schedule("Review the chart", actualStart);
+      const [completion, absence] = await Promise.allSettled([
+        completeSession(db, {
+          operatorId: first.participantId,
+          sessionId: meeting.id,
+          actualStart,
+          actualEnd: new Date(actualStart.getTime() + 45 * 60_000),
+        }),
+        recordSessionNoShow(db, {
+          operatorId: second.participantId,
+          sessionId: meeting.id,
+          absent: "both",
+        }),
+      ]);
+      const completed = completion.status === "fulfilled";
+      const rejected = completed ? absence : completion;
+      expect(rejected).toMatchObject({
+        status: "rejected",
+        reason: new Error("Meeting unavailable"),
+      });
+      expect(absence.status).toBe(completed ? "rejected" : "fulfilled");
+      const outcome = completed ? "completed" : "no_show";
+      const rows = await db
+        .select({
+          session: sessions.completionState,
+          request: learnerRequests.status,
+        })
+        .from(sessions)
+        .innerJoin(matches, eq(matches.id, sessions.matchId))
+        .innerJoin(learnerRequests, eq(learnerRequests.id, matches.requestId))
+        .where(eq(sessions.id, meeting.id));
+      expect(rows).toEqual([{ session: outcome, request: outcome }]);
+      const log = await db
+        .select({ name: events.eventName, actor: events.actor })
+        .from(events)
+        .where(eq(events.participantId, learner.participantId));
+      expect(log).toEqual([
+        {
+          name: completed ? "session_completed" : "no_show",
+          actor: completed ? first.participantId : second.participantId,
+        },
+      ]);
+      const ratings = await db
+        .select({ id: feedback.id })
+        .from(feedback)
+        .where(eq(feedback.sessionId, meeting.id));
+      expect(ratings).toHaveLength(completed ? 1 : 0);
     });
 
     it("records a late completion without opening a new feedback window", async () => {

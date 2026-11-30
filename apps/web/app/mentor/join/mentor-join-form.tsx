@@ -16,7 +16,7 @@ export function MentorJoinForm() {
   const [contactType, setContactType] = useState<"telegram" | "phone">(
     "telegram",
   );
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<"account" | "legacy" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -50,7 +50,8 @@ export function MentorJoinForm() {
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error("join_failed");
-      setSubmitted(true);
+      const result = (await response.json()) as { accountLinked?: boolean };
+      setSubmitted(result.accountLinked ? "account" : "legacy");
     } catch {
       setError(messages.mentorSubmitError);
     } finally {
@@ -63,8 +64,13 @@ export function MentorJoinForm() {
       <section className="request-form" aria-live="polite">
         <h2>{messages.mentorSubmittedTitle}</h2>
         <p>{messages.mentorSubmittedText}</p>
-        <Link className="public-text-link" href="/">
-          {messages.privacyBack}
+        <Link
+          className="public-text-link"
+          href={submitted === "account" ? "/prototype?view=profile" : "/"}
+        >
+          {submitted === "account"
+            ? messages.mentorProfileBackLink
+            : messages.privacyBack}
         </Link>
       </section>
     );

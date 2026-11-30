@@ -672,6 +672,26 @@ export const messages = {
   prototypeSessionDetails: "Session details",
   prototypeSessionPlan:
     "Bring the file or question you are working on. You will have 45 minutes to work through it together.",
+  mentorProfileLoading: "Loading your profile…",
+  mentorProfileLoadFailed: "Your profile could not be loaded.",
+  mentorProfileSaveFailed: "We could not save your profile. Try again.",
+  mentorProfileInvalid:
+    "Check your name and city. Keep links and contact details out of the profile.",
+  mentorProfileCity: "City",
+  mentorProfileCitySelect: "Choose a city",
+  mentorProfileVerifiedSkills: "Verified skills",
+  mentorProfileNoVerifiedSkills: "Your verified skills will appear here.",
+  mentorProfileVisibility: "Profile visibility",
+  mentorProfileRequirements:
+    "Save your name and city. You can publish once the team verifies your student status and a skill.",
+  mentorProfileRestricted:
+    "An operator has restricted publication of this profile.",
+  mentorProfileHidden: "Your profile is hidden.",
+  mentorProfilePublished: "Your profile is published.",
+  mentorProfilePublish: "Publish profile",
+  mentorProfileHide: "Hide profile",
+  mentorProfileOpenPublic: "Open published profile",
+  mentorProfileBackLink: "Go to my profile",
   prototypeProfileTitleSelf: "A profile that shows what you can help with",
   prototypeEditProfile: "Edit profile",
   prototypeDisplayName: "Display name",

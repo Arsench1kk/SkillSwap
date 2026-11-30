@@ -5,6 +5,26 @@ export type TranslationCatalog = Partial<Record<MessageKey, string>>;
 
 export const translations = {
   ru: {
+    mentorProfileLoading: "Загружаем профиль…",
+    mentorProfileLoadFailed: "Не удалось загрузить профиль.",
+    mentorProfileSaveFailed:
+      "Не удалось сохранить профиль. Попробуйте ещё раз.",
+    mentorProfileInvalid:
+      "Проверьте имя и город. Ссылки и контакты храните отдельно от профиля.",
+    mentorProfileCity: "Город",
+    mentorProfileCitySelect: "Выберите город",
+    mentorProfileVerifiedSkills: "Проверенные навыки",
+    mentorProfileNoVerifiedSkills: "Здесь появятся ваши проверенные навыки.",
+    mentorProfileVisibility: "Видимость профиля",
+    mentorProfileRequirements:
+      "Сохраните имя и город. Опубликовать профиль можно после проверки студенческого статуса и навыка.",
+    mentorProfileRestricted: "Оператор ограничил публикацию этого профиля.",
+    mentorProfileHidden: "Ваш профиль скрыт.",
+    mentorProfilePublished: "Ваш профиль опубликован.",
+    mentorProfilePublish: "Опубликовать профиль",
+    mentorProfileHide: "Скрыть профиль",
+    mentorProfileOpenPublic: "Открыть опубликованный профиль",
+    mentorProfileBackLink: "Перейти в мой профиль",
     languageLabel: "Язык",
     languageEnglish: "Английский",
     languageRussian: "Русский",
@@ -470,6 +490,26 @@ export const translations = {
       "Разберите задачу онлайн и определите следующий шаг.",
   } satisfies TranslationCatalog,
   kk: {
+    mentorProfileLoading: "Профиль жүктелуде…",
+    mentorProfileLoadFailed: "Профильді жүктеу мүмкін болмады.",
+    mentorProfileSaveFailed:
+      "Профильді сақтау мүмкін болмады. Қайталап көріңіз.",
+    mentorProfileInvalid:
+      "Атыңыз бен қаланы тексеріңіз. Сілтемелер мен байланыс деректерін профильден бөлек сақтаңыз.",
+    mentorProfileCity: "Қала",
+    mentorProfileCitySelect: "Қаланы таңдаңыз",
+    mentorProfileVerifiedSkills: "Расталған дағдылар",
+    mentorProfileNoVerifiedSkills: "Мұнда расталған дағдыларыңыз көрсетіледі.",
+    mentorProfileVisibility: "Профильдің көрінуі",
+    mentorProfileRequirements:
+      "Атыңыз бен қалаңызды сақтаңыз. Студенттік мәртебеңіз бен бір дағдыңыз расталған соң профильді жариялай аласыз.",
+    mentorProfileRestricted: "Оператор бұл профильді жариялауды шектеді.",
+    mentorProfileHidden: "Профиліңіз жасырылған.",
+    mentorProfilePublished: "Профиліңіз жарияланды.",
+    mentorProfilePublish: "Профильді жариялау",
+    mentorProfileHide: "Профильді жасыру",
+    mentorProfileOpenPublic: "Жарияланған профильді ашу",
+    mentorProfileBackLink: "Менің профиліме өту",
     languageLabel: "Тіл",
     languageEnglish: "Ағылшын тілі",
     languageRussian: "Орыс тілі",

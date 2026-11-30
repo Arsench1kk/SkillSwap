@@ -17,6 +17,15 @@ function isVerificationDecision(
   );
 }
 
+function isOwnerProfileEvent(
+  name: (typeof schema.eventName.enumValues)[number],
+) {
+  return (
+    name === "mentor_profile_updated" ||
+    name === "mentor_profile_visibility_changed"
+  );
+}
+
 const eventInputSchema = z
   .object({
     eventName: z.enum(schema.eventName.enumValues),
@@ -51,6 +60,24 @@ const eventInputSchema = z
         code: "custom",
         path: ["reasonCode"],
         message: "Required for this event",
+      });
+    }
+    if (isOwnerProfileEvent(event.eventName) && event.note != null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["note"],
+        message: "Profile events cannot contain notes",
+      });
+    }
+    if (
+      event.eventName === "mentor_profile_visibility_changed" &&
+      event.reasonCode !== "published" &&
+      event.reasonCode !== "hidden"
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reasonCode"],
+        message: "Profile visibility outcome is required",
       });
     }
     if (isVerificationDecision(event.eventName)) {
@@ -195,6 +222,13 @@ export async function recordEvent(
     throw new Error(
       "Consent withdrawal requires a participant and an operator actor",
     );
+  }
+
+  if (
+    isOwnerProfileEvent(input.eventName) &&
+    (participant.role !== "mentor" || context.actorParticipantId)
+  ) {
+    throw new Error("Profile owner events require a mentor");
   }
 
   if (context.actorParticipantId) {

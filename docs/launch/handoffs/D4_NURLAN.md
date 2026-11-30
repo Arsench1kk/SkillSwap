@@ -66,6 +66,25 @@
   Локально прошли 8 интеграционных тестов PostgreSQL и 12 браузерных тестов,
   lint, typecheck и Prettier.
 
+<a id="d4-h008"></a>
+
+## D4-H008 — последний момент выдачи ссылки на отзыв L5
+
+- 1 декабря 2026, D4 / Нурлан → D5 и D6. Открыт [PR №42](https://github.com/Arsench1kk/SkillSwap/pull/42),
+  ветка `codex/nurlan-completion-rating-boundary`, head
+  `0c733f4dc2b8ce31857f2234736f4992f5451ffc`. Base `main`
+  `10576f1389652ce2f2d0aab6d2a0da1cb9bced86`. Опирается на завершение встречи
+  через CLI из [D1-H021](D1_ARSEN.md#d1-h021) и окно L5 из D4-H001.
+- В `apps/web/src/services/sessions/complete-session.ts` команда
+  `completeSession` выдаёт ссылку и ровно в момент `actualEnd + 2h`, когда
+  форма ещё открыта. Спустя миллисекунду повтор возвращает `window_closed`.
+- D5 при обработке результата команды может использовать выданную ссылку.
+  Для D6 регрессия включена в `publish-session.integration.test.ts`.
+  Там же проверены конкурирующие решения двух операторов о завершении и неявке:
+  у встречи и заявки один итог, событие принадлежит победившему оператору.
+  Локально прошли 57 целевых тестов, lint, typecheck и Prettier.
+  Доставка записи в `main` ожидает объединения [PR №9](https://github.com/Arsench1kk/SkillSwap/pull/9).
+
 ## История исходящих передач
 
 <a id="d4-h001"></a>

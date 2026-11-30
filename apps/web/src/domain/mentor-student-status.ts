@@ -50,6 +50,11 @@ export async function setMentorStudentStatus(
         studentStatusVerified: verified,
         studentStatusCheckedAt: at,
         studentStatusCheckedBy: actorId,
+        ...(verified
+          ? {}
+          : {
+              publication: sql`case when ${mentorProfiles.publication} = 'published' then 'hidden'::mentor_profile_publication else ${mentorProfiles.publication} end`,
+            }),
       })
       .where(
         and(

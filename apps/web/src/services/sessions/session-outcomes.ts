@@ -15,6 +15,7 @@ import {
   type TransitionContext,
 } from "@/domain/state-machines";
 import { isOpenSession, lockSession } from "./lock-session";
+import { googleMeetUrl } from "./publish-session";
 
 type LockedSession = NonNullable<Awaited<ReturnType<typeof lockSession>>>;
 
@@ -94,6 +95,8 @@ export function actOnSessionLink(
       eventName = "session_cancelled";
     } else {
       if (session.completionState === "started") return "ok" as const;
+      if (!googleMeetUrl.safeParse(session.meetUrl).success)
+        return "state_changed" as const;
       await tx
         .update(sessions)
         .set({ completionState: "started" })

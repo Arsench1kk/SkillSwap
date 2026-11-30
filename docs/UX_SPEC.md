@@ -413,6 +413,22 @@ below define how discovery and moderation apply this visibility model.
   commitment. The event contract for profile publication and moderation
   belongs to R10.
 
+#### Server read contract for mentor profiles
+
+- `GET /api/mentor/profiles/:publicId` accepts the generated public UUID.
+  A valid published profile returns `{ profile }`. An unknown or unavailable
+  profile returns 404. Guests can use the direct profile endpoint.
+- `GET /api/account/mentors` requires an account session. It accepts optional
+  `q`, `city` (`almaty` or `astana`) and a one-based `page`. It returns
+  `{ profiles, hasMore }` with up to 20 results.
+- Each public profile contains `publicId`, `displayName`, `city`, optional
+  experience represented by a nullable `experience`, and verified skill topics
+  in `skills`. These routes share the same visibility predicate and omit
+  private fields. Responses use `no-store` and `noindex`.
+- Existing profiles receive public IDs and start hidden. Revoking student
+  verification hides a published profile in the same transaction. Publishing
+  again requires a new owner choice under R03.
+
 ### M2 Mentor brief (highest-risk screen)
 
 This is the most important screen in the product. It must be readable on a phone in about 30 seconds.

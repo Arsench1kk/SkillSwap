@@ -43,6 +43,12 @@ export const participantStatus = pgEnum("participant_status", [
   "withdrawn",
 ]);
 export const contactType = pgEnum("contact_type", ["telegram", "phone"]);
+export const mentorCity = pgEnum("mentor_city", ["almaty", "astana"]);
+export const mentorProfilePublication = pgEnum("mentor_profile_publication", [
+  "hidden",
+  "published",
+  "restricted",
+]);
 export const skillCategory = pgEnum("skill_category", ["STEM", "creative"]);
 export const skillVerificationState = pgEnum("skill_verification_state", [
   "pending",
@@ -310,6 +316,11 @@ export const mentorProfiles = pgTable(
     participantId: text("participant_id")
       .primaryKey()
       .references(() => participants.participantId),
+    publicId: uuid("public_id").notNull().defaultRandom(),
+    city: mentorCity("city"),
+    publication: mentorProfilePublication("publication")
+      .notNull()
+      .default("hidden"),
     displayName: text("display_name"),
     experienceStatement: text("experience_statement"),
     availabilityWindows: jsonb("availability_windows")
@@ -329,6 +340,11 @@ export const mentorProfiles = pgTable(
       .defaultNow(),
   },
   (table) => [
+    uniqueIndex("mentor_profiles_public_id_unique").on(table.publicId),
+    check(
+      "mentor_profiles_published_fields",
+      sql`${table.publication} <> 'published' OR (${table.city} IS NOT NULL AND ${table.displayName} IS NOT NULL AND btrim(${table.displayName}) <> '' AND ${table.studentStatusVerified} IS TRUE)`,
+    ),
     check(
       "mentor_profiles_student_status_check",
       sql`(${table.studentStatusVerified} IS NULL AND ${table.studentStatusCheckedAt} IS NULL AND ${table.studentStatusCheckedBy} IS NULL) OR (${table.studentStatusVerified} IS NOT NULL AND ${table.studentStatusCheckedAt} IS NOT NULL AND ${table.studentStatusCheckedBy} IS NOT NULL)`,

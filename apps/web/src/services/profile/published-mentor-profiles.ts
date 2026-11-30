@@ -17,6 +17,11 @@ import {
   skillEvidence,
 } from "@/db/schema";
 import type { DatabaseExecutor } from "@/db/types";
+import {
+  hasCompleteVerifiedProfile,
+  isPublicProfileColumn,
+  verifiedMentorTopics,
+} from "./profile-visibility";
 
 export const mentorSearchInput = z
   .object({
@@ -28,14 +33,6 @@ export const mentorSearchInput = z
 
 const PAGE_SIZE = 20;
 
-// Keep contact-like text from legacy name, experience and topic fields out of
-// both the public projection and the fields matched by search.
-const privateTextPattern = String.raw`@|://|www\.|[[:alnum:]_-]+\.[[:alpha:]]{2,}/|[[:digit:]]([[:space:]().+-]*[[:digit:]]){8,}`;
-
-function isPublicText(column: SQLWrapper) {
-  return sql`btrim(${column}) <> '' and ${column} !~* ${privateTextPattern}`;
-}
-
 function includesText(column: SQLWrapper, query: string) {
   return sql`strpos(lower(${column}), lower(${query})) > 0`;
 }
@@ -44,27 +41,14 @@ function publishedMentorProfiles(
   database: DatabaseExecutor,
   filter: { publicId: string } | z.output<typeof mentorSearchInput>,
 ) {
-  const verifiedTopic = and(
-    eq(skillEvidence.mentorParticipantId, mentorProfiles.participantId),
-    eq(skillEvidence.verificationState, "verified"),
-    isPublicText(skillEvidence.topic),
-  );
-  const topics = database
-    .selectDistinct({ topic: skillEvidence.topic })
-    .from(skillEvidence)
-    .where(verifiedTopic)
-    .orderBy(asc(skillEvidence.topic));
-
+  const topics = verifiedMentorTopics(database);
   const eligible = and(
     eq(mentorProfiles.publication, "published"),
-    eq(mentorProfiles.studentStatusVerified, true),
     eq(participants.role, "mentor"),
     eq(participants.status, "active"),
     isNotNull(participants.consentGivenAt),
     isNull(participants.consentWithdrawnAt),
-    isNotNull(mentorProfiles.city),
-    isPublicText(mentorProfiles.displayName),
-    exists(topics),
+    hasCompleteVerifiedProfile(database),
   );
   const requested =
     "publicId" in filter
@@ -75,15 +59,10 @@ function publishedMentorProfiles(
             ? or(
                 includesText(mentorProfiles.displayName, filter.q),
                 exists(
-                  database
-                    .select({ topic: skillEvidence.topic })
-                    .from(skillEvidence)
-                    .where(
-                      and(
-                        verifiedTopic,
-                        includesText(skillEvidence.topic, filter.q),
-                      ),
-                    ),
+                  verifiedMentorTopics(
+                    database,
+                    includesText(skillEvidence.topic, filter.q),
+                  ),
                 ),
               )
             : undefined,
@@ -96,7 +75,7 @@ function publishedMentorProfiles(
       city: sql<(typeof mentorCity.enumValues)[number]>`${mentorProfiles.city}`,
       experience: sql<
         string | null
-      >`case when ${isPublicText(mentorProfiles.experienceStatement)} then btrim(${mentorProfiles.experienceStatement}) end`,
+      >`case when ${isPublicProfileColumn(mentorProfiles.experienceStatement)} then btrim(${mentorProfiles.experienceStatement}) end`,
       skills: sql<string[]>`array(${topics})`,
     })
     .from(mentorProfiles)

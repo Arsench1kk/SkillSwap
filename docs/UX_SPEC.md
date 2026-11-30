@@ -113,6 +113,8 @@ Tokens are unguessable, single-person, and expire. Expired links show a clear pa
 | AUTH-2 | Sign in | Pending, invalid credentials, email not verified, success to workspace. |
 | AUTH-3 | Password recovery | Generic reset-request success, provider/configuration error. |
 | AUTH-4 | Set new password | Missing/invalid/expired token, mismatch, pending, success back to sign in. |
+| MP-1 | My mentor profile | Loading, first-time M1, saved view, edit, save/cancel, retry, hidden/published/restricted. |
+| MP-2 | Published mentor profile | Visible by direct link, unavailable when hidden or ineligible. |
 
 Better Auth owns credentials, password hashing, verification tokens and sessions. Resend delivers email. Auth account email is separate from `participant_contacts` and is never copied to events. `account_participants` maps an authenticated user ID to one anonymised participant ID per role (`learner` or `mentor`); the account ID is never copied to requests, contacts, or events. A single account may therefore map to both role-specific participant records.
 
@@ -428,6 +430,34 @@ below define how discovery and moderation apply this visibility model.
 - Existing profiles receive public IDs and start hidden. Revoking student
   verification hides a published profile in the same transaction. Publishing
   again requires a new owner choice under R03.
+
+#### MP-1 My mentor profile
+
+A signed-in account in the mentor role opens My profile in the workspace.
+Before the account has a mentor record, offer M1 as the first step. M1
+uses the consent supplied in its form to link the profile and skill
+evidence to the account. Repeating an account's first submission preserves
+the existing profile. The legacy anonymous M1 route still issues a
+separate participant ID.
+
+The mentor edits their name or initials, city and optional experience
+(up to 280 characters). List verified skills read-only. Show loading,
+empty, saved, editing, service error with retry, and validation states.
+Cancel discards the current draft. Keep typed values after a failed save.
+Contact details and links belong in private fields.
+
+Publish and hide are explicit profile actions on saved fields. A hidden
+profile shows the requirements for publication until the owner is eligible.
+A restricted profile shows that an operator restricted it. Publishing
+offers a direct link to MP-2. The account API serves fields and visibility
+for the session's own mentor profile at `/api/account/mentor-profile`.
+
+#### MP-2 Published mentor profile
+
+The direct page at `/mentor/profile/:publicId` reads the same projection
+as the public profile API. Show the name or initials, city, optional
+experience and verified skills. An unavailable profile uses the not-found
+view. Serve the page without indexing or cached profile data.
 
 ### M2 Mentor brief (highest-risk screen)
 

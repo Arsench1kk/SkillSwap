@@ -50,6 +50,7 @@ import {
 } from "@/features/discovery/prototype-mentors";
 import { PrototypeMentorCard } from "@/features/profile/prototype-mentor-card";
 import { PrototypeProfile } from "@/features/profile/prototype-profile";
+import { AccountMentorProfile } from "@/features/profile/account-mentor-profile";
 import {
   PrototypeInvitations,
   PrototypeMentorHome,
@@ -167,7 +168,14 @@ function PrototypeWorkspace({
       : authSession?.user
         ? "learner"
         : requestedRole);
-  const [screen, setScreen] = useState<Screen>("home");
+  const [screen, setScreen] = useState<Screen>(
+    authSession?.user &&
+      role === "mentor" &&
+      searchParams.get("view") === "profile"
+      ? "profile"
+      : "home",
+  );
+  const hasMentorProfileWorkspace = !isDemoMode && role === "mentor";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [filter, setFilter] = useState<SkillFilter>("all");
@@ -921,7 +929,11 @@ function PrototypeWorkspace({
             />
           )}
 
-          {screen === "profile" && (
+          {screen === "profile" && hasMentorProfileWorkspace && (
+            <AccountMentorProfile />
+          )}
+
+          {screen === "profile" && !hasMentorProfileWorkspace && (
             <PrototypeProfile
               isDemoMode={isDemoMode}
               editingProfile={editingProfile}
@@ -982,12 +994,25 @@ function PrototypeWorkspace({
                     <p>{t("prototypeContactSharingHint")}</p>
                   </div>
                 </div>
-                <SettingToggle
-                  title={t("prototypePublicProfile")}
-                  detail={t("prototypePublicProfileHint")}
-                  checked={profileVisible}
-                  onChange={() => setProfileVisible((value) => !value)}
-                />
+                {isDemoMode && (
+                  <SettingToggle
+                    title={t("prototypePublicProfile")}
+                    detail={t("prototypePublicProfileHint")}
+                    checked={profileVisible}
+                    onChange={() => setProfileVisible((value) => !value)}
+                  />
+                )}
+                {hasMentorProfileWorkspace && (
+                  <button
+                    className={styles.settingsLink}
+                    onClick={() => openScreen("profile")}
+                  >
+                    <span>
+                      <strong>{t("mentorProfileVisibility")}</strong>
+                    </span>
+                    <ArrowRight size={17} />
+                  </button>
+                )}
                 <SettingToggle
                   title={t("prototypeNotifications")}
                   detail={t("prototypeNotificationSettingHint")}

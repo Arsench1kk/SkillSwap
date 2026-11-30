@@ -7,6 +7,11 @@ import {
   skillEvidence,
 } from "@/db/schema";
 import { createParticipant } from "@/domain/participants";
+import {
+  AccountAccessError,
+  ensureAccountParticipant,
+} from "@/domain/account-participants";
+import { requireAccountSession } from "@/lib/account-session";
 import { recordEvent } from "@/domain/events";
 import { allowRateLimitedAttempt } from "@/domain/rate-limit";
 import { kazakhstanLocalTimeToUtc } from "@/domain/time";
@@ -68,22 +73,40 @@ export async function POST(request: Request) {
       .catch("rehearsal")
       .parse(process.env.SKILLSWAP_DATA_ORIGIN);
     const now = new Date();
-    await db.transaction(async (tx) => {
-      const participant = await createParticipant(tx, {
-        role: "mentor",
-        consentGivenAt: now,
-      });
+    const session = await requireAccountSession(
+      request.headers,
+      "mentor",
+    ).catch((error: unknown) => {
+      if (error instanceof AccountAccessError && error.code === "unauthorized")
+        return null;
+      throw error;
+    });
+    const created = await db.transaction(async (tx) => {
+      const participant = session
+        ? await ensureAccountParticipant(tx, {
+            authUserId: session.authUserId,
+            role: "mentor",
+            consentGivenAt: now,
+          })
+        : await createParticipant(tx, { role: "mentor", consentGivenAt: now });
+      const [profile] = await tx
+        .insert(mentorProfiles)
+        .values({
+          participantId: participant.participantId,
+          displayName: input.displayName,
+          availabilityWindows: availability as NonNullable<
+            (typeof availability)[number]
+          >[],
+        })
+        .onConflictDoNothing({ target: mentorProfiles.participantId })
+        .returning({
+          id: mentorProfiles.participantId,
+        });
+      if (!profile) return false;
       await tx.insert(participantContacts).values({
         participantId: participant.participantId,
         contactType: input.contactType,
         value: input.contact,
-      });
-      await tx.insert(mentorProfiles).values({
-        participantId: participant.participantId,
-        displayName: input.displayName,
-        availabilityWindows: availability as NonNullable<
-          (typeof availability)[number]
-        >[],
       });
       await tx.insert(skillEvidence).values({
         mentorParticipantId: participant.participantId,
@@ -101,9 +124,15 @@ export async function POST(request: Request) {
           taskCategory: input.category,
         },
       );
+      return true;
     });
-    return NextResponse.json({ ok: true }, { status: 201 });
-  } catch {
+    return NextResponse.json(
+      { ok: true, ...(session ? { accountLinked: true } : {}) },
+      { status: created ? 201 : 200 },
+    );
+  } catch (error) {
+    if (error instanceof AccountAccessError)
+      return NextResponse.json({ error: error.code }, { status: 403 });
     return NextResponse.json({ error: "join_unavailable" }, { status: 503 });
   }
 }

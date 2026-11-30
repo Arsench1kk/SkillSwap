@@ -17,6 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { mentorCities, mentorPublications } from "../contracts/mentor-profile";
 import { accountActiveRole, authUsers } from "./auth-schema";
 
 export {
@@ -43,12 +44,11 @@ export const participantStatus = pgEnum("participant_status", [
   "withdrawn",
 ]);
 export const contactType = pgEnum("contact_type", ["telegram", "phone"]);
-export const mentorCity = pgEnum("mentor_city", ["almaty", "astana"]);
-export const mentorProfilePublication = pgEnum("mentor_profile_publication", [
-  "hidden",
-  "published",
-  "restricted",
-]);
+export const mentorCity = pgEnum("mentor_city", mentorCities);
+export const mentorProfilePublication = pgEnum(
+  "mentor_profile_publication",
+  mentorPublications,
+);
 export const skillCategory = pgEnum("skill_category", ["STEM", "creative"]);
 export const skillVerificationState = pgEnum("skill_verification_state", [
   "pending",
@@ -160,6 +160,8 @@ export const eventName = pgEnum("event_name", [
   "mentor_student_status_decided",
   "operator_access_changed",
   "consent_withdrawn",
+  "mentor_profile_updated",
+  "mentor_profile_visibility_changed",
 ]);
 export const tokenPurpose = pgEnum("token_purpose", [
   "learner_status",

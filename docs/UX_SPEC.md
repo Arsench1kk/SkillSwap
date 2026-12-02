@@ -406,9 +406,14 @@ below define how discovery and moderation apply this visibility model.
   A lost verification that leaves the profile ineligible hides it. After
   verification is restored, the mentor can publish again manually. Expiry
   of the private proof reference follows R04 and keeps the skill decision.
-- A signed-in user can report a visible profile. Route the report privately
-  to an authorized operator. The operator reviews it before deciding on
-  any restriction. Report details remain private.
+- A signed-in user can open the X2 report form on a visible profile. X2 uses
+  the existing categories and optional details. Show pending, sent, failure
+  with retry and unavailable if the profile was hidden before submission.
+  The private operator queue shows the category and submission time. Its
+  single-report command shows details and the account email for a first
+  reply within 24 hours. The duty operator records when they replied.
+  Remove report text after 30 days. The operator reviews the report before
+  deciding on a restriction.
 - An operator can restrict a profile and lift that restriction through the
   private pilot tools. A restriction removes the profile from public views
   and search and blocks publication by its owner. Lifting the restriction
@@ -417,9 +422,8 @@ below define how discovery and moderation apply this visibility model.
 - The operator reviews already scheduled meetings manually. Private
   meeting access follows R05 and R07. In the first release, profile
   restrictions are operator decisions.
-- R05 still defines who is responsible for safety cases and the response
-  commitment. The event contract for profile publication and moderation
-  belongs to R10.
+- R05 assigns profile reports to the duty operator and fixes the response
+  time. R10 defines the publication and moderation audit events.
 
 #### Server read contract for mentor profiles
 

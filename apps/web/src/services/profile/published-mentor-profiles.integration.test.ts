@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { GET as search } from "../../../app/api/account/mentors/route";
@@ -141,13 +142,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
     });
 
     it("requires sign-in and searches name or skill in alphabetical order with a city filter", async () => {
-      const params = { q: "  skIlL-fiNdEr  " };
+      const suffix = randomUUID().slice(0, 8);
+      const params = { q: `  skIlL-fiNdEr-${suffix}  ` };
       const zara = await profile({
         name: "Zara Search Test",
-        topic: "Skill-Finder exercise",
+        topic: `Skill-Finder-${suffix} exercise`,
       });
       const alia = await profile({
-        name: "Alia Skill-Finder",
+        name: `Alia Skill-Finder-${suffix}`,
         city: "astana",
         topic: "Data modelling",
       });

@@ -1116,6 +1116,46 @@
   на 360 px, форматирование, lint, typecheck и
   [CI №155](https://github.com/Arsench1kk/SkillSwap/actions/runs/46484357200).
 
+<a id="d1-h038"></a>
+
+## D1-H038 — поиск наставников и предпочтение в заявке
+
+Арсен реализовал блок для D2, D3, D5 и D6. [PR №44](https://github.com/Arsench1kk/SkillSwap/pull/44)
+из `codex/arsen-learner-mentor-discovery`, head
+`94540b06d42f1e3e4fca536f14b4d1bb7176abff`, слит коммитом
+`77243d099eb5033c4c98ec602f3dbc276dd1cf5e`. База — D1-H037, R02 и PR №40–41.
+Используйте путь MD-1 → MP-2 → L1. Привязка `preferredMentorPublicId`
+действует как предпочтение. Очередь показывает `learnerPreferred` только
+у доступного кандидата. CI и проверки на 360 px прошли.
+На отдельной базе пилота применена миграция 0017.
+
+<a id="d1-h039"></a>
+
+## D1-H039 — интеграция изменений Нурлана
+
+Нурлан написал исходные PR №37, №38, №39 и №42. Арсен собрал их в
+[PR №43](https://github.com/Arsench1kk/SkillSwap/pull/43), ветка
+`codex/arsen-integrate-nurlan-lifecycle`, head
+`b73a6b8178d7179f96a84af1706f695c60c4d704`, merge
+`63b925a9e205daa2eadae76e37a1d19064bdd827`. База — D4 PR №8 и D1-H037.
+D4, D5 и D6 используют команду `npm run db:expire-feedback` и контракты
+D4-H006–H008 из [журнала Нурлана](D4_NURLAN.md), объединённого через PR №9.
+Прошли обе миграционные проверки, статические проверки, сборка и Playwright.
+
+<a id="d1-h040"></a>
+
+## D1-H040 — жалобы и модерация профиля
+
+Арсен реализовал блок для D2–D6. [PR №45](https://github.com/Arsench1kk/SkillSwap/pull/45)
+из `codex/arsen-profile-moderation`, head
+`13a28855d159d97fffefdb2c818d0ff1a2b3b3a3`, merge
+`9568357e9508c26e10645673e4021b1b25f359be`. База — #44 и R03/R05/R10.
+D5 использует закрытый `scripts/operator/profile-reports.ts`, D6 — команду
+очистки текста после 30 дней. D2 и D3 используют действующий общий фильтр
+публичной видимости. При снятии ограничения профиль остаётся скрытым.
+D4 сохраняет правила доступа к встречам R07. CI и проверки прав прошли.
+Миграция 0018 применена к отдельной базе пилота.
+
 ## Совместная проверка и общие ограничения
 
 Четыре блока объединены только в локальной ветке `codex/arsen-integration-check`:

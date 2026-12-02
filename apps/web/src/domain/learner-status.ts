@@ -44,6 +44,8 @@ export type LearnerStatusPageData = {
   proposal?: { matchId: string; startsAt: string };
   /** UTC ISO value of `proposedTime`. */
   proposedTimeAt?: string;
+  /** Scheduled start persisted on the session, in UTC. */
+  confirmedStartsAt?: string;
   mentor?: {
     displayName: string | null;
     year: number | null;
@@ -51,7 +53,7 @@ export type LearnerStatusPageData = {
     proofType: string | null;
     experience: string | null;
   };
-  contacts?: { type: string; value: string }[];
+  contacts?: { role: "mentor" | "learner"; type: string; value: string }[];
   reportHref?: string;
 };
 
@@ -200,6 +202,7 @@ async function loadLearnerStatus(
       status: matches.status,
       createdAt: matches.createdAt,
       sessionCompletionState: sessions.completionState,
+      sessionStartsAt: sessions.startsAt,
     })
     .from(matches)
     .leftJoin(sessions, eq(sessions.matchId, matches.id))
@@ -341,9 +344,25 @@ async function loadLearnerStatus(
   const learnerContact =
     candidate &&
     (candidate.requestId === request.id || learnerContacts.length === 1)
-      ? [{ type: candidate.type, value: candidate.value }]
+      ? [
+          {
+            role: "learner" as const,
+            type: candidate.type,
+            value: candidate.value,
+          },
+        ]
       : [];
-  return { ...data, contacts: [...mentorContact, ...learnerContact] };
+  return {
+    ...data,
+    confirmedStartsAt: match.sessionStartsAt?.toISOString(),
+    contacts: [
+      ...mentorContact.map((contact) => ({
+        ...contact,
+        role: "mentor" as const,
+      })),
+      ...learnerContact,
+    ],
+  };
 }
 
 export async function getReadyLearnerMatch(token: string) {

@@ -1,0 +1,201 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import * as schema from "../../src/db/schema";
+import { createParticipant } from "../../src/domain/participants";
+import { createPrivateLink } from "../../src/domain/private-links";
+import { toKazakhstanDateInput } from "../../src/domain/time";
+import { localeCookieName } from "../../src/i18n/config";
+import { createFixturePool } from "../support/database";
+
+const {
+  learnerRequests,
+  matches,
+  mentorBriefs,
+  mentorProfiles,
+  participantContacts,
+  sessions,
+} = schema;
+const pool = createFixturePool();
+const db = drizzle(pool, { schema });
+
+test.afterAll(() => pool.end());
+
+test("L3 shows the saved meeting and role-specific contacts after reload", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing test server URL");
+  await page.setViewportSize({ width: 360, height: 850 });
+  const signup = await page.request.post("/api/auth/sign-up/email", {
+    headers: { origin: baseURL },
+    data: {
+      activeRole: "learner",
+      name: "Synthetic learner",
+      email: `${randomUUID()}@example.test`,
+      password: "only-for-isolated-browser-test",
+    },
+  });
+  await expect(signup).toBeOK();
+  const day = 86_400_000;
+  const date = (offset: number) =>
+    toKazakhstanDateInput(new Date(Date.now() + offset * day));
+  const learnerContact = "@demo_learner";
+  const mentorContact = "@demo_mentor";
+  const task = "My pivot table misses rows from a new data source";
+  const submitted = await page.request.post("/api/account/requests", {
+    data: {
+      category: "STEM",
+      task,
+      tried: "I refreshed the table and checked the source sheet.",
+      deadline: date(7),
+      windows: [2, 3].map((offset) => ({
+        start: `${date(offset)}T10:00`,
+        end: `${date(offset)}T11:00`,
+      })),
+      giveBack: "",
+      contactType: "telegram",
+      contact: learnerContact,
+      consent: true,
+    },
+  });
+  await expect(submitted).toBeOK();
+  const { requestId } = await submitted.json();
+  const { token } = await createPrivateLink(db, {
+    purpose: "learner_status",
+    subjectType: "learner_request",
+    subjectId: requestId,
+    expiresAt: new Date(Date.now() + day),
+  });
+  const mentor = await createParticipant(db, {
+    role: "mentor",
+    consentGivenAt: new Date(),
+  });
+  await db
+    .insert(mentorProfiles)
+    .values({ participantId: mentor.participantId, displayName: "Aida S." });
+  await db.insert(participantContacts).values({
+    participantId: mentor.participantId,
+    contactType: "telegram",
+    value: mentorContact,
+  });
+  const [request] = await db
+    .update(learnerRequests)
+    .set({ status: "matched" })
+    .where(eq(learnerRequests.id, requestId))
+    .returning();
+  const startsAt = new Date(request.preferredWindows[0].startUtc);
+  await db.insert(mentorBriefs).values({
+    requestId,
+    mentorParticipantId: mentor.participantId,
+    templateVersion: "d2-test-v1",
+    sentAt: new Date(),
+    answerBy: new Date(Date.now() + day),
+    status: "slot_proposed",
+  });
+  const [match] = await db
+    .insert(matches)
+    .values({
+      requestId,
+      mentorParticipantId: mentor.participantId,
+      humanDecision: "accepted",
+      mentorAcceptedAt: new Date(),
+      proposedSlotAt: startsAt,
+      status: "proposed",
+    })
+    .returning({ id: matches.id });
+
+  const endpoint = `/api/account/requests/${requestId}`;
+  const before = await page.request.get(endpoint);
+  await expect(before).toBeOK();
+  const { page: matched } = await before.json();
+  expect(matched.state).toBe("matched");
+  expect(matched).not.toHaveProperty("contacts");
+  expect(matched).not.toHaveProperty("confirmedStartsAt");
+
+  await page.goto(`/request/${token}`);
+  await expect(page.getByText("Times you gave")).toBeVisible();
+  await expect(page.getByText(learnerContact)).toHaveCount(0);
+  await expect(page.getByText(mentorContact)).toHaveCount(0);
+  await page.getByRole("link", { name: "SkillSwap", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Confirm this time" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Time confirmed" }),
+  ).toBeVisible();
+
+  const [meeting] = await db
+    .select({ startsAt: sessions.startsAt })
+    .from(sessions)
+    .where(eq(sessions.matchId, match.id));
+  expect(meeting.startsAt).toEqual(startsAt);
+  const time = page.locator("time");
+  for (const [locale, duration, zone, mentorLabel, learnerLabel] of [
+    [
+      "en",
+      "Your 45-minute session",
+      "Almaty time",
+      "Mentor contact",
+      "Your contact",
+    ],
+    [
+      "ru",
+      "Ваша 45-минутная встреча",
+      "время Алматы",
+      "Контакт наставника",
+      "Ваш контакт",
+    ],
+    [
+      "kk",
+      "45 минуттық кездесуіңіз",
+      "Алматы уақыты",
+      "Тәлімгердің байланысы",
+      "Сіздің байланысыңыз",
+    ],
+  ]) {
+    await context.addCookies([
+      { name: localeCookieName, value: locale, url: baseURL },
+    ]);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.getByRole("heading", { name: duration })).toBeVisible();
+    await expect(time).toHaveCount(1);
+    await expect(time).toHaveAttribute("datetime", startsAt.toISOString());
+    await expect(time).toContainText(`10:00 (${zone})`);
+    await expect(
+      page.getByText(mentorLabel, { exact: true }).locator(".."),
+    ).toContainText(mentorContact);
+    await expect(
+      page.getByText(learnerLabel, { exact: true }).locator(".."),
+    ).toContainText(learnerContact);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+  }
+
+  await context.addCookies([
+    { name: localeCookieName, value: "en", url: baseURL },
+  ]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/prototype");
+  await page
+    .getByRole("button", { name: "My requests", exact: true })
+    .press("Enter");
+  await page.getByRole("button", { name: "Open request" }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Time confirmed" }),
+  ).toBeVisible();
+  await expect(time).toHaveAttribute("datetime", startsAt.toISOString());
+  await expect(page.getByText("Times you gave")).toHaveCount(0);
+  await expect(
+    page.getByText("Mentor contact", { exact: true }).locator(".."),
+  ).toContainText(mentorContact);
+  await expect(
+    page.getByText("Your contact", { exact: true }).locator(".."),
+  ).toContainText(learnerContact);
+});

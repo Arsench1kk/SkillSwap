@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { db } from "@/db/client";
+import { PublishedProfileRequestLink } from "@/features/profile/published-profile-request-link";
 import { getServerTranslator } from "@/src/i18n/server";
 import { getPublishedMentorProfile } from "@/services/profile/published-mentor-profiles";
 
@@ -67,6 +68,7 @@ async function PublicMentorProfile({
               ))}
             </ul>
           </section>
+          <PublishedProfileRequestLink publicId={profile.publicId} />
         </article>
       </div>
     </main>

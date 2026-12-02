@@ -931,6 +931,15 @@ export const messages = {
     "Describe the task you want to work through in one focused session.",
   prototypePreviewNotice:
     "Preview mode · sample content only · changes are not saved",
+  mentorDiscoverySearchLabel: "Name or skill",
+  mentorDiscoveryAllCities: "All cities",
+  mentorDiscoveryError: "Could not load mentors. Try again.",
+  mentorDiscoveryNoResults: "No mentors match your search.",
+  mentorDiscoveryPrevious: "Previous page",
+  mentorDiscoveryNext: "Next page",
+  requestPreferSelectedMentor: "Prefer this mentor if available",
+  requestMentorPreferenceUnavailable:
+    "Request sent. The selected mentor is unavailable. The team will review your request.",
   prototypeNoMentorsYet: "No mentor profiles are available yet.",
   prototypeNoMentorsYetText:
     "Describe the task you need help with. The team will review your request and look for a student with relevant experience.",

@@ -110,6 +110,9 @@ test("signed-in learner can submit an account request on mobile", async ({
     await route.fulfill({ status: 200, json: { requests: [] } });
   });
 
+  await page.route("**/api/account/mentors?*", (route) =>
+    route.fulfill({ json: { profiles: [], hasMore: false } }),
+  );
   await page.goto("/prototype");
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page
@@ -179,6 +182,9 @@ test("a new learner sees only account identity and empty account sections", asyn
     }),
   );
 
+  await page.route("**/api/account/mentors?*", (route) =>
+    route.fulfill({ json: { profiles: [], hasMore: false } }),
+  );
   await page.goto("/prototype");
   await expect(
     page.getByRole("heading", {

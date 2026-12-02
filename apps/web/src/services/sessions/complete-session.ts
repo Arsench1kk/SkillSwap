@@ -100,7 +100,7 @@ export async function completeSession(
 
     const closesAt = ratingWindowClosesAt(actualEnd);
     const expiresAt = new Date(actualEnd.getTime() + 24 * 60 * 60 * 1000);
-    if (closesAt.getTime() <= Date.now()) {
+    if (closesAt.getTime() < Date.now()) {
       return { ratingLink: null, reason: "window_closed" } as const;
     }
 

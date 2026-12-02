@@ -25,7 +25,13 @@ const stateCopy: Record<
   ineligible: ["requestIneligibleTitle", "requestIneligibleStatus"],
 };
 
-export function LearnerStatusView({ page }: { page: LearnerStatusPageData }) {
+export function LearnerStatusView({
+  page,
+  account,
+}: {
+  page: Omit<LearnerStatusPageData, "token"> & { token?: string };
+  account?: { endpoint: string; onUpdated: () => void };
+}) {
   const { language, translate: t } = useLanguage();
   const formatTime = (iso: string | undefined, fallback: string | undefined) =>
     iso ? formatKazakhstanTime(new Date(iso), language) : fallback;
@@ -49,6 +55,7 @@ export function LearnerStatusView({ page }: { page: LearnerStatusPageData }) {
   }
 
   const [titleKey, descriptionKey] = stateCopy[page.state];
+  const Frame = account ? "div" : "main";
   const windows = page.windowStartsAt
     ? page.windowStartsAt.map((iso) =>
         formatKazakhstanTime(new Date(iso), language),
@@ -56,11 +63,13 @@ export function LearnerStatusView({ page }: { page: LearnerStatusPageData }) {
     : page.windows;
 
   return (
-    <main className="public-page">
-      <div className="public-content">
-        <Link className="public-brand" href="/">
-          {t("brand")}
-        </Link>
+    <Frame className={account ? undefined : "public-page"}>
+      <div className={account ? undefined : "public-content"}>
+        {!account && (
+          <Link className="public-brand" href="/">
+            {t("brand")}
+          </Link>
+        )}
         <section className="public-panel" aria-labelledby="status-title">
           <h1 id="status-title" className="public-title">
             {t(titleKey)}
@@ -163,18 +172,22 @@ export function LearnerStatusView({ page }: { page: LearnerStatusPageData }) {
           <LearnerStatusActions
             state={page.state}
             token={page.token}
+            endpoint={account?.endpoint}
+            onUpdated={account?.onUpdated}
             proposal={page.proposal}
             deadline={page.deadlineInput ?? ""}
             windows={page.windowInputs ?? []}
           />
-          <Link
-            className="public-text-link status-report-link"
-            href={`/report/${encodeURIComponent(page.token)}`}
-          >
-            {t("requestReportProblem")}
-          </Link>
+          {page.token && (
+            <Link
+              className="public-text-link status-report-link"
+              href={`/report/${encodeURIComponent(page.token)}`}
+            >
+              {t("requestReportProblem")}
+            </Link>
+          )}
         </section>
       </div>
-    </main>
+    </Frame>
   );
 }

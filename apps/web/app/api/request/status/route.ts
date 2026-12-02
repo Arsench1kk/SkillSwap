@@ -6,47 +6,14 @@ import { learnerRequests } from "@/db/schema";
 import { verifyPrivateLink } from "@/domain/private-links";
 import { allowRateLimitedAttempt } from "@/domain/rate-limit";
 import {
-  cancelLearnerRequest,
-  confirmLearnerMatch,
-  declineLearnerMatch,
-  updateLearnerRequest,
-  type LearnerActionResult,
-} from "../../../../src/services/learner/request-actions";
+  actOnLearnerStatus,
+  learnerActionResponse,
+  learnerStatusActionInput,
+} from "../../../../src/services/learner/learner-status-action";
 
-const actionSchema = z
-  .object({
-    token: z.string().min(1).max(128),
-    action: z.enum(["cancel", "confirm", "decline", "update"]),
-    proposal: z
-      .object({ matchId: z.uuid(), startsAt: z.iso.datetime() })
-      .strict()
-      .optional(),
-    deadline: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional(),
-    windows: z
-      .array(
-        z.object({ start: z.string().min(1), end: z.string().min(1) }).strict(),
-      )
-      .min(2)
-      .max(3)
-      .optional(),
-  })
-  .strict();
-
-const dataOrigin = z
-  .enum(["real_pilot", "constructed", "rehearsal"])
-  .catch("rehearsal")
-  .parse(process.env.SKILLSWAP_DATA_ORIGIN);
-
-function respond(result: LearnerActionResult) {
-  if (result.ok) return NextResponse.json({ ok: true });
-  return NextResponse.json(
-    { error: result.error },
-    { status: result.error === "invalid_update" ? 400 : 409 },
-  );
-}
+const actionSchema = learnerStatusActionInput.extend({
+  token: z.string().min(1).max(128),
+});
 
 export async function POST(request: Request) {
   const parsed = actionSchema.safeParse(await request.json().catch(() => null));
@@ -80,32 +47,9 @@ export async function POST(request: Request) {
     if (!requestRow)
       return NextResponse.json({ error: "link_unavailable" }, { status: 410 });
 
-    const context = {
-      requestId: requestRow.id,
-      dataOrigin,
-      proposal: parsed.data.proposal,
-    };
-    switch (parsed.data.action) {
-      case "update":
-        if (!parsed.data.deadline || !parsed.data.windows)
-          return NextResponse.json({ error: "state_changed" }, { status: 409 });
-        return respond(
-          await updateLearnerRequest(
-            db,
-            {
-              deadline: parsed.data.deadline,
-              windows: parsed.data.windows,
-            },
-            context,
-          ),
-        );
-      case "cancel":
-        return respond(await cancelLearnerRequest(db, context));
-      case "decline":
-        return respond(await declineLearnerMatch(db, context));
-      case "confirm":
-        return respond(await confirmLearnerMatch(db, context));
-    }
+    return await learnerActionResponse(
+      actOnLearnerStatus(db, requestRow.id, parsed.data),
+    );
   } catch (error) {
     if (process.env.NODE_ENV !== "production") {
       const details = error as {

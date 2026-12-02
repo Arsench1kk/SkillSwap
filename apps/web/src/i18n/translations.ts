@@ -205,6 +205,8 @@ export const translations = {
       "Команда отправит личную ссылку на встречу по указанному вами контакту.",
     accountSessionsNoUpcoming: "Предстоящих встреч нет.",
     accountSessionsNoPast: "Прошедших встреч нет.",
+    accountRequestUnavailable: "Эта заявка недоступна.",
+    accountRequestNoShow: "Встреча не состоялась.",
     mentorProfileLoading: "Загружаем профиль…",
     mentorProfileLoadFailed: "Не удалось загрузить профиль.",
     mentorProfileSaveFailed:
@@ -966,6 +968,8 @@ export const translations = {
       "Топ кездесудің жеке сілтемесін сіз көрсеткен байланыс жолымен жібереді.",
     accountSessionsNoUpcoming: "Алдағы кездесулер жоқ.",
     accountSessionsNoPast: "Өткен кездесулер жоқ.",
+    accountRequestUnavailable: "Бұл өтінім қолжетімсіз.",
+    accountRequestNoShow: "Кездесу өткен жоқ.",
     mentorProfileLoading: "Профиль жүктелуде…",
     mentorProfileLoadFailed: "Профильді жүктеу мүмкін болмады.",
     mentorProfileSaveFailed:

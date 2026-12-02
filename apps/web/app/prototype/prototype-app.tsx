@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { AccountRequestDetail } from "@/features/learner/account-request-detail";
 import { RequestForm } from "@/app/request/request-form";
 import { authClient } from "@/src/lib/auth-client";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
@@ -72,6 +73,24 @@ type Screen =
   | "settings"
   | "mentor-profile"
   | "new-request";
+function accountRequestState(status: string): PrototypeRequest["state"] {
+  switch (status) {
+    case "matched":
+      return "proposed";
+    case "session_scheduled":
+      return "confirmed";
+    case "completed":
+    case "cancelled":
+    case "no_match":
+    case "expired":
+    case "ineligible":
+    case "no_show":
+      return status;
+    default:
+      return "review";
+  }
+}
+
 const initialRequests = (
   t: ReturnType<typeof useTranslations>,
 ): PrototypeRequest[] => [
@@ -199,6 +218,9 @@ function PrototypeWorkspace({
   const [accountRequests, setAccountRequests] = useState<PrototypeRequest[]>(
     [],
   );
+  const [openAccountRequestId, setOpenAccountRequestId] = useState<
+    string | null
+  >(null);
   const [accountRequestsOwner, setAccountRequestsOwner] = useState<
     string | null
   >(null);
@@ -292,18 +314,11 @@ function PrototypeWorkspace({
       };
       const locale = { en: "en-GB", ru: "ru-RU", kk: "kk-KZ" }[language];
       setAccountRequests(
-        data.requests.map((request, index) => ({
-          id: index + 1,
+        data.requests.map((request) => ({
+          id: request.id,
           title: request.taskDescription,
           detail: `${request.taskCategory === "creative" ? t("requestAreaCreative") : t("requestAreaStem")} · ${new Date(request.deadlineAt).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "Asia/Almaty" })}`,
-          state:
-            request.status === "slot_proposed"
-              ? "proposed"
-              : request.status === "confirmed"
-                ? "confirmed"
-                : request.status === "completed"
-                  ? "completed"
-                  : "review",
+          state: accountRequestState(request.status),
           person: t("brand"),
           date: new Date(request.createdAt).toLocaleDateString(locale, {
             day: "numeric",
@@ -430,6 +445,7 @@ function PrototypeWorkspace({
 
   const openScreen = (next: Screen) => {
     if (editingProfile) cancelProfileEdit();
+    setOpenAccountRequestId(null);
     if (next !== "new-request" && preferredMentorPublicId) {
       setPreferredMentorPublicId(undefined);
       router.replace("/prototype", { scroll: false });
@@ -931,17 +947,36 @@ function PrototypeWorkspace({
             </section>
           )}
 
-          {screen === "requests" && role === "learner" && (
-            <PrototypeRequests
-              requests={requests}
-              hasAccount={Boolean(authSession?.user)}
-              requestsLoading={requestsLoading}
-              requestsLoadError={requestsLoadError}
-              onNewRequest={() => openScreen("new-request")}
-              onRetry={() => void loadAccountRequests()}
-              onOpen={notify}
-            />
-          )}
+          {screen === "requests" &&
+            role === "learner" &&
+            openAccountRequestId && (
+              <AccountRequestDetail
+                key={openAccountRequestId}
+                requestId={openAccountRequestId}
+                onBack={() => {
+                  setOpenAccountRequestId(null);
+                  void loadAccountRequests();
+                }}
+              />
+            )}
+
+          {screen === "requests" &&
+            role === "learner" &&
+            !openAccountRequestId && (
+              <PrototypeRequests
+                requests={requests}
+                hasAccount={Boolean(authSession?.user)}
+                requestsLoading={requestsLoading}
+                requestsLoadError={requestsLoadError}
+                onNewRequest={() => openScreen("new-request")}
+                onRetry={() => void loadAccountRequests()}
+                onOpen={(request, message) => {
+                  if (typeof request.id === "string")
+                    setOpenAccountRequestId(request.id);
+                  else notify(message);
+                }}
+              />
+            )}
 
           {screen === "requests" && role === "mentor" && !isDemoMode && (
             <AccountInvitations />

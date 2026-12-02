@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/db/client";
+import type { DatabaseExecutor } from "@/db/types";
 import {
   learnerRequests,
   matches,
@@ -144,10 +145,39 @@ export async function getLearnerStatusPage(
   )
     return expired;
 
-  const [request] = await db
+  return loadLearnerStatus(db, verified.subjectId, token);
+}
+
+export async function getAccountLearnerStatus(
+  database: DatabaseExecutor,
+  requestId: string,
+  learnerId: string,
+) {
+  const { token: _, ...page } = await loadLearnerStatus(
+    database,
+    requestId,
+    "",
+    learnerId,
+  );
+  return page;
+}
+
+async function loadLearnerStatus(
+  database: DatabaseExecutor,
+  requestId: string,
+  token: string,
+  learnerId?: string,
+): Promise<LearnerStatusPageData> {
+  const expired: LearnerStatusPageData = { state: "expired", token };
+  const [request] = await database
     .select()
     .from(learnerRequests)
-    .where(eq(learnerRequests.id, verified.subjectId))
+    .where(
+      and(
+        eq(learnerRequests.id, requestId),
+        learnerId ? eq(learnerRequests.participantId, learnerId) : undefined,
+      ),
+    )
     .limit(1);
   if (!request) return expired;
 
@@ -155,7 +185,7 @@ export async function getLearnerStatusPage(
   if (request.status === "expired" || request.status === "no_show")
     return expired;
 
-  const [match] = await db
+  const [match] = await database
     .select({
       id: matches.id,
       requestId: matches.requestId,
@@ -233,7 +263,7 @@ export async function getLearnerStatusPage(
     return base;
   }
 
-  const [mentor] = await db
+  const [mentor] = await database
     .select({
       displayName: mentorProfiles.displayName,
       year: participants.yearOfStudy,
@@ -246,7 +276,7 @@ export async function getLearnerStatusPage(
     )
     .where(eq(participants.participantId, match.mentorParticipantId))
     .limit(1);
-  const [proof] = await db
+  const [proof] = await database
     .select({
       category: skillEvidence.category,
       topic: skillEvidence.topic,
@@ -277,7 +307,7 @@ export async function getLearnerStatusPage(
   if (!isConfirmed || state !== "confirmed") return data;
 
   const [mentorContact, learnerContacts] = await Promise.all([
-    db
+    database
       .select({
         type: participantContacts.contactType,
         value: participantContacts.value,
@@ -285,7 +315,7 @@ export async function getLearnerStatusPage(
       .from(participantContacts)
       .where(eq(participantContacts.participantId, match.mentorParticipantId))
       .limit(1),
-    db
+    database
       .selectDistinct({
         type: participantContacts.contactType,
         value: participantContacts.value,

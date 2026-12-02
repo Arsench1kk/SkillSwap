@@ -162,6 +162,9 @@ export const eventName = pgEnum("event_name", [
   "consent_withdrawn",
   "mentor_profile_updated",
   "mentor_profile_visibility_changed",
+  "mentor_profile_reported",
+  "mentor_profile_restricted",
+  "mentor_profile_restriction_lifted",
 ]);
 export const tokenPurpose = pgEnum("token_purpose", [
   "learner_status",
@@ -568,6 +571,47 @@ export const reports = pgTable(
     index("reports_participant_created_idx").on(
       table.participantId,
       table.createdAt,
+    ),
+  ],
+);
+
+export const mentorProfileReports = pgTable(
+  "mentor_profile_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    mentorPublicId: uuid("mentor_public_id").notNull(),
+    reporterAccountId: text("reporter_account_id").references(
+      () => authUsers.id,
+      { onDelete: "set null" },
+    ),
+    category: reportCategory("category").notNull(),
+    details: text("details"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+    firstRepliedAt: timestamp("first_replied_at", {
+      withTimezone: true,
+      mode: "date",
+    }),
+    firstRepliedBy: text("first_replied_by"),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.mentorPublicId],
+      foreignColumns: [mentorProfiles.publicId],
+      name: "mentor_profile_reports_profile_fk",
+    }),
+    foreignKey({
+      columns: [table.firstRepliedBy],
+      foreignColumns: [participants.participantId],
+      name: "mentor_profile_reports_replied_by_fk",
+    }),
+    index("mentor_profile_reports_pending_idx")
+      .on(table.createdAt, table.id)
+      .where(sql`${table.firstRepliedAt} is null`),
+    check(
+      "mentor_profile_report_reply_pair",
+      sql`(${table.firstRepliedAt} is null) = (${table.firstRepliedBy} is null)`,
     ),
   ],
 );

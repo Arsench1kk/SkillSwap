@@ -26,6 +26,15 @@ function isOwnerProfileEvent(
   );
 }
 
+function isProfileModerationEvent(
+  name: (typeof schema.eventName.enumValues)[number],
+) {
+  return (
+    name === "mentor_profile_restricted" ||
+    name === "mentor_profile_restriction_lifted"
+  );
+}
+
 const eventInputSchema = z
   .object({
     eventName: z.enum(schema.eventName.enumValues),
@@ -62,7 +71,12 @@ const eventInputSchema = z
         message: "Required for this event",
       });
     }
-    if (isOwnerProfileEvent(event.eventName) && event.note != null) {
+    if (
+      (isOwnerProfileEvent(event.eventName) ||
+        isProfileModerationEvent(event.eventName) ||
+        event.eventName === "mentor_profile_reported") &&
+      event.note != null
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["note"],
@@ -78,6 +92,17 @@ const eventInputSchema = z
         code: "custom",
         path: ["reasonCode"],
         message: "Profile visibility outcome is required",
+      });
+    }
+    if (
+      event.eventName === "mentor_profile_reported" &&
+      !z.enum(schema.reportCategory.enumValues).safeParse(event.reasonCode)
+        .success
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reasonCode"],
+        message: "Profile report category is required",
       });
     }
     if (isVerificationDecision(event.eventName)) {
@@ -229,6 +254,19 @@ export async function recordEvent(
     (participant.role !== "mentor" || context.actorParticipantId)
   ) {
     throw new Error("Profile owner events require a mentor");
+  }
+
+  if (
+    isProfileModerationEvent(input.eventName) &&
+    (participant.role !== "mentor" || !context.actorParticipantId)
+  ) {
+    throw new Error("Profile moderation requires a mentor and operator actor");
+  }
+  if (
+    input.eventName === "mentor_profile_reported" &&
+    (participant.role !== "mentor" || context.actorParticipantId)
+  ) {
+    throw new Error("Profile reports require a mentor subject");
   }
 
   if (context.actorParticipantId) {

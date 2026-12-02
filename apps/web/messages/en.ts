@@ -474,7 +474,7 @@ export const messages = {
   requestMentorContact: "Mentor contact",
   // TODO(team): Rewrite learner status placeholder copy in the team's own voice before pilot.
   requestConfirmedMessage:
-    "The time is confirmed. Contact details are shown below.",
+    "The operator adds Google Meet and manually sends each of you a personal link to the session.",
   // TODO(team): Rewrite learner status placeholder copy in the team's own voice before pilot.
   requestMentorProofType: "Proof type",
   // TODO(team): Rewrite learner status placeholder copy in the team's own voice before pilot.

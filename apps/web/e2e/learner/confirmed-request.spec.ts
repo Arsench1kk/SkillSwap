@@ -135,27 +135,43 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
     .where(eq(sessions.matchId, match.id));
   expect(meeting.startsAt).toEqual(startsAt);
   const time = page.locator("time");
-  for (const [locale, duration, zone, mentorLabel, learnerLabel] of [
+  const nextStepEn =
+    "The operator adds Google Meet and manually sends each of you a personal link to the session.";
+  for (const [
+    locale,
+    title,
+    duration,
+    zone,
+    mentorLabel,
+    learnerLabel,
+    nextStep,
+  ] of [
     [
       "en",
+      "Time confirmed",
       "Your 45-minute session",
       "Almaty time",
       "Mentor contact",
       "Your contact",
+      nextStepEn,
     ],
     [
       "ru",
+      "Время подтверждено",
       "Ваша 45-минутная встреча",
       "время Алматы",
       "Контакт наставника",
       "Ваш контакт",
+      "Оператор добавляет Google Meet и вручную отправляет каждому из вас персональную ссылку на встречу.",
     ],
     [
       "kk",
+      "Уақыт расталды",
       "45 минуттық кездесуіңіз",
       "Алматы уақыты",
       "Тәлімгердің байланысы",
       "Сіздің байланысыңыз",
+      "Оператор Google Meet қосады және әрқайсыңызға кездесудің жеке сілтемесін қолмен жібереді.",
     ],
   ]) {
     await context.addCookies([
@@ -163,7 +179,9 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
     ]);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(page.getByRole("heading", { name: duration })).toBeVisible();
+    await expect(page.getByText(nextStep, { exact: true })).toBeVisible();
     await expect(time).toHaveCount(1);
     await expect(time).toHaveAttribute("datetime", startsAt.toISOString());
     await expect(time).toContainText(`10:00 (${zone})`);
@@ -190,6 +208,7 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
   await expect(
     page.getByRole("heading", { name: "Time confirmed" }),
   ).toBeVisible();
+  await expect(page.getByText(nextStepEn, { exact: true })).toBeVisible();
   await expect(time).toHaveAttribute("datetime", startsAt.toISOString());
   await expect(page.getByText("Times you gave")).toHaveCount(0);
   await expect(
@@ -198,4 +217,7 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
   await expect(
     page.getByText("Your contact", { exact: true }).locator(".."),
   ).toContainText(learnerContact);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(1440);
 });

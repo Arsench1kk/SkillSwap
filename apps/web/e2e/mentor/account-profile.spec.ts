@@ -124,6 +124,33 @@ test("a mentor edits and publishes a profile that opens directly for a guest", a
     guest.getByRole("heading", { name: "Aida Example" }),
   ).toBeVisible();
   await expect(guest.getByText("Spreadsheet formulas")).toBeVisible();
+  await expect(guest.getByText("Report this profile")).toHaveCount(0);
+
+  await page.route("**/api/account/mentor-profile-reports", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      publicId,
+      category: "mentor_conduct",
+      details: "Synthetic moderation test.",
+    });
+    await route.fulfill({ status: 201, json: { ok: true } });
+  });
+  await link.press("Enter");
+  await page.getByText("Report this profile").press("Enter");
+  await page.getByRole("radio", { name: "Mentor conduct" }).check();
+  await page
+    .getByRole("textbox", { name: "What happened? (optional)" })
+    .fill("Synthetic moderation test.");
+  await page.getByRole("button", { name: "Send report" }).press("Enter");
+  await expect(
+    page.getByText("Your report was sent to the team."),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "The duty operator will reply to your account email within 24 hours.",
+    ),
+  ).toBeVisible();
+  await page.goto("/prototype?view=profile");
+
   await expect(guest.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
     /noindex/,

@@ -13,6 +13,7 @@ const rateLimitScopeSchema = z.enum([
   "session-action",
   "rating-action",
   "report-action",
+  "mentor-profile-report-account",
   "learner-status-action",
   "learner-request-ip",
   "learner-request-account",

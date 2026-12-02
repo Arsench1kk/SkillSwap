@@ -325,6 +325,11 @@ export const translations = {
       "Предпросмотр · только примеры · изменения не сохраняются",
     prototypeShortcutSearch: "Искать наставников",
     loading: "Загрузка…",
+    profileReportAction: "Пожаловаться на профиль",
+    profileReportReply:
+      "Дежурный оператор ответит на почту аккаунта в течение 24 часов.",
+    profileReportUnavailable: "Этот профиль больше недоступен.",
+    profileReportError: "Не удалось отправить жалобу. Попробуйте ещё раз.",
     mentorDiscoverySearchLabel: "Имя или навык",
     mentorDiscoveryAllCities: "Все города",
     mentorDiscoveryError:
@@ -1037,6 +1042,11 @@ export const translations = {
       "Алдын ала көрініс · тек мысалдар · өзгерістер сақталмайды",
     prototypeShortcutSearch: "Тәлімгерлерді іздеу",
     loading: "Жүктелуде…",
+    profileReportAction: "Осы профильге шағымдану",
+    profileReportReply:
+      "Кезекші оператор аккаунт поштаңызға 24 сағат ішінде жауап береді.",
+    profileReportUnavailable: "Бұл профиль енді қолжетімсіз.",
+    profileReportError: "Шағымды жіберу мүмкін болмады. Қайталап көріңіз.",
     mentorDiscoverySearchLabel: "Аты немесе дағдысы",
     mentorDiscoveryAllCities: "Барлық қалалар",
     mentorDiscoveryError:

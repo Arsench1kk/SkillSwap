@@ -311,6 +311,11 @@ export const messages = {
   // TODO(team): Rewrite L5 placeholder copy in the team's own voice before pilot.
   ratingSelect: "Choose a rating",
   // TODO(team): Rewrite X2 placeholder copy in the team's own voice before pilot.
+  profileReportAction: "Report this profile",
+  profileReportReply:
+    "The duty operator will reply to your account email within 24 hours.",
+  profileReportUnavailable: "This profile is no longer available.",
+  profileReportError: "We could not send the report. Try again.",
   reportTitle: "Report a problem",
   // TODO(team): Rewrite X2 placeholder copy in the team's own voice before pilot.
   reportIntro: "Choose what this is about. Do not include contact details.",

@@ -196,6 +196,15 @@ export const translations = {
     authEmailResetAction: "Сбросить пароль",
     authEmailResetIgnore:
       "Если вы не запрашивали сброс, письмо можно проигнорировать.",
+    accountSessionTimeUnavailable: "Время встречи недоступно.",
+    accountSessionStarted: "Идёт встреча",
+    accountSessionCancelled: "Отменена",
+    accountSessionNoShow: "Не состоялась",
+    accountSessionsLoadError: "Не удалось загрузить встречи.",
+    accountSessionLinkNote:
+      "Команда отправит личную ссылку на встречу по указанному вами контакту.",
+    accountSessionsNoUpcoming: "Предстоящих встреч нет.",
+    accountSessionsNoPast: "Прошедших встреч нет.",
     mentorProfileLoading: "Загружаем профиль…",
     mentorProfileLoadFailed: "Не удалось загрузить профиль.",
     mentorProfileSaveFailed:
@@ -948,6 +957,15 @@ export const translations = {
     authEmailResetAction: "Құпиясөзді қалпына келтіру",
     authEmailResetIgnore:
       "Қалпына келтіруді сұрамаған болсаңыз, хатты елемеуге болады.",
+    accountSessionTimeUnavailable: "Кездесу уақыты қолжетімсіз.",
+    accountSessionStarted: "Кездесу өтіп жатыр",
+    accountSessionCancelled: "Тоқтатылды",
+    accountSessionNoShow: "Өткен жоқ",
+    accountSessionsLoadError: "Кездесулерді жүктеу мүмкін болмады.",
+    accountSessionLinkNote:
+      "Топ кездесудің жеке сілтемесін сіз көрсеткен байланыс жолымен жібереді.",
+    accountSessionsNoUpcoming: "Алдағы кездесулер жоқ.",
+    accountSessionsNoPast: "Өткен кездесулер жоқ.",
     mentorProfileLoading: "Профиль жүктелуде…",
     mentorProfileLoadFailed: "Профильді жүктеу мүмкін болмады.",
     mentorProfileSaveFailed:

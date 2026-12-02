@@ -53,6 +53,7 @@ import {
 import { PrototypeMentorCard } from "@/features/profile/prototype-mentor-card";
 import { PrototypeProfile } from "@/features/profile/prototype-profile";
 import { AccountInvitations } from "@/features/mentor/account-invitations";
+import { AccountSessions } from "@/features/sessions/account-sessions";
 import { AccountMentorProfile } from "@/features/profile/account-mentor-profile";
 import {
   PrototypeInvitations,
@@ -955,7 +956,16 @@ function PrototypeWorkspace({
             />
           )}
 
-          {screen === "sessions" && (
+          {screen === "sessions" && !isDemoMode && (
+            <AccountSessions
+              key={role}
+              onExplore={
+                role === "learner" ? () => openScreen("explore") : undefined
+              }
+            />
+          )}
+
+          {screen === "sessions" && isDemoMode && (
             <PrototypeSessions
               isDemoMode={isDemoMode}
               sessionTab={sessionTab}
@@ -1049,12 +1059,14 @@ function PrototypeWorkspace({
                     <ArrowRight size={17} />
                   </button>
                 )}
-                <SettingToggle
-                  title={t("prototypeNotifications")}
-                  detail={t("prototypeNotificationSettingHint")}
-                  checked={notifications}
-                  onChange={() => setNotifications((value) => !value)}
-                />
+                {isDemoMode && (
+                  <SettingToggle
+                    title={t("prototypeNotifications")}
+                    detail={t("prototypeNotificationSettingHint")}
+                    checked={notifications}
+                    onChange={() => setNotifications((value) => !value)}
+                  />
+                )}
                 <button
                   className={styles.settingsLink}
                   onClick={() => router.push("/privacy")}

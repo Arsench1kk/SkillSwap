@@ -5,6 +5,10 @@ export type TranslationCatalog = Partial<Record<MessageKey, string>>;
 
 export const translations = {
   ru: {
+    accountInvitationsLoadError: "Не удалось загрузить приглашения.",
+    accountInvitationsBack: "Вернуться к приглашениям",
+    accountInvitationUnavailable: "Это приглашение больше недоступно.",
+    accountInvitationDeclined: "Вы отклонили приглашение.",
     mentorTelegramInput: "Имя пользователя в Telegram",
     mentorPhoneInput: "Номер телефона",
     entryTitle: "Застряли на конкретной задаче?",
@@ -695,6 +699,10 @@ export const translations = {
       "Разберите задачу онлайн и определите следующий шаг.",
   } satisfies TranslationCatalog,
   kk: {
+    accountInvitationsLoadError: "Шақыруларды жүктеу мүмкін болмады.",
+    accountInvitationsBack: "Шақыруларға оралу",
+    accountInvitationUnavailable: "Бұл шақыру енді қолжетімсіз.",
+    accountInvitationDeclined: "Сіз шақырудан бас тарттыңыз.",
     requestTitle: "Қай жерде қиналып тұрғаныңызды айтыңыз",
     requestIntro:
       "Алматы мен Астанадағы ЖОО студенттеріне арналған. Тапсырманың мерзімі 14 күннен аспауы керек.",

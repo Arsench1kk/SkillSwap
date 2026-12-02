@@ -1,5 +1,15 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  gt,
+  inArray,
+  isNull,
+  or,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { z } from "zod";
 import type { DatabaseExecutor } from "@/db/types";
 import * as schema from "@/db/schema";
@@ -119,6 +129,27 @@ export async function verifyPrivateLink(
       recipientParticipantId: row.recipientParticipantId,
     }),
   };
+}
+
+export function hasLiveMentorBriefLink(
+  database: DatabaseExecutor,
+  briefId: string | SQLWrapper,
+  at: Date | ReturnType<typeof sql> = sql`now()`,
+) {
+  return exists(
+    database
+      .select({ id: linkTokens.id })
+      .from(linkTokens)
+      .where(
+        and(
+          eq(linkTokens.subjectId, sql`${briefId}::text`),
+          eq(linkTokens.purpose, "mentor_brief"),
+          eq(linkTokens.subjectType, "mentor_brief"),
+          isNull(linkTokens.revokedAt),
+          gt(linkTokens.expiresAt, at),
+        ),
+      ),
+  );
 }
 
 export async function revokePrivateLink(

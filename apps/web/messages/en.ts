@@ -952,6 +952,10 @@ export const messages = {
   prototypeNoInvitations: "No invitations yet.",
   prototypeNoInvitationsText:
     "When the team has a request that fits your experience, it will appear here.",
+  accountInvitationsLoadError: "Your invitations could not be loaded.",
+  accountInvitationsBack: "Back to invitations",
+  accountInvitationUnavailable: "This invitation is no longer available.",
+  accountInvitationDeclined: "You declined this invitation.",
   prototypeNoSessions: "No sessions yet.",
   prototypeNoSessionsText:
     "Once a session is arranged, its details will appear here.",

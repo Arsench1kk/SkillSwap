@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   learnerRequests,
@@ -6,9 +6,13 @@ import {
   mentorBriefs,
   participants,
 } from "@/db/schema";
-import { verifyPrivateLink } from "@/domain/private-links";
+import {
+  hasLiveMentorBriefLink,
+  verifyPrivateLink,
+} from "@/domain/private-links";
 import { resolveMentorBriefGate } from "@/domain/mentor-brief-state";
 import { transitionMentorBrief } from "@/domain/state-machines";
+import { findAccountParticipant } from "@/domain/account-participants";
 import { formatKazakhstanTime } from "@/domain/time";
 
 export type MentorBriefPageData = {
@@ -48,7 +52,7 @@ export function currentDataOrigin():
   );
 }
 
-function safeBriefText(value: string): string {
+export function safeBriefText(value: string): string {
   const email = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
   const handle = /(?:^|\s)@[a-zA-Z0-9_]{2,}/g;
   const phone = /(?:\+?\d[\s().-]*){9,}/g;
@@ -71,9 +75,14 @@ export async function getMentorBriefPage(
   )
     return expired;
 
-  const [row] = await db
+  return loadBrief(verified.subjectId, token, locale);
+}
+
+function briefRows() {
+  return db
     .select({
       briefId: mentorBriefs.id,
+      liveLink: sql<boolean>`${hasLiveMentorBriefLink(db, mentorBriefs.id)}`,
       mentorParticipantId: mentorBriefs.mentorParticipantId,
       mentorRole: participants.role,
       mentorStatus: participants.status,
@@ -101,17 +110,47 @@ export async function getMentorBriefPage(
         eq(matches.requestId, learnerRequests.id),
         eq(matches.mentorParticipantId, mentorBriefs.mentorParticipantId),
       ),
-    )
-    .where(eq(mentorBriefs.id, verified.subjectId))
-    .limit(1);
+    );
+}
 
-  if (!row || row.briefId !== verified.subjectId) return expired;
+function resolveState(
+  row: Awaited<ReturnType<typeof briefRows>>[number],
+  now: Date,
+) {
   const answerBy =
     row.deadlineAt < row.answerBy ? row.deadlineAt : row.answerBy;
-  const gate = resolveMentorBriefGate({ ...row, answerBy }, new Date());
-  if (gate === "expired") return expired;
-  if (gate === "cancelled") return { state: "cancelled", token };
-  if (gate === "confirmed")
+  const gate = resolveMentorBriefGate({ ...row, answerBy }, now);
+  if (gate !== "open") return gate;
+  if (row.briefStatus === "no_reply" || row.briefStatus === "declined")
+    return "declined";
+  if (row.briefStatus === "withdrawn") return "withdrawn";
+  return row.briefStatus === "accepted" || row.briefStatus === "slot_proposed"
+    ? "answered"
+    : "unanswered";
+}
+
+async function loadBrief(
+  briefId: string,
+  token: string,
+  locale: Parameters<typeof formatKazakhstanTime>[1],
+  mentorId?: string,
+): Promise<MentorBriefPageData> {
+  const expired: MentorBriefPageData = { state: "expired", token };
+  const [row, ambiguous] = await briefRows()
+    .where(
+      and(
+        eq(mentorBriefs.id, briefId),
+        mentorId ? eq(mentorBriefs.mentorParticipantId, mentorId) : undefined,
+      ),
+    )
+    .limit(2);
+  if (!row || ambiguous || (mentorId && !row.liveLink)) return expired;
+  const answerBy =
+    row.deadlineAt < row.answerBy ? row.deadlineAt : row.answerBy;
+  const state = resolveState(row, new Date());
+  if (state === "expired") return expired;
+  if (state === "cancelled") return { state, token };
+  if (state === "confirmed")
     return {
       state: "confirmed",
       token,
@@ -137,10 +176,8 @@ export async function getMentorBriefPage(
     );
   }
 
-  if (["no_reply"].includes(row.briefStatus)) {
-    return { state: "declined", token };
-  }
-  if (row.briefStatus === "withdrawn") return { state: "withdrawn", token };
+  if (row.briefStatus === "no_reply" || state === "withdrawn")
+    return { state, token };
 
   const windows = row.preferredWindows.map((window, index) => {
     const start = new Date(window.startUtc);
@@ -149,8 +186,6 @@ export async function getMentorBriefPage(
       label: formatKazakhstanTime(start, locale),
     };
   });
-  const isAnswered =
-    row.briefStatus === "accepted" || row.briefStatus === "slot_proposed";
   const proposedSlot = row.proposedSlotAt
     ? formatKazakhstanTime(row.proposedSlotAt, locale)
     : null;
@@ -169,12 +204,7 @@ export async function getMentorBriefPage(
     : null;
 
   return {
-    state:
-      row.briefStatus === "declined"
-        ? "declined"
-        : isAnswered
-          ? "answered"
-          : "unanswered",
+    state,
     token,
     taskDescription: safeBriefText(row.taskDescription),
     triedAlready: safeBriefText(row.triedAlready),
@@ -185,4 +215,49 @@ export async function getMentorBriefPage(
     proposedSlot,
     proposedSlotInput,
   };
+}
+
+export async function listAccountMentorInvitations(authUserId: string) {
+  const mentor = await findAccountParticipant(db, {
+    authUserId,
+    role: "mentor",
+  });
+  if (!mentor) return [];
+  const rows = await briefRows()
+    .where(
+      and(
+        eq(mentorBriefs.mentorParticipantId, mentor.participantId),
+        eq(participants.status, "active"),
+      ),
+    )
+    .orderBy(desc(mentorBriefs.sentAt), desc(mentorBriefs.id));
+  const counted = new Map<string, number>();
+  for (const { briefId } of rows)
+    counted.set(briefId, (counted.get(briefId) ?? 0) + 1);
+  const now = new Date();
+  return rows
+    .filter(({ briefId }) => counted.get(briefId) === 1)
+    .map((row) => {
+      const state = row.liveLink ? resolveState(row, now) : "expired";
+      return {
+        id: row.briefId,
+        taskDescription: ["expired", "cancelled", "withdrawn"].includes(state)
+          ? ""
+          : safeBriefText(row.taskDescription),
+        answerBy: (row.deadlineAt < row.answerBy
+          ? row.deadlineAt
+          : row.answerBy
+        ).toISOString(),
+        state,
+      };
+    });
+}
+
+export async function getAccountMentorBrief(
+  briefId: string,
+  mentorId: string,
+  locale: Parameters<typeof formatKazakhstanTime>[1],
+) {
+  const { token: _, ...brief } = await loadBrief(briefId, "", locale, mentorId);
+  return brief;
 }

@@ -52,6 +52,7 @@ import {
 } from "@/features/discovery/prototype-mentors";
 import { PrototypeMentorCard } from "@/features/profile/prototype-mentor-card";
 import { PrototypeProfile } from "@/features/profile/prototype-profile";
+import { AccountInvitations } from "@/features/mentor/account-invitations";
 import { AccountMentorProfile } from "@/features/profile/account-mentor-profile";
 import {
   PrototypeInvitations,
@@ -941,7 +942,11 @@ function PrototypeWorkspace({
             />
           )}
 
-          {screen === "requests" && role === "mentor" && (
+          {screen === "requests" && role === "mentor" && !isDemoMode && (
+            <AccountInvitations />
+          )}
+
+          {screen === "requests" && role === "mentor" && isDemoMode && (
             <PrototypeInvitations
               isDemoMode={isDemoMode}
               invitationStates={invitationStates}

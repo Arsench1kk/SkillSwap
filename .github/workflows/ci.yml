@@ -45,7 +45,7 @@ jobs:
       # Report-only coverage until R09 names required locales; always fails
       # on broken {placeholders}.
       - if: ${{ !cancelled() }}
-        run: npm run i18n:check
+        run: npm run i18n:check -- --require ru,kk
 
   test-and-build:
     name: migrations (clean), unit/integration, production build

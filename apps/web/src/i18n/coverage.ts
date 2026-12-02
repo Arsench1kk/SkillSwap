@@ -4,9 +4,8 @@ import { translations, type TranslationCatalog } from "./translations";
 
 /**
  * Proposed grouping of catalog keys by surface for coverage reports. The
- * approved production scope is decision R09; until then only `dev` and
- * `untranslated` are excluded from "production" counts, and nothing fails on
- * missing keys unless locales are passed to `--require`.
+ * release check requires production catalog keys in the languages from R09.
+ * Demo and kit strings can continue to use the English fallback.
  */
 export type KeyScope = "dev" | "untranslated" | "workspace" | "production";
 

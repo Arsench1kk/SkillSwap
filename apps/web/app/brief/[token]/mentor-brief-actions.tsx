@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { t } from "@/messages/en";
+import { useTranslations } from "@/src/i18n/provider";
 
 type Slot = { value: string; label: string };
 type Props = {
@@ -25,6 +25,7 @@ export function MentorBriefActions({
   windows,
   proposedSlotInput,
 }: Props) {
+  const t = useTranslations();
   const [pending, setPending] = useState(false);
   const storedWindow = state === "answered" ? "" : (windows[0]?.value ?? "");
   const [selectedWindow, setSelectedWindow] = useState(storedWindow);

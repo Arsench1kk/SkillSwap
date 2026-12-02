@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { messages } from "@/messages/en";
+import { useTranslations } from "@/src/i18n/provider";
 
 export function SessionActions({
   token,
@@ -12,6 +12,7 @@ export function SessionActions({
   canCancel: boolean;
   meetUrl?: string | null;
 }) {
+  const t = useTranslations();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [cancelled, setCancelled] = useState(false);
@@ -25,7 +26,7 @@ export function SessionActions({
       });
       if (!response.ok) throw new Error("action_failed");
     } catch {
-      setError(messages.sessionActionError);
+      setError(t("sessionActionError"));
     }
   }
   async function cancel() {
@@ -40,7 +41,7 @@ export function SessionActions({
       if (!response.ok) throw new Error("action_failed");
       setCancelled(true);
     } catch {
-      setError(messages.sessionActionError);
+      setError(t("sessionActionError"));
     } finally {
       setBusy(false);
     }
@@ -48,7 +49,7 @@ export function SessionActions({
   if (cancelled)
     return (
       <p className="privacy-review-note" role="status">
-        {messages.sessionCancelled}
+        {t("sessionCancelled")}
       </p>
     );
   return (
@@ -61,7 +62,7 @@ export function SessionActions({
           rel="noreferrer"
           onClick={() => void start()}
         >
-          {messages.sessionOpenMeet}
+          {t("sessionOpenMeet")}
         </a>
       )}
       {error && (
@@ -76,7 +77,7 @@ export function SessionActions({
           disabled={busy}
           onClick={cancel}
         >
-          {busy ? messages.requestWorking : messages.sessionCannotAttend}
+          {busy ? t("requestWorking") : t("sessionCannotAttend")}
         </button>
       )}
     </div>

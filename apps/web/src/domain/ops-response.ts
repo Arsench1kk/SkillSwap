@@ -1,8 +1,9 @@
-import { messages } from "@/messages/en";
+import { t } from "@/messages/en";
 
 export function opsReplyMessage(
   configuredHours = process.env.OPS_REPLY_HOURS,
+  translate: (key: "briefOpsReplyHours") => string = t,
 ): string | null {
   if (!configuredHours || !/^\d+$/.test(configuredHours)) return null;
-  return messages.briefOpsReplyHours.replace("{hours}", configuredHours);
+  return translate("briefOpsReplyHours").replace("{hours}", configuredHours);
 }

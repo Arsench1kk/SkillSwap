@@ -75,8 +75,5 @@ export function localeFromHeaders(headers: Headers | undefined): Locale {
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${localeCookieName}=`))
     ?.slice(localeCookieName.length + 1);
-  return resolveLocale({
-    cookie,
-    acceptLanguage: headers?.get("accept-language"),
-  });
+  return resolveLocale({ cookie });
 }

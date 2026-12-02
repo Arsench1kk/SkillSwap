@@ -45,7 +45,7 @@ describe("localeFromHeaders", () => {
     });
     expect(localeFromHeaders(headers)).toBe("kk");
     expect(localeFromHeaders(new Headers({ "accept-language": "ru" }))).toBe(
-      "ru",
+      "en",
     );
     expect(localeFromHeaders(undefined)).toBe("en");
   });

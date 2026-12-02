@@ -60,6 +60,7 @@ function safeBriefText(value: string): string {
 
 export async function getMentorBriefPage(
   token: string,
+  locale: Parameters<typeof formatKazakhstanTime>[1] = "en",
 ): Promise<MentorBriefPageData> {
   const expired: MentorBriefPageData = { state: "expired", token };
   const verified = await verifyPrivateLink(db, token);
@@ -115,7 +116,7 @@ export async function getMentorBriefPage(
       state: "confirmed",
       token,
       proposedSlot: row.proposedSlotAt
-        ? formatKazakhstanTime(row.proposedSlotAt, "en")
+        ? formatKazakhstanTime(row.proposedSlotAt, locale)
         : null,
       confirmedTask: safeBriefText(row.taskDescription),
     };
@@ -145,13 +146,13 @@ export async function getMentorBriefPage(
     const start = new Date(window.startUtc);
     return {
       value: String(index),
-      label: formatKazakhstanTime(start, "en"),
+      label: formatKazakhstanTime(start, locale),
     };
   });
   const isAnswered =
     row.briefStatus === "accepted" || row.briefStatus === "slot_proposed";
   const proposedSlot = row.proposedSlotAt
-    ? formatKazakhstanTime(row.proposedSlotAt, "en")
+    ? formatKazakhstanTime(row.proposedSlotAt, locale)
     : null;
   const proposedSlotInput = row.proposedSlotAt
     ? new Intl.DateTimeFormat("sv-SE", {
@@ -177,8 +178,8 @@ export async function getMentorBriefPage(
     token,
     taskDescription: safeBriefText(row.taskDescription),
     triedAlready: safeBriefText(row.triedAlready),
-    deadline: formatKazakhstanTime(row.deadlineAt, "en"),
-    answerBy: formatKazakhstanTime(answerBy, "en"),
+    deadline: formatKazakhstanTime(row.deadlineAt, locale),
+    answerBy: formatKazakhstanTime(answerBy, locale),
     giveBack: row.giveBack ? safeBriefText(row.giveBack) : null,
     windows,
     proposedSlot,

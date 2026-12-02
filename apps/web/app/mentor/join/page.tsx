@@ -1,8 +1,19 @@
 import Link from "next/link";
-import { t } from "@/messages/en";
+import { Suspense } from "react";
+import { PublicPageLoading } from "@/components/public-page-loading";
+import { getServerTranslator } from "@/src/i18n/server";
 import { MentorJoinForm } from "./mentor-join-form";
 
 export default function MentorJoinPage() {
+  return (
+    <Suspense fallback={<PublicPageLoading />}>
+      <MentorJoinContent />
+    </Suspense>
+  );
+}
+
+async function MentorJoinContent() {
+  const { t } = await getServerTranslator();
   return (
     <main className="request-page">
       <header className="brief-topbar">

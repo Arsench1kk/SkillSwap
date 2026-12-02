@@ -109,6 +109,7 @@ export async function resolveSessionLink(
 export async function getSessionPage(
   token: string,
   database: DatabaseExecutor = db,
+  locale: Parameters<typeof formatKazakhstanTime>[1] = "en",
 ): Promise<SessionPageData> {
   const resolved = await resolveSessionLink(
     await verifyPrivateLink(database, token),
@@ -134,7 +135,7 @@ export async function getSessionPage(
     templateVersion: session.templateVersion,
     task: session.task,
     startsAt: session.startsAt
-      ? formatKazakhstanTime(session.startsAt, "en")
+      ? formatKazakhstanTime(session.startsAt, locale)
       : null,
     meetUrl:
       meet.success && session.completionState !== "cancelled"

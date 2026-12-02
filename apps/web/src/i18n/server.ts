@@ -1,4 +1,4 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { localeCookieName, type Locale } from "./config";
 import { resolveLocale } from "./resolve";
 import { createTranslator, type Translator } from "./translate";
@@ -9,10 +9,9 @@ import { createTranslator, type Translator } from "./translate";
  * boundary (cacheComponents is enabled). Private-link pages are dynamic.
  */
 export async function getRequestLocale(): Promise<Locale> {
-  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  const cookieStore = await cookies();
   return resolveLocale({
     cookie: cookieStore.get(localeCookieName)?.value,
-    acceptLanguage: headerStore.get("accept-language"),
   });
 }
 

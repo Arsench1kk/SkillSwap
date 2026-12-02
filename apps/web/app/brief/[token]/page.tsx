@@ -1,7 +1,9 @@
 import { connection } from "next/server";
 import { headers } from "next/headers";
+import { PublicPageLoading } from "@/components/public-page-loading";
 import { Suspense } from "react";
-import { t } from "@/messages/en";
+import { getServerTranslator } from "@/src/i18n/server";
+import type { Translator } from "@/src/i18n/translate";
 import { getMentorBriefPage } from "@/domain/mentor-brief-page";
 import { MentorBriefActions } from "./mentor-brief-actions";
 import { allowRateLimitedAttempt } from "@/domain/rate-limit";
@@ -14,16 +16,7 @@ export default function MentorBriefPage({
   params: Promise<{ token: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <main className="brief-page">
-          <BriefTopbar />
-          <div className="brief-content brief-state-page" role="status">
-            <p>{t("briefLoading")}</p>
-          </div>
-        </main>
-      }
-    >
+    <Suspense fallback={<PublicPageLoading />}>
       <MentorBriefContent params={params} />
     </Suspense>
   );
@@ -36,6 +29,7 @@ async function MentorBriefContent({
 }) {
   const { token } = await params;
   await connection();
+  const { locale, t } = await getServerTranslator();
   const requestHeaders = await headers();
   const forwardedFor = requestHeaders
     .get("x-forwarded-for")
@@ -47,19 +41,19 @@ async function MentorBriefContent({
   ) {
     return (
       <main className="brief-page">
-        <BriefTopbar />
+        <BriefTopbar t={t} />
         <div className="brief-content brief-state-page" role="status">
           <h1>{t("briefRateLimited")}</h1>
         </div>
       </main>
     );
   }
-  const brief = await getMentorBriefPage(token);
+  const brief = await getMentorBriefPage(token, locale);
 
   if (brief.state === "expired") {
     return (
       <main className="brief-page">
-        <BriefTopbar />
+        <BriefTopbar t={t} />
         <div className="brief-content brief-state-page">
           <h1>{t("briefExpiredTitle")}</h1>
           <p>{t("briefExpiredText")}</p>
@@ -71,7 +65,7 @@ async function MentorBriefContent({
   if (brief.state === "cancelled") {
     return (
       <main className="brief-page">
-        <BriefTopbar />
+        <BriefTopbar t={t} />
         <div className="brief-content brief-state-page">
           <h1>{t("briefCancelledTitle")}</h1>
           <p>{t("briefCancelledText")}</p>
@@ -89,7 +83,7 @@ async function MentorBriefContent({
   if (brief.state === "withdrawn") {
     return (
       <main className="brief-page">
-        <BriefTopbar />
+        <BriefTopbar t={t} />
         <div className="brief-content brief-state-page">
           <h1>{t("briefWithdrawn")}</h1>
           <p>{t("briefNextStep")}</p>
@@ -107,7 +101,7 @@ async function MentorBriefContent({
   if (brief.state === "confirmed") {
     return (
       <main className="brief-page">
-        <BriefTopbar />
+        <BriefTopbar t={t} />
         <div className="brief-content brief-state-page">
           <h1>{t("briefAnsweredTitle")}</h1>
           <p>{t("briefConfirmed")}</p>
@@ -123,7 +117,7 @@ async function MentorBriefContent({
               </div>
             )}
           </dl>
-          <p>{nextStepText()}</p>
+          <p>{nextStepText(t)}</p>
           <a
             className="brief-report-link"
             href={`/report/${encodeURIComponent(brief.token)}`}
@@ -137,7 +131,7 @@ async function MentorBriefContent({
 
   return (
     <main className="brief-page">
-      <BriefTopbar />
+      <BriefTopbar t={t} />
       <div className="brief-content">
         <header className="brief-header">
           <h1>{t("briefTitle")}</h1>
@@ -213,17 +207,17 @@ async function MentorBriefContent({
           />
         </section>
 
-        <p className="brief-next-step">{nextStepText()}</p>
+        <p className="brief-next-step">{nextStepText(t)}</p>
       </div>
     </main>
   );
 }
 
-function nextStepText() {
-  return opsReplyMessage() ?? t("briefNextStep");
+function nextStepText(t: Translator) {
+  return opsReplyMessage(process.env.OPS_REPLY_HOURS, t) ?? t("briefNextStep");
 }
 
-function BriefTopbar() {
+function BriefTopbar({ t }: { t: Translator }) {
   return (
     <header className="brief-topbar">
       <div className="brief-topbar-inner">{t("brand")}</div>

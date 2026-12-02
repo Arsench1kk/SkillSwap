@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { messages } from "@/messages/en";
+import { getServerTranslator } from "@/src/i18n/server";
 import { getReportParticipant } from "@/domain/report-page";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { ReportForm } from "./report-form";
@@ -24,6 +24,7 @@ async function ReportContent({
   params: Promise<{ token: string }>;
 }) {
   await connection();
+  const { t } = await getServerTranslator();
   const { token } = await params;
   const participant = await getReportParticipant(token);
   if (!participant)
@@ -31,11 +32,11 @@ async function ReportContent({
       <main className="public-page">
         <div className="public-content">
           <Link className="public-brand" href="/">
-            {messages.brand}
+            {t("brand")}
           </Link>
           <section className="public-panel">
-            <h1 className="public-title">{messages.requestExpiredTitle}</h1>
-            <p className="public-copy">{messages.expiredLinkText}</p>
+            <h1 className="public-title">{t("requestExpiredTitle")}</h1>
+            <p className="public-copy">{t("expiredLinkText")}</p>
           </section>
         </div>
       </main>
@@ -43,17 +44,17 @@ async function ReportContent({
   const hours = Number(process.env.OPS_REPLY_HOURS);
   const responseText =
     Number.isInteger(hours) && hours > 0
-      ? messages.reportReplyHours.replace("{hours}", String(hours))
-      : messages.reportReplyUnspecified;
+      ? t("reportReplyHours").replace("{hours}", String(hours))
+      : t("reportReplyUnspecified");
   return (
     <main className="public-page">
       <div className="public-content">
         <Link className="public-brand" href="/">
-          {messages.brand}
+          {t("brand")}
         </Link>
         <section className="public-panel">
-          <h1 className="public-title">{messages.reportTitle}</h1>
-          <p className="public-copy">{messages.reportIntro}</p>
+          <h1 className="public-title">{t("reportTitle")}</h1>
+          <p className="public-copy">{t("reportIntro")}</p>
           <ReportForm token={token} responseText={responseText} />
         </section>
       </div>

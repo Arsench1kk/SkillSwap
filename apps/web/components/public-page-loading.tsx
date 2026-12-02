@@ -1,15 +1,18 @@
+"use client";
+
 import Link from "next/link";
-import { messages } from "@/messages/en";
+import { useTranslations } from "@/src/i18n/provider";
 
 export function PublicPageLoading() {
+  const t = useTranslations();
   return (
     <main className="public-page">
       <div className="public-content">
         <Link className="public-brand" href="/">
-          {messages.brand}
+          {t("brand")}
         </Link>
         <section className="public-panel" role="status" aria-busy="true">
-          <p className="public-copy">{messages.loading}</p>
+          <p className="public-copy">{t("loading")}</p>
         </section>
       </div>
     </main>

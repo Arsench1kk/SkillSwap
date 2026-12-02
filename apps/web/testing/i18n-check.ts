@@ -3,7 +3,7 @@
  * npm run i18n:check -- --require ru,kk  # also fail on missing production keys
  * npm run i18n:check -- --worksheet ru   # CSV of missing keys for a translator
  *
- * Pass --require only once R09 has approved which locales are mandatory.
+ * CI passes the locales approved in R09.
  */
 import {
   coverageReport,
@@ -55,7 +55,7 @@ for (const locale of translatedLocales) {
 }
 if (required.length === 0) {
   console.log(
-    "[i18n] Report only: required locales are not approved yet (R09).",
+    "[i18n] Report only. Use --require ru,kk to check release coverage for R09.",
   );
 }
 process.exit(failed ? 1 : 0);

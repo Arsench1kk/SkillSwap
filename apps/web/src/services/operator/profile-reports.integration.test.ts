@@ -58,13 +58,11 @@ describe.skipIf(!process.env.DATABASE_URL)("mentor profile reports", () => {
     });
     const reporterId = randomUUID();
     const accountEmail = `${reporterId}@example.test`;
-    await db
-      .insert(authUsers)
-      .values({
-        id: reporterId,
-        name: "Synthetic Learner",
-        email: accountEmail,
-      });
+    await db.insert(authUsers).values({
+      id: reporterId,
+      name: "Synthetic Learner",
+      email: accountEmail,
+    });
 
     const submit = (details: string) =>
       POST(

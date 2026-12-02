@@ -266,6 +266,7 @@ export const learnerRequests = pgTable(
       .$type<TimeWindow[]>()
       .notNull(),
     giveBack: text("give_back"),
+    preferredMentorPublicId: uuid("preferred_mentor_public_id"),
     status: learnerRequestStatus("status").notNull().default("draft"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .notNull()
@@ -281,6 +282,11 @@ export const learnerRequests = pgTable(
     ),
     index("learner_requests_participant_idx").on(table.participantId),
     index("learner_requests_status_idx").on(table.status),
+    foreignKey({
+      columns: [table.preferredMentorPublicId],
+      foreignColumns: [mentorProfiles.publicId],
+      name: "learner_requests_preferred_mentor_fk",
+    }).onDelete("set null"),
   ],
 );
 

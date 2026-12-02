@@ -9,6 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { z } from "zod";
 import {
   ArrowLeft,
   ArrowRight,
@@ -41,6 +42,7 @@ import {
   type PrototypeSessionTab,
 } from "@/features/sessions/prototype-sessions";
 import { PrototypeDiscovery } from "@/features/discovery/prototype-discovery";
+import { AccountMentorDiscovery } from "@/features/discovery/account-mentor-discovery";
 import {
   mentors,
   localizeMentor,
@@ -168,13 +170,24 @@ function PrototypeWorkspace({
       : authSession?.user
         ? "learner"
         : requestedRole);
-  const [screen, setScreen] = useState<Screen>(
-    authSession?.user &&
+  const [preferredMentorPublicId, setPreferredMentorPublicId] = useState(() =>
+    !isDemoMode && role === "learner"
+      ? z.uuid().safeParse(searchParams.get("mentor")).data
+      : undefined,
+  );
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (
+      !isDemoMode &&
       role === "mentor" &&
       searchParams.get("view") === "profile"
-      ? "profile"
-      : "home",
-  );
+    )
+      return "profile";
+    if (!isDemoMode && role === "learner") {
+      if (preferredMentorPublicId) return "new-request";
+      if (searchParams.get("view") === "explore") return "explore";
+    }
+    return "home";
+  });
   const hasMentorProfileWorkspace = !isDemoMode && role === "mentor";
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -415,6 +428,10 @@ function PrototypeWorkspace({
 
   const openScreen = (next: Screen) => {
     if (editingProfile) cancelProfileEdit();
+    if (next !== "new-request" && preferredMentorPublicId) {
+      setPreferredMentorPublicId(undefined);
+      router.replace("/prototype", { scroll: false });
+    }
     setScreen(next);
     setMobileNavOpen(false);
     if (next !== "mentor-profile") setSearch("");
@@ -771,7 +788,13 @@ function PrototypeWorkspace({
             />
           )}
 
-          {screen === "explore" && (
+          {screen === "explore" && !isDemoMode && (
+            <AccountMentorDiscovery
+              onNewRequest={() => openScreen("new-request")}
+            />
+          )}
+
+          {screen === "explore" && isDemoMode && (
             <PrototypeDiscovery
               isDemoMode={isDemoMode}
               search={search}
@@ -826,10 +849,18 @@ function PrototypeWorkspace({
                   minDate={requestDateRange.min}
                   maxDate={requestDateRange.max}
                   mode="account"
-                  onComplete={() => {
+                  accountId={authSession.user.id}
+                  preferredMentorPublicId={preferredMentorPublicId}
+                  onComplete={(preferenceUnavailable) => {
                     openScreen("requests");
                     void loadAccountRequests();
-                    notify(t("prototypeRequestSentForReview"));
+                    notify(
+                      t(
+                        preferenceUnavailable
+                          ? "requestMentorPreferenceUnavailable"
+                          : "prototypeRequestSentForReview",
+                      ),
+                    );
                   }}
                 />
               ) : (

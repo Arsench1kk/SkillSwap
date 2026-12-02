@@ -115,6 +115,7 @@ Tokens are unguessable, single-person, and expire. Expired links show a clear pa
 | AUTH-4 | Set new password | Missing/invalid/expired token, mismatch, pending, success back to sign in. |
 | MP-1 | My mentor profile | Loading, first-time M1, saved view, edit, save/cancel, retry, hidden/published/restricted. |
 | MP-2 | Published mentor profile | Visible by direct link, unavailable when hidden or ineligible. |
+| MD-1 | Find a mentor | Signed-in search, city filter, paginated results, loading, empty, retry. |
 
 Better Auth owns credentials, password hashing, verification tokens and sessions. Resend delivers email. Auth account email is separate from `participant_contacts` and is never copied to events. `account_participants` maps an authenticated user ID to one anonymised participant ID per role (`learner` or `mentor`); the account ID is never copied to requests, contacts, or events. A single account may therefore map to both role-specific participant records.
 
@@ -377,6 +378,9 @@ below define how discovery and moderation apply this visibility model.
 
 #### Mentor discovery and request preference (R02, 2026-11-30)
 
+- MD-1 lists eligible profiles in the account workspace. It shows loading, an
+  empty directory or no matches, and a retry when a request fails. Each result
+  links to MP-2.
 - A signed-in account can search profiles eligible for public display under
   R01 and R03. Search a mentor's displayed name or initials and verified
   skill topics, ignoring case. The city filter uses Almaty and Astana.
@@ -390,8 +394,10 @@ below define how discovery and moderation apply this visibility model.
 - Recheck the profile before accepting the preference. If it is hidden,
   restricted or otherwise unavailable, preserve the request and submit it
   without the preference. Tell the learner what happened without exposing
-  details of an unavailable profile. If the profile becomes unavailable
-  later, the operator handles the request through the normal matching flow.
+  details of an unavailable profile. L1 lets the learner remove the preference
+  before sending. The operator CLI flags the preference only for an otherwise
+  eligible candidate whose profile is still available, without changing the
+  order or assignment of candidates.
 
 #### Profile publication and moderation (R03, 2026-11-30)
 

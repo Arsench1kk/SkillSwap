@@ -95,9 +95,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "rate_limited" }, { status: 429 });
     }
 
-    const parsed = learnerRequestInputSchema.safeParse(
-      await request.json().catch(() => null),
-    );
+    const parsed = learnerRequestInputSchema
+      .extend({
+        preferredMentorPublicId: z.uuid().optional(),
+      })
+      .safeParse(await request.json().catch(() => null));
     if (!parsed.success)
       return NextResponse.json({ error: "invalid_request" }, { status: 400 });
     if (!contactIsValid(parsed.data.contactType, parsed.data.contact))
@@ -105,19 +107,25 @@ export async function POST(request: Request) {
 
     const result = await submitLearnerRequest(parsed.data, {
       authUserId,
+      preferredMentorPublicId: parsed.data.preferredMentorPublicId,
     });
+    const preference =
+      "preferenceUnavailable" in result && result.preferenceUnavailable
+        ? { preferenceUnavailable: true }
+        : {};
     if (result.status === "ineligible")
       return NextResponse.json(
         {
           status: result.status,
           reason: result.reason,
-          requestId: result.requestId,
+          ...("requestId" in result && { requestId: result.requestId }),
+          ...preference,
         },
         { status: 200 },
       );
 
     return NextResponse.json(
-      { status: result.status, requestId: result.requestId },
+      { status: result.status, requestId: result.requestId, ...preference },
       { status: 201 },
     );
   } catch (error) {

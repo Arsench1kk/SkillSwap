@@ -33,23 +33,31 @@ const initialDraft: Draft = {
   consent: false,
 };
 const DRAFT_KEY = "skillswap-request-draft-v1";
-const draftKeyFor = (mode: "guest" | "account") =>
-  mode === "account" ? `${DRAFT_KEY}-account` : DRAFT_KEY;
+const draftKeyFor = (accountId?: string) =>
+  accountId ? `${DRAFT_KEY}-account-${accountId}` : DRAFT_KEY;
 
 export function RequestForm({
   minDate,
   maxDate,
   mode = "guest",
+  accountId,
+  preferredMentorPublicId,
   onComplete,
 }: {
   minDate: string;
   maxDate: string;
   mode?: "guest" | "account";
-  onComplete?: () => void;
+  accountId?: string;
+  preferredMentorPublicId?: string;
+  onComplete?: (preferenceUnavailable: boolean) => void;
 }) {
   const t = useTranslations();
   const router = useRouter();
   const deadlineInput = useRef<HTMLInputElement>(null);
+  const storageKey = draftKeyFor(accountId);
+  const [preferMentor, setPreferMentor] = useState(
+    Boolean(preferredMentorPublicId),
+  );
   const [draft, setDraft] = useState<Draft>(initialDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -60,7 +68,7 @@ export function RequestForm({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        const saved = sessionStorage.getItem(draftKeyFor(mode));
+        const saved = sessionStorage.getItem(storageKey);
         if (saved) {
           const parsed = JSON.parse(saved) as Partial<Draft>;
           setDraft({ ...initialDraft, ...parsed });
@@ -68,7 +76,7 @@ export function RequestForm({
       } catch {
         // A corrupt draft is dropped from the key it was read from.
         try {
-          sessionStorage.removeItem(draftKeyFor(mode));
+          sessionStorage.removeItem(storageKey);
         } catch {
           // Storage unavailable: the form still works without a saved draft.
         }
@@ -76,16 +84,16 @@ export function RequestForm({
       setHydrated(true);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [mode]);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      sessionStorage.setItem(draftKeyFor(mode), JSON.stringify(draft));
+      sessionStorage.setItem(storageKey, JSON.stringify(draft));
     } catch {
       // The current form remains usable when browser storage is unavailable.
     }
-  }, [draft, hydrated, mode]);
+  }, [draft, hydrated, storageKey]);
 
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -142,7 +150,12 @@ export function RequestForm({
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(draft),
+          body: JSON.stringify({
+            ...draft,
+            ...(mode === "account" && preferMentor && preferredMentorPublicId
+              ? { preferredMentorPublicId }
+              : {}),
+          }),
         },
       );
       const result = (await response.json().catch(() => ({}))) as {
@@ -150,6 +163,7 @@ export function RequestForm({
         token?: string;
         requestId?: string;
         reason?: "deadline" | "category";
+        preferenceUnavailable?: boolean;
       };
       if (response.status === 400) {
         // The server rejected the content, not the connection: say so and keep
@@ -161,8 +175,8 @@ export function RequestForm({
       if (!response.ok) throw new Error("request_failed");
       if (result.status === "ineligible") {
         if (mode === "account" && result.requestId) {
-          sessionStorage.removeItem(draftKeyFor(mode));
-          onComplete?.();
+          sessionStorage.removeItem(storageKey);
+          onComplete?.(result.preferenceUnavailable === true);
         }
         setMessageTone("info");
         setMessage(
@@ -174,12 +188,12 @@ export function RequestForm({
       }
       if (mode === "guest") {
         if (!result.token) throw new Error("missing_status_link");
-        sessionStorage.removeItem(draftKeyFor(mode));
+        sessionStorage.removeItem(storageKey);
         router.push(`/request/${encodeURIComponent(result.token)}`);
       } else {
         if (!result.requestId) throw new Error("missing_request_id");
-        sessionStorage.removeItem(draftKeyFor(mode));
-        onComplete?.();
+        sessionStorage.removeItem(storageKey);
+        onComplete?.(result.preferenceUnavailable === true);
       }
     } catch {
       setMessageTone("error");
@@ -191,6 +205,16 @@ export function RequestForm({
 
   return (
     <form className="request-form" onSubmit={onSubmit} noValidate>
+      {preferredMentorPublicId && (
+        <label className="request-choice">
+          <input
+            type="checkbox"
+            checked={preferMentor}
+            onChange={(event) => setPreferMentor(event.target.checked)}
+          />
+          <span>{t("requestPreferSelectedMentor")}</span>
+        </label>
+      )}
       <fieldset className="request-fieldset">
         <legend>{t("requestAreaLabel")}</legend>
         <div className="request-choice-list">

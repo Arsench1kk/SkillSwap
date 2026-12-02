@@ -10,6 +10,7 @@ import {
   matches,
   mentorProfiles,
   participantContacts,
+  skillEvidence,
 } from "@/db/schema";
 import { getLearnerStatusPage } from "./learner-status";
 import { createParticipant } from "./participants";
@@ -127,6 +128,65 @@ describe.skipIf(!databaseAvailable)("submitLearnerRequest", () => {
     ]);
     expect(eventRows.every((e) => e.dataOrigin === "rehearsal")).toBe(true);
     expect(JSON.stringify(eventRows)).not.toContain(data.contact);
+  });
+
+  it("stores a visible preference separately and accepts the same request after the mentor hides", async () => {
+    const authUserId = randomUUID();
+    await db.insert(authUsers).values({
+      id: authUserId,
+      name: "Synthetic Learner",
+      email: `${authUserId}@example.test`,
+    });
+    const mentor = await createParticipant(db, {
+      role: "mentor",
+      consentGivenAt: new Date(),
+    });
+    const operator = await createParticipant(db, { role: "operator" });
+    const [{ publicId }] = await db
+      .insert(mentorProfiles)
+      .values({
+        participantId: mentor.participantId,
+        displayName: "Synthetic Mentor",
+        city: "astana",
+        publication: "published",
+        studentStatusVerified: true,
+        studentStatusCheckedAt: new Date(),
+        studentStatusCheckedBy: operator.participantId,
+      })
+      .returning({ publicId: mentorProfiles.publicId });
+    await db.insert(skillEvidence).values({
+      mentorParticipantId: mentor.participantId,
+      category: "STEM",
+      topic: "Spreadsheet formulas",
+      proofType: "project",
+      verificationState: "verified",
+      verifiedAt: new Date(),
+      verifiedBy: operator.participantId,
+    });
+
+    const options = { authUserId, preferredMentorPublicId: publicId };
+    const selected = await submitLearnerRequest(input(), options);
+    if (selected.status !== "eligible") throw new Error("expected eligible");
+    expect((await requestRow(selected.requestId)).preferredMentorPublicId).toBe(
+      publicId,
+    );
+    expect(
+      await db
+        .select()
+        .from(matches)
+        .where(eq(matches.requestId, selected.requestId)),
+    ).toEqual([]);
+
+    await db
+      .update(mentorProfiles)
+      .set({ publication: "hidden" })
+      .where(eq(mentorProfiles.publicId, publicId));
+    const fallback = await submitLearnerRequest(input(), options);
+    if (fallback.status !== "eligible") throw new Error("expected eligible");
+    expect(fallback.preferenceUnavailable).toBe(true);
+    expect(
+      (await requestRow(fallback.requestId)).preferredMentorPublicId,
+    ).toBeNull();
   });
 
   it("records an ineligible request when the deadline is more than 14 days away", async () => {

@@ -7,6 +7,7 @@ import { createPrivateLink } from "@/domain/private-links";
 import { transitionLearnerRequest } from "@/domain/state-machines";
 import { kazakhstanLocalTimeToUtc } from "@/domain/time";
 import { z } from "zod";
+import { getPublishedMentorProfile } from "../services/profile/published-mentor-profiles";
 import {
   addCalendarDays,
   almatyDate,
@@ -27,7 +28,7 @@ export {
 
 export async function submitLearnerRequest(
   input: LearnerRequestInput,
-  options: { authUserId?: string } = {},
+  options: { authUserId?: string; preferredMentorPublicId?: string } = {},
 ) {
   if (!validDateOnly(input.deadline)) throw new Error("invalid_deadline");
   if (!contactIsValid(input.contactType, input.contact))
@@ -103,6 +104,14 @@ export async function submitLearnerRequest(
       return { status: "ineligible" as const, reason: "category" as const };
     }
 
+    const preference =
+      options.authUserId && options.preferredMentorPublicId
+        ? await getPublishedMentorProfile(tx, options.preferredMentorPublicId)
+        : null;
+    const preferenceUnavailable = Boolean(
+      options.authUserId && options.preferredMentorPublicId && !preference,
+    );
+
     const [createdRequest] = await tx
       .insert(learnerRequests)
       .values({
@@ -116,6 +125,7 @@ export async function submitLearnerRequest(
           endUtc: window!.endUtc.toISOString(),
         })),
         giveBack: input.giveBack || null,
+        preferredMentorPublicId: preference?.publicId,
       })
       .returning({ id: learnerRequests.id });
     await tx.insert(participantContacts).values({
@@ -153,6 +163,7 @@ export async function submitLearnerRequest(
         status: "ineligible" as const,
         reason: "deadline" as const,
         requestId: createdRequest.id,
+        ...(preferenceUnavailable && { preferenceUnavailable: true as const }),
       };
     }
 
@@ -178,6 +189,7 @@ export async function submitLearnerRequest(
       status: "eligible" as const,
       requestId: createdRequest.id,
       token: privateLink.token,
+      ...(preferenceUnavailable && { preferenceUnavailable: true as const }),
     };
   });
 }

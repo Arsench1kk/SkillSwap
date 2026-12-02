@@ -136,6 +136,19 @@ export const translations = {
     prototypeFindMentor: "Найти наставника",
     prototypePreviewNotice:
       "Предпросмотр · только примеры · изменения не сохраняются",
+    prototypeShortcutSearch: "Искать наставников",
+    loading: "Загрузка…",
+    mentorDiscoverySearchLabel: "Имя или навык",
+    mentorDiscoveryAllCities: "Все города",
+    mentorDiscoveryError:
+      "Не удалось загрузить список наставников. Попробуйте ещё раз.",
+    mentorDiscoveryNoResults: "По вашему запросу наставники не найдены.",
+    mentorDiscoveryPrevious: "Предыдущая страница",
+    mentorDiscoveryNext: "Следующая страница",
+    requestPreferSelectedMentor:
+      "Указать этого наставника как предпочтительный",
+    requestMentorPreferenceUnavailable:
+      "Заявка отправлена. Выбранный наставник недоступен. Команда рассмотрит вашу заявку.",
     prototypeNoMentorsYet: "Пока нет доступных профилей наставников.",
     prototypeNoMentorsYetText:
       "Опишите задачу, с которой нужна помощь. Команда рассмотрит запрос и найдёт студента с подходящим опытом.",
@@ -590,6 +603,18 @@ export const translations = {
     workspaceFirstRequestAction: "Алғашқы тапсырманы сипаттау",
     prototypePreviewNotice:
       "Алдын ала көрініс · тек мысалдар · өзгерістер сақталмайды",
+    prototypeShortcutSearch: "Тәлімгерлерді іздеу",
+    loading: "Жүктелуде…",
+    mentorDiscoverySearchLabel: "Аты немесе дағдысы",
+    mentorDiscoveryAllCities: "Барлық қалалар",
+    mentorDiscoveryError:
+      "Тәлімгерлер тізімін жүктеу мүмкін болмады. Қайталап көріңіз.",
+    mentorDiscoveryNoResults: "Сұрауыңызға сай тәлімгер табылмады.",
+    mentorDiscoveryPrevious: "Алдыңғы бет",
+    mentorDiscoveryNext: "Келесі бет",
+    requestPreferSelectedMentor: "Мүмкіндік болса, осы тәлімгерді таңдаңыз",
+    requestMentorPreferenceUnavailable:
+      "Өтінім жіберілді. Таңдалған тәлімгер қолжетімсіз. Топ өтініміңізді қарайды.",
     prototypeNoMentorsYet: "Әзірге тәлімгер профилі жоқ.",
     prototypeNoMentorsYetText:
       "Көмек керек тапсырманы сипаттаңыз. Команда өтінішті қарап, тәжірибесі сәйкес студентті іздейді.",

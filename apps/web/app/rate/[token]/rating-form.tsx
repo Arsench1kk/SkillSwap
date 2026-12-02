@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { messages } from "@/messages/en";
+import { useTranslations } from "@/src/i18n/provider";
 
 function RatingChoices({
   name,
@@ -12,6 +12,7 @@ function RatingChoices({
   label: string;
   value: number | null;
 }) {
+  const t = useTranslations();
   return (
     <fieldset className="rating-fieldset">
       <legend>{label}</legend>
@@ -30,8 +31,8 @@ function RatingChoices({
         ))}
       </div>
       <div className="rating-endpoints">
-        <span>{messages.ratingNotAtAll}</span>
-        <span>{messages.ratingCompletely}</span>
+        <span>{t("ratingNotAtAll")}</span>
+        <span>{t("ratingCompletely")}</span>
       </div>
     </fieldset>
   );
@@ -48,6 +49,7 @@ export function RatingForm({
     trust: number | null;
   };
 }) {
+  const t = useTranslations();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -62,7 +64,7 @@ export function RatingForm({
         : "";
     const trust = form.get("trust");
     if (unblocked === null && !oneLineOutcome && trust === null) {
-      setError(messages.ratingAtLeastOne);
+      setError(t("ratingAtLeastOne"));
       return;
     }
     const payload = {
@@ -81,7 +83,7 @@ export function RatingForm({
       if (!response.ok) throw new Error("submit_failed");
       window.location.reload();
     } catch {
-      setError(messages.ratingError);
+      setError(t("ratingError"));
       setBusy(false);
     }
   }
@@ -89,11 +91,11 @@ export function RatingForm({
     <form className="rating-form" onSubmit={submit}>
       <RatingChoices
         name="unblocked"
-        label={messages.ratingUnblocked}
+        label={t("ratingUnblocked")}
         value={initial.unblocked}
       />
       <div className="request-field">
-        <label htmlFor="rating-outcome">{messages.ratingOutcome}</label>
+        <label htmlFor="rating-outcome">{t("ratingOutcome")}</label>
         <input
           id="rating-outcome"
           name="outcome"
@@ -104,7 +106,7 @@ export function RatingForm({
       </div>
       <RatingChoices
         name="trust"
-        label={messages.ratingTrust}
+        label={t("ratingTrust")}
         value={initial.trust}
       />
       {error && (
@@ -116,7 +118,7 @@ export function RatingForm({
         className="ui-button ui-button-primary request-submit"
         disabled={busy}
       >
-        {busy ? messages.requestWorking : messages.ratingSubmit}
+        {busy ? t("requestWorking") : t("ratingSubmit")}
       </button>
     </form>
   );

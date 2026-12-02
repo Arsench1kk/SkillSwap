@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { messages } from "@/messages/en";
+import { useTranslations } from "@/src/i18n/provider";
 import { Button } from "@/components/ui/primitives";
 
 type Window = { start: string; end: string };
 const blankWindow = (): Window => ({ start: "", end: "" });
 
 export function MentorJoinForm() {
+  const t = useTranslations();
   const [windows, setWindows] = useState<Window[]>([
     blankWindow(),
     blankWindow(),
@@ -39,7 +40,7 @@ export function MentorJoinForm() {
       windows.length < 2 ||
       windows.some((window) => !window.start || !window.end)
     ) {
-      setError(messages.mentorWindowRequired);
+      setError(t("mentorWindowRequired"));
       return;
     }
     setBusy(true);
@@ -53,7 +54,7 @@ export function MentorJoinForm() {
       const result = (await response.json()) as { accountLinked?: boolean };
       setSubmitted(result.accountLinked ? "account" : "legacy");
     } catch {
-      setError(messages.mentorSubmitError);
+      setError(t("mentorSubmitError"));
     } finally {
       setBusy(false);
     }
@@ -62,15 +63,15 @@ export function MentorJoinForm() {
   if (submitted)
     return (
       <section className="request-form" aria-live="polite">
-        <h2>{messages.mentorSubmittedTitle}</h2>
-        <p>{messages.mentorSubmittedText}</p>
+        <h2>{t("mentorSubmittedTitle")}</h2>
+        <p>{t("mentorSubmittedText")}</p>
         <Link
           className="public-text-link"
           href={submitted === "account" ? "/prototype?view=profile" : "/"}
         >
           {submitted === "account"
-            ? messages.mentorProfileBackLink
-            : messages.privacyBack}
+            ? t("mentorProfileBackLink")
+            : t("privacyBack")}
         </Link>
       </section>
     );
@@ -78,7 +79,7 @@ export function MentorJoinForm() {
   return (
     <form className="request-form" onSubmit={onSubmit}>
       <div className="request-field">
-        <label htmlFor="mentor-name">{messages.mentorDisplayName}</label>
+        <label htmlFor="mentor-name">{t("mentorDisplayName")}</label>
         <input
           id="mentor-name"
           name="displayName"
@@ -88,26 +89,26 @@ export function MentorJoinForm() {
         />
       </div>
       <div className="request-field">
-        <label htmlFor="mentor-category">{messages.mentorCategory}</label>
+        <label htmlFor="mentor-category">{t("mentorCategory")}</label>
         <select id="mentor-category" name="category">
-          <option value="STEM">{messages.requestAreaStem}</option>
-          <option value="creative">{messages.requestAreaCreative}</option>
+          <option value="STEM">{t("requestAreaStem")}</option>
+          <option value="creative">{t("requestAreaCreative")}</option>
         </select>
       </div>
       <div className="request-field">
-        <label htmlFor="mentor-topic">{messages.mentorTopic}</label>
+        <label htmlFor="mentor-topic">{t("mentorTopic")}</label>
         <input id="mentor-topic" name="topic" required maxLength={120} />
       </div>
       <div className="request-field">
-        <label htmlFor="mentor-proof-type">{messages.mentorProofType}</label>
+        <label htmlFor="mentor-proof-type">{t("mentorProofType")}</label>
         <select id="mentor-proof-type" name="proofType">
-          <option value="link">{messages.mentorProofLink}</option>
-          <option value="file_reference">{messages.mentorProofFile}</option>
+          <option value="link">{t("mentorProofLink")}</option>
+          <option value="file_reference">{t("mentorProofFile")}</option>
         </select>
       </div>
       <div className="request-field">
         <label htmlFor="mentor-proof-reference">
-          {messages.mentorProofReference}
+          {t("mentorProofReference")}
         </label>
         <input
           id="mentor-proof-reference"
@@ -118,13 +119,13 @@ export function MentorJoinForm() {
       </div>
 
       <fieldset className="request-fieldset">
-        <legend>{messages.mentorAvailability}</legend>
-        <p className="request-hint">{messages.mentorTimeZone}</p>
+        <legend>{t("mentorAvailability")}</legend>
+        <p className="request-hint">{t("mentorTimeZone")}</p>
         <div className="request-window-list">
           {windows.map((window, index) => (
             <div className="request-window-grid" key={index}>
               <label htmlFor={`mentor-start-${index}`}>
-                {messages.requestWindowStart} {index + 1}
+                {t("requestWindowStart")} {index + 1}
               </label>
               <input
                 id={`mentor-start-${index}`}
@@ -142,7 +143,7 @@ export function MentorJoinForm() {
                 required
               />
               <label htmlFor={`mentor-end-${index}`}>
-                {messages.requestWindowEnd} {index + 1}
+                {t("requestWindowEnd")} {index + 1}
               </label>
               <input
                 id={`mentor-end-${index}`}
@@ -165,7 +166,7 @@ export function MentorJoinForm() {
               type="button"
               onClick={() => setWindows((items) => [...items, blankWindow()])}
             >
-              {messages.requestAddWindow}
+              {t("requestAddWindow")}
             </button>
           )}
           {windows.length > 2 && (
@@ -174,14 +175,14 @@ export function MentorJoinForm() {
               type="button"
               onClick={() => setWindows((items) => items.slice(0, 2))}
             >
-              {messages.requestRemoveWindow}
+              {t("requestRemoveWindow")}
             </button>
           )}
         </div>
       </fieldset>
 
       <div className="request-field">
-        <label htmlFor="mentor-contact-type">{messages.mentorContact}</label>
+        <label htmlFor="mentor-contact-type">{t("mentorContact")}</label>
         <select
           id="mentor-contact-type"
           value={contactType}
@@ -189,13 +190,13 @@ export function MentorJoinForm() {
             setContactType(event.target.value as "telegram" | "phone")
           }
         >
-          <option value="telegram">{messages.requestContactTelegram}</option>
-          <option value="phone">{messages.requestContactPhone}</option>
+          <option value="telegram">{t("requestContactTelegram")}</option>
+          <option value="phone">{t("requestContactPhone")}</option>
         </select>
         <label htmlFor="mentor-contact-value">
           {contactType === "telegram"
-            ? messages.mentorTelegramInput
-            : messages.mentorPhoneInput}
+            ? t("mentorTelegramInput")
+            : t("mentorPhoneInput")}
         </label>
         <input
           id="mentor-contact-value"
@@ -204,13 +205,13 @@ export function MentorJoinForm() {
           required
         />
       </div>
-      <p className="request-hint">{messages.mentorVisibility}</p>
+      <p className="request-hint">{t("mentorVisibility")}</p>
       <label className="request-consent">
         <input type="checkbox" name="consent" required />
-        <span>{messages.mentorConsent}</span>
+        <span>{t("mentorConsent")}</span>
       </label>
       <p className="request-hint">
-        <Link href="/privacy">{messages.requestPrivacyLink}</Link>
+        <Link href="/privacy">{t("requestPrivacyLink")}</Link>
       </p>
       {error && (
         <p className="form-error" role="alert">
@@ -218,7 +219,7 @@ export function MentorJoinForm() {
         </p>
       )}
       <Button className="request-submit" type="submit" disabled={busy}>
-        {busy ? messages.requestWorking : messages.mentorSubmit}
+        {busy ? t("requestWorking") : t("mentorSubmit")}
       </Button>
     </form>
   );

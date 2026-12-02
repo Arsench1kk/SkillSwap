@@ -3,6 +3,8 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { z } from "zod";
 import { db } from "@/db/client";
+import { authEmailContent } from "../i18n/auth-email";
+import { localeFromHeaders } from "../i18n/resolve";
 import {
   authAccounts,
   authSessions,
@@ -50,19 +52,6 @@ async function sendResendEmail(input: {
   }
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return entities[character] ?? character;
-  });
-}
-
 export const auth = betterAuth({
   appName: "SkillSwap",
   // Enforce trusted redirect/origin checks in tests as well as production.
@@ -98,24 +87,26 @@ export const auth = betterAuth({
     requireEmailVerification,
     minPasswordLength: 8,
     maxPasswordLength: 128,
-    sendResetPassword: async ({ user, url }) => {
-      await sendResendEmail({
-        to: user.email,
-        subject: "Reset your SkillSwap password",
-        html: `<p>Use the link below to reset your SkillSwap password.</p><p><a href="${escapeHtml(url)}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>`,
-      });
+    sendResetPassword: async ({ user, url }, request) => {
+      const content = authEmailContent(
+        "reset-password",
+        localeFromHeaders(request?.headers),
+        { url },
+      );
+      await sendResendEmail({ to: user.email, ...content });
     },
   },
   emailVerification: {
     sendOnSignUp: requireEmailVerification,
     sendOnSignIn: requireEmailVerification,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
-      await sendResendEmail({
-        to: user.email,
-        subject: "Verify your SkillSwap email",
-        html: `<p>Welcome to SkillSwap, ${escapeHtml(user.name)}.</p><p><a href="${escapeHtml(url)}">Verify your email</a></p><p>If you did not create this account, you can ignore this email.</p>`,
-      });
+    sendVerificationEmail: async ({ user, url }, request) => {
+      const content = authEmailContent(
+        "verify-email",
+        localeFromHeaders(request?.headers),
+        { url, name: user.name },
+      );
+      await sendResendEmail({ to: user.email, ...content });
     },
   },
   trustedOrigins: [authBaseUrl],

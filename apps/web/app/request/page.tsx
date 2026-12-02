@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { t } from "@/messages/en";
+import { getServerTranslator } from "@/src/i18n/server";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { RequestForm } from "./request-form";
 
@@ -28,6 +28,7 @@ export default function RequestPage() {
 
 async function RequestFormContent() {
   await connection();
+  const { t } = await getServerTranslator();
   const now = new Date();
   const minDate = almatyDateValue(now);
   const maxDate = almatyDateValue(new Date(now.getTime() + 14 * 86_400_000));

@@ -71,10 +71,10 @@ test.describe("mentor workspace invitations", () => {
         },
       }),
     );
+    await page.route("**/api/account/mentor-invitations", (route) =>
+      route.fulfill({ json: { invitations: [] } }),
+    );
     await page.goto("/prototype");
-    await expect(
-      page.getByRole("heading", { name: "No invitations yet." }),
-    ).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);
     await page
       .getByRole("button", { name: "See all", exact: true })

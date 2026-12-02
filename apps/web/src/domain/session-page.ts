@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { learnerRequests, matches, participants, sessions } from "@/db/schema";
 import {
@@ -6,6 +6,7 @@ import {
   type LinkVerification,
 } from "@/domain/private-links";
 import type { DatabaseExecutor } from "@/db/types";
+import { sessionVisibleToConfirmedPair } from "../services/sessions/account-sessions";
 import { googleMeetUrl } from "../services/sessions/publish-session";
 import { formatKazakhstanTime } from "@/domain/time";
 
@@ -87,16 +88,7 @@ export async function resolveSessionLink(
         scoped
           ? and(
               eq(sessions.id, link.subjectId),
-              eq(matches.humanDecision, "accepted"),
-              isNotNull(matches.learnerAcceptedAt),
-              isNotNull(matches.mentorAcceptedAt),
-              or(
-                eq(matches.status, "accepted"),
-                and(
-                  eq(matches.status, "withdrawn"),
-                  inArray(sessions.completionState, ["cancelled", "no_show"]),
-                ),
-              ),
+              sessionVisibleToConfirmedPair(),
             )
           : eq(matches.status, "accepted"),
       ),

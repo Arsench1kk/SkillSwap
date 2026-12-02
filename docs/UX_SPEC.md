@@ -115,6 +115,7 @@ Tokens are unguessable, single-person, and expire. Expired links show a clear pa
 | AUTH-4 | Set new password | Missing/invalid/expired token, mismatch, pending, success back to sign in. |
 | MP-1 | My mentor profile | Loading, first-time M1, saved view, edit, save/cancel, retry, hidden/published/restricted. |
 | MP-2 | Published mentor profile | Visible by direct link, unavailable when hidden or ineligible. |
+| SL-1 | My sessions | Both signed-in roles see their own confirmed meetings. Upcoming, history, loading, empty and retry. |
 | MD-1 | Find a mentor | Signed-in search, city filter, paginated results, loading, empty, retry. |
 
 Better Auth owns credentials, password hashing, verification tokens and sessions. Resend delivers email. Auth account email is separate from `participant_contacts` and is never copied to events. `account_participants` maps an authenticated user ID to one anonymised participant ID per role (`learner` or `mentor`); the account ID is never copied to requests, contacts, or events. A single account may therefore map to both role-specific participant records.
@@ -288,6 +289,15 @@ An existing participant-only session link keeps working while its current
 lookup returns exactly one eligible meeting. If the lookup is ambiguous, the
 operator issues an exact link. The report action remains available from scoped
 meeting pages. Completion, no-show and rating link delivery are separate rules.
+
+#### SL-1 Account session list
+
+Show the task, scheduled time in the account language with the Kazakhstan
+zone label, and current completion state. The active tab shows scheduled and
+started sessions. History shows completed, cancelled and no-show sessions.
+Only the account's active role and confirmed pair determine membership.
+The workspace list does not expose the Meet URL or any private link token.
+The operator still sends personal links under the L4 delivery rule.
 
 #### L4 cancellation and no-show (R07, approved 2026-11-28)
 

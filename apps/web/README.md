@@ -173,6 +173,42 @@ command from `apps/web` with an explicit `DATABASE_URL`:
 node --import tsx scripts/operator/purge-skill-proofs.ts
 ```
 
+## Feedback expiry and profile report retention
+
+The **Feedback expiry and report retention** workflow is scheduled hourly.
+Feedback updates only unanswered fields once the two-hour window has passed.
+Profile report retention clears only the optional text after 30 days. The CLI
+already stops displaying the text at the cutoff. Counts are the only result
+written to the job log.
+
+Run the workflow with the **rehearsal** target first. It uses synthetic data in
+a disposable PostgreSQL service. To enable the isolated pilot job:
+
+1. Apply migrations 0017 and 0018. Use the `pilot-maintenance` environment
+   restricted to `main`.
+2. Add the environment secrets `SKILLSWAP_FEEDBACK_EXPIRY_DATABASE_URL` and
+   `SKILLSWAP_PROFILE_REPORT_RETENTION_DATABASE_URL` for two limited database
+   roles, each targeting `skillswap_pilot` over TLS.
+   - The feedback role reads `sessions(id, completion_state, ends_at)` and
+     `feedback(session_id, unblocked, one_line_outcome, trust,
+unblocked_missing_reason, outcome_missing_reason, trust_missing_reason)`.
+     It updates only the three missing-reason columns.
+   - The report retention role reads `mentor_profile_reports(created_at, details)`
+     and updates only `mentor_profile_reports.details`.
+3. Set `SKILLSWAP_PILOT_MAINTENANCE_ENABLED` to `true` and run the **pilot**
+   target to verify the counts. Set it to `false` to pause. Restore from the
+   isolated pilot backup if the database has to be recovered.
+
+Use the duty operator's trusted terminal for individual profile reports:
+
+- Run `node --import tsx scripts/operator/profile-reports.ts queue <operator-id>`
+  from `apps/web` with the explicit operator database URL.
+- Use `open <operator-id> <report-uuid>` to read one report. Send the first
+  reply to the account email within 24 hours and use `replied` with the same
+  arguments to record the time.
+- Use `restrict <operator-id> <profile-uuid>` or `lift` with the same arguments
+  after review. Review scheduled meetings manually under R07.
+
 ## Decisions and open questions
 
 - `experiment` is nullable in the implementation because ordinary platform events may not belong to E1/E2/E3, although `docs/DATA_DICTIONARY.md` currently marks it required. The team should resolve that contradiction before analysis/export contracts are finalized.

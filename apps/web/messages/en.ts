@@ -952,6 +952,21 @@ export const messages = {
   prototypeNoInvitations: "No invitations yet.",
   prototypeNoInvitationsText:
     "When the team has a request that fits your experience, it will appear here.",
+  accountInvitationsLoadError: "Your invitations could not be loaded.",
+  accountInvitationsBack: "Back to invitations",
+  accountInvitationUnavailable: "This invitation is no longer available.",
+  accountInvitationDeclined: "You declined this invitation.",
+  accountSessionStarted: "In progress",
+  accountSessionCancelled: "Cancelled",
+  accountSessionNoShow: "Did not take place",
+  accountSessionsLoadError: "Your sessions could not be loaded.",
+  accountSessionLinkNote:
+    "The team sends your private meeting link through your contact channel.",
+  accountSessionsNoUpcoming: "No upcoming sessions.",
+  accountSessionsNoPast: "No past sessions.",
+  accountSessionTimeUnavailable: "Session time unavailable.",
+  accountRequestUnavailable: "This request is unavailable.",
+  accountRequestNoShow: "The session did not take place.",
   prototypeNoSessions: "No sessions yet.",
   prototypeNoSessionsText:
     "Once a session is arranged, its details will appear here.",

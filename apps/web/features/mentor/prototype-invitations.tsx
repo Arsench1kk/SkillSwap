@@ -50,12 +50,7 @@ export function PrototypeMentorHome({
               {t("workspaceMoreRequests")} <ArrowRight size={15} />
             </button>
           </>
-        ) : (
-          <div className={styles.emptyState}>
-            <h2>{t("prototypeNoInvitations")}</h2>
-            <p>{t("prototypeNoInvitationsText")}</p>
-          </div>
-        )}
+        ) : null}
       </section>
     </>
   );

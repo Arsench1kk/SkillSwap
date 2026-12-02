@@ -5,6 +5,10 @@ export type TranslationCatalog = Partial<Record<MessageKey, string>>;
 
 export const translations = {
   ru: {
+    accountInvitationsLoadError: "Не удалось загрузить приглашения.",
+    accountInvitationsBack: "Вернуться к приглашениям",
+    accountInvitationUnavailable: "Это приглашение больше недоступно.",
+    accountInvitationDeclined: "Вы отклонили приглашение.",
     mentorTelegramInput: "Имя пользователя в Telegram",
     mentorPhoneInput: "Номер телефона",
     entryTitle: "Застряли на конкретной задаче?",
@@ -192,6 +196,17 @@ export const translations = {
     authEmailResetAction: "Сбросить пароль",
     authEmailResetIgnore:
       "Если вы не запрашивали сброс, письмо можно проигнорировать.",
+    accountSessionTimeUnavailable: "Время встречи недоступно.",
+    accountSessionStarted: "Идёт встреча",
+    accountSessionCancelled: "Отменена",
+    accountSessionNoShow: "Не состоялась",
+    accountSessionsLoadError: "Не удалось загрузить встречи.",
+    accountSessionLinkNote:
+      "Команда отправит личную ссылку на встречу по указанному вами контакту.",
+    accountSessionsNoUpcoming: "Предстоящих встреч нет.",
+    accountSessionsNoPast: "Прошедших встреч нет.",
+    accountRequestUnavailable: "Эта заявка недоступна.",
+    accountRequestNoShow: "Встреча не состоялась.",
     mentorProfileLoading: "Загружаем профиль…",
     mentorProfileLoadFailed: "Не удалось загрузить профиль.",
     mentorProfileSaveFailed:
@@ -695,6 +710,10 @@ export const translations = {
       "Разберите задачу онлайн и определите следующий шаг.",
   } satisfies TranslationCatalog,
   kk: {
+    accountInvitationsLoadError: "Шақыруларды жүктеу мүмкін болмады.",
+    accountInvitationsBack: "Шақыруларға оралу",
+    accountInvitationUnavailable: "Бұл шақыру енді қолжетімсіз.",
+    accountInvitationDeclined: "Сіз шақырудан бас тарттыңыз.",
     requestTitle: "Қай жерде қиналып тұрғаныңызды айтыңыз",
     requestIntro:
       "Алматы мен Астанадағы ЖОО студенттеріне арналған. Тапсырманың мерзімі 14 күннен аспауы керек.",
@@ -940,6 +959,17 @@ export const translations = {
     authEmailResetAction: "Құпиясөзді қалпына келтіру",
     authEmailResetIgnore:
       "Қалпына келтіруді сұрамаған болсаңыз, хатты елемеуге болады.",
+    accountSessionTimeUnavailable: "Кездесу уақыты қолжетімсіз.",
+    accountSessionStarted: "Кездесу өтіп жатыр",
+    accountSessionCancelled: "Тоқтатылды",
+    accountSessionNoShow: "Өткен жоқ",
+    accountSessionsLoadError: "Кездесулерді жүктеу мүмкін болмады.",
+    accountSessionLinkNote:
+      "Топ кездесудің жеке сілтемесін сіз көрсеткен байланыс жолымен жібереді.",
+    accountSessionsNoUpcoming: "Алдағы кездесулер жоқ.",
+    accountSessionsNoPast: "Өткен кездесулер жоқ.",
+    accountRequestUnavailable: "Бұл өтінім қолжетімсіз.",
+    accountRequestNoShow: "Кездесу өткен жоқ.",
     mentorProfileLoading: "Профиль жүктелуде…",
     mentorProfileLoadFailed: "Профильді жүктеу мүмкін болмады.",
     mentorProfileSaveFailed:

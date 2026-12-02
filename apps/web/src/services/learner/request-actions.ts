@@ -47,6 +47,7 @@ export type LearnerActionResult =
 
 type ActionContext = {
   requestId: string;
+  learnerId?: string;
   dataOrigin: DataOrigin;
   now?: Date;
   proposal?: { matchId: string; startsAt: string };
@@ -61,6 +62,21 @@ class StateChanged extends Error {
 
 const stateChanged: LearnerActionResult = { ok: false, error: "state_changed" };
 
+async function lockActiveLearner(tx: Transaction, learnerId: string) {
+  const [learner] = await tx
+    .select({ id: participants.participantId })
+    .from(participants)
+    .where(
+      and(
+        eq(participants.participantId, learnerId),
+        eq(participants.role, "learner"),
+        eq(participants.status, "active"),
+      ),
+    )
+    .for("share");
+  if (!learner) throw new StateChanged();
+}
+
 /**
  * Locks brief -> request -> latest match of a request and re-validates that
  * the learner is still looking at the proposal the operator and mentor
@@ -70,6 +86,7 @@ async function lockAcceptedProposal(
   tx: Transaction,
   requestId: string,
   expected: ActionContext["proposal"],
+  learnerId?: string,
 ) {
   // Unlocked read only to learn which rows to lock.
   const [candidate] = await tx
@@ -113,7 +130,12 @@ async function lockAcceptedProposal(
       taskCategory: learnerRequests.taskCategory,
     })
     .from(learnerRequests)
-    .where(eq(learnerRequests.id, requestId))
+    .where(
+      and(
+        eq(learnerRequests.id, requestId),
+        learnerId ? eq(learnerRequests.participantId, learnerId) : undefined,
+      ),
+    )
     .for("update")
     .limit(1);
   const [match] = await tx
@@ -169,14 +191,22 @@ async function run(
 /** L3 "Confirm this time". Exactly one concurrent call can succeed. */
 export function confirmLearnerMatch(
   database: LearnerActionDatabase,
-  { requestId, dataOrigin, now = new Date(), proposal }: ActionContext,
+  {
+    requestId,
+    learnerId,
+    dataOrigin,
+    now = new Date(),
+    proposal,
+  }: ActionContext,
 ): Promise<LearnerActionResult> {
   return run(database, async (tx) => {
     const { brief, request, match } = await lockAcceptedProposal(
       tx,
       requestId,
       proposal,
+      learnerId,
     );
+    if (learnerId) await lockActiveLearner(tx, learnerId);
     if (!match.proposedSlotAt || !match.mentorParticipantId)
       throw new StateChanged();
     const active = await tx
@@ -247,14 +277,22 @@ export function confirmLearnerMatch(
 /** L3 "This time does not work": back to matching, match marked declined. */
 export function declineLearnerMatch(
   database: LearnerActionDatabase,
-  { requestId, dataOrigin, now = new Date(), proposal }: ActionContext,
+  {
+    requestId,
+    learnerId,
+    dataOrigin,
+    now = new Date(),
+    proposal,
+  }: ActionContext,
 ): Promise<LearnerActionResult> {
   return run(database, async (tx) => {
     const { brief, request, match } = await lockAcceptedProposal(
       tx,
       requestId,
       proposal,
+      learnerId,
     );
+    if (learnerId) await lockActiveLearner(tx, learnerId);
 
     const transition = await transitionLearnerRequest(
       tx,
@@ -291,7 +329,7 @@ export function declineLearnerMatch(
 /** L2 "Cancel request". The state machine decides which states may cancel. */
 export function cancelLearnerRequest(
   database: LearnerActionDatabase,
-  { requestId, dataOrigin, now = new Date() }: ActionContext,
+  { requestId, learnerId, dataOrigin, now = new Date() }: ActionContext,
 ): Promise<LearnerActionResult> {
   return run(database, async (tx) => {
     const [request] = await tx
@@ -300,9 +338,15 @@ export function cancelLearnerRequest(
         status: learnerRequests.status,
       })
       .from(learnerRequests)
-      .where(eq(learnerRequests.id, requestId))
+      .where(
+        and(
+          eq(learnerRequests.id, requestId),
+          learnerId ? eq(learnerRequests.participantId, learnerId) : undefined,
+        ),
+      )
       .for("update")
       .limit(1);
+    if (request && learnerId) await lockActiveLearner(tx, learnerId);
     // Once confirmed, only the L4 action may cancel the meeting and request together.
     if (!request || request.status === "session_scheduled")
       throw new StateChanged();
@@ -339,7 +383,7 @@ export type UpdateLearnerRequestInput = {
 export function updateLearnerRequest(
   database: LearnerActionDatabase,
   input: UpdateLearnerRequestInput,
-  { requestId, dataOrigin, now = new Date() }: ActionContext,
+  { requestId, learnerId, dataOrigin, now = new Date() }: ActionContext,
 ): Promise<LearnerActionResult> {
   const deadlineAt = validDateOnly(input.deadline)
     ? kazakhstanLocalTimeToUtc(`${input.deadline}T23:59`)
@@ -373,10 +417,16 @@ export function updateLearnerRequest(
         taskCategory: learnerRequests.taskCategory,
       })
       .from(learnerRequests)
-      .where(eq(learnerRequests.id, requestId))
+      .where(
+        and(
+          eq(learnerRequests.id, requestId),
+          learnerId ? eq(learnerRequests.participantId, learnerId) : undefined,
+        ),
+      )
       .for("update")
       .limit(1);
     if (!request) throw new StateChanged();
+    if (learnerId) await lockActiveLearner(tx, learnerId);
 
     let resumingAfterWithdrawal = false;
     if (request.status === "matched") {

@@ -4,10 +4,19 @@ import styles from "@/app/prototype/prototype.module.css";
 import requestStyles from "./prototype-requests.module.css";
 
 export type PrototypeRequest = {
-  id: number;
+  id: number | string;
   title: string;
   detail: string;
-  state: "review" | "proposed" | "confirmed" | "completed";
+  state:
+    | "review"
+    | "proposed"
+    | "confirmed"
+    | "completed"
+    | "cancelled"
+    | "no_match"
+    | "expired"
+    | "ineligible"
+    | "no_show";
   person: string;
   date: string;
 };
@@ -27,7 +36,7 @@ export function PrototypeRequests({
   requestsLoadError: boolean;
   onNewRequest: () => void;
   onRetry: () => void;
-  onOpen: (message: string) => void;
+  onOpen: (request: PrototypeRequest, message: string) => void;
 }) {
   const t = useTranslations();
   return (
@@ -68,7 +77,10 @@ export function PrototypeRequests({
             key={request.id}
             request={request}
             onOpen={() =>
-              onOpen(`${requestStateLabel(request.state, t)} · ${request.date}`)
+              onOpen(
+                request,
+                `${requestStateLabel(request.state, t)} · ${request.date}`,
+              )
             }
           />
         ))}
@@ -123,5 +135,10 @@ function requestStateLabel(
     proposed: t("prototypeStatusTimeProposed"),
     confirmed: t("prototypeStatusConfirmed"),
     completed: t("prototypeStatusCompleted"),
+    cancelled: t("requestCancelledTitle"),
+    no_match: t("requestNoMatchTitle"),
+    expired: t("requestExpiredTitle"),
+    ineligible: t("requestIneligibleTitle"),
+    no_show: t("accountRequestNoShow"),
   }[state];
 }

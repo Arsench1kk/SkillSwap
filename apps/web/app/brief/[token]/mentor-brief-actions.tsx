@@ -4,8 +4,9 @@ import { useState, type FormEvent } from "react";
 import { useTranslations } from "@/src/i18n/provider";
 
 type Slot = { value: string; label: string };
-type Props = {
-  token: string;
+type Props = (
+  { token: string; briefId?: never } | { token?: never; briefId: string }
+) & {
   state: "unanswered" | "answered" | "declined";
   windows: Slot[];
   proposedSlotInput: string | null;
@@ -21,11 +22,16 @@ const declineReasons = [
 
 export function MentorBriefActions({
   token,
+  briefId,
   state,
   windows,
   proposedSlotInput,
 }: Props) {
   const t = useTranslations();
+  const endpoint = briefId
+    ? `/api/account/mentor-invitations/${encodeURIComponent(briefId)}`
+    : "/api/brief/action";
+  const credential = briefId ? {} : { token };
   const [pending, setPending] = useState(false);
   const storedWindow = state === "answered" ? "" : (windows[0]?.value ?? "");
   const [selectedWindow, setSelectedWindow] = useState(storedWindow);
@@ -47,7 +53,7 @@ export function MentorBriefActions({
     const form = event.currentTarget;
     const fields = new FormData(form);
     const body = {
-      token,
+      ...credential,
       action,
       windowIndex: fields.get("windowIndex"),
       suggestedAt: fields.get("suggestedAt"),
@@ -58,7 +64,7 @@ export function MentorBriefActions({
     setPending(true);
     setError(null);
     try {
-      const response = await fetch("/api/brief/action", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
@@ -88,10 +94,10 @@ export function MentorBriefActions({
     setPending(true);
     setError(null);
     try {
-      const response = await fetch("/api/brief/action", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token, action: "withdraw" }),
+        body: JSON.stringify({ ...credential, action: "withdraw" }),
       });
       if (!response.ok)
         setError({ action: "decline", message: t("briefActionUnavailable") });

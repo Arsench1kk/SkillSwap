@@ -32,6 +32,8 @@ export default defineConfig({
       DATABASE_URL: database.url,
       SKILLSWAP_DATA_ORIGIN: "rehearsal",
       BETTER_AUTH_URL: baseURL,
+      AUTH_DEV_SKIP_EMAIL_VERIFICATION: "true",
+
       NEXT_PUBLIC_APP_URL: baseURL,
     },
   },

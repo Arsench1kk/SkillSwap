@@ -8,6 +8,7 @@ const WINDOW_MS = 15 * 60 * 1000;
 const rateLimitScopeSchema = z.enum([
   "mentor-brief-action",
   "mentor-brief-action-ip",
+  "mentor-brief-account-action",
   "mentor-brief-page-ip",
   "mentor-join-ip",
   "session-action",
@@ -15,6 +16,7 @@ const rateLimitScopeSchema = z.enum([
   "report-action",
   "mentor-profile-report-account",
   "learner-status-action",
+  "learner-status-account-action",
   "learner-request-ip",
   "learner-request-account",
 ]);

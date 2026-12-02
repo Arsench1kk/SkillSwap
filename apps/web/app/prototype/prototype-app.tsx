@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { AccountRequestDetail } from "@/features/learner/account-request-detail";
 import { RequestForm } from "@/app/request/request-form";
 import { authClient } from "@/src/lib/auth-client";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
@@ -52,6 +53,8 @@ import {
 } from "@/features/discovery/prototype-mentors";
 import { PrototypeMentorCard } from "@/features/profile/prototype-mentor-card";
 import { PrototypeProfile } from "@/features/profile/prototype-profile";
+import { AccountInvitations } from "@/features/mentor/account-invitations";
+import { AccountSessions } from "@/features/sessions/account-sessions";
 import { AccountMentorProfile } from "@/features/profile/account-mentor-profile";
 import {
   PrototypeInvitations,
@@ -70,6 +73,24 @@ type Screen =
   | "settings"
   | "mentor-profile"
   | "new-request";
+function accountRequestState(status: string): PrototypeRequest["state"] {
+  switch (status) {
+    case "matched":
+      return "proposed";
+    case "session_scheduled":
+      return "confirmed";
+    case "completed":
+    case "cancelled":
+    case "no_match":
+    case "expired":
+    case "ineligible":
+    case "no_show":
+      return status;
+    default:
+      return "review";
+  }
+}
+
 const initialRequests = (
   t: ReturnType<typeof useTranslations>,
 ): PrototypeRequest[] => [
@@ -197,6 +218,9 @@ function PrototypeWorkspace({
   const [accountRequests, setAccountRequests] = useState<PrototypeRequest[]>(
     [],
   );
+  const [openAccountRequestId, setOpenAccountRequestId] = useState<
+    string | null
+  >(null);
   const [accountRequestsOwner, setAccountRequestsOwner] = useState<
     string | null
   >(null);
@@ -290,18 +314,11 @@ function PrototypeWorkspace({
       };
       const locale = { en: "en-GB", ru: "ru-RU", kk: "kk-KZ" }[language];
       setAccountRequests(
-        data.requests.map((request, index) => ({
-          id: index + 1,
+        data.requests.map((request) => ({
+          id: request.id,
           title: request.taskDescription,
           detail: `${request.taskCategory === "creative" ? t("requestAreaCreative") : t("requestAreaStem")} · ${new Date(request.deadlineAt).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "Asia/Almaty" })}`,
-          state:
-            request.status === "slot_proposed"
-              ? "proposed"
-              : request.status === "confirmed"
-                ? "confirmed"
-                : request.status === "completed"
-                  ? "completed"
-                  : "review",
+          state: accountRequestState(request.status),
           person: t("brand"),
           date: new Date(request.createdAt).toLocaleDateString(locale, {
             day: "numeric",
@@ -428,6 +445,7 @@ function PrototypeWorkspace({
 
   const openScreen = (next: Screen) => {
     if (editingProfile) cancelProfileEdit();
+    setOpenAccountRequestId(null);
     if (next !== "new-request" && preferredMentorPublicId) {
       setPreferredMentorPublicId(undefined);
       router.replace("/prototype", { scroll: false });
@@ -929,19 +947,42 @@ function PrototypeWorkspace({
             </section>
           )}
 
-          {screen === "requests" && role === "learner" && (
-            <PrototypeRequests
-              requests={requests}
-              hasAccount={Boolean(authSession?.user)}
-              requestsLoading={requestsLoading}
-              requestsLoadError={requestsLoadError}
-              onNewRequest={() => openScreen("new-request")}
-              onRetry={() => void loadAccountRequests()}
-              onOpen={notify}
-            />
+          {screen === "requests" &&
+            role === "learner" &&
+            openAccountRequestId && (
+              <AccountRequestDetail
+                key={openAccountRequestId}
+                requestId={openAccountRequestId}
+                onBack={() => {
+                  setOpenAccountRequestId(null);
+                  void loadAccountRequests();
+                }}
+              />
+            )}
+
+          {screen === "requests" &&
+            role === "learner" &&
+            !openAccountRequestId && (
+              <PrototypeRequests
+                requests={requests}
+                hasAccount={Boolean(authSession?.user)}
+                requestsLoading={requestsLoading}
+                requestsLoadError={requestsLoadError}
+                onNewRequest={() => openScreen("new-request")}
+                onRetry={() => void loadAccountRequests()}
+                onOpen={(request, message) => {
+                  if (typeof request.id === "string")
+                    setOpenAccountRequestId(request.id);
+                  else notify(message);
+                }}
+              />
+            )}
+
+          {screen === "requests" && role === "mentor" && !isDemoMode && (
+            <AccountInvitations />
           )}
 
-          {screen === "requests" && role === "mentor" && (
+          {screen === "requests" && role === "mentor" && isDemoMode && (
             <PrototypeInvitations
               isDemoMode={isDemoMode}
               invitationStates={invitationStates}
@@ -950,7 +991,16 @@ function PrototypeWorkspace({
             />
           )}
 
-          {screen === "sessions" && (
+          {screen === "sessions" && !isDemoMode && (
+            <AccountSessions
+              key={role}
+              onExplore={
+                role === "learner" ? () => openScreen("explore") : undefined
+              }
+            />
+          )}
+
+          {screen === "sessions" && isDemoMode && (
             <PrototypeSessions
               isDemoMode={isDemoMode}
               sessionTab={sessionTab}
@@ -1044,12 +1094,14 @@ function PrototypeWorkspace({
                     <ArrowRight size={17} />
                   </button>
                 )}
-                <SettingToggle
-                  title={t("prototypeNotifications")}
-                  detail={t("prototypeNotificationSettingHint")}
-                  checked={notifications}
-                  onChange={() => setNotifications((value) => !value)}
-                />
+                {isDemoMode && (
+                  <SettingToggle
+                    title={t("prototypeNotifications")}
+                    detail={t("prototypeNotificationSettingHint")}
+                    checked={notifications}
+                    onChange={() => setNotifications((value) => !value)}
+                  />
+                )}
                 <button
                   className={styles.settingsLink}
                   onClick={() => router.push("/privacy")}

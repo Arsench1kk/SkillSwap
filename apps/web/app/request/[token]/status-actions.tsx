@@ -18,12 +18,16 @@ type Status =
 export function LearnerStatusActions({
   state,
   token,
+  endpoint = "/api/request/status",
+  onUpdated,
   deadline,
   windows,
   proposal,
 }: {
   state: Status;
-  token: string;
+  token?: string;
+  endpoint?: string;
+  onUpdated?: () => void;
   deadline: string;
   windows: { start: string; end: string }[];
   proposal?: { matchId: string; startsAt: string };
@@ -48,11 +52,11 @@ export function LearnerStatusActions({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/request/status", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          token,
+          ...(token ? { token } : {}),
           action,
           ...(action === "confirm" || action === "decline" ? { proposal } : {}),
           ...(action === "update"
@@ -61,7 +65,8 @@ export function LearnerStatusActions({
         }),
       });
       if (!response.ok) throw new Error("request_failed");
-      window.location.reload();
+      if (onUpdated) onUpdated();
+      else window.location.reload();
     } catch {
       setError(t("requestSubmitUnavailable"));
       setBusy(false);

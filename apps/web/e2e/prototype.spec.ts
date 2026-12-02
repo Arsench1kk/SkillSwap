@@ -218,9 +218,12 @@ test("a new learner sees only account identity and empty account sections", asyn
   ).toHaveCount(0);
 
   await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.route("**/api/account/sessions", (route) =>
+    route.fulfill({ json: { sessions: [] } }),
+  );
   await page.getByRole("button", { name: "Sessions" }).click();
   await expect(
-    page.getByRole("heading", { name: "No sessions yet." }),
+    page.getByRole("heading", { name: "No upcoming sessions." }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Open navigation" }).click();

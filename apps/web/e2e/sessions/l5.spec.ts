@@ -287,16 +287,32 @@ test.describe("D4 L4 existing actions at 360px", () => {
         request.post("/api/session/action", {
           data: { token, action: "start" },
         });
-      expect((await invoke()).status()).toBe(200);
-      expect((await invoke()).status()).toBe(200);
+      const setMeetUrl = (url: string) =>
+        pool.query("UPDATE sessions SET meet_url=$1 WHERE id=$2", [
+          url,
+          f.sessionId,
+        ]);
+      const startEvents = () =>
+        pool.query(
+          "SELECT event_id FROM events WHERE participant_id=$1 AND event_name='session_started'",
+          [f[role]],
+        );
+      expect((await invoke()).status()).toBe(409);
+      await setMeetUrl("https://example.com/other-room");
+      expect((await invoke()).status()).toBe(409);
       expect(
         (
           await pool.query(
-            "SELECT count(*)::int AS n FROM events WHERE participant_id=$1 AND event_name='session_started'",
-            [f[role]],
+            "SELECT completion_state FROM sessions WHERE id=$1",
+            [f.sessionId],
           )
-        ).rows[0].n,
-      ).toBe(1);
+        ).rows,
+      ).toEqual([{ completion_state: "scheduled" }]);
+      expect((await startEvents()).rowCount).toBe(0);
+      await setMeetUrl("https://meet.google.com/test-meeting");
+      expect((await invoke()).status()).toBe(200);
+      expect((await invoke()).status()).toBe(200);
+      expect((await startEvents()).rowCount).toBe(1);
       await page
         .getByRole("button", { name: messages.sessionCannotAttend })
         .focus();

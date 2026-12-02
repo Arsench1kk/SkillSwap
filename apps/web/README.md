@@ -191,7 +191,7 @@ a disposable PostgreSQL service. To enable the isolated pilot job:
    roles, each targeting `skillswap_pilot` over TLS.
    - The feedback role reads `sessions(id, completion_state, ends_at)` and
      `feedback(session_id, unblocked, one_line_outcome, trust,
-     unblocked_missing_reason, outcome_missing_reason, trust_missing_reason)`.
+unblocked_missing_reason, outcome_missing_reason, trust_missing_reason)`.
      It updates only the three missing-reason columns.
    - The report retention role reads `mentor_profile_reports(created_at, details)`
      and updates only `mentor_profile_reports.details`.

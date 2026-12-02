@@ -22,14 +22,12 @@ describe.skipIf(!process.env.DATABASE_URL)("account session list", () => {
     const fixtureDate = new Date();
     async function createAccount(role: "learner" | "mentor") {
       const id = randomUUID();
-      await db
-        .insert(authUsers)
-        .values({
-          id,
-          name: "Synthetic account",
-          email: `${id}@example.test`,
-          activeRole: role,
-        });
+      await db.insert(authUsers).values({
+        id,
+        name: "Synthetic account",
+        email: `${id}@example.test`,
+        activeRole: role,
+      });
       const participant = await ensureAccountParticipant(db, {
         authUserId: id,
         role,

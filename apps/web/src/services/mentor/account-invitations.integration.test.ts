@@ -33,14 +33,12 @@ describe.skipIf(!process.env.DATABASE_URL)("account mentor invitations", () => {
       consentGivenAt: now,
     });
     const id = randomUUID();
-    await db
-      .insert(authUsers)
-      .values({
-        id,
-        name: "Synthetic Mentor",
-        email: `${id}@example.test`,
-        activeRole: "mentor",
-      });
+    await db.insert(authUsers).values({
+      id,
+      name: "Synthetic Mentor",
+      email: `${id}@example.test`,
+      activeRole: "mentor",
+    });
     const mentor = await ensureAccountParticipant(db, {
       authUserId: id,
       role: "mentor",

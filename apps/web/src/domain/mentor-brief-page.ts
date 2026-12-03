@@ -5,6 +5,7 @@ import {
   matches,
   mentorBriefs,
   participants,
+  sessions,
 } from "@/db/schema";
 import {
   hasLiveMentorBriefLink,
@@ -34,6 +35,8 @@ export type MentorBriefPageData = {
   proposedSlot?: string | null;
   proposedSlotInput?: string | null;
   confirmedTask?: string;
+  confirmedTime?: string;
+  showSessionLinkNote?: boolean;
 };
 
 export function currentDataOrigin():
@@ -97,6 +100,8 @@ function briefRows() {
       requestId: learnerRequests.id,
       matchStatus: matches.status,
       proposedSlotAt: matches.proposedSlotAt,
+      sessionStartsAt: sessions.startsAt,
+      sessionState: sessions.completionState,
     })
     .from(mentorBriefs)
     .innerJoin(learnerRequests, eq(mentorBriefs.requestId, learnerRequests.id))
@@ -110,16 +115,34 @@ function briefRows() {
         eq(matches.requestId, learnerRequests.id),
         eq(matches.mentorParticipantId, mentorBriefs.mentorParticipantId),
       ),
-    );
+    )
+    .leftJoin(sessions, eq(sessions.matchId, matches.id));
 }
+
+function effectiveAnswerBy(row: { deadlineAt: Date; answerBy: Date }) {
+  return row.deadlineAt < row.answerBy ? row.deadlineAt : row.answerBy;
+}
+
+const SESSION_LINK_WINDOW_MS = 24 * 60 * 60 * 1000; // R07, measured from the saved start.
 
 function resolveState(
   row: Awaited<ReturnType<typeof briefRows>>[number],
   now: Date,
 ) {
-  const answerBy =
-    row.deadlineAt < row.answerBy ? row.deadlineAt : row.answerBy;
-  const gate = resolveMentorBriefGate({ ...row, answerBy }, now);
+  if (row.requestStatus === "expired") return "expired";
+  const gate = resolveMentorBriefGate(
+    { ...row, answerBy: effectiveAnswerBy(row) },
+    now,
+  );
+  if (gate === "confirmed") {
+    if (row.sessionState === "cancelled") return "cancelled";
+    if (
+      row.sessionState === "no_show" ||
+      (row.sessionStartsAt &&
+        row.sessionStartsAt.getTime() + SESSION_LINK_WINDOW_MS <= now.getTime())
+    )
+      return "expired";
+  }
   if (gate !== "open") return gate;
   if (row.briefStatus === "no_reply" || row.briefStatus === "declined")
     return "declined";
@@ -145,8 +168,7 @@ async function loadBrief(
     )
     .limit(2);
   if (!row || ambiguous || (mentorId && !row.liveLink)) return expired;
-  const answerBy =
-    row.deadlineAt < row.answerBy ? row.deadlineAt : row.answerBy;
+  const answerBy = effectiveAnswerBy(row);
   const state = resolveState(row, new Date());
   if (state === "expired") return expired;
   if (state === "cancelled") return { state, token };
@@ -154,9 +176,12 @@ async function loadBrief(
     return {
       state: "confirmed",
       token,
-      proposedSlot: row.proposedSlotAt
-        ? formatKazakhstanTime(row.proposedSlotAt, locale)
-        : null,
+      confirmedTime: row.sessionStartsAt
+        ? formatKazakhstanTime(row.sessionStartsAt, locale)
+        : undefined,
+      showSessionLinkNote:
+        row.sessionStartsAt !== null &&
+        (row.sessionState === "scheduled" || row.sessionState === "started"),
       confirmedTask: safeBriefText(row.taskDescription),
     };
 
@@ -244,12 +269,19 @@ export async function listAccountMentorInvitations(authUserId: string) {
         taskDescription: ["expired", "cancelled", "withdrawn"].includes(state)
           ? ""
           : safeBriefText(row.taskDescription),
-        answerBy: (row.deadlineAt < row.answerBy
-          ? row.deadlineAt
-          : row.answerBy
-        ).toISOString(),
+        answerBy: effectiveAnswerBy(row).toISOString(),
         state,
+        proposedSlotAt:
+          state === "answered" ? row.proposedSlotAt?.toISOString() : undefined,
       };
+    })
+    .sort((a, b) => {
+      if (a.state === "unanswered" && b.state === "unanswered")
+        return a.answerBy.localeCompare(b.answerBy);
+      // Stable sort preserves the existing sentAt/id order for ties and history.
+      return (
+        Number(b.state === "unanswered") - Number(a.state === "unanswered")
+      );
     });
 }
 

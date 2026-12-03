@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { MentorBriefActions } from "@/app/brief/[token]/mentor-brief-actions";
 import styles from "@/app/prototype/prototype.module.css";
+import { ConfirmedBrief } from "@/components/mentor/confirmed-brief";
 import type { MentorBriefPageData } from "@/domain/mentor-brief-page";
 import { formatKazakhstanTime } from "@/domain/time";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
@@ -16,12 +17,13 @@ type Invitation = {
   taskDescription: string;
   answerBy: string;
   state: Brief["state"];
+  proposedSlotAt?: string;
 };
 
 const endpoint = "/api/account/mentor-invitations";
 const stateMessage = {
   unanswered: "briefReplyStatus",
-  answered: "prototypeStatusTimeProposed",
+  answered: "briefWaitingForLearnerTitle",
   confirmed: "prototypeStatusConfirmed",
   declined: "accountInvitationDeclined",
   withdrawn: "briefWithdrawn",
@@ -143,9 +145,7 @@ function InvitationList({
                       {invitation.taskDescription ||
                         t(stateMessage[invitation.state])}
                     </h2>
-                    {(invitation.state === "unanswered" ||
-                      invitation.state === "answered" ||
-                      invitation.state === "declined") && (
+                    {invitation.state === "unanswered" && (
                       <p>
                         {t("briefAnswerBy")}{" "}
                         <time dateTime={invitation.answerBy}>
@@ -156,6 +156,15 @@ function InvitationList({
                         </time>
                       </p>
                     )}
+                    {invitation.state === "answered" &&
+                      invitation.proposedSlotAt && (
+                        <time dateTime={invitation.proposedSlotAt}>
+                          {formatKazakhstanTime(
+                            new Date(invitation.proposedSlotAt),
+                            language,
+                          )}
+                        </time>
+                      )}
                   </div>
                   <button
                     type="button"
@@ -216,7 +225,7 @@ function InvitationDetail({ id, onBack }: { id: string; onBack: () => void }) {
       <header className="brief-header">
         <h1 id={titleId}>
           {brief?.state === "confirmed"
-            ? t("prototypeStatusConfirmed")
+            ? t("requestMatchAcceptedTitle")
             : brief?.state === "cancelled"
               ? t("briefCancelledTitle")
               : brief?.state === "withdrawn"
@@ -244,7 +253,7 @@ function InvitationDetail({ id, onBack }: { id: string; onBack: () => void }) {
       {(result.state === "unavailable" || brief?.state === "expired") && (
         <p>{t("briefExpiredText")}</p>
       )}
-      {brief && <InvitationBrief id={id} brief={brief} />}
+      {brief && <InvitationBrief id={id} brief={brief} onUpdated={reload} />}
     </section>
   );
 }
@@ -266,36 +275,23 @@ function InvitationLoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function InvitationBrief({ id, brief }: { id: string; brief: Brief }) {
+function InvitationBrief({
+  id,
+  brief,
+  onUpdated,
+}: {
+  id: string;
+  brief: Brief;
+  onUpdated: () => void;
+}) {
   const t = useTranslations();
   const actionTitleId = useId();
 
   if (brief.state === "expired") return null;
   if (brief.state === "cancelled") return <p>{t("briefCancelledText")}</p>;
   if (brief.state === "withdrawn") return <p>{t("briefNextStep")}</p>;
-  if (brief.state === "confirmed") {
-    return (
-      <>
-        <p>{t("briefConfirmed")}</p>
-        <dl className="brief-facts">
-          {brief.confirmedTask && (
-            <div className="brief-fact">
-              <dt>{t("briefTask")}</dt>
-              <dd>{brief.confirmedTask}</dd>
-            </div>
-          )}
-          {brief.proposedSlot && (
-            <div className="brief-fact">
-              <dt>{t("briefTimeChoice")}</dt>
-              <dd>{brief.proposedSlot}</dd>
-            </div>
-          )}
-        </dl>
-        <p className="brief-next-step">{t("requestMatchAcceptedText")}</p>
-        <p className="brief-next-step">{t("briefExpiredText")}</p>
-      </>
-    );
-  }
+  if (brief.state === "confirmed")
+    return <ConfirmedBrief brief={brief} t={t} />;
 
   const facts = [
     [t("briefAlreadyTried"), brief.triedAlready],
@@ -324,9 +320,11 @@ function InvitationBrief({ id, brief }: { id: string; brief: Brief }) {
         <div className="brief-response-heading">
           <div>
             <h2 id={actionTitleId}>{t(stateMessage[brief.state])}</h2>
-            <p>
-              {t("briefAnswerBy")} {brief.answerBy}
-            </p>
+            {brief.state === "unanswered" && (
+              <p>
+                {t("briefAnswerBy")} {brief.answerBy}
+              </p>
+            )}
           </div>
           {brief.state === "answered" && brief.proposedSlot && (
             <p className="brief-current-slot">
@@ -340,9 +338,12 @@ function InvitationBrief({ id, brief }: { id: string; brief: Brief }) {
           state={brief.state}
           windows={brief.windows ?? []}
           proposedSlotInput={brief.proposedSlotInput ?? null}
+          onUpdated={onUpdated}
         />
       </section>
-      <p className="brief-next-step">{t("briefNextStep")}</p>
+      {brief.state !== "answered" && (
+        <p className="brief-next-step">{t("briefNextStep")}</p>
+      )}
     </>
   );
 }

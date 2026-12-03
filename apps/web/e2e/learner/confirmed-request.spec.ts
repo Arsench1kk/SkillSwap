@@ -42,8 +42,8 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
   const day = 86_400_000;
   const date = (offset: number) =>
     toKazakhstanDateInput(new Date(Date.now() + offset * day));
-  const learnerContact = "@demo_learner";
-  const mentorContact = "@demo_mentor";
+  const learnerContact = "+77000000000";
+  const mentorContact = "demo_mentor";
   const task = "My pivot table misses rows from a new data source";
   const submitted = await page.request.post("/api/account/requests", {
     data: {
@@ -56,7 +56,7 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
         end: `${date(offset)}T11:00`,
       })),
       giveBack: "",
-      contactType: "telegram",
+      contactType: "phone",
       contact: learnerContact,
       consent: true,
     },
@@ -108,6 +108,7 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
     .returning({ id: matches.id });
 
   const endpoint = `/api/account/requests/${requestId}`;
+  const statusPath = `/request/${token}`;
   const before = await page.request.get(endpoint);
   await expect(before).toBeOK();
   const { page: matched } = await before.json();
@@ -115,7 +116,7 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
   expect(matched).not.toHaveProperty("contacts");
   expect(matched).not.toHaveProperty("confirmedStartsAt");
 
-  await page.goto(`/request/${token}`);
+  await page.goto(statusPath);
   await expect(page.getByText("Times you gave")).toBeVisible();
   await expect(page.getByText(learnerContact)).toHaveCount(0);
   await expect(page.getByText(mentorContact)).toHaveCount(0);
@@ -135,62 +136,67 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
     .where(eq(sessions.matchId, match.id));
   expect(meeting.startsAt).toEqual(startsAt);
   const time = page.locator("time");
-  const nextStepEn =
-    "The operator adds Google Meet and manually sends each of you a personal link to the session.";
-  for (const [
-    locale,
-    title,
-    duration,
-    zone,
-    mentorLabel,
-    learnerLabel,
-    nextStep,
-  ] of [
-    [
-      "en",
-      "Time confirmed",
-      "Your 45-minute session",
-      "Almaty time",
-      "Mentor contact",
-      "Your contact",
-      nextStepEn,
-    ],
-    [
-      "ru",
-      "Время подтверждено",
-      "Ваша 45-минутная встреча",
-      "время Алматы",
-      "Контакт наставника",
-      "Ваш контакт",
-      "Оператор добавляет Google Meet и вручную отправляет каждому из вас персональную ссылку на встречу.",
-    ],
-    [
-      "kk",
-      "Уақыт расталды",
-      "45 минуттық кездесуіңіз",
-      "Алматы уақыты",
-      "Тәлімгердің байланысы",
-      "Сіздің байланысыңыз",
-      "Оператор Google Meet қосады және әрқайсыңызға кездесудің жеке сілтемесін қолмен жібереді.",
-    ],
-  ]) {
+  const labels = {
+    en: {
+      title: "Time confirmed",
+      duration: "Your 45-minute session",
+      zone: "Almaty time",
+      mentor: "Mentor contact",
+      learner: "Your contact",
+      telegram: "Telegram username",
+      phone: "Phone number",
+      nextStep:
+        "The operator adds Google Meet and manually sends each of you a personal link to the session.",
+      unavailable: "Session time unavailable.",
+      availability: "Times you gave",
+    },
+    ru: {
+      title: "Время подтверждено",
+      duration: "Ваша 45-минутная встреча",
+      zone: "время Алматы",
+      mentor: "Контакт наставника",
+      learner: "Ваш контакт",
+      telegram: "Имя пользователя в Telegram",
+      phone: "Номер телефона",
+      nextStep:
+        "Оператор добавляет Google Meet и вручную отправляет каждому из вас персональную ссылку на встречу.",
+      unavailable: "Время встречи недоступно.",
+      availability: "Указанное вами время",
+    },
+    kk: {
+      title: "Уақыт расталды",
+      duration: "45 минуттық кездесуіңіз",
+      zone: "Алматы уақыты",
+      mentor: "Тәлімгердің байланысы",
+      learner: "Сіздің байланысыңыз",
+      telegram: "Telegram пайдаланушы аты",
+      phone: "Телефон нөмірі",
+      nextStep:
+        "Оператор Google Meet қосады және әрқайсыңызға кездесудің жеке сілтемесін қолмен жібереді.",
+      unavailable: "Кездесу уақыты қолжетімсіз.",
+      availability: "Сіз көрсеткен уақыт",
+    },
+  };
+  for (const [locale, copy] of Object.entries(labels)) {
     await context.addCookies([
       { name: localeCookieName, value: locale, url: baseURL },
     ]);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(page.getByRole("heading", { name: duration })).toBeVisible();
-    await expect(page.getByText(nextStep, { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: copy.title })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: copy.duration }),
+    ).toBeVisible();
+    await expect(page.getByText(copy.nextStep, { exact: true })).toBeVisible();
     await expect(time).toHaveCount(1);
     await expect(time).toHaveAttribute("datetime", startsAt.toISOString());
-    await expect(time).toContainText(`10:00 (${zone})`);
+    await expect(time).toContainText(`10:00 (${copy.zone})`);
     await expect(
-      page.getByText(mentorLabel, { exact: true }).locator(".."),
-    ).toContainText(mentorContact);
+      page.getByText(copy.mentor, { exact: true }).locator("..").locator("dd"),
+    ).toHaveText(`${copy.telegram} · ${mentorContact}`);
     await expect(
-      page.getByText(learnerLabel, { exact: true }).locator(".."),
-    ).toContainText(learnerContact);
+      page.getByText(copy.learner, { exact: true }).locator("..").locator("dd"),
+    ).toHaveText(`${copy.phone} · ${learnerContact}`);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(360);
@@ -208,16 +214,48 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
   await expect(
     page.getByRole("heading", { name: "Time confirmed" }),
   ).toBeVisible();
-  await expect(page.getByText(nextStepEn, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(labels.en.nextStep, { exact: true }),
+  ).toBeVisible();
   await expect(time).toHaveAttribute("datetime", startsAt.toISOString());
   await expect(page.getByText("Times you gave")).toHaveCount(0);
   await expect(
-    page.getByText("Mentor contact", { exact: true }).locator(".."),
-  ).toContainText(mentorContact);
+    page
+      .getByText(labels.en.mentor, { exact: true })
+      .locator("..")
+      .locator("dd"),
+  ).toHaveText(`${labels.en.telegram} · ${mentorContact}`);
   await expect(
-    page.getByText("Your contact", { exact: true }).locator(".."),
-  ).toContainText(learnerContact);
+    page
+      .getByText(labels.en.learner, { exact: true })
+      .locator("..")
+      .locator("dd"),
+  ).toHaveText(`${labels.en.phone} · ${learnerContact}`);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(1440);
+
+  // Recreate a historical confirmation without a saved start. The proposal
+  // and the original availability are still present on the request and match.
+  await db
+    .update(sessions)
+    .set({ startsAt: null })
+    .where(eq(sessions.matchId, match.id));
+  await page.setViewportSize({ width: 360, height: 850 });
+  for (const [locale, copy] of Object.entries(labels)) {
+    await context.addCookies([
+      { name: localeCookieName, value: locale, url: baseURL },
+    ]);
+    await page.goto(statusPath);
+    await expect(page.getByRole("heading", { name: copy.title })).toBeVisible();
+    const session = page.getByRole("region", { name: copy.duration });
+    await expect(session.locator("p")).toHaveText([copy.unavailable]);
+    await expect(page.getByText(copy.nextStep, { exact: true })).toHaveCount(0);
+    await expect(
+      page.getByText(copy.availability, { exact: true }),
+    ).toHaveCount(0);
+    await expect(time).toHaveCount(0);
+    await expect(page.getByText(mentorContact, { exact: true })).toBeVisible();
+    await expect(page.getByText(learnerContact, { exact: true })).toBeVisible();
+  }
 });

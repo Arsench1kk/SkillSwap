@@ -91,7 +91,9 @@ export function LearnerStatusView({
                   t("accountSessionTimeUnavailable")
                 )}
               </p>
-              <p className="public-copy">{t(descriptionKey)}</p>
+              {page.confirmedStartsAt && (
+                <p className="public-copy">{t(descriptionKey)}</p>
+              )}
             </section>
           ) : (
             <p className="public-copy">{t(descriptionKey)}</p>
@@ -187,6 +189,12 @@ export function LearnerStatusView({
                       )}
                     </dt>
                     <dd>
+                      {t(
+                        contact.type === "telegram"
+                          ? "requestContactTelegram"
+                          : "requestContactPhone",
+                      )}
+                      {" · "}
                       <bdi>{contact.value}</bdi>
                     </dd>
                   </div>

@@ -4,7 +4,7 @@
 Перед работой прочитать все авторские журналы и записи с адресатом `D4` или
 «все». Свой журнал не является единственным источником входящих изменений.
 
-## Состояние D4 на 30 ноября 2026
+## Состояние D4 на 3 декабря 2026
 
 - [PR №8](https://github.com/Arsench1kk/SkillSwap/pull/8) объединён в `main`.
   Итоговый head `58479978c34d555fc7b3de846ebc879770844898`. Проверки PostgreSQL
@@ -16,27 +16,37 @@
   [D1-H021](D1_ARSEN.md#d1-h021) и [D1-H030](D1_ARSEN.md#d1-h030).
 - [D1-H035](D1_ARSEN.md#d1-h035) проверена по head
   `2f52c5bf7c2934234f57b19fd6744544dd395bc8`. По R03 уже назначенные встречи
-  оператор разбирает вручную, доступ к ним определяется R05/R07. Для рабочего
-  списка встреч в аккаунте пока нужны утверждённые экраны и права доступа G1.
+  оператор разбирает вручную, доступ к ним определяется R05/R07.
+- PR №37, №38, №39 и №42 вошли в `main` через [PR №43](https://github.com/Arsench1kk/SkillSwap/pull/43).
+  Журнал D4-H006–H008 объединён через [PR №9](https://github.com/Arsench1kk/SkillSwap/pull/9).
+  Итоги проверок интеграции приведены в [D1-H039](D1_ARSEN.md#d1-h039).
+- В G1 [PR №47](https://github.com/Arsench1kk/SkillSwap/pull/47) подключил рабочие
+  списки SL-1 для обеих ролей и ежечасную обработку отзывов в пилоте.
+  D4 сверил head `d87b872321c6ff768fff27030d8774135b51d04b` и merge
+  `f34bfc37c259e276869dda28e3a39b1f6cf6fa20`. Списки читают подтверждённые пары
+  по активной роли через `/api/account/sessions`. Ссылки на встречи по R07 выдаёт
+  оператор. Сквозная проверка и условия репетиции описаны в
+  [D1-H042](D1_ARSEN.md#d1-h042) и [D1-H043](D1_ARSEN.md#d1-h043).
 
 <a id="d4-h006"></a>
 
 ## D4-H006 — команда обработки просроченных отзывов
 
 - **Автор:** D4 / Нурлан. **Адресаты:** D5 и D6. **Проверено:** 30 ноября 2026.
-- **Статус:** открыт [PR №37](https://github.com/Arsench1kk/SkillSwap/pull/37),
+- **Статус:** [PR №37](https://github.com/Arsench1kk/SkillSwap/pull/37),
   ветка `codex/nurlan-feedback-expiry-job`, head
   `367e2c93c6746ba1b24162acce823ab61bf718f8`. Base `main`
   `b20e985a6f6dcdc1cc2d22e8156a33e614b7a180`, логика expiry из PR №8,
-  изолированная тестовая БД из PR №13. Передача опубликована в
-  [PR №9](https://github.com/Arsench1kk/SkillSwap/pull/9), ожидает объединения.
+  изолированная тестовая БД из PR №13. Код в `main` через PR №43.
+  Передача в `main` через PR №9.
 - **Контракт:** из `apps/web` запускать `npm run db:expire-feedback` или
   `node --import tsx src/jobs/sessions/expire-feedback.ts` с явным
   `DATABASE_URL`. При успехе команда возвращает код 0 и выводит число
   обновлённых записей. Повтор без новой работы выводит 0. При ошибке возвращается
   код 1, параметры подключения в вывод не попадают.
-- **Действие D6:** подключить команду по согласованному расписанию. Роль БД
-  читает `sessions.id`, `sessions.completion_state`, `sessions.ends_at`,
+- **Для D6:** по R11 ежечасный запуск в пилоте подключён в PR №47.
+  [Первый запуск](https://github.com/Arsench1kk/SkillSwap/actions/runs/46974329876)
+  успешно обработал задачу отзывов. Роль БД читает `sessions.id`, `sessions.completion_state`, `sessions.ends_at`,
   `feedback.session_id`, `feedback.unblocked`, `feedback.one_line_outcome`,
   `feedback.trust` и три соответствующих поля причины. `UPDATE` требуется
   на `unblocked_missing_reason`, `outcome_missing_reason` и
@@ -45,16 +55,15 @@
   тестов PostgreSQL 17, включая гонку с отправкой отзыва. Прямой запуск на
   синтетической БД с правами уровня колонок обновил одну запись. Повтор через npm
   вернул 0. Проверены сохранённый ответ и остальные причины пропуска.
-  Расписание пилота предстоит согласовать.
 
 <a id="d4-h007"></a>
 
 ## D4-H007 — запись начала встречи при доступной ссылке Meet
 
-- D4 передаёт D5 и D6 изменение L4. Открыт [PR №39](https://github.com/Arsench1kk/SkillSwap/pull/39),
+- D4 передаёт D5 и D6 изменение L4. Исходный [PR №39](https://github.com/Arsench1kk/SkillSwap/pull/39),
   ветка `codex/nurlan-l4-meet-start`, head
   `ec64f9da09751245a3bfe570000ef349bd29d734`, base
-  `b20e985a6f6dcdc1cc2d22e8156a33e614b7a180`. Передача ожидает объединения PR №9.
+  `b20e985a6f6dcdc1cc2d22e8156a33e614b7a180`. Код в `main` через PR №43, передача через PR №9.
 - Команда `actOnSessionLink` в `src/services/sessions/session-outcomes.ts`
   проверяет сохранённый адрес под блокировкой строки встречи. Для запланированной
   встречи без допустимой ссылки `POST /api/session/action` с действием `start`
@@ -70,7 +79,7 @@
 
 ## D4-H008 — последний момент выдачи ссылки на отзыв L5
 
-- 1 декабря 2026, D4 / Нурлан → D5 и D6. Открыт [PR №42](https://github.com/Arsench1kk/SkillSwap/pull/42),
+- 1 декабря 2026, D4 / Нурлан → D5 и D6. Исходный [PR №42](https://github.com/Arsench1kk/SkillSwap/pull/42),
   ветка `codex/nurlan-completion-rating-boundary`, head
   `a3ea97045458591404e585a20cb47b302385c9ce`. Base `main`
   `10576f1389652ce2f2d0aab6d2a0da1cb9bced86`. Опирается на завершение встречи
@@ -85,7 +94,7 @@
   Тестовые встречи создаются с уже проверенным наставником, чтобы их данные
   не занимали места в очереди D5. На чистой базе прошли все 366 тестов проекта,
   а также lint и typecheck.
-  Доставка записи в `main` ожидает объединения [PR №9](https://github.com/Arsench1kk/SkillSwap/pull/9).
+  Код в `main` через PR №43, передача через PR №9.
 
 ## История исходящих передач
 

@@ -560,7 +560,8 @@ export const translations = {
     requestMentorExperience: "Опыт с похожими задачами",
     requestProposedTime: "Предложенное время",
     requestContactDetailsTitle: "Контакты",
-    requestConfirmedMessage: "Время подтверждено. Контакты указаны ниже.",
+    requestConfirmedMessage:
+      "Оператор добавляет Google Meet и вручную отправляет каждому из вас персональную ссылку на встречу.",
     requestContactTelegram: "Имя пользователя в Telegram",
     requestContactPhone: "Номер телефона",
     requestYourContact: "Ваш контакт",
@@ -826,7 +827,8 @@ export const translations = {
     requestContactDetailsTitle: "Байланыс деректері",
     requestYourContact: "Сіздің байланысыңыз",
     requestMentorContact: "Тәлімгердің байланысы",
-    requestConfirmedMessage: "Уақыт расталды. Байланыс деректері төменде.",
+    requestConfirmedMessage:
+      "Оператор Google Meet қосады және әрқайсыңызға кездесудің жеке сілтемесін қолмен жібереді.",
     requestMentorProofType: "Дәлел түрі",
     requestWorking: "Расталып жатыр…",
     onboardingPreviewProfile: "Менің профилім",

@@ -18,6 +18,7 @@ import {
   createParticipant,
   withdrawParticipantConsent,
 } from "@/domain/participants";
+import { getAccountLearnerStatus } from "@/domain/learner-status";
 import {
   toKazakhstanDateInput,
   toKazakhstanDateTimeInput,
@@ -192,6 +193,32 @@ describe.skipIf(!databaseAvailable)("learner request actions", () => {
         meetUrl: null,
         completionState: "scheduled",
         templateVersion: SESSION_TEMPLATE_VERSION,
+      });
+    });
+
+    it("reads the confirmed start from the session rather than the proposal", async () => {
+      const fixture = await createFixture({ withProposal: true });
+      const readStatus = () =>
+        getAccountLearnerStatus(
+          db,
+          fixture.request.id,
+          fixture.learner.participantId,
+        );
+      const before = await readStatus();
+      expect(before.state).toBe("matched");
+      expect(before).not.toHaveProperty("confirmedStartsAt");
+      await expect(confirmLearnerMatch(db, context(fixture))).resolves.toEqual({
+        ok: true,
+      });
+      const storedStart = new Date(fixture.slot.getTime() + 15 * 60_000);
+      await db
+        .update(sessions)
+        .set({ startsAt: storedStart })
+        .where(eq(sessions.matchId, fixture.match!.id));
+
+      await expect(readStatus()).resolves.toMatchObject({
+        state: "confirmed",
+        confirmedStartsAt: storedStart.toISOString(),
       });
     });
 

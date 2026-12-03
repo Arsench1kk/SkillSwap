@@ -20,7 +20,7 @@ const stateCopy: Record<
     "requestSessionCancelledTitle",
     "requestSessionCancelledText",
   ],
-  confirmed: ["requestMatchAcceptedTitle", "requestMatchAcceptedText"],
+  confirmed: ["requestMatchAcceptedTitle", "requestConfirmedMessage"],
   cancelled: ["requestCancelledTitle", "requestCancelledText"],
   ineligible: ["requestIneligibleTitle", "requestIneligibleStatus"],
 };
@@ -74,7 +74,30 @@ export function LearnerStatusView({
           <h1 id="status-title" className="public-title">
             {t(titleKey)}
           </h1>
-          <p className="public-copy">{t(descriptionKey)}</p>
+          {page.state === "confirmed" ? (
+            <section className="status-details" aria-labelledby="session-title">
+              <h2 id="session-title" className="public-section-title">
+                {t("sessionTitle")}
+              </h2>
+              <p className="status-proposed">
+                {page.confirmedStartsAt ? (
+                  <time dateTime={page.confirmedStartsAt}>
+                    {formatKazakhstanTime(
+                      new Date(page.confirmedStartsAt),
+                      language,
+                    )}
+                  </time>
+                ) : (
+                  t("accountSessionTimeUnavailable")
+                )}
+              </p>
+              {page.confirmedStartsAt && (
+                <p className="public-copy">{t(descriptionKey)}</p>
+              )}
+            </section>
+          ) : (
+            <p className="public-copy">{t(descriptionKey)}</p>
+          )}
 
           {page.task && (
             <section
@@ -93,10 +116,12 @@ export function LearnerStatusView({
                   <dt>{t("requestDeadline")}</dt>
                   <dd>{formatTime(page.deadlineAt, page.deadline)}</dd>
                 </div>
-                <div>
-                  <dt>{t("requestAvailability")}</dt>
-                  <dd>{windows?.join(" · ")}</dd>
-                </div>
+                {page.state !== "confirmed" && (
+                  <div>
+                    <dt>{t("requestAvailability")}</dt>
+                    <dd>{windows?.join(" · ")}</dd>
+                  </div>
+                )}
               </dl>
             </section>
           )}
@@ -153,19 +178,28 @@ export function LearnerStatusView({
               <h2 id="contact-title" className="public-section-title">
                 {t("requestContactDetailsTitle")}
               </h2>
-              <p className="public-copy">{t("requestConfirmedMessage")}</p>
-              <ul className="contact-list">
-                {page.contacts.map((contact, index) => (
-                  <li key={`${contact.type}-${index}`}>
-                    <span>
-                      {contact.type === "telegram"
-                        ? t("requestContactTelegram")
-                        : t("requestContactPhone")}
-                    </span>
-                    <bdi>{contact.value}</bdi>
-                  </li>
+              <dl className="status-facts">
+                {page.contacts.map((contact) => (
+                  <div key={contact.role}>
+                    <dt>
+                      {t(
+                        contact.role === "mentor"
+                          ? "requestMentorContact"
+                          : "requestYourContact",
+                      )}
+                    </dt>
+                    <dd>
+                      {t(
+                        contact.type === "telegram"
+                          ? "requestContactTelegram"
+                          : "requestContactPhone",
+                      )}
+                      {" · "}
+                      <bdi>{contact.value}</bdi>
+                    </dd>
+                  </div>
                 ))}
-              </ul>
+              </dl>
             </section>
           ) : null}
 

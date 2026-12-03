@@ -12,7 +12,10 @@ import {
   participantContacts,
   skillEvidence,
 } from "@/db/schema";
-import { getLearnerStatusPage } from "./learner-status";
+import {
+  getAccountLearnerStatus,
+  getLearnerStatusPage,
+} from "./learner-status";
 import { createParticipant } from "./participants";
 import { verifyPrivateLink } from "./private-links";
 import {
@@ -337,15 +340,44 @@ describe.skipIf(!databaseAvailable)("submitLearnerRequest", () => {
     const confirmFirst = await proposeMatch(first.requestId);
     const confirmSecond = await proposeMatch(second.requestId);
     expect((await getLearnerStatusPage(first.token)).contacts).toBeUndefined();
+    expect(
+      (await getAccountLearnerStatus(db, first.requestId, owner.participantId))
+        .contacts,
+    ).toBeUndefined();
     await confirmFirst();
     await confirmSecond();
 
     expect((await getLearnerStatusPage(first.token)).contacts).toEqual([
-      { type: firstInput.contactType, value: firstInput.contact },
+      {
+        role: "learner",
+        type: firstInput.contactType,
+        value: firstInput.contact,
+      },
     ]);
     expect((await getLearnerStatusPage(second.token)).contacts).toEqual([
-      { type: secondInput.contactType, value: secondInput.contact },
+      {
+        role: "learner",
+        type: secondInput.contactType,
+        value: secondInput.contact,
+      },
     ]);
+    for (const [requestId, submitted] of [
+      [first.requestId, firstInput],
+      [second.requestId, secondInput],
+    ] as const) {
+      const page = await getAccountLearnerStatus(
+        db,
+        requestId,
+        owner.participantId,
+      );
+      expect(page.contacts).toEqual([
+        {
+          role: "learner",
+          type: submitted.contactType,
+          value: submitted.contact,
+        },
+      ]);
+    }
   });
 
   it("shows an unambiguous historical contact and suppresses conflicting options", async () => {
@@ -377,7 +409,9 @@ describe.skipIf(!databaseAvailable)("submitLearnerRequest", () => {
       .from(participantContacts)
       .where(eq(participantContacts.participantId, request.participantId));
     expect(value).toHaveLength(1);
-    expect((await getLearnerStatusPage(legacy.token)).contacts).toEqual(value);
+    expect((await getLearnerStatusPage(legacy.token)).contacts).toEqual([
+      { ...value[0], role: "learner" },
+    ]);
 
     await db.insert(participantContacts).values({
       participantId: request.participantId,

@@ -543,6 +543,8 @@ export const messages = {
   briefValidationError: "Choose a time or a reason before sending your answer.",
   // TODO(team): Rewrite this placeholder from the team's own voice before pilot.
   briefAnsweredTitle: "Your answer was sent",
+  briefWaitingForLearnerTitle: "Waiting for the learner to confirm",
+  briefScheduledTime: "Scheduled time",
   // TODO(team): Rewrite this placeholder from the team's own voice before pilot.
   briefAwaitingLearner:
     "The learner has your proposed time. You can change it until they confirm.",

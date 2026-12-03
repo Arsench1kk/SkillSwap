@@ -64,7 +64,15 @@ export function AccountSessions({ onExplore }: { onExplore?: () => void }) {
     }
 
     void loadSessions();
-    return () => controller.abort();
+    function refreshWhenVisible() {
+      if (document.visibilityState === "visible")
+        setAttempt((current) => current + 1);
+    }
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      controller.abort();
+    };
   }, [attempt]);
 
   const sessions = result.status === "ready" ? result.sessions : [];

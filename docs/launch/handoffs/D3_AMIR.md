@@ -12,11 +12,12 @@
 
 - Пакет D3 / Амир. Изменение подготовлено Codex по запросу в пакете D3.
   Адресаты: D1, D2, D4, D5, D6. Проверено 3 декабря 2026, Алматы.
-- [Feature PR №50](https://github.com/Arsench1kk/SkillSwap/pull/50) открыт
-  для ревью. Ветка `codex/d3-mentor-ux`, head
+- [Feature PR №50](https://github.com/Arsench1kk/SkillSwap/pull/50) объединён
+  в `main` 5 декабря 2026. [Merge commit](https://github.com/Arsench1kk/SkillSwap/commit/260d7d97abdfab176b359cf9e8e47b936c5aec11).
+  Ветка `codex/d3-mentor-ux`, head
   `c97fd055fe9f3d0d26d609a6cb2ea7a0daf45b24`, база
-  `bc43c4fd110ab1e8b6613d3c9484d02a4871852d`. Передача доставляется
-  отдельным docs-only PR.
+  `bc43c4fd110ab1e8b6613d3c9484d02a4871852d`. Запись доставляется
+  через [docs-only PR №51](https://github.com/Arsench1kk/SkillSwap/pull/51).
 - База и зависимости: D1-H019/H020 для записи и выдачи встречи, D1-H032/H042
   для действующих брифов и маршрутов кабинета, D1-H041 для EN/RU/KK.
   D2-H002 — существующий подход L3 к показу сохранённой встречи по R07.

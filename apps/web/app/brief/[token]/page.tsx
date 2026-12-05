@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { PublicPageLoading } from "@/components/public-page-loading";
+import { ConfirmedBrief } from "@/components/mentor/confirmed-brief";
 import { Suspense } from "react";
 import { getServerTranslator } from "@/src/i18n/server";
 import type { Translator } from "@/src/i18n/translate";
@@ -103,21 +104,8 @@ async function MentorBriefContent({
       <main className="brief-page">
         <BriefTopbar t={t} />
         <div className="brief-content brief-state-page">
-          <h1>{t("briefAnsweredTitle")}</h1>
-          <p>{t("briefConfirmed")}</p>
-          <dl className="brief-facts brief-confirmation-facts">
-            <div className="brief-fact">
-              <dt>{t("briefTask")}</dt>
-              <dd>{brief.confirmedTask}</dd>
-            </div>
-            {brief.proposedSlot && (
-              <div className="brief-fact">
-                <dt>{t("briefTimeChoice")}</dt>
-                <dd>{brief.proposedSlot}</dd>
-              </div>
-            )}
-          </dl>
-          <p>{nextStepText(t)}</p>
+          <h1>{t("requestMatchAcceptedTitle")}</h1>
+          <ConfirmedBrief brief={brief} t={t} />
           <a
             className="brief-report-link"
             href={`/report/${encodeURIComponent(brief.token)}`}
@@ -186,9 +174,11 @@ async function MentorBriefContent({
                     ? t("briefDeclinedDone")
                     : t("briefReplyStatus")}
               </h2>
-              <p>
-                {t("briefAnswerBy")}: <time>{brief.answerBy}</time>
-              </p>
+              {brief.state === "unanswered" && (
+                <p>
+                  {t("briefAnswerBy")}: <time>{brief.answerBy}</time>
+                </p>
+              )}
             </div>
             {brief.state === "answered" && brief.proposedSlot ? (
               <p className="brief-current-slot">
@@ -200,6 +190,7 @@ async function MentorBriefContent({
             <p>{t("briefAwaitingLearner")}</p>
           ) : null}
           <MentorBriefActions
+            key={`${brief.state}:${brief.proposedSlotInput}`}
             token={brief.token}
             state={brief.state}
             windows={brief.windows ?? []}
@@ -207,7 +198,9 @@ async function MentorBriefContent({
           />
         </section>
 
-        <p className="brief-next-step">{nextStepText(t)}</p>
+        {brief.state !== "answered" && (
+          <p className="brief-next-step">{nextStepText(t)}</p>
+        )}
       </div>
     </main>
   );

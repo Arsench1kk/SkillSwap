@@ -25,29 +25,40 @@ test("a mentor opens their invitation, proposes a time and sees confirmation at 
   const answerBy = "2027-01-12T12:00:00.000Z";
   const endpoint = "**/api/account/mentor-invitations";
   const slot = "Tue, Jan 12, 18:00 (Almaty time)";
+  const proposedSlotAt = "2027-01-12T13:00:00.000Z";
+  const nextStep =
+    "The operator adds Google Meet and manually sends each of you a personal link to the session.";
   let state: MentorBriefPageData["state"] = "unanswered";
   let empty = true;
   let failDetail = true;
+  let hasSavedStart = true;
   let posted: unknown;
 
   await page.route(endpoint, (route) => {
     return route.fulfill({
       json: {
-        invitations: empty ? [] : [{ id, taskDescription, answerBy, state }],
+        invitations: empty
+          ? []
+          : [{ id, taskDescription, answerBy, state, proposedSlotAt }],
       },
     });
   });
   await page.route(`${endpoint}/${id}`, async (route) => {
     if (route.request().method() === "POST") {
       posted = route.request().postDataJSON();
-      state = "confirmed";
+      state = "answered";
       await route.fulfill({ json: { ok: true } });
     } else if (failDetail) {
       await route.fulfill({ status: 503 });
     } else {
       const brief: Omit<MentorBriefPageData, "token"> =
         state === "confirmed"
-          ? { state, confirmedTask: taskDescription, proposedSlot: slot }
+          ? {
+              state,
+              confirmedTask: taskDescription,
+              confirmedTime: hasSavedStart ? slot : undefined,
+              showSessionLinkNote: hasSavedStart,
+            }
           : {
               state,
               taskDescription,
@@ -56,6 +67,7 @@ test("a mentor opens their invitation, proposes a time and sees confirmation at 
               answerBy: "Tue, Jan 12, 17:00 (Almaty time)",
               giveBack: null,
               windows: [{ value: "0", label: slot }],
+              proposedSlot: state === "answered" ? slot : undefined,
               proposedSlotInput: null,
             };
       await route.fulfill({ json: { brief } });
@@ -96,7 +108,7 @@ test("a mentor opens their invitation, proposes a time and sees confirmation at 
   await expect(page.getByRole("radio", { name: slot })).toBeChecked();
   await page.getByRole("button", { name: "Propose a time" }).press("Enter");
   await expect(
-    page.getByRole("heading", { name: "Your answer was sent" }),
+    page.getByRole("heading", { name: "Waiting for the learner to confirm" }),
   ).toBeVisible();
   expect(posted).toEqual({
     action: "propose",
@@ -105,6 +117,12 @@ test("a mentor opens their invitation, proposes a time and sees confirmation at 
     reasonCode: null,
     note: null,
   });
+  await expect(page.getByText(/Please answer by/)).toHaveCount(0);
+  await expect(page.locator(".brief-current-slot")).toContainText(slot);
+  await expect(
+    page.getByRole("button", { name: "Withdraw proposed time" }),
+  ).toBeVisible();
+  await expect(page.getByText(nextStep)).toHaveCount(0);
 
   await page
     .getByRole("button", { name: "Back to invitations" })
@@ -112,11 +130,24 @@ test("a mentor opens their invitation, proposes a time and sees confirmation at 
   await expect(
     page.getByRole("heading", { name: "Invitations", exact: true }),
   ).toBeFocused();
+  await expect(
+    page.getByText("Waiting for the learner to confirm"),
+  ).toBeVisible();
+  await expect(
+    page.locator(`time[datetime="${proposedSlotAt}"]`),
+  ).toBeVisible();
+  await expect(page.getByText(/Please answer by/)).toHaveCount(0);
+  state = "confirmed";
   await page.getByRole("button", { name: "Review request" }).press("Enter");
   await expect(
-    page.getByRole("heading", { name: "Confirmed", exact: true }),
+    page.getByRole("heading", { name: "Time confirmed", exact: true }),
   ).toBeVisible();
   await expect(page.getByText(slot)).toBeVisible();
+  await expect(page.getByText(nextStep)).toBeVisible();
+  await expect(page.getByText("45 minutes, one session")).toBeVisible();
+  await expect(
+    page.getByText(/The learner has your proposed time/),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Change proposed time" }),
   ).toHaveCount(0);
@@ -126,4 +157,13 @@ test("a mentor opens their invitation, proposes a time and sees confirmation at 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+
+  hasSavedStart = false;
+  await page
+    .getByRole("button", { name: "Back to invitations" })
+    .press("Enter");
+  await page.getByRole("button", { name: "Review request" }).press("Enter");
+  await expect(page.getByText("Session time unavailable.")).toBeVisible();
+  await expect(page.getByText(nextStep)).toHaveCount(0);
+  await expect(page.getByText(slot)).toHaveCount(0);
 });

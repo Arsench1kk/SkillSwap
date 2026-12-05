@@ -149,6 +149,8 @@ export const translations = {
       "Не удалось отправить ответ. Проверьте подключение и попробуйте ещё раз.",
     briefValidationError: "Выберите время или причину перед отправкой ответа.",
     briefAnsweredTitle: "Ответ отправлен",
+    briefWaitingForLearnerTitle: "Ожидаем подтверждения ученика",
+    briefScheduledTime: "Согласованное время",
     briefAwaitingLearner:
       "Ученик получил ваше предложение. Время можно изменить до подтверждения.",
     briefConfirmed: "Ученик подтвердил время. Ответ больше нельзя изменить.",
@@ -913,6 +915,8 @@ export const translations = {
     briefValidationError:
       "Жауап жібермес бұрын уақытты немесе себебін таңдаңыз.",
     briefAnsweredTitle: "Жауап жіберілді",
+    briefWaitingForLearnerTitle: "Оқушының растауы күтілуде",
+    briefScheduledTime: "Келісілген уақыт",
     briefAwaitingLearner:
       "Студент ұсынысыңызды алды. Растағанша уақытты өзгерте аласыз.",
     briefConfirmed: "Студент уақытты растады. Жауапты енді өзгерте алмайсыз.",

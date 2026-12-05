@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "@/src/i18n/provider";
 
 type Slot = { value: string; label: string };
@@ -10,6 +11,7 @@ type Props = (
   state: "unanswered" | "answered" | "declined";
   windows: Slot[];
   proposedSlotInput: string | null;
+  onUpdated?: () => void;
 };
 
 const declineReasons = [
@@ -26,24 +28,30 @@ export function MentorBriefActions({
   state,
   windows,
   proposedSlotInput,
+  onUpdated,
 }: Props) {
   const t = useTranslations();
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
   const endpoint = briefId
     ? `/api/account/mentor-invitations/${encodeURIComponent(briefId)}`
     : "/api/brief/action";
   const credential = briefId ? {} : { token };
-  const [pending, setPending] = useState(false);
+  const [sending, setSending] = useState(false);
+  const pending = sending || refreshing;
   const storedWindow = state === "answered" ? "" : (windows[0]?.value ?? "");
   const [selectedWindow, setSelectedWindow] = useState(storedWindow);
   const [error, setError] = useState<{
     action: "propose" | "decline";
     message: string;
   } | null>(null);
-  const [proposalSent, setProposalSent] = useState(false);
-  const [hasProposal, setHasProposal] = useState(state === "answered");
-  const [declineSent, setDeclineSent] = useState(false);
-  const [withdrawn, setWithdrawn] = useState(false);
   const [mode, setMode] = useState<"propose" | "decline">("propose");
+  const [reopenProposal, setReopenProposal] = useState(false);
+
+  function refresh() {
+    if (onUpdated) onUpdated();
+    else startRefresh(() => router.refresh());
+  }
 
   async function send(
     event: FormEvent<HTMLFormElement>,
@@ -61,7 +69,7 @@ export function MentorBriefActions({
       note: fields.get("note"),
     };
 
-    setPending(true);
+    setSending(true);
     setError(null);
     try {
       const response = await fetch(endpoint, {
@@ -79,19 +87,17 @@ export function MentorBriefActions({
         });
         return;
       }
-      if (action === "propose") {
-        setHasProposal(true);
-        setProposalSent(true);
-      } else setDeclineSent(true);
+      setMode("propose");
+      refresh();
     } catch {
       setError({ action, message: t("briefNetworkError") });
     } finally {
-      setPending(false);
+      setSending(false);
     }
   }
 
   async function withdraw() {
-    setPending(true);
+    setSending(true);
     setError(null);
     try {
       const response = await fetch(endpoint, {
@@ -101,60 +107,23 @@ export function MentorBriefActions({
       });
       if (!response.ok)
         setError({ action: "decline", message: t("briefActionUnavailable") });
-      else setWithdrawn(true);
+      else refresh();
     } catch {
       setError({ action: "decline", message: t("briefNetworkError") });
     } finally {
-      setPending(false);
+      setSending(false);
     }
   }
 
-  if (withdrawn) return <p role="status">{t("briefWithdrawn")}</p>;
-
-  if (proposalSent) {
+  if (state === "declined" && !reopenProposal) {
     return (
-      <div className="brief-action-result" role="status" aria-live="polite">
-        <h3>{t("briefAnsweredTitle")}</h3>
-        <p>{t("briefAwaitingLearner")}</p>
-        <button
-          className="ui-button ui-button-secondary brief-submit"
-          type="button"
-          onClick={() => setProposalSent(false)}
-        >
-          {t("briefChangeTime")}
-        </button>
-        <button
-          className="ui-button ui-button-secondary brief-submit"
-          type="button"
-          disabled={pending}
-          onClick={withdraw}
-        >
-          {t("briefWithdraw")}
-        </button>
-        {error ? (
-          <p className="brief-error" role="alert">
-            {error.message}
-          </p>
-        ) : null}
-      </div>
-    );
-  }
-
-  if (declineSent) {
-    return (
-      <div className="brief-action-result" role="status" aria-live="polite">
-        <p>{t("briefDeclinedDone")}</p>
-        <button
-          className="ui-button ui-button-secondary brief-submit"
-          type="button"
-          onClick={() => {
-            setDeclineSent(false);
-            setMode("propose");
-          }}
-        >
-          {t("briefProposeTime")}
-        </button>
-      </div>
+      <button
+        className="ui-button ui-button-secondary brief-submit"
+        type="button"
+        onClick={() => setReopenProposal(true)}
+      >
+        {t("briefProposeTime")}
+      </button>
     );
   }
 
@@ -227,13 +196,13 @@ export function MentorBriefActions({
             >
               {pending
                 ? t("briefSubmitting")
-                : hasProposal
+                : state === "answered"
                   ? t("briefChangeTime")
                   : t("briefProposeTime")}
             </button>
           </form>
 
-          {hasProposal ? (
+          {state === "answered" ? (
             <button
               className="ui-button ui-button-secondary brief-submit"
               type="button"

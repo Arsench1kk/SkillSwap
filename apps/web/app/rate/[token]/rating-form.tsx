@@ -80,7 +80,8 @@ export function RatingForm({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!response.ok) throw new Error("submit_failed");
+      if (!response.ok && response.status !== 410)
+        throw new Error("submit_failed");
       window.location.reload();
     } catch {
       setError(t("ratingError"));

@@ -223,6 +223,33 @@ test.describe("D4 L5 at 360px", () => {
     });
   });
 
+  test("shows the closed window when a partially answered form expires before submit", async ({
+    page,
+  }) => {
+    const f = await fixture({ outcome: "Saved outcome" });
+    await page.goto(`/rate/${f.token}`);
+    await page
+      .getByRole("group", { name: messages.ratingTrust })
+      .getByRole("radio", { name: "4", exact: true })
+      .check();
+    const before = await row(f.feedbackId);
+    await pool.query(
+      "UPDATE sessions SET ends_at = now() - interval '3 hours' WHERE id = $1",
+      [f.sessionId],
+    );
+    await page
+      .getByRole("button", { name: messages.ratingSubmit })
+      .press("Enter");
+    await expect(
+      page.getByText(messages.ratingPartialExpiredText),
+    ).toBeVisible();
+    await expect(page.getByText("Saved outcome")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: messages.ratingSubmit }),
+    ).toHaveCount(0);
+    expect(await row(f.feedbackId)).toEqual(before);
+  });
+
   test("keeps early rating links closed", async ({ page }) => {
     const f = await fixture({ completionState: "scheduled" });
     const before = await row(f.feedbackId);

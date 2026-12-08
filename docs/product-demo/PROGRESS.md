@@ -20,6 +20,7 @@ atlas source. E00–E10 are complete. E11 is awaiting owner acceptance.
 | E07 | PASS | Stored conversations, linked unread notifications, one feedback per participant and consent-gated public aggregates verified. |
 | E08–E09 | PASS | Referral and feedback rewards credited once. The protected dashboard changed with a real confirmation and kept seeded data distinct. |
 | E10 | PASS | Two fresh automated rehearsals, four viewport widths, three languages, production build, and isolated reset verified. |
+| E04/E07/E09 follow-up | PASS | DeepSeek interpreted an implicit Figma goal in one live browser request. The exact profile, draft, local matching, lesson guidance and learning progress were verified. |
 | E11 | IN_PROGRESS | Local candidate and talking points are available. Final live rehearsal on the defense device and owner acceptance are pending. |
 
 ## Baseline verification
@@ -167,11 +168,53 @@ atlas source. E00–E10 are complete. E11 is awaiting owner acceptance.
   records the cross-team scope and migration boundary. It is available in
   this local branch. Publishing it still needs authorization.
 
+## Live AI and learning follow-up
+
+Implementation `fbc391b` on `codex/product-demo`. Home presents the real lesson
+progress, upcoming session and wallet values. Live AI extracts the skill and
+intent. The application derives compatible partners and available formats
+from the published catalog, then links the chosen ID to a profile and draft.
+The student can correct the interpreted skill. The assistant, lesson plan and
+post-lesson practice panels work on explicit requests. Matching analytics show
+live and fallback counts within the existing dataset selector.
+
+- One paid DeepSeek Flash request in the real browser flow returned HTTP 200.
+  The goal described a clickable mobile prototype without naming Figma.
+  DeepSeek selected Figma, inferred beginner level, and returned a specific
+  practice exercise. The grounded match opened the prepared Aisha profile and
+  an authenticated SWAP draft. Checked at 1440 and 360 px. The demo recorded one
+  live request and one corresponding result. The browser made no vendor call.
+- The final production build, TypeScript, lint, and EN/RU/KK release catalog
+  checks passed. Lint reported the two existing warnings. All 402 unit and
+  database tests passed. DeepSeek tests stub the provider and exercise schema
+  failures, caching, per-account isolation and budget behavior.
+- Playwright verified 38 browser cases in aggregate. The final production
+  suite passed 37 cases, and the remaining onboarding case passed separately
+  after scoping its Figma locator to the visible goal link. The final run used
+  a fresh local database with both catalog and analytics fixtures and forced
+  Demo Mode. The participant contexts blocked external browser traffic.
+- The built-in browser was unavailable in this chat. Visual QA used Playwright
+  Chromium and the existing design reference. The first inspection identified
+  a long desktop form and results below the first viewport. The final build
+  puts skill and mode side by side on desktop and focuses the results when
+  ready. Mobile retains a one-column form, a visible recommendation source,
+  readable slot text and the existing sidebar controls. No new asset or
+  dependency was required for these changes.
+- Screenshots and verification logs are under `output/product-demo/deepseek/`
+  in the original checkout. `live-verification.txt` corresponds to the one
+  paid run. `offline-final.txt` and `profile-final.txt` record the 37 + 1
+  browser results. Scanning 79 browser build artifacts found no DeepSeek
+  credential. The finished presentation candidate is running locally at
+  `http://localhost:3125/demo?view=launch`.
+- [D1-H045](../launch/handoffs/D1_ARSEN.md#d1-h045) documents the coordinated
+  changes. The branch and coordination record are local. Publishing is pending.
+
 ## Owner review
 
-The release candidate uses deterministic matching, simulated SkillCoin
-checkout, a simulated lesson room and clearly separated synthetic history.
-No new dependency was added. Reset creates a new isolated database. The
-current runs are automated local rehearsals. Final approval and rehearsal
-on the actual presentation device are owner actions. External providers,
-real payment, cash-out, production use and P1/P2 remain outside the demo.
+The release candidate offers validated DeepSeek intent alongside the
+deterministic Demo Mode. Checkout and meeting access are explicitly simulated.
+The protected dashboard separates synthetic history from the current run.
+Reset creates a new isolated database. The live provider check covered AI
+Match. Learning assistant, session plans and post-lesson recommendations were
+verified offline, with the shared provider adapter covered by mocks. Final E11
+acceptance on the actual presentation device is still awaiting the owner.

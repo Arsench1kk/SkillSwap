@@ -14,7 +14,7 @@ plan's 300 SC example.
 | A02 | Новый аккаунт, reload, повторный login | PASS | A fresh owner has 300 SC. Reload and repeated operations keep one welcome grant. |
 | A03 | Заполнить teach/learn, изменить навык, claim/reload | PASS | Profile onboarding persists; a second account can find the skill after publication. The profile credit remains one 20 SC entry. |
 | A04 | Поиск Figma, category/city, mutual-only, saved, no result, retry | PASS | Search, city, skill direction, category, availability, mutual match, saved, empty and retry are exercised across profile and course browser checks. |
-| A05 | A вводит Python→Figma, выбирает Б; повтор без API | PASS | Python to Figma yields the expected grounded mutual candidate and a reloadable draft. SQL falls back to LESSON. Unsupported goals are empty. |
+| A05 | A вводит Python→Figma, выбирает Б; повтор без API | PASS | A live goal without the skill name resolves to Figma, produces a specific exercise and opens the exact published partner and SWAP draft. Demo Mode produces a grounded Figma result, SQL gives LESSON, and unsupported goals are empty. `fbc391b`. |
 | A06 | A отправляет SWAP, Б открывает и принимает | PASS | A browser sends the offer and the second account accepts it. Both 320/0 wallets become 220/100 and two lesson rooms open. |
 | A07 | Б counteroffers, A подтверждает новую версию | PASS | A counteroffer makes the prior revision fail. Accepting the current version creates the agreed reservation. |
 | A08 | Одновременные принятия, нехватка у одной стороны, двойной клик | PASS | Repeat acceptance and asymmetric insufficient funds neither duplicate nor partially reserve coins. |
@@ -32,12 +32,15 @@ plan's 300 SC example.
 | A20 | A отправляет сообщение, Б открывает notification, отвечает | PASS | The partner opens the persisted message from a notification. Reload retains the thread and read state. |
 | A21 | Открыть Upcoming session, завершить через demo room, дать feedback | PASS | Teacher starts and delivers, learner confirms, and feedback saves once. Public profile contains only opted-in scores. |
 | A22 | Попытка чужого доступа к профилю (hidden), кошельку, договору, admin/resolve | PASS | Hidden profiles disappear from saved and public results. Guest writes, foreign records and non-admin review are denied. |
-| A23 | Analytics current run до/после нового подтверждения; synthetic toggle, filter | PASS | Admin switches datasets and the current-run lesson increments by one. Synthetic history and its labeled filter counts stay distinct. |
+| A23 | Analytics current run до/после нового подтверждения; synthetic toggle, filter | PASS | Admin switches datasets and the current-run lesson increments by one. Synthetic history stays labeled and separate. One observed live match appears under matching activity. |
 | A24 | 1440/768/390/360, EN/RU/KK core, keyboard, navigation/back | PASS | Chromium checked core views at 1440/768/390/360. Keyboard navigation and EN/RU/KK persistence verified. |
 | A25 | Reset изолированного демо, заново полный прогон; внешние интеграции недоступны | PASS | Separate fresh databases support both rehearsals. The offline run blocks external browser requests. |
 | A26 | Legacy recovery/report/token/cancel smoke и 404 | PASS | Legacy recovery and private request, session, feedback and report smoke checks pass. Invalid paths continue to return an unavailable state. |
+| A27 | Разобрать учебную цель, составить план, получить следующий шаг и открыть прогресс | PASS | The offline browser flow opens the Home assistant with the keyboard, chooses a catalog skill, generates a plan in a scheduled lesson, opens recommendations after confirmation, and shows learned and taught lesson counts on Home. Provider failures and request limits use mocks. |
 
 ## Evidence index
+
+- The DeepSeek browser smoke, final offline browser checks and updated screenshots are in `output/product-demo/deepseek/` in the original checkout. The one paid call exercised AI Match. Other learning panels share its mocked adapter and passed offline UI checks.
 
 - Browser rehearsal logs and Runtime screenshots are under
   `output/product-demo/e10/` in the original checkout.

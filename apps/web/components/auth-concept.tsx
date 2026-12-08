@@ -20,19 +20,21 @@ export function AuthConcept({
   token,
   demoEntry = false,
   referralCode,
+  initialEmail = "",
 }: {
   mode: AuthMode;
   initialRole?: Role;
   token?: string;
   demoEntry?: boolean;
   referralCode?: string;
+  initialEmail?: string;
 }) {
   const t = useTranslations();
   const router = useRouter();
   const destination = demoEntry ? "/demo" : "/prototype";
   const entryQuery = demoEntry ? "?entry=demo" : "";
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<Role>(initialRole);

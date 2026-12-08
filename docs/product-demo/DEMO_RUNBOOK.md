@@ -93,3 +93,44 @@ search for it from the second account, save it, and hide it from the first
 account. Confirm that the saved result disappears after the next search. With
 the same environment and running server, run
 `E2E_REUSE_SERVER=1 E2E_PORT=3121 npm run e2e -- e2e/account/demo-profiles.spec.ts`.
+
+## Defense candidate
+
+The course path uses an isolated database and no LLM, checkout, video or email
+provider. Before the defense, start the dedicated local PostgreSQL cluster as
+described above. Run the following from `apps/web` on that machine.
+
+```sh
+export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+export SKILLSWAP_REHEARSAL_PASSWORD="$(openssl rand -hex 16)"
+export BETTER_AUTH_URL=http://localhost:3124 NEXT_PUBLIC_APP_URL=http://localhost:3124
+export SKILLSWAP_PRODUCT_DEMO=true SKILLSWAP_DATA_ORIGIN=rehearsal
+export AUTH_REQUIRE_EMAIL_VERIFICATION=false NEXT_TELEMETRY_DISABLED=1
+unset RESEND_API_KEY AUTH_EMAIL_FROM
+sh scripts/demo/new-rehearsal.sh defense_1 55467
+export DATABASE_URL=postgres://skillswap@127.0.0.1:55467/skillswap_demo_rehearsal_defense_1
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3124
+```
+
+Keep the generated rehearsal password in the same local terminal and enter it
+only in the prepared synthetic account sign-ins. Open
+`http://localhost:3124/demo?view=launch` in each browser profile. Use Arsen and
+Aisha for the successful SWAP, Aruzhan and Mira for the disputed SWAP, Daniyar
+for the one-way Excel lesson and the separate demo reviewer for disputes and
+analytics. Each pair starts with 320 SC including the 20 SC profile reward.
+The bonus brings both successful SWAP wallets to 330 SC. In the disputed
+fixture the one confirmed performer reaches 420 SC and their partner 220 SC.
+The matched catalog marks illustrative profiles without credentials and offers
+selection of a sign-in-capable partner in the same list.
+
+For a new run, use a unique suffix in `new-rehearsal.sh` and point a new server
+at the printed URL. This creates a fresh database and seeds only that database.
+It never clears a pilot or previous rehearsal database. The reset is an
+operator preparation command, with no public in-app destructive action.
+Use independent browser profiles or fresh browser contexts to avoid reusing
+cookies across rehearsals.
+
+The [defense talking points](DEFENSE.md) provide the live order. If the live
+server is unavailable, use the captured screenshots while explaining that
+this is recorded evidence. The older visual reference is illustrative.

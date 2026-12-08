@@ -71,6 +71,7 @@ export function rankDemoMatches(
       factors.reliability;
     candidates.push({
       id: partner.id,
+      bookable: partner.bookable,
       name: partner.displayName,
       city: partner.city,
       kind: reciprocal ? "SWAP" : "LESSON",
@@ -85,6 +86,7 @@ export function rankDemoMatches(
       (a, b) =>
         Number(b.kind === "SWAP") - Number(a.kind === "SWAP") ||
         b.score - a.score ||
+        Number(b.bookable) - Number(a.bookable) ||
         a.name.localeCompare(b.name),
     )
     .slice(0, 20);

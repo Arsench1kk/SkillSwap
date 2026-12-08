@@ -1272,3 +1272,24 @@ D2 использует `/api/account/requests/:id`, D3 —
 - **D6 → D2:** согласовать точные ключи и переводы EN/RU/KK. Четыре строки из выбранного превью: `previewHeroDescriptionV2` — “Get help from a fellow student when you’re stuck. Share what you know when someone else needs a hand.”, `previewAudienceShort` — “For university students in Almaty and Astana”, `previewPauseAnimation` — “Pause animation”, `previewPlayAnimation` — “Play animation”. Остальные ключи в `strings-used.json`. Существующие `onboardingHowTitle`, `prototypeMentorHomeText`, `onboardingExampleBadge`, `onboardingExchangeAlt` и `onboardingExistingRequest` покрывают заголовок, фразу второго экрана, маркировку и описание иллюстрации, путь без аккаунта. Согласовать размещение пояснения формата помощи из UX E0, токены DESIGN и подключение Three.js 0.181.2 (MIT) в отдельном изменении D6. Обновить `apps/web/e2e/home.spec.ts` и E0-сценарий `apps/web/e2e/onboarding.spec.ts`: текущие проверки закрепляют старые текст, Example/Preview и `#example`.
 - **D2:** интегрировать `apps/web/app/page.tsx`, `apps/web/app/welcome.module.css` и локальные компоненты E0 после согласования с D6. Сохранить LanguageSwitcher и внутренние `/login`, `/signup`, `/signup?role=mentor`, `/request`, `/privacy`. CTA и чтение доступны без JS. Пруд и рыбы — первый экран. Во втором экране карточки и стрелки меняются местами по скроллу в обе стороны. Сохранить синхронную паузу, статичный reduced-motion, раздельные fallback и отсутствие длинного пустого sticky-участка при сбое. Загружать GLB рядом со сценой, останавливать невидимые эффекты и освобождать ресурсы при уходе с E0. Использовать 3D как маркированную иллюстрацию, без подключения данных профилей.
 - **Приёмка переноса:** smoke D2 в `apps/web/e2e/learner/` на 360 px плюс desktop, клавиатура, обе фазы скролла, пауза, основной CTA, reduced motion, отсутствие JS, отказ GLB и отсутствие overflow. D6 проверяет смену/сохранение EN/RU/KK и общие сценарии маршрутов. Запустить lint/typecheck/tests и замерить загрузку и плавность на реальном телефоне перед выпуском. Упаковка сверена по контрольным суммам: 26 исходных файлов побайтно совпадают с ранее проверенным превью, CRC ZIP прошёл. Результаты Chromium относятся к автономному прототипу. В этом шаге изменены только материалы передачи и журнал D1, поэтому проверки приложения не запускались. Новых зависимостей, миграций, полей и событий нет.
+
+## D1-H044 — course demo integration branch
+
+- Recipients D2–D6. The owner approved coordinated course-demo changes on
+  `codex/product-demo`. Base `bd9de9282db79e857128a632c3e1748f213e3a46`.
+  The local E08–E09 integration head is `3165a97`. Pilot ownership and rollout
+  continue through the existing launch plan.
+- Demo-only APIs and contracts are under `apps/web/app/api/demo` and
+  `apps/web/src/contracts/demo-*`. Migrations 0019–0023 add demo profiles,
+  wallet, agreements, communications and referrals. Course API actions
+  require the explicitly enabled, local demo database. Preserve the default
+  legacy auth destination and participant links when reviewing.
+- Review the setup and evidence in [demo progress](../../product-demo/PROGRESS.md).
+  Use the `new-rehearsal.sh` database provisioning command for a fresh run.
+  Demo signups, matchmaking and top-ups generate synthetic course evidence.
+  The branch has no remote PR. Publication is pending separate authorization.
+
+  The E10 candidate completed two fresh browser rehearsals, including a
+  production-build run with external browser requests blocked. The live
+  defense-device sign-off is pending. No pilot migration or release
+  is requested by this record.

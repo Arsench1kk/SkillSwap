@@ -19,6 +19,10 @@ type Filters = {
   language: Language | "";
   side: "" | "teach" | "learn";
   saved: boolean;
+  mutual: boolean;
+  day: string;
+  category: string;
+  sort: string;
 };
 
 const emptyFilters: Filters = {
@@ -27,6 +31,10 @@ const emptyFilters: Filters = {
   language: "",
   side: "",
   saved: false,
+  mutual: false,
+  day: "",
+  category: "",
+  sort: "name",
 };
 
 type SearchResult = {
@@ -71,6 +79,10 @@ export function DemoCatalog({
     if (filters.language) params.set("language", filters.language);
     if (filters.side) params.set("side", filters.side);
     if (signedIn && filters.saved) params.set("saved", "1");
+    if (signedIn && filters.mutual) params.set("mutual", "1");
+    if (filters.day) params.set("day", filters.day);
+    if (filters.category) params.set("category", filters.category);
+    if (filters.sort !== "name") params.set("sort", filters.sort);
 
     async function load() {
       try {
@@ -216,6 +228,52 @@ export function DemoCatalog({
                 <option value="learn">{t("demoLandingLearns")}</option>
               </select>
             </label>
+            <label className={styles.field}>
+              {t("demoCatalogCategory")}
+              <select
+                value={draft.category}
+                onChange={(event) =>
+                  setDraft({ ...draft, category: event.target.value })
+                }
+              >
+                <option value="">{t("demoAnalyticsAll")}</option>
+                <option value="design">{t("prototypeFilterDesign")}</option>
+                <option value="data">{t("prototypeFilterData")}</option>
+                <option value="programming">{t("prototypeFilterCode")}</option>
+                <option value="languages">{t("demoProfileLanguages")}</option>
+                <option value="other">{t("demoAnalyticsOther")}</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              {t("demoCatalogDay")}
+              <select
+                value={draft.day}
+                onChange={(event) =>
+                  setDraft({ ...draft, day: event.target.value })
+                }
+              >
+                <option value="">{t("demoCatalogAnyDay")}</option>
+                {days.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              {t("demoCatalogSort")}
+              <select
+                value={draft.sort}
+                onChange={(event) =>
+                  setDraft({ ...draft, sort: event.target.value })
+                }
+              >
+                <option value="name">{t("demoCatalogNameOrder")}</option>
+                <option value="reviews">
+                  {t("demoCatalogReviewCountOrder")}
+                </option>
+              </select>
+            </label>
           </div>
           {signedIn && (
             <label className={styles.checkbox}>
@@ -227,6 +285,18 @@ export function DemoCatalog({
                 }
               />
               {t("demoCatalogSavedOnly")}
+            </label>
+          )}
+          {signedIn && (
+            <label className={styles.checkbox}>
+              <input
+                type="checkbox"
+                checked={draft.mutual}
+                onChange={(event) =>
+                  setDraft({ ...draft, mutual: event.target.checked })
+                }
+              />
+              {t("demoCatalogMutualOnly")}
             </label>
           )}
           <div className={styles.actions}>

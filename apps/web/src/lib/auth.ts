@@ -124,5 +124,16 @@ export const auth = betterAuth({
       await sendResendEmail({ to: user.email, ...content });
     },
   },
+  rateLimit:
+    isProductDemoDatabase() &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(new URL(authBaseUrl).hostname)
+      ? {
+          enabled: true,
+          customRules: {
+            "/sign-up/email": { window: 10, max: 60 },
+            "/sign-in/email": { window: 10, max: 60 },
+          },
+        }
+      : undefined,
   trustedOrigins: [authBaseUrl],
 });

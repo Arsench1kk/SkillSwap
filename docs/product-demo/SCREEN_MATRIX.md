@@ -75,3 +75,24 @@ examples. The signed-in workspace calls the account routes.
 S07, S14–S17, S19 and S21–S23 require new demo functionality. The legacy
 notifications button is a toast. Preview request and meeting actions are
 sample UI. The next combined route and action audit is E10.
+
+## Demo routes for rehearsal
+
+The primary demo lives at `/demo`. The authenticated workspace uses the query
+views below. Course UIs share one PostgreSQL data source when the guarded demo
+environment is enabled. Both the baseline and latest runtime captures remain
+local in `output/product-demo/` in the original checkout.
+
+| Screen | Entry | Runtime result |
+| --- | --- | --- |
+| S01–S02 | `/`, `/signup?entry=demo`, `/login?entry=demo` | New product explanation, demo entry, role-neutral signup and Better Auth return. |
+| S03–S04, S18 | `/demo`, `?view=profile` | Profile creation/editing, learning goal shortcut and real signed-in balance. |
+| S05–S06 | `?view=explore` | Filterable catalog, inline public profile, safe scores, saved partners and opt-in visibility. |
+| S07–S10 | `?view=match`, `?view=offer`, `?view=exchanges` | Explainable local matches, submitted offers, versioned terms, two formats, slot changes and settlement. |
+| S11–S13 | `?view=sessions`, `?view=room`, `?view=feedback` | Session state by participant, simulated room, two-sided confirmations and private feedback. |
+| S14 | `?view=messages` | Private exchange threads and stored read state. |
+| S15–S17 | `?view=wallet`, `?view=rewards` | Real ledger, clearly simulated checkout, eligible feedback and referral awards. |
+| S19 | `?view=notifications` | Recipient-scoped list links to messages, agreements and the wallet. |
+| S20 | Auth header, profile editor, custom 404 and legacy privacy | Language, sign-out, opt-in profile visibility and unavailable states. |
+| S21–S22 | `?view=disputes`, `?view=analytics` | Role-gated resolution and two labeled analytics datasets. |
+| S23 | `?view=launch` | Named synthetic rehearsal accounts. New-run reset provisions a separate database. |

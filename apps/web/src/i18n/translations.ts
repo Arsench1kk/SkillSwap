@@ -5,6 +5,27 @@ export type TranslationCatalog = Partial<Record<MessageKey, string>>;
 
 export const translations = {
   ru: {
+    demoWorkspaceMore: "Ещё",
+    demoWorkspaceLess: "Свернуть",
+    demoCatalogCategory: "Категория навыка",
+    demoCatalogDay: "Доступен в день",
+    demoCatalogSort: "Сортировка",
+    demoCatalogNameOrder: "Имя",
+    demoCatalogReviewCountOrder: "Больше публичных отзывов",
+    demoCatalogMutualOnly: "Только взаимные совпадения",
+    demoCatalogAnyDay: "Любой день",
+    demoLaunchTitle: "Начать учебную репетицию",
+    demoLaunchIntro:
+      "Войдите в аккаунт учебного студента или создайте тестовый аккаунт на этом устройстве.",
+    demoLaunchPreview: "Посмотреть профили демо",
+    demoLaunchAccounts: "Учебные аккаунты",
+    demoLaunchOpen: "Открыть подготовку репетиции",
+    demoLaunchAdmin: "Администратор демо",
+    demoLaunchSignIn: "Войти как",
+    demoPageMissing: "Страница недоступна",
+    demoPageMissingText: "Проверьте адрес или вернитесь в SkillSwap.",
+    demoMatchCatalogOnly:
+      "Этот пример можно просмотреть. Выберите участника с учебным аккаунтом, чтобы отправить предложение.",
     demoAnalyticsTitle: "Продуктовая аналитика",
     demoAnalyticsIntro:
       "Оцените активацию, результаты обучения и экономику SkillCoins.",
@@ -1354,6 +1375,27 @@ export const translations = {
       "Разберите задачу онлайн и определите следующий шаг.",
   } satisfies TranslationCatalog,
   kk: {
+    demoWorkspaceMore: "Басқа",
+    demoWorkspaceLess: "Жию",
+    demoCatalogCategory: "Дағды санаты",
+    demoCatalogDay: "Бос күні",
+    demoCatalogSort: "Сұрыптау",
+    demoCatalogNameOrder: "Аты",
+    demoCatalogReviewCountOrder: "Жария пікір саны",
+    demoCatalogMutualOnly: "Тек өзара сәйкестіктер",
+    demoCatalogAnyDay: "Кез келген күн",
+    demoLaunchTitle: "Оқу репетициясын бастау",
+    demoLaunchIntro:
+      "Оқу тіркелгісімен кіріңіз немесе осы құрылғыда сынақ тіркелгісін ашыңыз.",
+    demoLaunchPreview: "Демо профильдерді қарау",
+    demoLaunchAccounts: "Оқу тіркелгілері",
+    demoLaunchOpen: "Репетиция баптауын ашу",
+    demoLaunchAdmin: "Демо әкімшісі",
+    demoLaunchSignIn: "Кіру",
+    demoPageMissing: "Бет қолжетімсіз",
+    demoPageMissingText: "Мекенжайды тексеріңіз немесе SkillSwap-қа оралыңыз.",
+    demoMatchCatalogOnly:
+      "Бұл үлгі профильді көруге болады. Ұсыныс жіберу үшін оқу тіркелгісі бар серіктесті таңдаңыз.",
     demoAnalyticsTitle: "Өнім аналитикасы",
     demoAnalyticsIntro:
       "Белсенділікті, оқу нәтижелерін және SkillCoins экономикасын бағалаңыз.",

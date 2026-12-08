@@ -146,7 +146,7 @@ function OfferForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current) return;
+    if (inFlight.current || !candidate.bookable) return;
     const times = parseExchangeSlots(slots.slice(0, lessons.length));
     if ("error" in times) {
       setError(times.error);
@@ -288,9 +288,13 @@ function OfferForm({
           </p>
         )}
         <div className={fields.actions}>
-          <button className={workspace.primary} type="submit">
-            {t(pending ? "demoProfileSaving" : "demoExchangeSend")}
-          </button>
+          {candidate.bookable ? (
+            <button className={workspace.primary} type="submit">
+              {t(pending ? "demoProfileSaving" : "demoExchangeSend")}
+            </button>
+          ) : (
+            <p role="status">{t("demoMatchCatalogOnly")}</p>
+          )}
         </div>
       </fieldset>
     </form>

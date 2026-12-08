@@ -21,6 +21,14 @@ async function createActor(browser: Browser, baseURL: string, role: string) {
     baseURL,
     viewport: { width: 360, height: 850 },
   });
+  if (process.env.SKILLSWAP_DEMO_OFFLINE === "1") {
+    const local = new URL(baseURL).origin;
+    await ctx.route("**/*", (route) =>
+      new URL(route.request().url()).origin === local
+        ? route.continue()
+        : route.abort(),
+    );
+  }
   const email = `exchange-${randomUUID()}@example.test`;
   const signed = await ctx.request.post("/api/auth/sign-up/email", {
     headers: { origin: baseURL },
@@ -235,6 +243,32 @@ test("only a separate authorized admin can compensate a confirmed performer", as
     expect((await repeat.json()).dispute.status).toBe("resolved");
     await wallet(a.api, 420, 0);
     await wallet(b.api, 220, 0);
+
+    const symmetric = await propose(a.api, learn, "SWAP", 28);
+    await action(b.api, symmetric.id, {
+      action: "accept",
+      revision: symmetric.revision,
+    });
+    await deliver(b.api, a.api, symmetric.id, symmetric.lessons[0].id);
+    expect(
+      (
+        await b.api.patch(`/api/demo/exchanges/${symmetric.id}`, {
+          data: { action: "cancel" },
+        })
+      ).status(),
+    ).toBe(403);
+    await wallet(b.api, 120, 100);
+    await action(b.api, symmetric.id, {
+      action: "dispute",
+      reason: "The other obligation was not fulfilled.",
+    });
+    await expect(
+      await admin.api.patch(`/api/demo/disputes/${symmetric.id}`, {
+        data: { ...resolution, decision: "partner_fulfilled" },
+      }),
+    ).toBeOK();
+    await wallet(a.api, 320, 0);
+    await wallet(b.api, 320, 0);
   } finally {
     await pool.end();
     await a.ctx.close();
@@ -554,6 +588,9 @@ test("admin analytics separates synthetic history and updates after a confirmed 
     await deliver(b.api, a.api, offer.id, offer.lessons[0].id);
     await page.getByRole("button", { name: "Refresh analytics" }).click();
     await expect(counter).toHaveText(String(before + 1));
+    const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
+    if (evidence)
+      await page.screenshot({ path: `${evidence}/analytics-current-360.png` });
 
     const current = await admin.api.get(
       "/api/demo/analytics?dataset=observed_demo",
@@ -576,6 +613,265 @@ test("admin analytics separates synthetic history and updates after a confirmed 
       .getByRole("combobox", { name: "Dataset" })
       .selectOption("synthetic_history");
     await expect(counter).toHaveText(String(seeded.kpis.confirmedLessons));
+  } finally {
+    await pool.end();
+    await a.ctx.close();
+    await b.ctx.close();
+    await admin.ctx.close();
+  }
+});
+
+function localInput(timestamp: number) {
+  return new Date(timestamp + 5 * 3_600_000).toISOString().slice(0, 16);
+}
+
+test("students send a matched swap and confirm both lessons through the browser", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
+  try {
+    const first = await a.ctx.newPage();
+    const second = await b.ctx.newPage();
+    await first.goto("/demo?view=match");
+    await first
+      .getByLabel("Learning goal", { exact: true })
+      .fill(`I want to learn ${learn}`);
+    await first.getByRole("button", { name: "Find matches" }).click();
+    await expect(
+      first.getByRole("heading", { name: "Student B Exchange" }),
+    ).toBeVisible();
+    if (evidence) await first.screenshot({ path: `${evidence}/match-360.png` });
+    await first.getByRole("link", { name: "Preview swap" }).click();
+    const soon = Date.now() + 25 * 3_600_000;
+    await first.getByLabel(/Learning lesson time/).fill(localInput(soon));
+    await first
+      .getByLabel(/Teaching lesson time/)
+      .fill(localInput(soon + 3_600_000));
+    await first.getByRole("button", { name: "Send offer" }).click();
+    await expect(
+      first.getByRole("heading", { name: "Exchange details" }),
+    ).toBeVisible();
+    const detail = new URL(first.url()).pathname + new URL(first.url()).search;
+    await second.goto(detail);
+    await second.getByRole("button", { name: "Accept offer" }).click();
+    await expect(
+      second.getByRole("link", { name: "Open lesson room" }),
+    ).toHaveCount(2);
+    await wallet(a.api, 220, 100);
+    if (evidence) {
+      await second.evaluate(() => window.scrollTo(0, 0));
+      await second.screenshot({ path: `${evidence}/held-360.png` });
+    }
+    const agreementId = new URL(first.url()).searchParams.get("id");
+    const agreement = (
+      await (await a.api.get(`/api/demo/exchanges/${agreementId}`)).json()
+    ).exchange as DemoExchange;
+    for (const [index, lesson] of agreement.lessons.entries()) {
+      const teacher = lesson.role === "teach" ? first : second;
+      const learner = lesson.role === "teach" ? second : first;
+      const room = `/demo?view=room&exchange=${agreementId}&lesson=${lesson.id}`;
+      await teacher.goto(room);
+      await teacher.getByRole("button", { name: "Start demo lesson" }).click();
+      await teacher
+        .getByRole("button", { name: "Mark lesson delivered" })
+        .click();
+      await expect(
+        teacher.getByRole("button", { name: "Mark lesson delivered" }),
+      ).toHaveCount(0);
+      await learner.goto(room);
+      await learner.getByRole("button", { name: "Confirm lesson" }).click();
+      await expect(
+        learner.getByRole("link", { name: "Leave feedback" }),
+      ).toBeVisible();
+      if (index === 0) await wallet(a.api, 220, 100);
+      if (evidence && index === 1)
+        await learner.screenshot({
+          path: `${evidence}/lesson-confirmed-360.png`,
+        });
+    }
+    await first.goto(detail);
+    await expect(
+      first.getByText("Completed", { exact: true }).first(),
+    ).toBeVisible();
+    await wallet(a.api, 330, 0);
+    await wallet(b.api, 330, 0);
+    if (evidence)
+      await first.screenshot({
+        path: `${evidence}/exchange-completed-360.png`,
+      });
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
+test("repeat swaps return guarantees at the pair cap and a joint default refunds both", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const admin = await createActor(browser, baseURL, "Refund Reviewer");
+  const pool = createFixturePool();
+  try {
+    for (const offset of [24, 27]) {
+      const offer = await propose(a.api, learn, "SWAP", offset);
+      await action(b.api, offer.id, {
+        action: "accept",
+        revision: offer.revision,
+      });
+      await deliver(a.api, b.api, offer.id, offer.lessons[1].id);
+      await deliver(b.api, a.api, offer.id, offer.lessons[0].id);
+      await wallet(a.api, 330, 0);
+      await wallet(b.api, 330, 0);
+    }
+    const noShow = await propose(a.api, learn, "SWAP", 30);
+    await action(b.api, noShow.id, {
+      action: "accept",
+      revision: noShow.revision,
+    });
+    await action(a.api, noShow.id, {
+      action: "dispute",
+      reason: "Neither lesson took place.",
+    });
+    await pool.query(
+      'insert into demo_admins (account_id) select id from "user" where email = $1',
+      [admin.email],
+    );
+    await expect(
+      await admin.api.patch(`/api/demo/disputes/${noShow.id}`, {
+        data: {
+          decision: "refund_all",
+          note: "Neither participant delivered an obligation.",
+        },
+      }),
+    ).toBeOK();
+    await wallet(a.api, 330, 0);
+    await wallet(b.api, 330, 0);
+
+    const expired = await propose(a.api, learn, "SWAP", 34);
+    await pool.query(
+      "update demo_agreements set expires_at = now() - interval '1 second' where id = $1",
+      [expired.id],
+    );
+    const outcome = await action(b.api, expired.id, {
+      action: "accept",
+      revision: expired.revision,
+    });
+    expect(outcome.status).toBe("expired");
+    await wallet(a.api, 330, 0);
+  } finally {
+    await pool.end();
+    await a.ctx.close();
+    await b.ctx.close();
+    await admin.ctx.close();
+  }
+});
+
+test("course routes fit desktop, tablet and mobile and keep locale and keyboard navigation", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const admin = await createActor(browser, baseURL, "Responsive Demo Admin");
+  const pool = createFixturePool();
+  const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
+  try {
+    await pool.query(
+      'insert into demo_admins (account_id) select id from "user" where email = $1',
+      [admin.email],
+    );
+    const aPage = await a.ctx.newPage();
+    const reviewer = await admin.ctx.newPage();
+    const errors: string[] = [];
+    for (const page of [aPage, reviewer])
+      page.on("pageerror", (error) => errors.push(error.message));
+    for (const width of [1440, 768, 390, 360]) {
+      await aPage.setViewportSize({ width, height: 860 });
+      await reviewer.setViewportSize({ width, height: 860 });
+      for (const [page, path, title, name] of [
+        [aPage, "/", "Teach what you know. Learn what you need.", "landing"],
+        [aPage, "/demo?view=explore", "Explore skills", "explore"],
+        [aPage, "/demo?view=match", "AI Match", "matching"],
+        [aPage, "/demo?view=rewards", "Rewards and referrals", "rewards"],
+        [reviewer, "/demo?view=analytics", "Product analytics", "analytics"],
+      ] as const) {
+        await page.goto(path);
+        await expect(
+          page.getByRole("heading", { level: 1, name: title }),
+        ).toBeVisible();
+        const metrics = await page.evaluate(() => ({
+          viewport: innerWidth,
+          scroll: document.documentElement.scrollWidth,
+        }));
+        expect(metrics.scroll).toBeLessThanOrEqual(metrics.viewport);
+        if (evidence && width === 1440) {
+          if (name === "analytics")
+            await expect(
+              page.getByText(/Synthetic demonstration data/),
+            ).toBeVisible();
+          await page.screenshot({ path: `${evidence}/${name}-1440.png` });
+        }
+      }
+    }
+    await aPage.route(
+      "**/api/demo/catalog",
+      (route) => route.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    await aPage.goto("/demo?view=explore");
+    await expect(
+      aPage.getByText("Could not load profiles.", { exact: true }),
+    ).toBeVisible();
+    await aPage.getByRole("button", { name: "Try again" }).click();
+    const partner = aPage
+      .getByRole("listitem")
+      .filter({ hasText: learn })
+      .getByRole("heading", { name: "Student B Exchange", exact: true });
+    await expect(partner).toBeVisible();
+    const more = aPage.getByRole("button", { name: "More", exact: true });
+    await more.focus();
+    await aPage.keyboard.press("Enter");
+    await expect(
+      aPage.getByRole("link", { name: "Sessions", exact: true }),
+    ).toBeVisible();
+    await aPage.getByRole("button", { name: "Less", exact: true }).click();
+    await expect(
+      aPage.getByRole("link", { name: "Sessions", exact: true }),
+    ).toHaveCount(0);
+    await aPage.getByRole("searchbox", { name: "Name or skill" }).fill(learn);
+    await aPage
+      .getByRole("combobox", { name: "Skill category" })
+      .selectOption("design");
+    await aPage
+      .getByRole("combobox", { name: "Available on" })
+      .selectOption("mon");
+    await aPage.getByRole("checkbox", { name: "Mutual matches only" }).check();
+    await aPage.getByRole("button", { name: "Search", exact: true }).focus();
+    await aPage.keyboard.press("Enter");
+    await expect(
+      aPage.getByRole("heading", { name: "Student B Exchange" }),
+    ).toBeVisible();
+    await aPage.getByRole("button", { name: "RU", exact: true }).click();
+    await expect(
+      aPage.getByRole("heading", { level: 1, name: "Найти навыки" }),
+    ).toBeVisible();
+    await aPage.getByRole("button", { name: "KK", exact: true }).click();
+    await expect(
+      aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
+    ).toBeVisible();
+    await aPage.reload();
+    await expect(aPage.locator("html")).toHaveAttribute("lang", "kk");
+    await expect(
+      aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
   } finally {
     await pool.end();
     await a.ctx.close();

@@ -73,6 +73,12 @@ export const demoCatalogInput = z.strictObject({
   language: z.enum(demoLanguages).optional(),
   side: z.enum(["teach", "learn"]).optional(),
   saved: z.literal("1").optional(),
+  mutual: z.literal("1").optional(),
+  day: z.enum(demoWeekdays).optional(),
+  category: z
+    .enum(["design", "data", "programming", "languages", "other"])
+    .optional(),
+  sort: z.enum(["name", "reviews"]).optional(),
 });
 
 export type DemoProfileInput = z.infer<typeof demoProfileInput>;
@@ -80,6 +86,7 @@ export type DemoProfile = DemoProfileInput & { id: string; synthetic: boolean };
 export type DemoPublicProfile = Omit<DemoProfile, "visible"> & {
   saved: boolean;
   canSave: boolean;
+  bookable: boolean;
   reputation: { count: number; usefulness: number; trust: number } | null;
 };
 export type DemoCatalogInput = z.infer<typeof demoCatalogInput>;

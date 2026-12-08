@@ -18,6 +18,7 @@ export type DemoMatchCandidate = {
   city: DemoProfileInput["city"];
   kind: "SWAP" | "LESSON";
   score: number;
+  bookable: boolean;
   learn: string;
   teach: string | null;
   factors: {

@@ -131,6 +131,14 @@ export function DemoExchanges({ id }: { id?: string }) {
           {!id && <p>{t("demoExchangeListIntro")}</p>}
         </div>
         <div className={fields.actions}>
+          {id && current?.[0] && (
+            <Link
+              className={workspace.secondary}
+              href={`/demo?view=messages&exchange=${encodeURIComponent(id)}`}
+            >
+              {t("demoMessageTitle")}
+            </Link>
+          )}
           {id && (
             <Link className={workspace.secondary} href={listHref}>
               {t("demoExchangeBack")}

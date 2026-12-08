@@ -2,7 +2,7 @@
 
 Updated 2026-12-09. Branch `codex/product-demo`. Baseline checked at
 `bd9de9282db79e857128a632c3e1748f213e3a46`, GitHub `main` and the supplied
-atlas source. E00–E09 are complete. E10 verification is in progress.
+atlas source. E00–E10 are complete. E11 is awaiting owner acceptance.
 
 | Task | Status | Verified result |
 | --- | --- | --- |
@@ -19,7 +19,8 @@ atlas source. E00–E09 are complete. E10 verification is in progress.
 | E06 | PASS | Verified versioned terms, both protected session confirmations, atomic reserves, settlement and admin adjudication. |
 | E07 | PASS | Stored conversations, linked unread notifications, one feedback per participant and consent-gated public aggregates verified. |
 | E08–E09 | PASS | Referral and feedback rewards credited once. The protected dashboard changed with a real confirmation and kept seeded data distinct. |
-| E10–E11 | IN_PROGRESS | Rehearsal fixtures, independent fresh runs and final acceptance. |
+| E10 | PASS | Two fresh automated rehearsals, four viewport widths, three languages, production build, and isolated reset verified. |
+| E11 | IN_PROGRESS | Local candidate and talking points are available. Final live rehearsal on the defense device and owner acceptance are pending. |
 
 ## Baseline verification
 
@@ -138,3 +139,39 @@ atlas source. E00–E09 are complete. E10 verification is in progress.
   records. Live events and seeded events use marked datasets. The hypothesis
   calculation illustrates cash flow and uses no real payment data. The
   analytics and growth changes remain local to the demo branch.
+
+## E10–E11 evidence
+
+- Fresh browser rehearsal one passed 35 checks in 52.3 seconds. Rehearsal two
+  passed 37 checks in 28.8 seconds using the production build. Browser
+  requests off localhost were blocked in the second run's course scenario
+  contexts. Both runs used fresh PostgreSQL databases.
+- Production build, lint, TypeScript and strict EN/RU/KK coverage passed. The
+  isolated Vitest run passed all 394 tests. Lint retained the two known
+  pilot-domain warnings. Dev mode can still emit the existing Tailwind
+  `@theme` warning.
+- The second run caught build-time auth origin drift and the default production
+  signup limit during rapid isolated testing. Browser auth now uses the
+  current origin. The guarded demo-only signup and login limits remain
+  bounded. Rechecked after both fixes and after the 360 px navigation revision.
+- The standalone rehearsal preparation created 17 profiles, five named
+  student accounts and a separate reviewer. Repeated fixture seeding is
+  safe. The presentation server was verified at `http://localhost:3124`.
+  The named student signed in and saw 320 SC, the separate reviewer opened
+  Analytics, and an invalid route returned the branded 404.
+- Local runtime screenshots and compact Playwright logs are under
+  `output/product-demo/e10/` in the original checkout. See the
+  [acceptance matrix](ACCEPTANCE.md), [runbook](DEMO_RUNBOOK.md) and
+  [defense talking points](DEFENSE.md).
+- [D1-H044](../launch/handoffs/D1_ARSEN.md#d1-h044--course-demo-integration-branch)
+  records the cross-team scope and migration boundary. It is available in
+  this local branch. Publishing it still needs authorization.
+
+## Owner review
+
+The release candidate uses deterministic matching, simulated SkillCoin
+checkout, a simulated lesson room and clearly separated synthetic history.
+No new dependency was added. Reset creates a new isolated database. The
+current runs are automated local rehearsals. Final approval and rehearsal
+on the actual presentation device are owner actions. External providers,
+real payment, cash-out, production use and P1/P2 remain outside the demo.

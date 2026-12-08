@@ -1,4 +1,25 @@
 export const messages = {
+  demoWorkspaceMore: "More",
+  demoWorkspaceLess: "Less",
+  demoCatalogCategory: "Skill category",
+  demoCatalogDay: "Available on",
+  demoCatalogSort: "Sort by",
+  demoCatalogNameOrder: "Name",
+  demoCatalogReviewCountOrder: "Most public reviews",
+  demoCatalogMutualOnly: "Mutual matches only",
+  demoCatalogAnyDay: "Any day",
+  demoLaunchTitle: "Start a course rehearsal",
+  demoLaunchIntro:
+    "Use a synthetic student account for a rehearsal, or create your own test account on this device.",
+  demoLaunchPreview: "Browse demo profiles",
+  demoLaunchAccounts: "Rehearsal accounts",
+  demoLaunchOpen: "Open rehearsal setup",
+  demoLaunchAdmin: "Demo reviewer",
+  demoLaunchSignIn: "Sign in as",
+  demoPageMissing: "Page unavailable",
+  demoPageMissingText: "Check the address or return to SkillSwap.",
+  demoMatchCatalogOnly:
+    "This sample profile can be explored. Choose a signed-in partner to send a real demo offer.",
   demoAnalyticsTitle: "Product analytics",
   demoAnalyticsIntro:
     "Measure activation, learning outcomes and the SkillCoin economy.",

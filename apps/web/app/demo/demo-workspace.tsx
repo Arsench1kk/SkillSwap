@@ -9,6 +9,7 @@ import {
   Bell,
   Compass,
   CalendarDays,
+  ChevronDown,
   ArrowLeftRight,
   ShieldAlert,
   Home,
@@ -36,6 +37,7 @@ import { DemoNotifications } from "./demo-notifications";
 import { DemoFeedback } from "./demo-feedback";
 import { DemoRewards } from "./demo-rewards";
 import { DemoAnalytics } from "./demo-analytics";
+import { DemoLaunch } from "./demo-launch";
 import { DemoSessionRoom } from "./demo-session-room";
 import { DemoDisputes } from "./demo-disputes";
 import { DemoWallet, type DemoWalletSnapshot } from "./demo-wallet";
@@ -87,7 +89,9 @@ export function DemoWorkspace({
   const router = useRouter();
   const params = useSearchParams();
   const view = params.get("view");
+  const [expandedNav, setExpandedNav] = useState(false);
   const exploring = view === "explore";
+  const launch = persistedProfiles && view === "launch";
   const { data, error, isPending, refetch } = authClient.useSession();
   const signedInName = data?.user.name;
   const accountId = data?.user.id;
@@ -324,10 +328,19 @@ export function DemoWorkspace({
       </header>
 
       <div className={styles.layout}>
-        <nav className={styles.navigation} aria-label={t("workspaceNavigate")}>
+        <nav
+          className={styles.navigation}
+          aria-label={t("workspaceNavigate")}
+          data-expanded={expandedNav}
+          onClick={(event) => {
+            if (event.target instanceof Element && event.target.closest("a"))
+              setExpandedNav(false);
+          }}
+        >
           <Link
             href="/demo"
             aria-current={
+              launch ||
               exploring ||
               editingProfile ||
               matching ||
@@ -339,7 +352,9 @@ export function DemoWorkspace({
               disputes ||
               messages ||
               notifications ||
-              feedback
+              feedback ||
+              analytics ||
+              rewards
                 ? undefined
                 : "page"
             }
@@ -361,12 +376,14 @@ export function DemoWorkspace({
           {persistedProfiles && accountId && (
             <>
               <Link
+                className={styles.navSecondary}
                 href="/demo?view=match"
                 aria-current={matching || offerPreview ? "page" : undefined}
               >
                 <Search size={19} aria-hidden="true" /> {t("demoMatchTitle")}
               </Link>
               <Link
+                className={styles.navSecondary}
                 href="/demo?view=wallet"
                 aria-current={walletView ? "page" : undefined}
               >
@@ -384,6 +401,7 @@ export function DemoWorkspace({
                 {t("demoExchangeList")}
               </Link>
               <Link
+                className={styles.navSecondary}
                 href="/demo?view=sessions"
                 aria-current={sessions || room ? "page" : undefined}
               >
@@ -392,6 +410,7 @@ export function DemoWorkspace({
               </Link>
               {adminOwner === accountId && (
                 <Link
+                  className={styles.navSecondary}
                   href="/demo?view=disputes"
                   aria-current={disputes ? "page" : undefined}
                 >
@@ -403,6 +422,7 @@ export function DemoWorkspace({
           )}
           {persistedProfiles && accountId && (
             <Link
+              className={styles.navSecondary}
               href="/demo?view=messages"
               aria-current={messages ? "page" : undefined}
             >
@@ -412,6 +432,7 @@ export function DemoWorkspace({
           )}
           {persistedProfiles && accountId && (
             <Link
+              className={styles.navSecondary}
               href="/demo?view=rewards"
               aria-current={rewards ? "page" : undefined}
             >
@@ -420,12 +441,32 @@ export function DemoWorkspace({
           )}
           {persistedProfiles && accountId && adminOwner === accountId && (
             <Link
+              className={styles.navSecondary}
               href="/demo?view=analytics"
               aria-current={analytics ? "page" : undefined}
             >
               <ChartNoAxesCombined size={19} aria-hidden="true" />{" "}
               {t("demoAnalyticsTitle")}
             </Link>
+          )}
+          {persistedProfiles && !accountId && (
+            <Link
+              href="/demo?view=launch"
+              aria-current={launch ? "page" : undefined}
+            >
+              {t("demoLaunchOpen")}
+            </Link>
+          )}
+          {persistedProfiles && accountId && (
+            <button
+              className={styles.navToggle}
+              type="button"
+              aria-expanded={expandedNav}
+              onClick={() => setExpandedNav((expanded) => !expanded)}
+            >
+              <ChevronDown size={19} aria-hidden="true" />{" "}
+              {t(expandedNav ? "demoWorkspaceLess" : "demoWorkspaceMore")}
+            </button>
           )}
         </nav>
 
@@ -440,7 +481,9 @@ export function DemoWorkspace({
               persistedProfiles ? "demoPersistedNotice" : "demoWorkspaceNotice",
             )}
           </p>
-          {matching ? (
+          {launch ? (
+            <DemoLaunch />
+          ) : matching ? (
             <DemoMatch />
           ) : offerPreview ? (
             <DemoOffer
@@ -475,6 +518,17 @@ export function DemoWorkspace({
           ) : walletView && accountId ? (
             <DemoWallet
               key={accountId}
+              getReferenceHref={(reference, kind) =>
+                [
+                  "reserve",
+                  "release",
+                  "swap_bonus",
+                  "lesson_transfer",
+                  "compensation_transfer",
+                ].includes(kind)
+                  ? `/demo?view=exchanges&id=${encodeURIComponent(reference)}`
+                  : undefined
+              }
               onWalletChange={(wallet) =>
                 setWalletState({ owner: accountId, wallet })
               }

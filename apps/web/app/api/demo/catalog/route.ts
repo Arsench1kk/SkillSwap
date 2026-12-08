@@ -25,9 +25,13 @@ export async function GET(request: Request) {
       language: query.get("language") ?? undefined,
       side: query.get("side") ?? undefined,
       saved: query.get("saved") ?? undefined,
+      mutual: query.get("mutual") ?? undefined,
+      day: query.get("day") ?? undefined,
+      category: query.get("category") ?? undefined,
+      sort: query.get("sort") ?? undefined,
     });
     if (!parsed.success) return demoJson({ error: "invalid_search" }, 400);
-    if (parsed.data.saved && !session)
+    if ((parsed.data.saved || parsed.data.mutual) && !session)
       return demoJson({ error: "access_denied" }, 401);
     return demoJson({
       profiles: await listDemoProfiles(

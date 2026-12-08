@@ -11,6 +11,10 @@ See the [master plan](SKILLSWAP_MASTER_PLAN.md),
 [local runbook](docs/product-demo/DEMO_RUNBOOK.md) for the separate course
 prototype. The team launch instructions below describe the manual pilot.
 
+The runnable rehearsal uses a dedicated local PostgreSQL database. See the
+[defense setup](docs/product-demo/DEMO_RUNBOOK.md#defense-candidate) and
+[talking points](docs/product-demo/DEFENSE.md).
+
 ## Команде и ИИ-агентам — начать здесь
 
 Актуальные задания с именами, порядок параллельной работы и границы файлов:

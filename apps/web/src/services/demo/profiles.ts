@@ -7,6 +7,7 @@ import type {
 } from "@/src/contracts/demo-profile";
 import { db } from "@/src/db/client";
 import { demoReviews } from "@/src/db/demo-communications-schema";
+import { classifyDemoSkill } from "./categories";
 import {
   demoEvents,
   demoProfiles,
@@ -83,10 +84,20 @@ export function writeDemoProfile(accountId: string, input: DemoProfileInput) {
 }
 
 export async function listDemoProfiles(
-  { q, city, language, side, saved }: DemoCatalogInput,
+  {
+    q,
+    city,
+    language,
+    side,
+    saved,
+    mutual,
+    day,
+    category,
+    sort,
+  }: DemoCatalogInput,
   accountId: string | null,
 ): Promise<DemoPublicProfile[]> {
-  if (saved && !accountId) return [];
+  if ((saved || mutual) && !accountId) return [];
 
   const details = demoProfiles.details;
   const searchableSkills =
@@ -128,6 +139,7 @@ export async function listDemoProfiles(
         trust: reputation.trust,
       },
       saved: sql<boolean>`${demoSavedProfiles.profileId} IS NOT NULL`,
+      bookable: sql<boolean>`${demoProfiles.accountId} IS NOT NULL`,
       canSave: accountId
         ? sql<boolean>`${demoProfiles.accountId} IS DISTINCT FROM ${accountId}`
         : sql<boolean>`false`,
@@ -150,29 +162,66 @@ export async function listDemoProfiles(
         language ? sql`${details}->'languages' ? ${language}` : undefined,
         saved ? isNotNull(demoSavedProfiles.profileId) : undefined,
         matchesQuery,
+        day
+          ? sql`EXISTS (SELECT 1 FROM jsonb_array_elements(${details}->'availability') AS times WHERE times->>'day' = ${day})`
+          : undefined,
       ),
     )
-    .orderBy(asc(sql`lower(${details}->>'displayName')`), asc(demoProfiles.id))
+    .orderBy(
+      ...(sort === "reviews"
+        ? [sql`coalesce(${reputation.count}, 0) DESC`]
+        : []),
+      asc(sql`lower(${details}->>'displayName')`),
+      asc(demoProfiles.id),
+    )
     .limit(100);
 
-  if (accountId && (q || city || language || side || saved)) {
-    const actor = await getDemoProfile(accountId);
-    if (actor)
-      await recordDemoEvent(db, "search_performed", actor.id, {
-        resultCount: rows.length,
-        filteredByCity: Boolean(city),
-        filteredByLanguage: Boolean(language),
-        savedOnly: Boolean(saved),
-      });
-  }
+  const actor =
+    accountId &&
+    (q || city || language || side || saved || mutual || day || category)
+      ? await getDemoProfile(accountId)
+      : null;
+  const hasSkill = (a: { name: string }[], b: { name: string }[]) =>
+    a.some(({ name }) =>
+      b.some((other) => other.name.toLowerCase() === name.toLowerCase()),
+    );
+  const filtered = rows.filter(
+    ({ id, details }) =>
+      (!category ||
+        [...details.teachSkills, ...details.learnSkills].some(
+          ({ name }) => classifyDemoSkill(name) === category,
+        )) &&
+      (!mutual ||
+        (actor &&
+          id !== actor.id &&
+          hasSkill(actor.teachSkills, details.learnSkills) &&
+          hasSkill(actor.learnSkills, details.teachSkills))),
+  );
+  if (actor)
+    await recordDemoEvent(db, "search_performed", actor.id, {
+      resultCount: filtered.length,
+      filteredByCity: Boolean(city),
+      filteredByLanguage: Boolean(language),
+      savedOnly: Boolean(saved),
+      category,
+    });
 
-  return rows.map(
-    ({ details: profile, id, synthetic, saved: isSaved, canSave, scores }) => ({
+  return filtered.map(
+    ({
+      details: profile,
+      id,
+      synthetic,
+      saved: isSaved,
+      canSave,
+      bookable,
+      scores,
+    }) => ({
       ...profile,
       id,
       synthetic,
       saved: isSaved,
       canSave,
+      bookable,
       reputation: scores?.count ? scores : null,
     }),
   );

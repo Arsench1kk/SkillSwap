@@ -1,0 +1,419 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { MessageKey } from "@/messages/en";
+import type {
+  DemoProfileInput,
+  DemoPublicProfile,
+} from "@/src/contracts/demo-profile";
+import { useTranslations } from "@/src/i18n/provider";
+import workspace from "./demo-workspace.module.css";
+import styles from "./demo-profiles.module.css";
+import { cities, days, languages, levels } from "./demo-profile-labels";
+
+type City = DemoProfileInput["city"];
+type Language = DemoProfileInput["languages"][number];
+type Filters = {
+  q: string;
+  city: City | "";
+  language: Language | "";
+  side: "" | "teach" | "learn";
+  saved: boolean;
+};
+
+const emptyFilters: Filters = {
+  q: "",
+  city: "",
+  language: "",
+  side: "",
+  saved: false,
+};
+
+type SearchResult = {
+  filters: Filters;
+  signedIn: boolean;
+  profiles: DemoPublicProfile[] | null;
+};
+
+const cityLabels = Object.fromEntries<MessageKey>(cities);
+const dayLabels = Object.fromEntries<MessageKey>(days);
+const languageLabels = Object.fromEntries<MessageKey>(languages);
+const levelLabels = Object.fromEntries<MessageKey>(levels);
+
+export function DemoCatalog({
+  signedIn,
+  initialQuery = "",
+}: {
+  signedIn: boolean;
+  initialQuery?: string;
+}) {
+  const t = useTranslations();
+  const [draft, setDraft] = useState(() => ({
+    ...emptyFilters,
+    q: initialQuery.trim().slice(0, 100),
+  }));
+  const [filters, setFilters] = useState(draft);
+  const [response, setResponse] = useState<SearchResult>();
+  const [saving, setSaving] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
+  const mutationInFlight = useRef(false);
+
+  const profiles =
+    response?.filters === filters && response.signedIn === signedIn
+      ? response.profiles
+      : undefined;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams();
+    if (filters.q) params.set("q", filters.q);
+    if (filters.city) params.set("city", filters.city);
+    if (filters.language) params.set("language", filters.language);
+    if (filters.side) params.set("side", filters.side);
+    if (signedIn && filters.saved) params.set("saved", "1");
+
+    async function load() {
+      try {
+        const query = params.toString();
+        const result = await fetch(
+          query ? `/api/demo/catalog?${query}` : "/api/demo/catalog",
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+        if (!result.ok) throw new Error();
+        const { profiles } = (await result.json()) as {
+          profiles: DemoPublicProfile[];
+        };
+        if (!controller.signal.aborted)
+          setResponse({ filters, signedIn, profiles });
+      } catch {
+        if (!controller.signal.aborted)
+          setResponse({ filters, signedIn, profiles: null });
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [filters, signedIn]);
+
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaveError(false);
+    setFilters({ ...draft, q: draft.q.trim() });
+  }
+
+  function clear() {
+    setSaveError(false);
+    setDraft(emptyFilters);
+    setFilters({ ...emptyFilters });
+  }
+
+  async function toggleSaved(profile: DemoPublicProfile) {
+    if (!signedIn || mutationInFlight.current) return;
+    const saved = !profile.saved;
+    mutationInFlight.current = true;
+    setSaving(profile.id);
+    setSaveError(false);
+    try {
+      const result = await fetch(
+        `/api/demo/catalog/${encodeURIComponent(profile.id)}/save`,
+        {
+          method: saved ? "PUT" : "DELETE",
+        },
+      );
+      if (!result.ok) throw new Error();
+      setResponse((current) => {
+        if (!current?.profiles || current.filters !== filters) return current;
+        const profiles =
+          filters.saved && !saved
+            ? current.profiles.filter((item) => item.id !== profile.id)
+            : current.profiles.map((item) =>
+                item.id === profile.id ? { ...item, saved } : item,
+              );
+        return { ...current, profiles };
+      });
+    } catch {
+      setSaveError(true);
+    } finally {
+      mutationInFlight.current = false;
+      setSaving(null);
+    }
+  }
+
+  return (
+    <section className={styles.screen} aria-labelledby="demo-catalog-title">
+      <header className={workspace.lead}>
+        <h1 id="demo-catalog-title">{t("demoWorkspaceExplore")}</h1>
+        <p>{t("demoCatalogIntro")}</p>
+      </header>
+
+      <form className={workspace.panel} role="search" onSubmit={search}>
+        <fieldset className={styles.fields} disabled={saving !== null}>
+          <label className={styles.field}>
+            {t("mentorDiscoverySearchLabel")}
+            <input
+              type="search"
+              value={draft.q}
+              maxLength={100}
+              onChange={(event) =>
+                setDraft({ ...draft, q: event.target.value })
+              }
+            />
+          </label>
+          <div className={styles.filterGrid}>
+            <label className={styles.field}>
+              {t("mentorProfileCity")}
+              <select
+                value={draft.city}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    city: event.target.value as Filters["city"],
+                  })
+                }
+              >
+                <option value="">{t("mentorDiscoveryAllCities")}</option>
+                {cities.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              {t("languageLabel")}
+              <select
+                value={draft.language}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    language: event.target.value as Filters["language"],
+                  })
+                }
+              >
+                <option value="">{t("demoCatalogAllLanguages")}</option>
+                {languages.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              {t("demoCatalogSkillDirection")}
+              <select
+                value={draft.side}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    side: event.target.value as Filters["side"],
+                  })
+                }
+              >
+                <option value="">{t("demoCatalogAnyDirection")}</option>
+                <option value="teach">{t("demoLandingTeaches")}</option>
+                <option value="learn">{t("demoLandingLearns")}</option>
+              </select>
+            </label>
+          </div>
+          {signedIn && (
+            <label className={styles.checkbox}>
+              <input
+                type="checkbox"
+                checked={draft.saved}
+                onChange={(event) =>
+                  setDraft({ ...draft, saved: event.target.checked })
+                }
+              />
+              {t("demoCatalogSavedOnly")}
+            </label>
+          )}
+          <div className={styles.actions}>
+            <button className={workspace.primary} type="submit">
+              {t("demoCatalogSearch")}
+            </button>
+            <button
+              className={workspace.secondary}
+              type="button"
+              onClick={clear}
+            >
+              {t("prototypeClearFilters")}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+
+      {saveError && (
+        <p className={styles.error} role="alert">
+          {t("demoCatalogSaveError")}
+        </p>
+      )}
+
+      {profiles === undefined && (
+        <div className={workspace.panel} role="status">
+          <p>{t("loading")}</p>
+        </div>
+      )}
+      {profiles === null && (
+        <div className={workspace.panel}>
+          <p role="alert">{t("demoCatalogError")}</p>
+          <button
+            type="button"
+            className={workspace.secondary}
+            onClick={() => setFilters({ ...filters })}
+          >
+            {t("prototypeRetry")}
+          </button>
+        </div>
+      )}
+      {profiles?.length === 0 && (
+        <div className={workspace.panel} role="status">
+          <p>
+            {t(
+              signedIn && filters.saved
+                ? "demoCatalogEmptySaved"
+                : "demoCatalogEmpty",
+            )}
+          </p>
+        </div>
+      )}
+      {Boolean(profiles?.length) && (
+        <ul className={styles.profileList}>
+          {profiles?.map((profile) => (
+            <li key={profile.id} className={workspace.panel}>
+              <ProfileCard
+                profile={profile}
+                signedIn={signedIn}
+                disableSave={saving !== null}
+                saving={saving === profile.id}
+                onToggleSaved={() => void toggleSaved(profile)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ProfileCard({
+  profile,
+  signedIn,
+  disableSave,
+  saving,
+  onToggleSaved,
+}: {
+  profile: DemoPublicProfile;
+  signedIn: boolean;
+  disableSave: boolean;
+  saving: boolean;
+  onToggleSaved: () => void;
+}) {
+  const t = useTranslations();
+  const initials = profile.displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join("")
+    .toLocaleUpperCase();
+
+  return (
+    <>
+      <header className={workspace.profileHead}>
+        <span className={workspace.initials} aria-hidden="true">
+          {initials}
+        </span>
+        <div className={styles.profileHeading}>
+          <h2>{profile.displayName}</h2>
+          <p className={styles.hint}>{t(cityLabels[profile.city])}</p>
+        </div>
+      </header>
+      <p className={styles.hint}>
+        {t(profile.synthetic ? "demoCatalogSample" : "demoCatalogUnreviewed")}
+      </p>
+      <dl className={workspace.commitments}>
+        <div>
+          <dt>{t("demoLandingTeaches")}</dt>
+          <dd>{profile.teachSkills.map(({ name }) => name).join(", ")}</dd>
+        </div>
+        <div>
+          <dt>{t("demoLandingLearns")}</dt>
+          <dd>{profile.learnSkills.map(({ name }) => name).join(", ")}</dd>
+        </div>
+      </dl>
+      <details className={workspace.profileDetails}>
+        <summary>{t("demoWorkspaceProfile")}</summary>
+        {profile.bio && <p>{profile.bio}</p>}
+        <dl className={styles.facts}>
+          {profile.university && (
+            <div>
+              <dt>{t("demoProfileUniversityLabel")}</dt>
+              <dd>{profile.university}</dd>
+            </div>
+          )}
+          <div>
+            <dt>{t("demoProfileLanguages")}</dt>
+            <dd>
+              {profile.languages
+                .map((language) => t(languageLabels[language]))
+                .join(", ")}
+            </dd>
+          </div>
+          {(
+            [
+              ["demoLandingTeaches", profile.teachSkills],
+              ["demoLandingLearns", profile.learnSkills],
+            ] as const
+          ).map(([label, skills]) => (
+            <div key={label}>
+              <dt>{t(label)}</dt>
+              <dd>
+                <ul>
+                  {skills.map(({ name, level }) => (
+                    <li key={name}>
+                      {name} · {t(levelLabels[level])}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ))}
+          <div>
+            <dt>{t("demoProfileAvailability")}</dt>
+            <dd>
+              <ul>
+                {profile.availability.map(({ day, start, end }) => (
+                  <li key={`${day}-${start}-${end}`}>
+                    {t(dayLabels[day])} · {start}–{end}
+                  </li>
+                ))}
+              </ul>
+              <p className={styles.hint}>{t("demoProfileTimeZone")}</p>
+            </dd>
+          </div>
+        </dl>
+      </details>
+      {signedIn && profile.canSave && (
+        <button
+          type="button"
+          className={workspace.secondary}
+          aria-pressed={profile.saved}
+          aria-label={`${t("demoCatalogSave")} · ${profile.displayName}`}
+          aria-busy={saving}
+          disabled={disableSave}
+          onClick={onToggleSaved}
+        >
+          {t(
+            saving
+              ? "demoProfileSaving"
+              : profile.saved
+                ? "prototypeSaved"
+                : "demoCatalogSave",
+          )}
+        </button>
+      )}
+    </>
+  );
+}

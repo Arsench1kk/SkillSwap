@@ -28,6 +28,8 @@ export {
   authVerifications,
 } from "./auth-schema";
 
+export { demoEvents, demoProfiles, demoSavedProfiles } from "./demo-schema";
+
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
   dataType() {
     return "bytea";

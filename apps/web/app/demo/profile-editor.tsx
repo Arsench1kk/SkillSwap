@@ -1,0 +1,540 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  demoProfileInput,
+  type DemoProfile,
+  type DemoProfileInput,
+} from "@/src/contracts/demo-profile";
+import { useTranslations } from "@/src/i18n/provider";
+import workspace from "./demo-workspace.module.css";
+import styles from "./demo-profiles.module.css";
+import { cities, days, languages, levels } from "./demo-profile-labels";
+
+type Skill = DemoProfileInput["teachSkills"][number];
+type Window = DemoProfileInput["availability"][number];
+type SkillDraft = Skill & { rowKey: string };
+type WindowDraft = Window & { rowKey: string };
+type Draft = Omit<
+  DemoProfileInput,
+  "teachSkills" | "learnSkills" | "availability"
+> & {
+  teachSkills: SkillDraft[];
+  learnSkills: SkillDraft[];
+  availability: WindowDraft[];
+};
+type SaveStatus = "idle" | "saving" | "saved" | "invalid" | "error";
+
+const emptySkill: Skill = { name: "", level: "beginner" };
+const emptyWindow: Window = { day: "mon", start: "", end: "" };
+const steps = [
+  "demoProfileIdentity",
+  "demoProfileSkills",
+  "demoProfileAvailability",
+] as const;
+
+function withRowKeys<T extends object>(rows: T[], prefix: string) {
+  return rows.map((row, index) => ({ ...row, rowKey: `${prefix}-${index}` }));
+}
+
+function initialDraft(profile: DemoProfile | null): Draft {
+  return {
+    displayName: profile?.displayName ?? "",
+    city: profile?.city ?? "almaty",
+    university: profile?.university ?? "",
+    bio: profile?.bio ?? "",
+    languages: profile?.languages ?? [],
+    teachSkills: withRowKeys(profile?.teachSkills ?? [emptySkill], "teach"),
+    learnSkills: withRowKeys(profile?.learnSkills ?? [emptySkill], "learn"),
+    availability: withRowKeys(profile?.availability ?? [emptyWindow], "window"),
+    visible: profile?.visible ?? false,
+  };
+}
+
+export function DemoProfileEditor({
+  initialProfile,
+  onSaved,
+}: {
+  initialProfile: DemoProfile | null;
+  onSaved?: (profile: DemoProfile) => void;
+}) {
+  const t = useTranslations();
+  const [draft, setDraft] = useState(() => initialDraft(initialProfile));
+  const [step, setStep] = useState(0);
+  const [status, setStatus] = useState<SaveStatus>("idle");
+  const [stepError, setStepError] = useState<
+    | "demoProfileNameRequired"
+    | "demoProfileLanguagesRequired"
+    | "demoProfileSkillRequired"
+    | "demoProfileWindowOrder"
+    | "demoProfileWindowOverlap"
+    | "demoProfileSkillDuplicate"
+    | null
+  >(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const rowCount = useRef(0);
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    if (step > 0) heading.current?.focus();
+  }, [step]);
+
+  function update<K extends keyof Draft>(field: K, value: Draft[K]) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setStepError(null);
+    setStatus("idle");
+  }
+
+  function addRowKey() {
+    rowCount.current += 1;
+    return `added-${rowCount.current}`;
+  }
+
+  function moveStep(next: number) {
+    setStep(next);
+    setStatus("idle");
+    setStepError(null);
+    if (next === 0) heading.current?.focus();
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inFlight.current) return;
+    if (step === 0 && !draft.displayName.trim()) {
+      setStepError("demoProfileNameRequired");
+      return;
+    }
+    if (step === 0 && !draft.languages.length) {
+      setStepError("demoProfileLanguagesRequired");
+      return;
+    }
+    if (
+      step === 1 &&
+      [...draft.teachSkills, ...draft.learnSkills].some(
+        ({ name }) => !name.trim(),
+      )
+    ) {
+      setStepError("demoProfileSkillRequired");
+      return;
+    }
+    const teachSkills = draft.teachSkills.map(({ name, level }) => ({
+      name: name.trim(),
+      level,
+    }));
+    const learnSkills = draft.learnSkills.map(({ name, level }) => ({
+      name: name.trim(),
+      level,
+    }));
+    if (
+      step === 1 &&
+      (!demoProfileInput.shape.teachSkills.safeParse(teachSkills).success ||
+        !demoProfileInput.shape.learnSkills.safeParse(learnSkills).success)
+    ) {
+      setStepError("demoProfileSkillDuplicate");
+      return;
+    }
+    if (step < steps.length - 1) {
+      moveStep(step + 1);
+      return;
+    }
+    if (draft.availability.some(({ start, end }) => start >= end)) {
+      setStepError("demoProfileWindowOrder");
+      return;
+    }
+
+    const availability = draft.availability.map(({ day, start, end }) => ({
+      day,
+      start,
+      end,
+    }));
+    if (!demoProfileInput.shape.availability.safeParse(availability).success) {
+      setStepError("demoProfileWindowOverlap");
+      return;
+    }
+
+    const body: DemoProfileInput = {
+      ...draft,
+      displayName: draft.displayName.trim(),
+      university: draft.university.trim(),
+      bio: draft.bio.trim(),
+      teachSkills,
+      learnSkills,
+      availability,
+    };
+    inFlight.current = true;
+    setStatus("saving");
+    try {
+      const response = await fetch("/api/demo/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (response.status === 400) {
+        setStatus("invalid");
+        return;
+      }
+      if (!response.ok) {
+        setStatus("error");
+        return;
+      }
+      const { profile } = (await response.json()) as { profile: DemoProfile };
+      setStatus("saved");
+      onSaved?.(profile);
+    } catch {
+      setStatus("error");
+    } finally {
+      inFlight.current = false;
+    }
+  }
+
+  return (
+    <section className={styles.screen} aria-labelledby="demo-profile-title">
+      <header className={workspace.lead}>
+        <h1 id="demo-profile-title">
+          {t(initialProfile ? "demoProfileEdit" : "demoProfileOnboard")}
+        </h1>
+        <p>{t("demoProfileIntro")}</p>
+      </header>
+      <form
+        className={workspace.panel}
+        onSubmit={(event) => void submit(event)}
+        aria-busy={status === "saving"}
+      >
+        <h2 className={styles.stepTitle} ref={heading} tabIndex={-1}>
+          <span className={styles.stepCount}>
+            {t("demoProfileStep")} {step + 1}/{steps.length}
+          </span>
+          {t(steps[step])}
+        </h2>
+
+        <fieldset className={styles.fields} disabled={status === "saving"}>
+          {step === 0 && (
+            <>
+              <div className={styles.fieldGrid}>
+                <label className={styles.field}>
+                  {t("prototypeDisplayName")}
+                  <input
+                    required
+                    value={draft.displayName}
+                    maxLength={80}
+                    onChange={(event) =>
+                      update("displayName", event.target.value)
+                    }
+                  />
+                </label>
+                <label className={styles.field}>
+                  {t("mentorProfileCity")}
+                  <select
+                    value={draft.city}
+                    onChange={(event) =>
+                      update("city", event.target.value as Draft["city"])
+                    }
+                  >
+                    {cities.map(([value, label]) => (
+                      <option value={value} key={value}>
+                        {t(label)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className={styles.field}>
+                {t("demoProfileUniversity")}
+                <input
+                  value={draft.university}
+                  maxLength={120}
+                  onChange={(event) => update("university", event.target.value)}
+                />
+              </label>
+              <label className={styles.field}>
+                {t("demoProfileBio")}
+                <textarea
+                  value={draft.bio}
+                  rows={3}
+                  maxLength={320}
+                  onChange={(event) => update("bio", event.target.value)}
+                />
+              </label>
+              <fieldset className={styles.optionGroup}>
+                <legend>{t("demoProfileLanguages")}</legend>
+                <div className={styles.options}>
+                  {languages.map(([value, label]) => (
+                    <label className={styles.checkbox} key={value}>
+                      <input
+                        type="checkbox"
+                        checked={draft.languages.includes(value)}
+                        onChange={(event) =>
+                          update(
+                            "languages",
+                            event.target.checked
+                              ? [...draft.languages, value]
+                              : draft.languages.filter(
+                                  (language) => language !== value,
+                                ),
+                          )
+                        }
+                      />
+                      {t(label)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <SkillRows
+                kind="teach"
+                rows={draft.teachSkills}
+                onChange={(rows) => update("teachSkills", rows)}
+                addRowKey={addRowKey}
+              />
+              <SkillRows
+                kind="learn"
+                rows={draft.learnSkills}
+                onChange={(rows) => update("learnSkills", rows)}
+                addRowKey={addRowKey}
+              />
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <p className={styles.hint}>{t("demoProfileTimeZone")}</p>
+              {draft.availability.map((window, index) => (
+                <div className={styles.windowRow} key={window.rowKey}>
+                  <label className={styles.field}>
+                    {t("demoProfileDay")} {index + 1}
+                    <select
+                      value={window.day}
+                      onChange={(event) =>
+                        update(
+                          "availability",
+                          draft.availability.map((row) =>
+                            row.rowKey === window.rowKey
+                              ? {
+                                  ...row,
+                                  day: event.target.value as Window["day"],
+                                }
+                              : row,
+                          ),
+                        )
+                      }
+                    >
+                      {days.map(([value, label]) => (
+                        <option value={value} key={value}>
+                          {t(label)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {(["start", "end"] as const).map((field) => (
+                    <label className={styles.field} key={field}>
+                      {t(
+                        field === "start"
+                          ? "demoProfileStart"
+                          : "demoProfileEnd",
+                      )}{" "}
+                      {index + 1}
+                      <input
+                        required
+                        type="time"
+                        value={window[field]}
+                        onChange={(event) =>
+                          update(
+                            "availability",
+                            draft.availability.map((row) =>
+                              row.rowKey === window.rowKey
+                                ? { ...row, [field]: event.target.value }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                  ))}
+                  {draft.availability.length > 1 && (
+                    <button
+                      type="button"
+                      className={workspace.secondary}
+                      onClick={() =>
+                        update(
+                          "availability",
+                          draft.availability.filter(
+                            (row) => row.rowKey !== window.rowKey,
+                          ),
+                        )
+                      }
+                    >
+                      {t("demoProfileRemove")} {index + 1}
+                    </button>
+                  )}
+                </div>
+              ))}
+              {draft.availability.length < 3 && (
+                <button
+                  type="button"
+                  className={workspace.secondary}
+                  onClick={() =>
+                    update("availability", [
+                      ...draft.availability,
+                      { ...emptyWindow, rowKey: addRowKey() },
+                    ])
+                  }
+                >
+                  {t("demoProfileAddWindow")}
+                </button>
+              )}
+              <label className={styles.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={draft.visible}
+                  onChange={(event) => update("visible", event.target.checked)}
+                  aria-describedby="demo-profile-visibility-hint"
+                />
+                {t("prototypePublicProfile")}
+              </label>
+              <p id="demo-profile-visibility-hint" className={styles.hint}>
+                {t("demoProfileVisibilityHint")}
+              </p>
+            </>
+          )}
+
+          {stepError && (
+            <p className={styles.error} role="alert">
+              {t(stepError)}
+            </p>
+          )}
+          {status === "invalid" && (
+            <p className={styles.error} role="alert">
+              {t("demoProfileInvalid")}
+            </p>
+          )}
+          {status === "error" && (
+            <p className={styles.error} role="alert">
+              {t("mentorProfileSaveFailed")}
+            </p>
+          )}
+          {status === "saved" && <p role="status">{t("demoProfileSaved")}</p>}
+          <div className={styles.actions}>
+            {step > 0 && (
+              <button
+                type="button"
+                className={workspace.secondary}
+                onClick={() => moveStep(step - 1)}
+              >
+                {t("demoProfileBack")}
+              </button>
+            )}
+            <button
+              type="submit"
+              className={workspace.primary}
+              disabled={status === "saving"}
+            >
+              {t(
+                status === "saving"
+                  ? "demoProfileSaving"
+                  : step < steps.length - 1
+                    ? "demoProfileContinue"
+                    : "demoProfileSave",
+              )}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  );
+}
+
+function SkillRows({
+  kind,
+  rows,
+  onChange,
+  addRowKey,
+}: {
+  kind: "teach" | "learn";
+  rows: SkillDraft[];
+  onChange: (rows: SkillDraft[]) => void;
+  addRowKey: () => string;
+}) {
+  const t = useTranslations();
+  const teaching = kind === "teach";
+  return (
+    <fieldset className={styles.optionGroup}>
+      <legend>
+        {t(teaching ? "demoLandingTeaches" : "demoLandingLearns")}
+      </legend>
+      <div className={styles.fields}>
+        {rows.map((row, index) => (
+          <div className={styles.skillRow} key={row.rowKey}>
+            <label className={styles.field}>
+              {t(teaching ? "demoProfileTeachSkill" : "demoProfileLearnSkill")}{" "}
+              {index + 1}
+              <input
+                required
+                value={row.name}
+                maxLength={50}
+                onChange={(event) =>
+                  onChange(
+                    rows.map((skill) =>
+                      skill.rowKey === row.rowKey
+                        ? { ...skill, name: event.target.value }
+                        : skill,
+                    ),
+                  )
+                }
+              />
+            </label>
+            <label className={styles.field}>
+              {t("demoProfileLevel")} {index + 1}
+              <select
+                value={row.level}
+                onChange={(event) =>
+                  onChange(
+                    rows.map((skill) =>
+                      skill.rowKey === row.rowKey
+                        ? {
+                            ...skill,
+                            level: event.target.value as Skill["level"],
+                          }
+                        : skill,
+                    ),
+                  )
+                }
+              >
+                {levels.map(([value, label]) => (
+                  <option value={value} key={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {rows.length > 1 && (
+              <button
+                className={workspace.secondary}
+                type="button"
+                onClick={() =>
+                  onChange(rows.filter((skill) => skill.rowKey !== row.rowKey))
+                }
+              >
+                {t("demoProfileRemove")} {index + 1}
+              </button>
+            )}
+          </div>
+        ))}
+        {rows.length < 5 && (
+          <button
+            className={workspace.secondary}
+            type="button"
+            onClick={() =>
+              onChange([...rows, { ...emptySkill, rowKey: addRowKey() }])
+            }
+          >
+            {t(teaching ? "demoProfileAddTeach" : "demoProfileAddLearn")}
+          </button>
+        )}
+      </div>
+    </fieldset>
+  );
+}

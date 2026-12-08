@@ -65,3 +65,31 @@ admin. Keep the success, compensation and lesson examples in separate fixtures.
 Use deterministic matching, simulated payments and the local meeting room with
 external integrations off. The order of scenes and contingency recording are in
 [section 13](../../SKILLSWAP_MASTER_PLAN.md#13-сценарий-защиты--готовый-к-репетиции).
+
+## E03 persistent profile rehearsal
+
+Use a separate local database named `skillswap_demo` or one prefixed
+`skillswap_demo_`. The demo profile routes require an explicit local port,
+`SKILLSWAP_PRODUCT_DEMO=true` and `SKILLSWAP_DATA_ORIGIN=rehearsal`. Use a
+localhost URL with host, port and database in the authority and path.
+
+```sh
+createdb -h 127.0.0.1 -p 55467 -U skillswap skillswap_demo_e03_test
+export DATABASE_URL=postgres://skillswap@127.0.0.1:55467/skillswap_demo_e03_test
+export TEST_DATABASE_URL="$DATABASE_URL"
+export SKILLSWAP_PRODUCT_DEMO=true SKILLSWAP_DATA_ORIGIN=rehearsal
+export AUTH_DEV_SKIP_EMAIL_VERIFICATION=true NEXT_TELEMETRY_DISABLED=1
+export BETTER_AUTH_URL=http://localhost:3121 NEXT_PUBLIC_APP_URL=http://localhost:3121
+export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+unset RESEND_API_KEY
+npm run db:test:prepare
+node --import tsx scripts/demo/seed-profiles.ts
+npm run dev -- --hostname 127.0.0.1 --port 3121
+```
+
+Open `http://localhost:3121/demo`. Create synthetic accounts in two separate
+browser contexts. Set up a teach-and-learn profile, opt in to publication,
+search for it from the second account, save it, and hide it from the first
+account. Confirm that the saved result disappears after the next search. With
+the same environment and running server, run
+`E2E_REUSE_SERVER=1 E2E_PORT=3121 npm run e2e -- e2e/account/demo-profiles.spec.ts`.

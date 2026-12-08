@@ -1,0 +1,89 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  index,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import type { DemoProfileInput } from "../contracts/demo-profile";
+import { authUsers } from "./auth-schema";
+
+export const demoProfiles = pgTable(
+  "demo_profiles",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    accountId: text("account_id")
+      .unique()
+      .references(() => authUsers.id, {
+        onDelete: "cascade",
+      }),
+    details: jsonb("details")
+      .$type<Omit<DemoProfileInput, "visible">>()
+      .notNull(),
+    synthetic: boolean("synthetic").notNull().default(false),
+    visible: boolean("visible").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("demo_profiles_visible").on(table.visible),
+    check(
+      "demo_profiles_owner_or_fixture",
+      sql`${table.accountId} IS NOT NULL OR ${table.synthetic}`,
+    ),
+  ],
+);
+
+export const demoSavedProfiles = pgTable(
+  "demo_saved_profiles",
+  {
+    accountId: text("account_id")
+      .notNull()
+      .references(() => authUsers.id, {
+        onDelete: "cascade",
+      }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => demoProfiles.id, {
+        onDelete: "cascade",
+      }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.profileId] }),
+    index("demo_saved_profiles_profile_id").on(table.profileId),
+  ],
+);
+
+export type DemoEventKind = "onboarding_completed" | "search_performed";
+export type DemoEventProperties = {
+  resultCount?: number;
+  filteredByCity?: boolean;
+  filteredByLanguage?: boolean;
+  savedOnly?: boolean;
+};
+
+export const demoEvents = pgTable(
+  "demo_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    eventName: text("event_name").$type<DemoEventKind>().notNull(),
+    actorProfileId: uuid("actor_profile_id"),
+    operationKey: text("operation_key").unique(),
+    properties: jsonb("properties").$type<DemoEventProperties>().notNull(),
+    dataset: text("dataset")
+      .$type<"observed_demo" | "synthetic_history">()
+      .notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("demo_events_dataset_time").on(table.dataset, table.occurredAt),
+  ],
+);

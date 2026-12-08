@@ -2,7 +2,7 @@
 
 Updated 2026-12-09. Branch `codex/product-demo`. Baseline checked at
 `bd9de9282db79e857128a632c3e1748f213e3a46`, GitHub `main` and the supplied
-atlas source. E00–E02 are complete. E03 is in progress.
+atlas source. E00–E03 are complete. E04 and the independent E05 wallet foundation are in progress.
 
 | Task | Status | Verified result |
 | --- | --- | --- |
@@ -14,8 +14,9 @@ atlas source. E00–E02 are complete. E03 is in progress.
 | E01.1–3 Product and economy | PASS | [Decisions](DECISIONS.md) record the positioning, amounts, settlement cases, dispute rules, prototypes modes and analytics definitions. The exact expiry and dispute durations remain adjustable pending E06. |
 | E02.1 Visual direction | PASS | One shared design direction for eight views, including the separate partner profile. Independent review passed. Fixed mobile funnel alignment, SC labels and the illustrative match intent. |
 | E02.2–4 Connected first slice | PASS | Landing → course workspace → sample catalog. Better Auth signup and login use the same shell. Locale, fixtures and controls were verified in the browser. |
-| E03 | IN_PROGRESS | Owner authorized the coordinated profile, schema, search and locale work on 2026-12-09. |
-| E04–E11 | TODO | Follow master-plan dependencies. Final acceptance remains open. |
+| E03 | PASS | Verified profile onboarding, editing, public search, saves and visibility across two browser contexts. |
+| E04–E05 | IN_PROGRESS | Deterministic matching and a shared transactional wallet for the exchange gate. |
+| E06–E11 | TODO | Follow master-plan dependencies. Final acceptance remains open. |
 
 ## Baseline verification
 
@@ -57,9 +58,28 @@ atlas source. E00–E02 are complete. E03 is in progress.
   `main`. Keep the two auth destinations distinct if integrating the shell.
   The next commit connects the demo catalog to PostgreSQL. Local only.
 
+## E03 evidence and handoff
+
+- The E03 Playwright checks passed at 360 px with separate accounts. A published
+  skill appeared in the second account, remained saved after reload, and
+  disappeared from saved and guest results after the owner hid it. Guests
+  could not read own-profile endpoints or write profiles. Client-supplied
+  account IDs and contact details were refused.
+- Migration 0019 passed on fresh PostgreSQL and on the baseline rehearsal
+  database. The latter kept both existing participant rows. The new seed starts
+  with 12 synthetic profiles and adds zero on retry. Strict EN/RU/KK, typecheck
+  and lint passed with the existing warnings.
+- E03-H01 for D1/D2/D3/D6 and the next demo gates. `demo_profiles.id` is the
+  public ID. Server identity comes from Better Auth. The catalog returns only
+  published profile fields and per-account save state. `demo_events` uses
+  append-only, pseudonymous server-owned records. See the guard and seed in the
+  [runbook](DEMO_RUNBOOK.md). These changes are local to this branch.
+- The owner authorized the remaining demo gates on the isolated branch on
+  2026-12-09. Publication still requires a separate instruction.
+
 ## Next
 
-Connect onboarding, profile edits, saved partners and public catalog search to
-the isolated demo database. The E02 wallet and notification panels are labeled
-preview states. Wallet mutations, AI matching and session outcomes belong to
-subsequent gates.
+Ground local matches in the published catalog, make them explainable and carry
+the selected skills into an offer draft. Build the isolated wallet with one
+balance source and idempotent simulated top-ups. These are prerequisites to
+E06's reciprocal settlement and one-way lessons.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -10,15 +10,20 @@ import {
   Compass,
   Home,
   LockKeyhole,
+  UserRound,
   Wallet,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { useTranslations } from "@/src/i18n/provider";
 import { authClient } from "@/src/lib/auth-client";
+import type { DemoProfile } from "@/src/contracts/demo-profile";
+import { DemoProfileEditor } from "./profile-editor";
+import { DemoCatalog } from "./demo-catalog";
 import styles from "./demo-workspace.module.css";
 
 const exploreUrl = "/demo?view=explore";
+const profileUrl = "/demo?view=profile";
 const exampleWallet = { available: 200, reserved: 100 } as const;
 
 const sampleProfiles = [
@@ -48,13 +53,60 @@ const sampleProfiles = [
   },
 ] as const;
 
-export function DemoWorkspace() {
+type ProfileResult = {
+  accountId: string;
+  profile: DemoProfile | null;
+  failed?: boolean;
+};
+
+export function DemoWorkspace({
+  persistedProfiles,
+}: {
+  persistedProfiles: boolean;
+}) {
   const t = useTranslations();
   const router = useRouter();
   const params = useSearchParams();
   const exploring = params.get("view") === "explore";
   const { data, error, isPending, refetch } = authClient.useSession();
   const signedInName = data?.user.name;
+  const accountId = data?.user.id;
+  const editingProfile =
+    persistedProfiles && Boolean(accountId) && params.get("view") === "profile";
+  const initialQuery = params.get("q") ?? "";
+  const [profileResult, setProfileResult] = useState<ProfileResult | null>(
+    null,
+  );
+  const [profileAttempt, setProfileAttempt] = useState(0);
+  const profile = profileResult?.accountId === accountId ? profileResult : null;
+
+  useEffect(() => {
+    if (!persistedProfiles || !accountId) return;
+    const abort = new AbortController();
+    const id = accountId;
+    async function loadProfile() {
+      try {
+        const response = await fetch("/api/demo/profile", {
+          signal: abort.signal,
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error();
+        const data: { profile: DemoProfile | null } = await response.json();
+        if (!abort.signal.aborted)
+          setProfileResult({ accountId: id, profile: data.profile });
+      } catch {
+        if (!abort.signal.aborted)
+          setProfileResult({ accountId: id, profile: null, failed: true });
+      }
+    }
+    void loadProfile();
+    return () => abort.abort();
+  }, [accountId, persistedProfiles, profileAttempt]);
+
+  function retryProfile() {
+    setProfileResult(null);
+    setProfileAttempt((current) => current + 1);
+  }
   const [signOutState, setSignOutState] = useState<
     "idle" | "pending" | "error"
   >("idle");
@@ -108,13 +160,15 @@ export function DemoWorkspace() {
             {t("brand")}
           </Link>
           <div className={styles.account}>
-            <Link className={styles.walletShortcut} href="/demo#demo-wallet">
-              <Wallet size={18} aria-hidden="true" />
-              <span>
-                {t("demoWorkspaceWalletExample")}{" "}
-                <strong>{exampleWallet.available} SC</strong>
-              </span>
-            </Link>
+            {(!persistedProfiles || !accountId) && (
+              <Link className={styles.walletShortcut} href="/demo#demo-wallet">
+                <Wallet size={18} aria-hidden="true" />
+                <span>
+                  {t("demoWorkspaceWalletExample")}{" "}
+                  <strong>{exampleWallet.available} SC</strong>
+                </span>
+              </Link>
+            )}
             <details className={styles.notifications}>
               <summary aria-label={t("prototypeNotificationLabel")}>
                 <Bell size={18} aria-hidden="true" />
@@ -146,12 +200,24 @@ export function DemoWorkspace() {
 
       <div className={styles.layout}>
         <nav className={styles.navigation} aria-label={t("workspaceNavigate")}>
-          <Link href="/demo" aria-current={exploring ? undefined : "page"}>
+          <Link
+            href="/demo"
+            aria-current={exploring || editingProfile ? undefined : "page"}
+          >
             <Home size={19} aria-hidden="true" /> {t("prototypeNavHome")}
           </Link>
           <Link href={exploreUrl} aria-current={exploring ? "page" : undefined}>
             <Compass size={19} aria-hidden="true" /> {t("demoWorkspaceExplore")}
           </Link>
+          {persistedProfiles && accountId && (
+            <Link
+              href={profileUrl}
+              aria-current={editingProfile ? "page" : undefined}
+            >
+              <UserRound size={19} aria-hidden="true" />{" "}
+              {t("prototypeNavProfile")}
+            </Link>
+          )}
         </nav>
 
         <main id="demo-content" className={styles.content} tabIndex={-1}>
@@ -160,11 +226,97 @@ export function DemoWorkspace() {
               {t("prototypeSignOutFailed")}
             </p>
           )}
-          <p className={styles.notice}>{t("demoWorkspaceNotice")}</p>
-          {exploring ? <Explore /> : <HomeContent name={signedInName} />}
+          <p className={styles.notice}>
+            {t(
+              persistedProfiles ? "demoPersistedNotice" : "demoWorkspaceNotice",
+            )}
+          </p>
+          {exploring ? (
+            persistedProfiles ? (
+              <DemoCatalog
+                key={`${accountId ?? "guest"}:${initialQuery}`}
+                signedIn={Boolean(accountId)}
+                initialQuery={initialQuery}
+              />
+            ) : (
+              <Explore />
+            )
+          ) : persistedProfiles && accountId ? (
+            profile?.failed ? (
+              <section className={styles.panel}>
+                <p role="alert">{t("demoProfileLoadError")}</p>
+                <button
+                  className={styles.secondary}
+                  type="button"
+                  onClick={retryProfile}
+                >
+                  {t("prototypeRetry")}
+                </button>
+              </section>
+            ) : !profile ? (
+              <p role="status">{t("loading")}</p>
+            ) : editingProfile ? (
+              <DemoProfileEditor
+                key={accountId}
+                initialProfile={profile.profile}
+                onSaved={(saved) => {
+                  setProfileResult({ accountId, profile: saved });
+                  router.push("/demo");
+                }}
+              />
+            ) : (
+              <PersonalizedHome profile={profile.profile} name={signedInName} />
+            )
+          ) : (
+            <HomeContent name={signedInName} />
+          )}
         </main>
       </div>
     </div>
+  );
+}
+
+function PersonalizedHome({
+  profile,
+  name,
+}: {
+  profile: DemoProfile | null;
+  name?: string;
+}) {
+  const t = useTranslations();
+  const goal = profile?.learnSkills[0];
+
+  return (
+    <>
+      <section className={styles.lead} aria-labelledby="demo-home-heading">
+        {name && (
+          <p className={styles.eyebrow}>{profile?.displayName ?? name}</p>
+        )}
+        <h1 id="demo-home-heading">{t("demoWorkspaceHomeTitle")}</h1>
+        <p>{t(profile ? "demoWorkspaceHomeText" : "demoProfileFirstStep")}</p>
+        <Link
+          className={styles.primary}
+          href={profile ? exploreUrl : profileUrl}
+        >
+          {t(profile ? "demoWorkspaceExplore" : "demoWorkspaceStartProfile")}
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </section>
+      {goal && (
+        <div className={styles.homeGrid}>
+          <section className={styles.panel} aria-labelledby="demo-next-goal">
+            <h2 id="demo-next-goal">{t("demoFirstGoal")}</h2>
+            <p>{goal.name}</p>
+            <Link
+              className={styles.secondary}
+              href={`${exploreUrl}&q=${encodeURIComponent(goal.name)}`}
+            >
+              {t("demoSearchGoal")}
+            </Link>
+          </section>
+        </div>
+      )}
+    </>
   );
 }
 

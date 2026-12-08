@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { isDemoLiveAiConfigured } from "@/src/services/demo/ai-mode";
 import { DemoWorkspace } from "./demo-workspace";
 
 export const metadata: Metadata = {
@@ -19,5 +20,11 @@ export default function DemoPage() {
 
 async function DemoEntry() {
   await connection();
-  return <DemoWorkspace persistedProfiles={isProductDemoDatabase()} />;
+  const persistedProfiles = isProductDemoDatabase();
+  return (
+    <DemoWorkspace
+      persistedProfiles={persistedProfiles}
+      liveAi={persistedProfiles && isDemoLiveAiConfigured()}
+    />
+  );
 }

@@ -69,10 +69,14 @@ test("an opted-in profile, search and saves persist across two browser contexts"
       .check();
     await a.getByRole("button", { name: "Save profile", exact: true }).click();
     await expect(
-      a.getByRole("heading", { name: "Your first learning goal" }),
+      a.getByRole("heading", { name: "Your learning goals" }),
     ).toBeVisible();
     await a.reload();
-    await expect(a.getByText("Figma", { exact: true })).toBeVisible();
+    await expect(
+      a
+        .getByRole("region", { name: "Your learning goals" })
+        .getByRole("link", { name: "Figma", exact: true }),
+    ).toBeVisible();
 
     const b = await second.newPage();
     await b.goto("/demo?view=explore");

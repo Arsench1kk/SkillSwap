@@ -68,6 +68,7 @@ export const demoProfileInput = z.strictObject({
 });
 
 export const demoCatalogInput = z.strictObject({
+  profileId: z.uuid().optional(),
   q: z.string().trim().max(100).optional(),
   city: z.enum(demoCities).optional(),
   language: z.enum(demoLanguages).optional(),

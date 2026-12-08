@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { intlLocale } from "@/src/i18n/config";
 import { useLanguage } from "@/src/i18n/provider";
 import { demoSessionRoomHref } from "./demo-sessions";
+import { DemoLearning } from "./demo-learning";
 import styles from "./demo-feedback.module.css";
 import workspace from "./demo-workspace.module.css";
 
@@ -18,6 +19,7 @@ type Feedback = {
 type FeedbackPage = {
   feedback: Feedback | null;
   canReview: boolean;
+  learner: boolean;
   partner: string;
   skill: string;
 };
@@ -27,15 +29,18 @@ type LoadResult = FeedbackPage | { error: "unavailable" | "forbidden" };
 const scores = [1, 2, 3, 4, 5] as const;
 
 export function DemoFeedback({
+  liveAi,
   exchangeId,
   lessonId,
 }: {
+  liveAi: boolean;
   exchangeId: string;
   lessonId: string;
 }) {
   return (
     <FeedbackPageContent
       key={`${exchangeId}/${lessonId}`}
+      liveAi={liveAi}
       exchangeId={exchangeId}
       lessonId={lessonId}
     />
@@ -43,9 +48,11 @@ export function DemoFeedback({
 }
 
 function FeedbackPageContent({
+  liveAi,
   exchangeId,
   lessonId,
 }: {
+  liveAi: boolean;
   exchangeId: string;
   lessonId: string;
 }) {
@@ -319,6 +326,12 @@ function FeedbackPageContent({
             )}
           </p>
         </section>
+      )}
+      {saved && page?.learner && (
+        <DemoLearning
+          configured={liveAi}
+          context={{ kind: "next", exchange: exchangeId, lesson: lessonId }}
+        />
       )}
     </div>
   );

@@ -468,6 +468,65 @@ export const translations = {
     demoWalletOtherTransaction: "Операция в кошельке",
     demoWalletViewRelated: "Открыть детали",
     demoMatchTitle: "Подбор с ИИ",
+    demoAiModeLabel: "Режим рекомендаций",
+    demoAiDemo: "Деморежим · локальные рекомендации",
+    demoAiLive: "AI онлайн · DeepSeek",
+    demoAiMissing: "На этом сервере доступен локальный режим.",
+    demoAiPrivacy:
+      "Цель отправляется в DeepSeek. Укажите только учебную задачу, без имён, ссылок и контактов.",
+    demoAiLocalHint:
+      "Рекомендации используют текущий каталог SkillSwap и работают без интернета.",
+    demoAiUnavailable: "DeepSeek не ответил. Показаны локальные рекомендации.",
+    demoAiLimited:
+      "Достигнут лимит онлайн AI. Показаны локальные рекомендации.",
+    demoAiGoalExample:
+      "Я знаю Python и хочу спроектировать первый экран приложения.",
+    demoAiEditSkill: "Изменить навык",
+    demoAiCancel: "Отменить запрос",
+    demoAiAssistant: "Учебный помощник",
+    demoAiAssistantSubmit: "Разобрать мою цель",
+    demoAiPlan: "План занятия на 45 минут",
+    demoAiPlanSubmit: "Составить план занятия",
+    demoAiNext: "Что потренировать дальше",
+    demoAiNextSubmit: "Предложить следующий шаг",
+    demoAiLearningNote: "Учебная цель или итог занятия (необязательно)",
+    demoAiThinking: "Готовим рекомендацию…",
+    demoAiLearningError:
+      "Не удалось подготовить рекомендацию. Отправьте запрос ещё раз.",
+    demoAiLocalStart:
+      "Выберите одну небольшую задачу, которую хотите решить на занятии.",
+    demoAiLocalPractice:
+      "Принесите первую попытку и отметьте, где возникла трудность.",
+    demoAiLocalCheck: "Определите, что вы сможете повторить самостоятельно.",
+    demoAiPlanStart:
+      "5 мин · Согласуйте задачу и вместе посмотрите на исходный пример.",
+    demoAiPlanPractice:
+      "30 мин · Разберите один пример, затем предложите ученику выполнить похожую задачу.",
+    demoAiPlanCheck:
+      "10 мин · Обсудите результат и выберите одну задачу для самостоятельной практики.",
+    demoAiNextStart: "Повторите упражнение с занятия по памяти.",
+    demoAiNextPractice: "Примените тот же приём к новому примеру.",
+    demoAiNextCheck:
+      "Запишите, с каким шагом ещё нужна помощь, перед следующим подбором.",
+    demoHomeNextSession: "Следующее занятие",
+    demoHomeNoSession: "Здесь появится следующее согласованное занятие.",
+    demoHomeActive: "Открытые договорённости",
+    demoHomeProgress: "Учебный прогресс",
+    demoHomeLearned: "Пройдено занятий",
+    demoHomeTaught: "Проведено занятий",
+    demoHomeNoProgress: "Здесь появятся ваши подтверждённые занятия.",
+    demoHomeGoals: "Ваши учебные цели",
+    demoMatchExplainSwap:
+      "Этот партнёр научит вас навыку «{learn}», а вы поможете с навыком «{teach}».",
+    demoMatchExplainLesson:
+      "Этот партнёр обучает навыку «{learn}». Цели подходит одностороннее занятие.",
+    demoMatchLocalTime: "Время Казахстана (UTC+5)",
+    demoAnalyticsLiveMatches: "Результаты с онлайн AI",
+    demoAnalyticsLocalFallbacks: "Результаты после перехода в деморежим",
+    demoProfilePartnerTitle: "Профиль партнёра",
+    demoProfilePartnerUnavailable:
+      "Этот профиль больше не доступен в каталоге.",
+    demoProfilePartnerOffer: "Посмотреть предложение",
     demoMatchMode: "Локальный подбор",
     demoMatchIntro:
       "Опишите, чему хотите научиться. Демо сортирует опубликованные профили по навыкам, расписанию и языкам.",
@@ -1836,6 +1895,64 @@ export const translations = {
     demoWalletOtherTransaction: "Әмиян операциясы",
     demoWalletViewRelated: "Мәліметтерді көру",
     demoMatchTitle: "ЖИ арқылы жұп таңдау",
+    demoAiModeLabel: "Ұсыныс режимі",
+    demoAiDemo: "Демо режимі · жергілікті ұсыныстар",
+    demoAiLive: "Онлайн AI · DeepSeek",
+    demoAiMissing: "Бұл серверде жергілікті режим қолжетімді.",
+    demoAiPrivacy:
+      "Мақсатыңыз DeepSeek жүйесіне жіберіледі. Тек оқу міндетін жазыңыз, аты-жөнін, сілтемелер мен байланыс деректерін қоспаңыз.",
+    demoAiLocalHint:
+      "Ұсыныстар қазіргі SkillSwap каталогын пайдаланады және интернетсіз жұмыс істейді.",
+    demoAiUnavailable:
+      "DeepSeek жауап бере алмады. Жергілікті ұсыныстар көрсетілді.",
+    demoAiLimited: "Онлайн AI лимитіне жетті. Жергілікті ұсыныстар көрсетілді.",
+    demoAiGoalExample:
+      "Python білемін және қолданбамның алғашқы экранын жобалағым келеді.",
+    demoAiEditSkill: "Дағдыны өзгерту",
+    demoAiCancel: "Сұраудан бас тарту",
+    demoAiAssistant: "Оқу көмекшісі",
+    demoAiAssistantSubmit: "Мақсатымды талдау",
+    demoAiPlan: "45 минуттық сабақ жоспары",
+    demoAiPlanSubmit: "Сабақ жоспарын құру",
+    demoAiNext: "Келесі жаттығу",
+    demoAiNextSubmit: "Келесі қадамды ұсыну",
+    demoAiLearningNote: "Оқу мақсаты немесе сабақ нәтижесі (міндетті емес)",
+    demoAiThinking: "Ұсыныс дайындалуда…",
+    demoAiLearningError: "Ұсыныс дайындалмады. Сұрауды қайта жіберіңіз.",
+    demoAiLocalStart:
+      "Сабақта аяқтағыңыз келетін бір шағын тапсырманы таңдаңыз.",
+    demoAiLocalPractice:
+      "Алғашқы нұсқаңызды алып келіп, қай жерде қиналғаныңызды белгілеңіз.",
+    demoAiLocalCheck: "Нені өз бетіңізше қайталай алуыңыз керегін анықтаңыз.",
+    demoAiPlanStart:
+      "5 мин · Тапсырманы келісіп, бастапқы мысалды бірге қараңыз.",
+    demoAiPlanPractice:
+      "30 мин · Бір мысалды талдап, үйренушіге ұқсас тапсырманы орындауды ұсыныңыз.",
+    demoAiPlanCheck:
+      "10 мин · Нәтижені талқылап, өз бетіңізше орындауға бір тапсырма таңдаңыз.",
+    demoAiNextStart: "Сабақтағы жаттығуды еске түсіріп қайталаңыз.",
+    demoAiNextPractice: "Сол тәсілді бір жаңа мысалға қолданып көріңіз.",
+    demoAiNextCheck:
+      "Келесі серіктес іздеуге дейін қай қадамда әлі көмек керек екенін жазып алыңыз.",
+    demoHomeNextSession: "Келесі сабақ",
+    demoHomeNoSession: "Мұнда келесі келісілген сабақ көрсетіледі.",
+    demoHomeActive: "Ашық келісімдер",
+    demoHomeProgress: "Оқу барысы",
+    demoHomeLearned: "Қатысқан сабақтар",
+    demoHomeTaught: "Өткізген сабақтар",
+    demoHomeNoProgress: "Мұнда расталған сабақтарыңыз көрсетіледі.",
+    demoHomeGoals: "Оқу мақсаттарыңыз",
+    demoMatchExplainSwap:
+      "Осы серіктестен «{learn}» дағдысын үйреніп, оған «{teach}» дағдысын меңгеруге көмектесіңіз.",
+    demoMatchExplainLesson:
+      "Бұл серіктес «{learn}» дағдысын үйретеді. Мақсатыңызға біржақты сабақ сай келеді.",
+    demoMatchLocalTime: "Қазақстан уақыты (UTC+5)",
+    demoAnalyticsLiveMatches: "Онлайн AI нәтижелері",
+    demoAnalyticsLocalFallbacks: "Демо режиміне ауысқаннан кейінгі нәтижелер",
+    demoProfilePartnerTitle: "Серіктес профилі",
+    demoProfilePartnerUnavailable:
+      "Бұл профиль енді каталогта қолжетімді емес.",
+    demoProfilePartnerOffer: "Ұсынысты қарау",
     demoMatchMode: "Жергілікті іріктеу",
     demoMatchIntro:
       "Нені үйренгіңіз келетінін сипаттаңыз. Демо жарияланған профильдерді дағдылары, кестелері және тілдері бойынша іріктейді.",

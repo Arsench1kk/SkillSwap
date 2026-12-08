@@ -100,7 +100,8 @@ export type DemoEventProperties = {
   incoming?: boolean;
   beneficiaryId?: string;
   candidateIds?: string[];
-  engineMode?: "local";
+  engineMode?: "local" | "live";
+  engineFallback?: "unavailable" | "configuration" | "limit";
   offerKind?: "SWAP" | "LESSON";
   transactionId?: string;
   amount?: number;

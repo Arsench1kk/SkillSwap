@@ -85,6 +85,7 @@ export function writeDemoProfile(accountId: string, input: DemoProfileInput) {
 
 export async function listDemoProfiles(
   {
+    profileId,
     q,
     city,
     language,
@@ -158,6 +159,7 @@ export async function listDemoProfiles(
     .where(
       and(
         eq(demoProfiles.visible, true),
+        profileId ? eq(demoProfiles.id, profileId) : undefined,
         city ? sql`${details}->>'city' = ${city}` : undefined,
         language ? sql`${details}->'languages' ? ${language}` : undefined,
         saved ? isNotNull(demoSavedProfiles.profileId) : undefined,

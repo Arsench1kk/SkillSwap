@@ -31,6 +31,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: database.url,
       SKILLSWAP_DATA_ORIGIN: "rehearsal",
+      SKILLSWAP_AI_MODE: "demo",
       BETTER_AUTH_URL: baseURL,
       AUTH_DEV_SKIP_EMAIL_VERIFICATION: "true",
 

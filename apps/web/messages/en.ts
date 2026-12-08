@@ -457,6 +457,63 @@ export const messages = {
   demoWalletOtherTransaction: "Wallet transaction",
   demoWalletViewRelated: "View details",
   demoMatchTitle: "AI Match",
+  demoAiModeLabel: "Recommendation mode",
+  demoAiDemo: "Demo Mode · local recommendations",
+  demoAiLive: "Live AI · DeepSeek",
+  demoAiMissing: "Live AI is unavailable on this rehearsal server.",
+  demoAiPrivacy:
+    "Your goal goes to DeepSeek. Leave out names, links and contact details.",
+  demoAiLocalHint:
+    "Recommendations use the current SkillSwap catalog and work offline.",
+  demoAiUnavailable:
+    "DeepSeek could not respond. Showing local recommendations.",
+  demoAiLimited:
+    "Live AI has reached its current limit. Showing local recommendations.",
+  demoAiGoalExample: "I know Python and want to design my first app screen.",
+  demoAiEditSkill: "Edit skill",
+  demoAiCancel: "Cancel request",
+  demoAiAssistant: "Learning assistant",
+  demoAiAssistantSubmit: "Break down my goal",
+  demoAiPlan: "45-minute lesson plan",
+  demoAiPlanSubmit: "Build a lesson plan",
+  demoAiNext: "What to practise next",
+  demoAiNextSubmit: "Suggest a next step",
+  demoAiLearningNote: "Learning goal or reflection (optional)",
+  demoAiThinking: "Preparing a suggestion…",
+  demoAiLearningError: "Could not prepare a suggestion. Submit again to retry.",
+  demoAiLocalStart: "Choose one small task you want to finish during a lesson.",
+  demoAiLocalPractice:
+    "Bring a first attempt and highlight where you got stuck.",
+  demoAiLocalCheck: "Decide what you should be able to repeat on your own.",
+  demoAiPlanStart:
+    "5 min · Agree on the task and look at the starting point together.",
+  demoAiPlanPractice:
+    "30 min · Walk through one example, then let the learner try a variation.",
+  demoAiPlanCheck:
+    "10 min · Review the result and choose one thing to practise after the session.",
+  demoAiNextStart: "Recreate your session exercise from memory.",
+  demoAiNextPractice: "Try the same technique on one new example.",
+  demoAiNextCheck:
+    "Note the step you still need help with before your next match.",
+  demoHomeNextSession: "Next session",
+  demoHomeNoSession: "Your next agreed lesson will appear here.",
+  demoHomeActive: "Open agreements",
+  demoHomeProgress: "Learning progress",
+  demoHomeLearned: "Lessons taken",
+  demoHomeTaught: "Lessons taught",
+  demoHomeNoProgress: "Your confirmed lessons will appear here.",
+  demoHomeGoals: "Your learning goals",
+  demoMatchExplainSwap:
+    "Learn {learn} from this partner and help them with {teach}.",
+  demoMatchExplainLesson:
+    "This partner teaches {learn}. A one-way lesson fits this goal.",
+  demoMatchLocalTime: "Kazakhstan time (UTC+5)",
+  demoAnalyticsLiveMatches: "Results from Live AI",
+  demoAnalyticsLocalFallbacks: "Local fallback results",
+  demoProfilePartnerTitle: "Partner profile",
+  demoProfilePartnerUnavailable:
+    "This profile is no longer available in Explore.",
+  demoProfilePartnerOffer: "Review offer",
   demoMatchMode: "Local matching",
   demoMatchIntro:
     "Describe what you want to learn. The demo ranks published profiles using their skills, schedules and languages.",

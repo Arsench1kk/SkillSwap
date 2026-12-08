@@ -20,6 +20,7 @@ export async function GET(request: Request) {
     );
     const query = new URL(request.url).searchParams;
     const parsed = demoCatalogInput.safeParse({
+      profileId: query.get("profile") ?? undefined,
       q: query.get("q") ?? undefined,
       city: query.get("city") ?? undefined,
       language: query.get("language") ?? undefined,

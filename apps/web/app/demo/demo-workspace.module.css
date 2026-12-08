@@ -415,3 +415,7 @@
     transform: rotate(180deg);
   }
 }
+
+.homeGrid + details {
+  margin-block-start: var(--space-4);
+}

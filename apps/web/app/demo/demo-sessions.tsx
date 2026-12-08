@@ -49,9 +49,13 @@ function isPast(exchange: DemoExchange, lesson: DemoLesson) {
   );
 }
 
-export function DemoSessions() {
+export function DemoSessions({
+  initialScope,
+}: {
+  initialScope: "upcoming" | "past";
+}) {
   const { language, translate: t } = useLanguage();
-  const [scope, setScope] = useState<"upcoming" | "past">("upcoming");
+  const [scope, setScope] = useState<"upcoming" | "past">(initialScope);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<SessionResult | null>(null);
 

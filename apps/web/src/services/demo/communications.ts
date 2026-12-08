@@ -89,12 +89,10 @@ export async function listMessages(owner: string, exchange?: string) {
         return {
           id: agreementId,
           partner: context.partner,
-          messages: messages
-            .reverse()
-            .map(({ sender, ...message }) => ({
-              ...message,
-              mine: sender === owner,
-            })),
+          messages: messages.reverse().map(({ sender, ...message }) => ({
+            ...message,
+            mine: sender === owner,
+          })),
         };
       })
     : null;
@@ -173,7 +171,7 @@ export async function readFeedback(
   exchange: string,
   lessonId: string,
 ) {
-  const { open, partner, lesson } = await feedbackContext(
+  const { open, partner, lesson, agreement } = await feedbackContext(
     owner,
     exchange,
     lessonId,
@@ -193,6 +191,10 @@ export async function readFeedback(
     canReview: open && !feedback,
     partner,
     skill: lesson.skill,
+    learner:
+      (lesson.teacher === "initiator"
+        ? agreement.partnerId
+        : agreement.initiatorId) === owner,
   };
 }
 

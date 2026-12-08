@@ -13,7 +13,10 @@ Create a fresh account and show the 300 SC welcome grant. Set up the profile
 with skills, goals and availability. The completed profile adds 20 SC.
 Use the local matcher with a concrete learning goal, then explain why the
 Python–Figma pair is a reciprocal fit. The displayed score is a rules-based
-rubric. Call out the local matching label.
+rubric. In Live AI mode, show the selected skill, the exercise and the
+catalog partner. For the offline rehearsal, switch to Demo Mode and explicitly
+name Figma. Explain the result using the skills in both directions and the
+availability on the card.
 
 ## 3. Reciprocal commitment
 

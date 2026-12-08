@@ -5,14 +5,11 @@ import {
 } from "@/src/contracts/demo-match";
 import { db } from "@/src/db/client";
 import { classifyDemoSkill } from "@/src/services/demo/categories";
-import { containsContactData } from "@/src/domain/events";
+import { isSafeLearningText } from "@/src/services/demo/deepseek";
 import { requireAccountSession } from "@/src/lib/account-session";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
 import { demoApiError, demoJson } from "@/src/services/demo/http";
-import {
-  interpretLearningGoal,
-  rankDemoMatches,
-} from "@/src/services/demo/matching";
+import { findDemoMatches } from "@/src/services/demo/ai-matching";
 import {
   getDemoProfile,
   listDemoProfiles,
@@ -28,27 +25,21 @@ export async function POST(request: Request) {
     );
     if (
       !input.success ||
-      containsContactData(input.data.goal) ||
-      containsContactData(input.data.skill ?? "")
+      !isSafeLearningText(input.data.goal) ||
+      !isSafeLearningText(input.data.skill ?? "")
     )
       return demoJson({ error: "invalid_goal" }, 400);
     const profile = await getDemoProfile(session.authUserId);
     if (!profile) return demoJson({ error: "profile_required" }, 409);
 
     const catalog = await listDemoProfiles({}, null);
-    const interpretedSkill =
-      input.data.skill ??
-      interpretLearningGoal(
-        input.data.goal,
-        catalog.flatMap((item) => item.teachSkills.map(({ name }) => name)),
-      );
+    const { engine, fallback, intent, interpretedSkill, candidates } =
+      await findDemoMatches(session.authUserId, profile, catalog, input.data);
     const id = randomUUID();
-    const candidates = interpretedSkill
-      ? rankDemoMatches(profile, catalog, interpretedSkill)
-      : [];
     const properties = {
       matchRequestId: id,
-      engineMode: "local" as const,
+      engineMode: engine,
+      engineFallback: fallback,
       category: interpretedSkill
         ? classifyDemoSkill(interpretedSkill)
         : undefined,
@@ -64,7 +55,9 @@ export async function POST(request: Request) {
     });
     return demoJson({
       id,
-      mode: "local",
+      mode: engine,
+      fallback,
+      intent,
       interpretedSkill,
       candidates,
     } satisfies DemoMatchResult);

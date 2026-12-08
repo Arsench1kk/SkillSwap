@@ -41,6 +41,26 @@ test("local matching grounds reciprocal and one-way drafts in the catalog", asyn
   await expect(
     await page.request.put("/api/demo/profile", { data: profile }),
   ).toBeOK();
+  const partnerContext = await page
+    .context()
+    .browser()!
+    .newContext({ baseURL });
+  try {
+    await demoAccount(partnerContext.request, baseURL);
+    await expect(
+      await partnerContext.request.put("/api/demo/profile", {
+        data: {
+          ...profile,
+          displayName: "Bookable Figma Partner",
+          teachSkills: [{ name: "Figma", level: "advanced" }],
+          learnSkills: [{ name: "Python", level: "beginner" }],
+          visible: true,
+        },
+      }),
+    ).toBeOK();
+  } finally {
+    await partnerContext.close();
+  }
   await page.setViewportSize({ width: 360, height: 850 });
   await page.goto("/demo?view=match");
   await expect(page.getByRole("heading", { name: "AI Match" })).toBeVisible();
@@ -52,16 +72,27 @@ test("local matching grounds reciprocal and one-way drafts in the catalog", asyn
   await expect(
     page.getByText("Local matching", { exact: true }).first(),
   ).toBeVisible();
-  await page
-    .getByRole("link", { name: /preview swap/i })
-    .first()
-    .click();
+  const partnerCard = page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: "Bookable Figma Partner" }),
+  });
+  await partnerCard.getByRole("link", { name: "View profile" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Bookable Figma Partner" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Aisha Demo" }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Review offer" }).click();
   await expect(
     page.getByRole("heading", { name: "Offer draft" }),
   ).toBeVisible();
-  await expect(page.getByText("Aisha Demo", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Bookable Figma Partner", { exact: true }),
+  ).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Aisha Demo", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Bookable Figma Partner", { exact: true }),
+  ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
@@ -92,6 +123,55 @@ test("local matching grounds reciprocal and one-way drafts in the catalog", asyn
   });
   await expect(noMatch).toBeOK();
   expect((await noMatch.json()).candidates).toEqual([]);
+});
+
+test("offline semantic matching and the assistant work on mobile without a provider", async ({
+  page,
+  baseURL,
+  request,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  await expect(
+    await request.post("/api/demo/learning", {
+      data: { kind: "assistant", goal: "Design an app screen" },
+    }),
+  ).not.toBeOK();
+  await demoAccount(page.request, baseURL);
+  await expect(
+    await page.request.put("/api/demo/profile", { data: profile }),
+  ).toBeOK();
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.goto("/demo");
+  const panel = page.getByText("Learning assistant", { exact: true });
+  await panel.focus();
+  await page.keyboard.press("Enter");
+  await page
+    .getByRole("textbox", { name: "Learning goal", exact: true })
+    .fill("Design an app screen");
+  await page.getByRole("button", { name: "Break down my goal" }).click();
+  await expect(page.getByText("Local matching", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Find matches", exact: true }).click();
+  await expect(page.getByLabel("Skill to look for (optional)")).toHaveValue(
+    "Figma",
+  );
+  await page.getByRole("button", { name: "Find matches", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Aisha Demo" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit skill" }).click();
+  await expect(page.getByLabel("Skill to look for (optional)")).toBeFocused();
+  const failure = await page.request.post("/api/demo/match", {
+    data: { goal: "Learn Figma", mode: "live" },
+  });
+  expect(await failure.json()).toMatchObject({
+    mode: "local",
+    fallback: "configuration",
+  });
+  const contact = await page.request.post("/api/demo/learning", {
+    data: { kind: "assistant", goal: "Email me at private@example.test" },
+  });
+  expect(contact.status()).toBe(400);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
 });
 
 test("wallet issuance and simulated orders are idempotent and failures preserve balance", async ({

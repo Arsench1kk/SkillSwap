@@ -13,17 +13,58 @@ function normalized(value: string): string {
     .replace(/\.$/, "");
 }
 
+const skillAliases: ReadonlyMap<string, readonly string[]> = new Map([
+  [
+    "figma",
+    [
+      "app screen",
+      "wireframes",
+      "prototype an app",
+      "экран приложения",
+      "макет интерфейса",
+      "қолданба экраны",
+    ],
+  ],
+  [
+    "excel",
+    [
+      "spreadsheets",
+      "pivot table",
+      "сводная таблица",
+      "электронная таблица",
+      "электрондық кесте",
+    ],
+  ],
+  [
+    "sql",
+    [
+      "database queries",
+      "query a database",
+      "запросы к базе",
+      "дерекқор сұраулары",
+    ],
+  ],
+]);
+
 export function interpretLearningGoal(
   goal: string,
   knownSkills: readonly string[],
 ): string | null {
   const intentSeparator =
-    /(?:→|->|\bto learn\b|\blearn\b|\bstudy\b|хочу изучить|изучить|освоить|үйренгім келеді|үйрену)/giu;
+    /(?:→|->|\b(?:want|need|hope) to\b|\bto learn\b|\blearn\b|\bstudy\b|хочу изучить|хочу |изучить|освоить|үйренгім келеді|үйрену)/giu;
   const segments = goal.split(intentSeparator);
   const target = ` ${normalized(segments.at(-1) ?? goal)} `;
   const skills = [...new Set(knownSkills)].sort((a, b) => b.length - a.length);
+  const explicitSkill = skills.find((skill) =>
+    target.includes(` ${normalized(skill)} `),
+  );
+  if (explicitSkill) return explicitSkill;
   return (
-    skills.find((skill) => target.includes(` ${normalized(skill)} `)) ?? null
+    skills.find((skill) =>
+      skillAliases
+        .get(normalized(skill))
+        ?.some((alias) => target.includes(` ${alias} `)),
+    ) ?? null
   );
 }
 
@@ -72,6 +113,7 @@ export function rankDemoMatches(
     candidates.push({
       id: partner.id,
       bookable: partner.bookable,
+      availability: partner.availability,
       name: partner.displayName,
       city: partner.city,
       kind: reciprocal ? "SWAP" : "LESSON",

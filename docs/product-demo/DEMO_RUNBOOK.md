@@ -96,8 +96,8 @@ the same environment and running server, run
 
 ## Defense candidate
 
-The course path uses an isolated database and no LLM, checkout, video or email
-provider. Before the defense, start the dedicated local PostgreSQL cluster as
+The course path uses an isolated database, simulated checkout and a local
+meeting room. Set `SKILLSWAP_AI_MODE=demo` to run with no external provider. Before the defense, start the dedicated local PostgreSQL cluster as
 described above. Run the following from `apps/web` on that machine.
 
 ```sh
@@ -106,6 +106,7 @@ export SKILLSWAP_REHEARSAL_PASSWORD="$(openssl rand -hex 16)"
 export BETTER_AUTH_URL=http://localhost:3124 NEXT_PUBLIC_APP_URL=http://localhost:3124
 export SKILLSWAP_PRODUCT_DEMO=true SKILLSWAP_DATA_ORIGIN=rehearsal
 export AUTH_REQUIRE_EMAIL_VERIFICATION=false NEXT_TELEMETRY_DISABLED=1
+export SKILLSWAP_AI_MODE=demo
 unset RESEND_API_KEY AUTH_EMAIL_FROM
 sh scripts/demo/new-rehearsal.sh defense_1 55467
 export DATABASE_URL=postgres://skillswap@127.0.0.1:55467/skillswap_demo_rehearsal_defense_1
@@ -134,3 +135,37 @@ cookies across rehearsals.
 The [defense talking points](DEFENSE.md) provide the live order. If the live
 server is unavailable, use the captured screenshots while explaining that
 this is recorded evidence. The older visual reference is illustrative.
+
+## Live AI rehearsal
+
+On the presentation computer, set `DEEPSEEK_API_KEY` in the local server
+environment or the ignored `apps/web/.env.local` file. Restart the rehearsal
+server with `SKILLSWAP_AI_MODE=live`. The same Demo Mode option is available in
+each recommendation panel. Keep the `demo` setting for every automated run,
+including runs on a machine with a configured key.
+
+Use Arsen Demo in AI Match. Enter “I can teach Python and want to learn how to
+design a mobile interface and build a clickable prototype.” Select Live AI and
+submit. Check the live source, the interpreted skill, the goal-specific
+exercise, and Aisha's reciprocal card. From that card, open the exact profile
+or the existing SWAP draft. The result does not schedule or move coins.
+Select Demo Mode to rehearse the same exchange without network access. For a
+stable offline scene, name Figma in the goal.
+
+Learning assistant lives on Home. Before confirmation, either participant can
+generate a 45-minute plan from their session room. After confirmation, the
+learner can request practice suggestions there or after saving feedback.
+A learning note is optional for those two actions. The app sends only the
+typed learning text and applicable skill labels to DeepSeek. Stored agreement
+goals, reviews, identity and wallet data stay in the application.
+
+A live attempt uses `deepseek-flash` and declines to follow redirects. The
+provider timeout is 6.5 seconds. Each call is capped at 650 output tokens,
+five provider attempts per account and 30 across the rehearsal in a 15-minute
+window. A validated response is cached per account for up to ten minutes.
+The adapter makes no automatic paid retries. Blank, bad or unavailable
+responses select the local path with a visible source. The pricing page
+lists $0.30 per million uncached input tokens and $1.20 per million output
+tokens at peak for Flash as checked on 9 December 2026. The provider reports
+actual usage and may change its rates. See [DeepSeek models and pricing](
+https://api-docs.deepseek.com/quick_start/pricing/).

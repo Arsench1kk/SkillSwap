@@ -90,3 +90,51 @@
   background: var(--accent-tint);
   color: var(--accent-tint-ink);
 }
+
+.aiText,
+.learning li {
+  overflow-wrap: anywhere;
+}
+
+.learning summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-12);
+  cursor: pointer;
+  font-weight: var(--type-semibold);
+  gap: var(--space-2);
+}
+
+.learning summary::before {
+  content: "+";
+  color: var(--accent-tint-ink);
+}
+
+.learning[open] summary::before {
+  content: "−";
+}
+
+.learningContent {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.learning ol {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-4);
+  list-style: decimal;
+}
+
+.formOptions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (min-width: 48rem) {
+  .formOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}

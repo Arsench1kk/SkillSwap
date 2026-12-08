@@ -280,6 +280,8 @@ export function DemoAnalytics() {
           <div className={styles.groups}>
             {section("demoAnalyticsMatching", [
               ["demoAnalyticsRequests", report.matching.requests],
+              ["demoAnalyticsLiveMatches", report.matching.live],
+              ["demoAnalyticsLocalFallbacks", report.matching.fallback],
               ["demoAnalyticsMatchCoverage", report.matching.coverage, "ratio"],
               ["demoAnalyticsMutual", report.matching.mutualCoverage, "ratio"],
               ["demoAnalyticsSelection", report.matching.selection, "ratio"],

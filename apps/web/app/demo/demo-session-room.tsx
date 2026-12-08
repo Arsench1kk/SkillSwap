@@ -6,6 +6,7 @@ import type { DemoExchange } from "@/src/contracts/demo-exchanges";
 import { formatKazakhstanTime } from "@/src/domain/time";
 import { useLanguage } from "@/src/i18n/provider";
 import { demoSessionExchangeHref, demoSessionStatusKey } from "./demo-sessions";
+import { DemoLearning } from "./demo-learning";
 import styles from "./demo-sessions.module.css";
 import workspace from "./demo-workspace.module.css";
 
@@ -36,15 +37,18 @@ function nextLessonAction(
 }
 
 export function DemoSessionRoom({
+  liveAi,
   exchangeId,
   lessonId,
 }: {
+  liveAi: boolean;
   exchangeId: string;
   lessonId: string;
 }) {
   return (
     <SessionRoom
       key={`${exchangeId}/${lessonId}`}
+      liveAi={liveAi}
       exchangeId={exchangeId}
       lessonId={lessonId}
     />
@@ -52,9 +56,11 @@ export function DemoSessionRoom({
 }
 
 function SessionRoom({
+  liveAi,
   exchangeId,
   lessonId,
 }: {
+  liveAi: boolean;
   exchangeId: string;
   lessonId: string;
 }) {
@@ -357,6 +363,26 @@ function SessionRoom({
               </>
             )}
           </section>
+
+          {lesson.role === "learn" && lesson.status === "confirmed" && (
+            <DemoLearning
+              key="next"
+              configured={liveAi}
+              context={{ kind: "next", exchange: exchangeId, lesson: lessonId }}
+            />
+          )}
+          {canReport &&
+            ["scheduled", "started", "awaiting"].includes(lesson.status) && (
+              <DemoLearning
+                key="plan"
+                configured={liveAi}
+                context={{
+                  kind: "plan",
+                  exchange: exchangeId,
+                  lesson: lessonId,
+                }}
+              />
+            )}
 
           {canReport && (
             <details className={`${workspace.panel} ${styles.report}`}>

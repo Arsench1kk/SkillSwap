@@ -675,6 +675,38 @@ test("students send a matched swap and confirm both lessons through the browser"
       const learner = lesson.role === "teach" ? second : first;
       const room = `/demo?view=room&exchange=${agreementId}&lesson=${lesson.id}`;
       await teacher.goto(room);
+      if (index === 0) {
+        const plan = {
+          kind: "plan",
+          exchange: agreementId,
+          lesson: lesson.id,
+          mode: "local",
+        };
+        expect(
+          (
+            await teacher.request.post("/api/demo/learning", {
+              data: { ...plan, kind: "next" },
+            })
+          ).status(),
+        ).toBe(409);
+        await teacher
+          .getByText("45-minute lesson plan", { exact: true })
+          .click();
+        await teacher
+          .getByRole("button", { name: "Build a lesson plan" })
+          .click();
+        await expect(
+          teacher.getByText("Local matching", { exact: true }),
+        ).toBeVisible();
+        await expect(
+          teacher.getByText(/30 min · Walk through one example/),
+        ).toBeVisible();
+        if (evidence)
+          await teacher.screenshot({
+            path: `${evidence}/lesson-plan-360.png`,
+            fullPage: true,
+          });
+      }
       await teacher.getByRole("button", { name: "Start demo lesson" }).click();
       await teacher
         .getByRole("button", { name: "Mark lesson delivered" })
@@ -687,7 +719,18 @@ test("students send a matched swap and confirm both lessons through the browser"
       await expect(
         learner.getByRole("link", { name: "Leave feedback" }),
       ).toBeVisible();
-      if (index === 0) await wallet(a.api, 220, 100);
+      if (index === 0) {
+        await wallet(a.api, 220, 100);
+        await learner
+          .getByText("What to practise next", { exact: true })
+          .click();
+        await learner
+          .getByRole("button", { name: "Suggest a next step" })
+          .click();
+        await expect(
+          learner.getByText(/Recreate your session exercise/),
+        ).toBeVisible();
+      }
       if (evidence && index === 1)
         await learner.screenshot({
           path: `${evidence}/lesson-confirmed-360.png`,
@@ -703,6 +746,20 @@ test("students send a matched swap and confirm both lessons through the browser"
       await first.screenshot({
         path: `${evidence}/exchange-completed-360.png`,
       });
+    await first.goto("/demo");
+    const progress = first.getByRole("region", { name: "Learning progress" });
+    await expect(progress.getByText("Lessons taken")).toBeVisible();
+    await expect(progress.getByText("1", { exact: true })).toHaveCount(2);
+    if (evidence)
+      await first.screenshot({
+        path: `${evidence}/home-progress-360.png`,
+        fullPage: true,
+      });
+    await progress.getByRole("link", { name: "Past" }).click();
+    await expect(first.getByRole("button", { name: "Past" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   } finally {
     await a.ctx.close();
     await b.ctx.close();

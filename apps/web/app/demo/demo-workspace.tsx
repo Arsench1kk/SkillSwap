@@ -37,6 +37,8 @@ import { DemoNotifications } from "./demo-notifications";
 import { DemoFeedback } from "./demo-feedback";
 import { DemoRewards } from "./demo-rewards";
 import { DemoAnalytics } from "./demo-analytics";
+import { DemoLearning } from "./demo-learning";
+import { DemoHomeActivity } from "./demo-home-activity";
 import { DemoLaunch } from "./demo-launch";
 import { DemoSessionRoom } from "./demo-session-room";
 import { DemoDisputes } from "./demo-disputes";
@@ -82,8 +84,10 @@ type ProfileResult = {
 
 export function DemoWorkspace({
   persistedProfiles,
+  liveAi,
 }: {
   persistedProfiles: boolean;
+  liveAi: boolean;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -98,6 +102,7 @@ export function DemoWorkspace({
   const editingProfile =
     persistedProfiles && Boolean(accountId) && params.get("view") === "profile";
   const initialQuery = params.get("q") ?? "";
+  const partnerId = params.get("profile") ?? "";
   const matching = persistedProfiles && Boolean(accountId) && view === "match";
   const offerPreview =
     persistedProfiles && Boolean(accountId) && view === "offer";
@@ -484,7 +489,11 @@ export function DemoWorkspace({
           {launch ? (
             <DemoLaunch />
           ) : matching ? (
-            <DemoMatch />
+            <DemoMatch
+              key={initialQuery}
+              configured={liveAi}
+              initialSkill={initialQuery}
+            />
           ) : offerPreview ? (
             <DemoOffer
               partnerId={params.get("partner") ?? ""}
@@ -494,9 +503,15 @@ export function DemoWorkspace({
           ) : exchanges ? (
             <DemoExchanges id={params.get("id") ?? undefined} />
           ) : sessions ? (
-            <DemoSessions />
+            <DemoSessions
+              key={params.get("scope")}
+              initialScope={
+                params.get("scope") === "past" ? "past" : "upcoming"
+              }
+            />
           ) : room ? (
             <DemoSessionRoom
+              liveAi={liveAi}
               exchangeId={params.get("exchange") ?? ""}
               lessonId={params.get("lesson") ?? ""}
             />
@@ -508,6 +523,7 @@ export function DemoWorkspace({
             <DemoNotifications onRead={updateUnread} />
           ) : feedback ? (
             <DemoFeedback
+              liveAi={liveAi}
               exchangeId={params.get("exchange") ?? ""}
               lessonId={params.get("lesson") ?? ""}
             />
@@ -536,9 +552,12 @@ export function DemoWorkspace({
           ) : exploring ? (
             persistedProfiles ? (
               <DemoCatalog
-                key={`${accountId ?? "guest"}:${initialQuery}`}
+                key={`${accountId ?? "guest"}:${initialQuery}:${partnerId}`}
                 signedIn={Boolean(accountId)}
                 initialQuery={initialQuery}
+                profileId={partnerId}
+                matchId={params.get("match") ?? ""}
+                matchedSkill={params.get("skill") ?? ""}
               />
             ) : (
               <Explore />
@@ -567,7 +586,12 @@ export function DemoWorkspace({
                 }}
               />
             ) : (
-              <PersonalizedHome profile={profile.profile} name={signedInName} />
+              <PersonalizedHome
+                profile={profile.profile}
+                name={signedInName}
+                liveAi={liveAi}
+                wallet={wallet}
+              />
             )
           ) : (
             <HomeContent name={signedInName} />
@@ -581,12 +605,19 @@ export function DemoWorkspace({
 function PersonalizedHome({
   profile,
   name,
+  liveAi,
+  wallet,
 }: {
   profile: DemoProfile | null;
   name?: string;
+  liveAi: boolean;
+  wallet?: DemoWalletSnapshot;
 }) {
   const t = useTranslations();
-  const goal = profile?.learnSkills[0];
+  const goals = profile?.learnSkills ?? [];
+  const match = goals[0]
+    ? `/demo?${new URLSearchParams({ view: "match", q: goals[0].name })}`
+    : "/demo?view=match";
 
   return (
     <>
@@ -596,27 +627,62 @@ function PersonalizedHome({
         )}
         <h1 id="demo-home-heading">{t("demoWorkspaceHomeTitle")}</h1>
         <p>{t(profile ? "demoWorkspaceHomeText" : "demoProfileFirstStep")}</p>
-        <Link
-          className={styles.primary}
-          href={profile ? exploreUrl : profileUrl}
-        >
-          {t(profile ? "demoWorkspaceExplore" : "demoWorkspaceStartProfile")}
+        <Link className={styles.primary} href={profile ? match : profileUrl}>
+          {t(profile ? "demoMatchTitle" : "demoWorkspaceStartProfile")}
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </section>
-      {goal && (
+      {(wallet || goals.length > 0) && (
         <div className={styles.homeGrid}>
-          <section className={styles.panel} aria-labelledby="demo-next-goal">
-            <h2 id="demo-next-goal">{t("demoFirstGoal")}</h2>
-            <p>{goal.name}</p>
-            <Link
-              className={styles.secondary}
-              href={`${exploreUrl}&q=${encodeURIComponent(goal.name)}`}
+          {wallet && (
+            <section
+              className={styles.panel}
+              aria-labelledby="demo-home-wallet"
             >
-              {t("demoSearchGoal")}
-            </Link>
-          </section>
+              <h2 id="demo-home-wallet">{t("demoWalletTitle")}</h2>
+              <dl className={styles.balances}>
+                <div>
+                  <dt>{t("demoWorkspaceAvailable")}</dt>
+                  <dd>{wallet.available} SC</dd>
+                </div>
+                <div>
+                  <dt>{t("demoWorkspaceReserved")}</dt>
+                  <dd>{wallet.reserved} SC</dd>
+                </div>
+              </dl>
+              <Link className={styles.secondary} href="/demo?view=wallet">
+                {t("demoWalletTitle")}
+              </Link>
+            </section>
+          )}
+          {goals.length > 0 && (
+            <section className={styles.panel} aria-labelledby="demo-next-goal">
+              <h2 id="demo-next-goal">{t("demoHomeGoals")}</h2>
+              <ul>
+                {goals.slice(0, 3).map(({ name }) => (
+                  <li key={name}>
+                    <Link
+                      className={styles.secondary}
+                      href={`${exploreUrl}&q=${encodeURIComponent(name)}`}
+                    >
+                      {name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
+      )}
+      {profile && (
+        <>
+          <DemoHomeActivity key={profile.id} />
+          <DemoLearning
+            configured={liveAi}
+            context={{ kind: "assistant" }}
+            initialGoal={goals[0]?.name}
+          />
+        </>
       )}
     </>
   );

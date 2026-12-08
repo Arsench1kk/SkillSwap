@@ -1,7 +1,14 @@
 import { z } from "zod";
+import {
+  demoAiInput,
+  demoAiLevel,
+  type DemoAiFallback,
+  type DemoAiMode,
+} from "./demo-ai";
 import type { DemoProfileInput } from "./demo-profile";
 
 export const demoMatchInput = z.strictObject({
+  ...demoAiInput,
   goal: z.string().trim().min(2).max(240),
   skill: z.string().trim().min(1).max(50).optional(),
 });
@@ -19,6 +26,7 @@ export type DemoMatchCandidate = {
   kind: "SWAP" | "LESSON";
   score: number;
   bookable: boolean;
+  availability: DemoProfileInput["availability"];
   learn: string;
   teach: string | null;
   factors: {
@@ -32,7 +40,9 @@ export type DemoMatchCandidate = {
 
 export type DemoMatchResult = {
   id: string;
-  mode: "local";
+  mode: DemoAiMode;
+  fallback?: DemoAiFallback;
+  intent?: { focus: string; level: z.infer<typeof demoAiLevel> | null };
   interpretedSkill: string | null;
   candidates: DemoMatchCandidate[];
 };

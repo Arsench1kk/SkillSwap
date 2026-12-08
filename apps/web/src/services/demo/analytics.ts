@@ -295,6 +295,12 @@ export function aggregateAnalytics(
     })),
     matching: {
       requests: matchRequests.length,
+      live: matchRequests.filter(
+        ({ properties }) => properties.engineMode === "live",
+      ).length,
+      fallback: matchRequests.filter(
+        ({ properties }) => properties.engineFallback !== undefined,
+      ).length,
       coverage: ratio(
         matchRequests.filter((event) => event.properties.resultCount).length,
         matchRequests.length,

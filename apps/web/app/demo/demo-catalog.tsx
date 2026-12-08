@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { MessageKey } from "@/messages/en";
 import type {
@@ -51,9 +52,15 @@ const levelLabels = Object.fromEntries<MessageKey>(levels);
 export function DemoCatalog({
   signedIn,
   initialQuery = "",
+  profileId = "",
+  matchId = "",
+  matchedSkill = "",
 }: {
   signedIn: boolean;
   initialQuery?: string;
+  profileId?: string;
+  matchId?: string;
+  matchedSkill?: string;
 }) {
   const t = useTranslations();
   const [draft, setDraft] = useState(() => ({
@@ -74,6 +81,7 @@ export function DemoCatalog({
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams();
+    if (profileId) params.set("profile", profileId);
     if (filters.q) params.set("q", filters.q);
     if (filters.city) params.set("city", filters.city);
     if (filters.language) params.set("language", filters.language);
@@ -107,7 +115,7 @@ export function DemoCatalog({
     }
     void load();
     return () => controller.abort();
-  }, [filters, signedIn]);
+  }, [filters, signedIn, profileId]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -156,11 +164,25 @@ export function DemoCatalog({
   return (
     <section className={styles.screen} aria-labelledby="demo-catalog-title">
       <header className={workspace.lead}>
-        <h1 id="demo-catalog-title">{t("demoWorkspaceExplore")}</h1>
-        <p>{t("demoCatalogIntro")}</p>
+        {profileId && (
+          <Link className={workspace.secondary} href="/demo?view=explore">
+            {t("demoWorkspaceExplore")}
+          </Link>
+        )}
+        <h1 id="demo-catalog-title">
+          {profileId
+            ? (profiles?.[0]?.displayName ?? t("demoProfilePartnerTitle"))
+            : t("demoWorkspaceExplore")}
+        </h1>
+        {!profileId && <p>{t("demoCatalogIntro")}</p>}
       </header>
 
-      <form className={workspace.panel} role="search" onSubmit={search}>
+      <form
+        className={`${workspace.panel} ${styles.catalogSearch}`}
+        hidden={Boolean(profileId)}
+        role="search"
+        onSubmit={search}
+      >
         <fieldset className={styles.fields} disabled={saving !== null}>
           <label className={styles.field}>
             {t("mentorDiscoverySearchLabel")}
@@ -341,9 +363,11 @@ export function DemoCatalog({
         <div className={workspace.panel} role="status">
           <p>
             {t(
-              signedIn && filters.saved
-                ? "demoCatalogEmptySaved"
-                : "demoCatalogEmpty",
+              profileId
+                ? "demoProfilePartnerUnavailable"
+                : signedIn && filters.saved
+                  ? "demoCatalogEmptySaved"
+                  : "demoCatalogEmpty",
             )}
           </p>
         </div>
@@ -355,10 +379,28 @@ export function DemoCatalog({
               <ProfileCard
                 profile={profile}
                 signedIn={signedIn}
+                expanded={Boolean(profileId)}
                 disableSave={saving !== null}
                 saving={saving === profile.id}
                 onToggleSaved={() => void toggleSaved(profile)}
               />
+              {profileId &&
+                signedIn &&
+                profile.bookable &&
+                matchId &&
+                matchedSkill && (
+                  <Link
+                    className={workspace.primary}
+                    href={`/demo?${new URLSearchParams({
+                      view: "offer",
+                      partner: profile.id,
+                      match: matchId,
+                      skill: matchedSkill,
+                    })}`}
+                  >
+                    {t("demoProfilePartnerOffer")}
+                  </Link>
+                )}
             </li>
           ))}
         </ul>
@@ -370,12 +412,14 @@ export function DemoCatalog({
 function ProfileCard({
   profile,
   signedIn,
+  expanded,
   disableSave,
   saving,
   onToggleSaved,
 }: {
   profile: DemoPublicProfile;
   signedIn: boolean;
+  expanded: boolean;
   disableSave: boolean;
   saving: boolean;
   onToggleSaved: () => void;
@@ -396,7 +440,7 @@ function ProfileCard({
           {initials}
         </span>
         <div className={styles.profileHeading}>
-          <h2>{profile.displayName}</h2>
+          {!expanded && <h2>{profile.displayName}</h2>}
           <p className={styles.hint}>{t(cityLabels[profile.city])}</p>
         </div>
       </header>
@@ -419,7 +463,10 @@ function ProfileCard({
           <dd>{profile.learnSkills.map(({ name }) => name).join(", ")}</dd>
         </div>
       </dl>
-      <details className={workspace.profileDetails}>
+      <details
+        className={workspace.profileDetails}
+        open={expanded || undefined}
+      >
         <summary>{t("demoWorkspaceProfile")}</summary>
         {profile.bio && <p>{profile.bio}</p>}
         <dl className={styles.facts}>

@@ -12,8 +12,11 @@ E00–E11 gate. The main journey connects one teach-and-learn account, self-serv
 matching, two-part exchanges, SkillCoin guarantees, one-way lessons, a wallet,
 simulated top-ups, rewards, and product analytics.
 
-Use isolated synthetic records and label local matching, payment and meeting
-simulations. Preserve the existing security, privacy, engineering and ownership
+Use isolated synthetic records. Label recommendation sources and payment and
+meeting simulations. Live AI may call DeepSeek from the server only. The
+prototype must also run with `SKILLSWAP_AI_MODE=demo`: force this in automated
+runs, and keep the wallet, ranking and session transitions deterministic. Use
+only explicitly submitted learning text and safe skill labels for the provider. Preserve the existing security, privacy, engineering and ownership
 rules. Verify browser actions, persistence, both participants and balance
 invariants where relevant. Record evidence and the checked commit in PROGRESS.
 The course contract controls demo product scope, while the pilot documents and

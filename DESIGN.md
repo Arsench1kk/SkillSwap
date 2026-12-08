@@ -97,10 +97,28 @@ components:
 
 ## Course prototype scope
 
-The tokens below remain the baseline until E02 establishes and records the
-course prototype direction. The [master plan](SKILLSWAP_MASTER_PLAN.md)
-specifies the demo's account shell, screens and visual review. Keep the legacy
-private-link layout and accessibility rules where those pages are retained.
+The course prototype keeps Source Sans 3, the cool gray surfaces, clear action
+blue, and flat bordered cards from the pilot. Landing pairs a short value
+proposition with a side-by-side example. The two profiles show teach and learn
+skills in the same order, with the guarantee below both. Auth shares the same
+brand and clear field labels. The workspace uses a compact top bar, left
+navigation on desktop and an inline navigation row on mobile. Keep the legacy
+private-link layout where those pages are retained.
+
+Use the same paired commitments in the exchange timeline and the same visible
+available/reserved labels in the wallet. Show the active dataset ahead of
+analytics. Maintain readable navigation, keyboard focus, and meaningful text
+on all state indicators. The course prototype is designed at 360 px and
+checked at 390, 768 and 1440 px.
+
+- Present filters beside the catalog and keep reset within the results view.
+  [Airbnb search filters](https://www.airbnb.com/help/article/479)
+- Show available and reserved balances together, in SC.
+  [Stripe balance states](https://docs.stripe.com/payments/balances)
+- Arrange confirmed and pending obligations chronologically by session.
+  [GitHub timeline events](https://docs.github.com/en/rest/issues/timeline)
+- Use one scale for ordered funnel steps and keep dataset selection visible.
+  [PostHog funnels](https://posthog.com/docs/product-analytics/funnels)
 
 ## Overview
 

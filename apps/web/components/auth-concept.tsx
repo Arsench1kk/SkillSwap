@@ -18,13 +18,17 @@ export function AuthConcept({
   mode,
   initialRole = "learner",
   token,
+  demoEntry = false,
 }: {
   mode: AuthMode;
   initialRole?: Role;
   token?: string;
+  demoEntry?: boolean;
 }) {
   const t = useTranslations();
   const router = useRouter();
+  const destination = demoEntry ? "/demo" : "/prototype";
+  const entryQuery = demoEntry ? "?entry=demo" : "";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -97,18 +101,18 @@ export function AuthConcept({
           email: email.trim(),
           password,
           activeRole: role,
-          callbackURL: "/prototype",
+          callbackURL: destination,
         });
       } else if (mode === "login") {
         result = await authClient.signIn.email({
           email: email.trim(),
           password,
-          callbackURL: "/prototype",
+          callbackURL: destination,
         });
       } else if (mode === "forgot") {
         result = await authClient.requestPasswordReset({
           email: email.trim(),
-          redirectTo: "/reset-password",
+          redirectTo: `/reset-password${entryQuery}`,
         });
       } else {
         result = await authClient.resetPassword({
@@ -140,7 +144,7 @@ export function AuthConcept({
       }
 
       if (mode === "login" || (mode === "signup" && result.data?.token)) {
-        router.push("/prototype");
+        router.push(destination);
         return;
       }
       setPassword("");
@@ -161,7 +165,7 @@ export function AuthConcept({
     try {
       const result = await authClient.sendVerificationEmail({
         email: email.trim(),
-        callbackURL: "/prototype",
+        callbackURL: destination,
       });
       setResendStatus(
         result.error
@@ -214,15 +218,17 @@ export function AuthConcept({
               : complete
                 ? t("authPasswordChangedText")
                 : mode === "signup"
-                  ? t("onboardingSignupText")
+                  ? t(demoEntry ? "demoSignupText" : "onboardingSignupText")
                   : mode === "login"
-                    ? t("onboardingLoginText")
+                    ? t(demoEntry ? "demoLoginText" : "onboardingLoginText")
                     : mode === "forgot"
                       ? t("authForgotText")
                       : t("authResetText")}
           </p>
           {mode === "signup" && !complete && (
-            <p className={styles.disclosure}>{t("onboardingEligibility")}</p>
+            <p className={styles.disclosure}>
+              {t(demoEntry ? "demoAuthAudience" : "onboardingEligibility")}
+            </p>
           )}
         </div>
 
@@ -260,47 +266,44 @@ export function AuthConcept({
                   )}
                 </>
               )}
-              {mode === "reset" ? (
-                <Link className={styles.primaryAction} href="/login">
-                  {t("authBackToLogin")} <ArrowRight aria-hidden="true" />
-                </Link>
-              ) : mode === "signup" ? (
-                <Link className={styles.primaryAction} href="/login">
-                  {t("authBackToLogin")} <ArrowRight aria-hidden="true" />
-                </Link>
-              ) : (
-                <Link className={styles.primaryAction} href="/login">
-                  {t("authBackToLogin")} <ArrowRight aria-hidden="true" />
-                </Link>
-              )}
+              <Link
+                className={styles.primaryAction}
+                href={`/login${entryQuery}`}
+              >
+                {t("authBackToLogin")} <ArrowRight aria-hidden="true" />
+              </Link>
             </div>
           ) : (
             <form noValidate onSubmit={submit}>
               {mode === "signup" && (
                 <>
-                  <fieldset className={styles.roleFieldset}>
-                    <legend>{t("onboardingRolePrompt")}</legend>
-                    <div className={styles.roleOptions}>
-                      <button
-                        type="button"
-                        aria-pressed={role === "learner"}
-                        className={
-                          role === "learner" ? styles.roleSelected : ""
-                        }
-                        onClick={() => setRole("learner")}
-                      >
-                        {t("onboardingLearnerChoice")}
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={role === "mentor"}
-                        className={role === "mentor" ? styles.roleSelected : ""}
-                        onClick={() => setRole("mentor")}
-                      >
-                        {t("onboardingMentorChoice")}
-                      </button>
-                    </div>
-                  </fieldset>
+                  {!demoEntry && (
+                    <fieldset className={styles.roleFieldset}>
+                      <legend>{t("onboardingRolePrompt")}</legend>
+                      <div className={styles.roleOptions}>
+                        <button
+                          type="button"
+                          aria-pressed={role === "learner"}
+                          className={
+                            role === "learner" ? styles.roleSelected : ""
+                          }
+                          onClick={() => setRole("learner")}
+                        >
+                          {t("onboardingLearnerChoice")}
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={role === "mentor"}
+                          className={
+                            role === "mentor" ? styles.roleSelected : ""
+                          }
+                          onClick={() => setRole("mentor")}
+                        >
+                          {t("onboardingMentorChoice")}
+                        </button>
+                      </div>
+                    </fieldset>
+                  )}
                   <div className={styles.field}>
                     <label htmlFor="signup-name">{t("onboardingName")}</label>
                     <input
@@ -417,7 +420,9 @@ export function AuthConcept({
 
               {mode === "login" && (
                 <p className={styles.forgotLink}>
-                  <Link href="/forgot-password">{t("authForgotLink")}</Link>
+                  <Link href={`/forgot-password${entryQuery}`}>
+                    {t("authForgotLink")}
+                  </Link>
                 </p>
               )}
 
@@ -439,7 +444,9 @@ export function AuthConcept({
 
               {(mode === "signup" || mode === "login") && (
                 <p className={styles.switchLine}>
-                  <Link href={mode === "signup" ? "/login" : "/signup"}>
+                  <Link
+                    href={`${mode === "signup" ? "/login" : "/signup"}${entryQuery}`}
+                  >
                     {mode === "signup"
                       ? t("onboardingHaveAccount")
                       : t("onboardingNewHere")}{" "}
@@ -451,17 +458,19 @@ export function AuthConcept({
               )}
               {mode === "reset" && (
                 <p className={styles.switchLine}>
-                  <Link href="/forgot-password">
+                  <Link href={`/forgot-password${entryQuery}`}>
                     {t("authRequestNewReset")}
                   </Link>
                 </p>
               )}
               {mode === "forgot" && (
                 <p className={styles.switchLine}>
-                  <Link href="/login">{t("authBackToLogin")}</Link>
+                  <Link href={`/login${entryQuery}`}>
+                    {t("authBackToLogin")}
+                  </Link>
                 </p>
               )}
-              {mode === "signup" && (
+              {mode === "signup" && !demoEntry && (
                 <p className={styles.existingFlow}>
                   {role === "mentor" ? (
                     <Link href="/mentor/join">

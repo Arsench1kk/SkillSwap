@@ -1,4 +1,75 @@
 export const messages = {
+  demoWorkspaceNotificationsPreview:
+    "Notifications are unavailable in this preview.",
+  demoWorkspaceSkip: "Skip to workspace content",
+  demoWorkspaceExplore: "Explore skills",
+  demoWorkspaceNotice:
+    "Course preview · Sample profiles, agreements and balances",
+  demoWorkspaceHomeTitle: "Find your next skill partner",
+  demoWorkspaceHomeText:
+    "See what other students teach and what they want to learn.",
+  demoWorkspaceSwapExample: "Example exchange",
+  demoWorkspaceSwapExampleText: "Two students each teach one 45-minute lesson.",
+  demoWorkspaceYouTeach: "You teach",
+  demoWorkspaceYouLearn: "You learn",
+  demoWorkspaceWalletExample: "Example wallet",
+  demoWorkspaceAvailable: "Available",
+  demoWorkspaceReserved: "Reserved",
+  demoWorkspaceGuarantee:
+    "The reserve returns after both lessons are confirmed.",
+  demoWorkspaceExploreText:
+    "Search the sample catalog by skill, student or city.",
+  demoWorkspaceCatalog: "Sample skill catalog",
+  demoWorkspaceSearch: "Search by skill, name or city",
+  demoWorkspaceTeaches: "Teaches",
+  demoWorkspaceLearns: "Wants to learn",
+  demoWorkspaceProfile: "View profile",
+  demoWorkspaceAishaBio:
+    "I can help you build your first Figma prototype. I want to use Python for data analysis.",
+  demoWorkspaceDaniyarBio:
+    "I teach spreadsheet formulas and SQL queries. I'm practising conversational English.",
+  demoWorkspaceArsenBio:
+    "I teach Python and SQL for data analysis. I want to turn my sketches into Figma prototypes.",
+  demoWorkspaceEnglish: "English",
+  demoSignupText:
+    "Create one account to teach and learn skills with other students.",
+  demoLoginText: "Sign in to return to your SkillSwap workspace.",
+  demoAuthAudience: "For university students in Almaty and Astana.",
+  demoLandingSkip: "Skip to content",
+  demoLandingAudience: "For university students in Almaty and Astana",
+  demoLandingHeadlineTeach: "Teach what you know.",
+  demoLandingHeadlineLearn: "Learn what you need.",
+  demoLandingLead:
+    "Trade 45-minute lessons with another student or use SkillCoins to book one lesson.",
+  demoLandingTry: "Try demo",
+  demoLandingMatchTitle: "Example AI match",
+  demoLandingSample: "Course demo · sample profiles",
+  demoLandingDuration: "45 min per lesson",
+  demoLandingArsen: "Arsen Demo",
+  demoLandingAisha: "Aisha Demo",
+  demoLandingTeaches: "Teaches",
+  demoLandingLearns: "Wants to learn",
+  demoLandingExampleReserve: "100 SC reserved by each student",
+  demoLandingExampleReturn:
+    "Both get their SkillCoins back when both lessons are confirmed.",
+  demoLandingFormats: "Two ways to learn",
+  demoLandingSwap: "Swap skills",
+  demoLandingSwapBody:
+    "You teach one lesson and take one lesson. You each reserve SkillCoins to back the agreement.",
+  demoLandingLesson: "Book one lesson",
+  demoLandingLessonBody:
+    "Use SkillCoins to learn a skill. The teacher receives the agreed coins once the lesson is confirmed.",
+  demoLandingFaq: "How the demo works",
+  demoLandingFaqMatch: "Why do Arsen and Aisha match?",
+  demoLandingFaqMatchAnswer:
+    "Arsen wants to learn Figma and teaches Python. Aisha teaches Figma and wants to learn Python. The match shows what each person can teach the other.",
+  demoLandingFaqMissed: "What if one student misses a lesson?",
+  demoLandingFaqMissedAnswer:
+    "The reserved SkillCoins stay on hold during a dispute. If an administrator confirms that only one student fulfilled the agreement, that student gets their reserve back and receives the other student's reserve.",
+  demoLandingFaqMoney: "Does the demo use real money?",
+  demoLandingFaqMoneyAnswer:
+    "The course demo uses simulated SkillCoins with no cash value.",
+  demoLandingPilotRequest: "Send a pilot request without an account",
   profileEditAction: "Edit profile",
   profileAboutHeading: "About",
   brand: "SkillSwap",

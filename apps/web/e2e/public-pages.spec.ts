@@ -16,24 +16,26 @@ async function fillMentorJoinForm(page: import("@playwright/test").Page) {
 test.describe("public information pages", () => {
   test.use({ viewport: { width: 360, height: 780 } });
 
-  test("E0 explains the service and keeps the request-without-account path", async ({
+  test("the demo entry retains the legacy no-account request path", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(
       page.getByRole("heading", {
-        name: "Get unstuck on the task in front of you.",
+        name: "Teach what you know. Learn what you need.",
       }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Create an account" }),
-    ).toHaveAttribute("href", "/signup");
+    ).toHaveAttribute("href", "/signup?entry=demo");
     await expect(
-      page.getByRole("link", { name: /send a request/i }),
+      page.getByRole("link", {
+        name: "Send a pilot request without an account",
+      }),
     ).toHaveAttribute("href", "/request");
     await expect(page.getByRole("link", { name: "Log in" })).toHaveAttribute(
       "href",
-      "/login",
+      "/login?entry=demo",
     );
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

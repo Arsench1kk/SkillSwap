@@ -1,5 +1,11 @@
-import { AuthConcept } from "@/components/auth-concept";
+import { Suspense } from "react";
+import { AuthEntry } from "@/components/auth-entry";
+import { PublicPageLoading } from "@/components/public-page-loading";
 
 export default function ForgotPasswordPage() {
-  return <AuthConcept mode="forgot" />;
+  return (
+    <Suspense fallback={<PublicPageLoading />}>
+      <AuthEntry mode="forgot" />
+    </Suspense>
+  );
 }

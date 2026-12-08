@@ -1,0 +1,363 @@
+.page {
+  min-height: 100vh;
+  padding-inline: var(--space-4);
+  background: var(--surface);
+}
+
+.header,
+.main,
+.footer {
+  width: min(100%, 1120px);
+  margin-inline: auto;
+}
+
+.skipLink {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  color: var(--accent);
+  transform: translateY(calc(-100% - var(--space-4)));
+}
+
+.skipLink:focus {
+  transform: none;
+}
+
+.header,
+.headerActions,
+.wordmark,
+.actions,
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.header {
+  justify-content: space-between;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.wordmark {
+  min-height: 44px;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-section-title-size);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.hero {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+  padding-block: var(--space-8);
+}
+
+.intro,
+.example,
+.person,
+.format,
+.questions {
+  min-width: 0;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--accent-tint-ink);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+}
+
+.intro h1 {
+  margin: var(--space-3) 0;
+  color: var(--ink);
+  font-size: var(--type-page-title-size);
+  line-height: var(--type-page-title-line);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.intro h1 span {
+  display: block;
+}
+
+.lead {
+  max-width: 44ch;
+  margin: 0 0 var(--space-4);
+  color: var(--ink-muted);
+}
+
+.primary,
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  font-weight: var(--type-semibold);
+  line-height: var(--type-label-line);
+}
+
+.primary {
+  justify-content: center;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  transition: background-color 140ms ease-out;
+}
+
+.primary:hover,
+.primary:active {
+  background: var(--accent-hover);
+}
+
+.textLink {
+  color: var(--accent-tint-ink);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.textLink:hover,
+.textLink:active {
+  color: var(--ink);
+}
+
+.example {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--accent-tint);
+}
+
+.exampleHeader,
+.duration {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.exampleHeader {
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.sampleLine,
+.duration {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.duration {
+  gap: var(--space-1);
+}
+
+.duration svg,
+.format svg,
+.guarantee svg {
+  flex: none;
+  color: var(--accent-tint-ink);
+}
+
+.exchange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.exchangeIcon {
+  color: var(--accent-tint-ink);
+}
+
+.person {
+  align-self: stretch;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.personName {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--type-semibold);
+  overflow-wrap: anywhere;
+}
+
+.skills {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.skills dt,
+.guarantee span {
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.skills dd {
+  margin: 0;
+  font-weight: var(--type-semibold);
+}
+
+.guarantee {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.guarantee p,
+.guarantee span {
+  display: block;
+  margin: 0;
+}
+
+.formats,
+.faq {
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+
+.formats h2,
+.faq h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+}
+
+.formatGrid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.format {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+}
+
+.format h3 {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+}
+
+.format p,
+.questions p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+}
+
+.questions {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.questions details + details {
+  border-top: 1px solid var(--line);
+}
+
+.questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  min-height: 48px;
+  font-weight: var(--type-semibold);
+  list-style: none;
+  cursor: pointer;
+}
+
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+
+.questions summary:hover,
+.questions summary:active {
+  color: var(--accent-tint-ink);
+}
+
+.questions summary svg {
+  flex: none;
+}
+
+.questions details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.questions p {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.footer {
+  align-items: flex-start;
+  gap: 0 var(--space-6);
+  padding-block: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 720px) {
+  .page {
+    padding-inline: var(--space-6);
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    gap: var(--space-8);
+    padding-block: var(--space-12);
+  }
+
+  .example {
+    padding: var(--space-6);
+  }
+
+  .exchange {
+    gap: var(--space-3);
+  }
+
+  .person {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .formatGrid {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  }
+
+  .faq {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    gap: var(--space-8);
+    align-items: start;
+  }
+}

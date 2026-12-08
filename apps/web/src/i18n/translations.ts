@@ -5,6 +5,77 @@ export type TranslationCatalog = Partial<Record<MessageKey, string>>;
 
 export const translations = {
   ru: {
+    demoWorkspaceNotificationsPreview:
+      "В этом деморежиме уведомления пока недоступны.",
+    demoWorkspaceSkip: "Перейти к содержимому кабинета",
+    demoWorkspaceExplore: "Найти навыки",
+    demoWorkspaceNotice:
+      "Учебный деморежим · Примеры профилей, обменов и балансов",
+    demoWorkspaceHomeTitle: "Найдите партнёра для обмена навыками",
+    demoWorkspaceHomeText:
+      "Посмотрите, чему могут научить другие студенты и что хотят освоить сами.",
+    demoWorkspaceSwapExample: "Пример обмена",
+    demoWorkspaceSwapExampleText:
+      "Каждый студент проводит один урок на 45 минут.",
+    demoWorkspaceYouTeach: "Вы преподаёте",
+    demoWorkspaceYouLearn: "Вы изучаете",
+    demoWorkspaceWalletExample: "Пример кошелька",
+    demoWorkspaceAvailable: "Доступно",
+    demoWorkspaceReserved: "В резерве",
+    demoWorkspaceGuarantee: "Резерв вернётся после подтверждения обоих уроков.",
+    demoWorkspaceExploreText:
+      "Ищите в каталоге примеров по навыку, имени или городу.",
+    demoWorkspaceCatalog: "Пример каталога навыков",
+    demoWorkspaceSearch: "Поиск по навыку, имени или городу",
+    demoWorkspaceTeaches: "Преподаёт",
+    demoWorkspaceLearns: "Хочет освоить",
+    demoWorkspaceProfile: "Открыть профиль",
+    demoWorkspaceAishaBio:
+      "Помогу собрать первый прототип в Figma. Хочу использовать Python для анализа данных.",
+    demoWorkspaceDaniyarBio:
+      "Учу формулам в таблицах и запросам SQL. Практикую разговорный английский.",
+    demoWorkspaceArsenBio:
+      "Учу анализу данных на Python и SQL. Хочу переносить эскизы в прототипы Figma.",
+    demoWorkspaceEnglish: "Английский",
+    demoSignupText:
+      "Создайте один аккаунт, чтобы учиться и делиться навыками с другими студентами.",
+    demoLoginText: "Войдите, чтобы вернуться в кабинет SkillSwap.",
+    demoAuthAudience: "Для студентов вузов Алматы и Астаны.",
+    demoLandingSkip: "Перейти к содержанию",
+    demoLandingAudience: "Для студентов вузов Алматы и Астаны",
+    demoLandingHeadlineTeach: "Учите тому, что знаете.",
+    demoLandingHeadlineLearn: "Учитесь тому, что нужно.",
+    demoLandingLead:
+      "Обменивайтесь занятиями по 45 минут с другим студентом или забронируйте одно занятие за SkillCoins.",
+    demoLandingTry: "Попробовать демо",
+    demoLandingMatchTitle: "Пример подбора с ИИ",
+    demoLandingSample: "Учебное демо · примеры профилей",
+    demoLandingDuration: "45 мин на занятие",
+    demoLandingArsen: "Арсен Демо",
+    demoLandingAisha: "Айша Демо",
+    demoLandingTeaches: "Может научить",
+    demoLandingLearns: "Хочет изучить",
+    demoLandingExampleReserve: "Каждый студент резервирует 100 SC",
+    demoLandingExampleReturn:
+      "Оба получат свои SkillCoins обратно после подтверждения двух занятий.",
+    demoLandingFormats: "Два способа учиться",
+    demoLandingSwap: "Обменяться навыками",
+    demoLandingSwapBody:
+      "Проведите одно занятие и посетите одно занятие. Каждый резервирует SkillCoins в качестве гарантии.",
+    demoLandingLesson: "Забронировать одно занятие",
+    demoLandingLessonBody:
+      "Изучите навык за SkillCoins. После подтверждения занятия преподаватель получит оговорённое количество монет.",
+    demoLandingFaq: "Как работает демо",
+    demoLandingFaqMatch: "Почему Арсен и Айша подходят друг другу?",
+    demoLandingFaqMatchAnswer:
+      "Арсен хочет изучить Figma и может научить Python. Айша может научить Figma и хочет изучить Python. Подбор показывает, чему каждый может научить другого.",
+    demoLandingFaqMissed: "Что делать, если один студент пропустит занятие?",
+    demoLandingFaqMissedAnswer:
+      "До решения спора SkillCoins остаются в резерве. Если администратор подтвердит, что только один студент выполнил договорённость, этому студенту вернут его резерв и перечислят резерв второго студента.",
+    demoLandingFaqMoney: "Использует ли демо реальные деньги?",
+    demoLandingFaqMoneyAnswer:
+      "В учебном демо используются симулированные SkillCoins без денежной стоимости.",
+    demoLandingPilotRequest: "Отправить заявку в пилот без аккаунта",
     accountInvitationsLoadError: "Не удалось загрузить приглашения.",
     accountInvitationsBack: "Вернуться к приглашениям",
     accountInvitationUnavailable: "Это приглашение больше недоступно.",
@@ -713,6 +784,77 @@ export const translations = {
       "Разберите задачу онлайн и определите следующий шаг.",
   } satisfies TranslationCatalog,
   kk: {
+    demoWorkspaceNotificationsPreview:
+      "Бұл демода хабарландырулар әзірге қолжетімсіз.",
+    demoWorkspaceSkip: "Жұмыс кеңістігінің мазмұнына өту",
+    demoWorkspaceExplore: "Дағдыларды іздеу",
+    demoWorkspaceNotice: "Оқу демосы · Профиль, алмасу және теңгерім үлгілері",
+    demoWorkspaceHomeTitle: "Дағды алмасатын серіктес табыңыз",
+    demoWorkspaceHomeText:
+      "Басқа студенттердің нені үйрете алатынын және нені үйренгісі келетінін көріңіз.",
+    demoWorkspaceSwapExample: "Алмасу үлгісі",
+    demoWorkspaceSwapExampleText:
+      "Екі студенттің әрқайсысы 45 минуттық бір сабақ өткізеді.",
+    demoWorkspaceYouTeach: "Сіз үйретесіз",
+    demoWorkspaceYouLearn: "Сіз үйренесіз",
+    demoWorkspaceWalletExample: "Әмиян үлгісі",
+    demoWorkspaceAvailable: "Қолжетімді",
+    demoWorkspaceReserved: "Резервте",
+    demoWorkspaceGuarantee: "Екі сабақ та расталған соң резерв қайтарылады.",
+    demoWorkspaceExploreText:
+      "Үлгі каталогтан дағды, есім немесе қала бойынша іздеңіз.",
+    demoWorkspaceCatalog: "Дағдылар каталогының үлгісі",
+    demoWorkspaceSearch: "Дағды, есім немесе қала бойынша іздеу",
+    demoWorkspaceTeaches: "Үйретеді",
+    demoWorkspaceLearns: "Үйренгісі келеді",
+    demoWorkspaceProfile: "Профильді ашу",
+    demoWorkspaceAishaBio:
+      "Figma-да алғашқы прототипіңізді жасауға көмектесемін. Деректерді талдау үшін Python қолданғым келеді.",
+    demoWorkspaceDaniyarBio:
+      "Кесте формулалары мен SQL сұрауларын үйретемін. Ағылшын тілінде сөйлеуді жаттығып жүрмін.",
+    demoWorkspaceArsenBio:
+      "Python және SQL арқылы деректерді талдауды үйретемін. Нобайларымды Figma прототипіне айналдырғым келеді.",
+    demoWorkspaceEnglish: "Ағылшын тілі",
+    demoSignupText:
+      "Басқа студенттермен дағды бөлісіп, үйрену үшін бір тіркелгі ашыңыз.",
+    demoLoginText: "SkillSwap жұмыс кеңістігіне оралу үшін кіріңіз.",
+    demoAuthAudience: "Алматы мен Астана ЖОО студенттеріне арналған.",
+    demoLandingSkip: "Негізгі мазмұнға өту",
+    demoLandingAudience:
+      "Алматы мен Астанадағы жоғары оқу орындарының студенттеріне",
+    demoLandingHeadlineTeach: "Білгеніңізді үйретіңіз.",
+    demoLandingHeadlineLearn: "Қажет дағдыны үйреніңіз.",
+    demoLandingLead:
+      "Басқа студентпен 45 минуттық сабақ алмасыңыз немесе SkillCoins арқылы бір сабаққа жазылыңыз.",
+    demoLandingTry: "Демоны көру",
+    demoLandingMatchTitle: "ЖИ арқылы жұп таңдаудың мысалы",
+    demoLandingSample: "Оқу демосы · профиль үлгілері",
+    demoLandingDuration: "Әр сабаққа 45 мин",
+    demoLandingArsen: "Арсен Демо",
+    demoLandingAisha: "Айша Демо",
+    demoLandingTeaches: "Үйрете алады",
+    demoLandingLearns: "Үйренгісі келеді",
+    demoLandingExampleReserve: "Әр студент 100 SC резервке қояды",
+    demoLandingExampleReturn:
+      "Екі сабақ та расталғанда, екі студент те өз SkillCoins монеталарын қайтарып алады.",
+    demoLandingFormats: "Үйренудің екі жолы",
+    demoLandingSwap: "Дағды алмасу",
+    demoLandingSwapBody:
+      "Бір сабақ өткізіңіз және бір сабаққа қатысыңыз. Әрқайсыңыз кепілдік ретінде SkillCoins монеталарын резервке қоясыз.",
+    demoLandingLesson: "Бір сабаққа жазылу",
+    demoLandingLessonBody:
+      "SkillCoins арқылы жаңа дағды үйреніңіз. Сабақ расталған соң, сабақты өткізген студент келісілген монеталарды алады.",
+    demoLandingFaq: "Демо қалай жұмыс істейді?",
+    demoLandingFaqMatch: "Арсен мен Айша неге бір жұпқа ұсынылды?",
+    demoLandingFaqMatchAnswer:
+      "Арсен Figma үйренгісі келеді және Python тілін үйрете алады. Айша Figma үйрете алады және Python тілін үйренгісі келеді. Ұсыныс әр студенттің екіншісіне нені үйрете алатынын көрсетеді.",
+    demoLandingFaqMissed: "Бір студент сабаққа келмесе, не болады?",
+    demoLandingFaqMissedAnswer:
+      "Дау шешілгенше SkillCoins резервте қалады. Әкімші келісімді бір студент қана орындағанын растаса, сол студент өз резервін қайтарып алады және екінші студенттің резервін алады.",
+    demoLandingFaqMoney: "Демода нақты ақша қолданыла ма?",
+    demoLandingFaqMoneyAnswer:
+      "Оқу демосындағы SkillCoins монеталары виртуалды және ақшалай құны жоқ.",
+    demoLandingPilotRequest: "Тіркелгісіз пилотқа өтінім жіберу",
     accountInvitationsLoadError: "Шақыруларды жүктеу мүмкін болмады.",
     accountInvitationsBack: "Шақыруларға оралу",
     accountInvitationUnavailable: "Бұл шақыру енді қолжетімсіз.",

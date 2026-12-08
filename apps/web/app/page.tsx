@@ -1,27 +1,34 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
 import {
+  ArrowLeftRight,
   ArrowRight,
-  BookOpen,
-  CalendarDays,
-  Compass,
-  Home as HomeIcon,
-  MessageCircle,
-  UserRound,
+  ChevronDown,
+  Clock3,
+  Coins,
+  LockKeyhole,
 } from "lucide-react";
-import { useTranslations } from "@/src/i18n/provider";
+import Link from "next/link";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import styles from "./welcome.module.css";
+import { useTranslations } from "@/src/i18n/provider";
+import styles from "./demo-landing.module.css";
+
+const questions = [
+  ["demoLandingFaqMatch", "demoLandingFaqMatchAnswer"],
+  ["demoLandingFaqMissed", "demoLandingFaqMissedAnswer"],
+  ["demoLandingFaqMoney", "demoLandingFaqMoneyAnswer"],
+] as const;
 
 export default function Home() {
   const t = useTranslations();
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
+      <a className={styles.skipLink} href="#content">
+        {t("demoLandingSkip")}
+      </a>
       <header className={styles.header}>
-        <Link className={styles.wordmark} href="/" aria-label={t("brand")}>
+        <Link className={styles.wordmark} href="/">
           <span className={styles.brandMark} aria-hidden="true">
             s
           </span>
@@ -29,148 +36,130 @@ export default function Home() {
         </Link>
         <div className={styles.headerActions}>
           <LanguageSwitcher />
-          <Link className={styles.loginLink} href="/login">
+          <Link className={styles.textLink} href="/login?entry=demo">
             {t("onboardingLogIn")}
           </Link>
         </div>
       </header>
-      <div className={styles.intro}>
-        <section className={styles.heroCopy} aria-labelledby="welcome-title">
-          <h1 id="welcome-title">{t("onboardingHeadline")}</h1>
-          <p className={styles.lead}>{t("onboardingDescription")}</p>
-          <Link className={styles.primaryAction} href="/signup">
-            {t("onboardingCreateAccount")}
-            <ArrowRight size={20} aria-hidden="true" />
-          </Link>
-          <a className={styles.secondaryAction} href="#example">
-            {t("onboardingSeeHow")}
-            <ArrowRight size={18} aria-hidden="true" />
-          </a>
-          <p className={styles.eligibility}>{t("onboardingEligibility")}</p>
-        </section>
-        <div className={styles.illustration}>
-          <Image
-            src="/images/skillswap-skill-exchange.png"
-            alt={t("onboardingExchangeAlt")}
-            width={1536}
-            height={1024}
-            priority
-            sizes="(max-width: 719px) calc(100vw - 32px), (max-width: 1199px) 50vw, 560px"
-          />
-        </div>
-      </div>
-      <section
-        id="example"
-        className={styles.example}
-        aria-labelledby="example-title"
-      >
-        <div className={styles.sectionHeading}>
-          <div>
-            <span className={styles.sampleBadge}>
-              {t("onboardingExampleBadge")}
-            </span>
-            <h2 id="example-title">{t("onboardingExampleTitle")}</h2>
-          </div>
-        </div>
-        <div className={styles.exampleGrid}>
-          <article className={styles.exampleRequest}>
-            <h3>{t("prototypeTaskLabel")}</h3>
-            <p>{t("onboardingExampleRequest")}</p>
-          </article>
-          <article className={styles.sampleMentor}>
-            <div className={styles.sampleMentorHeader}>
-              <span className={styles.sampleAvatar} aria-hidden="true">
-                AS
-              </span>
-              <div>
-                <h3>{t("onboardingSampleMentor")}</h3>
-                <p>{t("onboardingSampleUniversity")}</p>
-              </div>
-              <span className={styles.sampleBadge}>
-                {t("onboardingExampleBadge")}
-              </span>
+
+      <main id="content" className={styles.main} tabIndex={-1}>
+        <section className={styles.hero} aria-labelledby="welcome-title">
+          <div className={styles.intro}>
+            <p className={styles.kicker}>{t("demoLandingAudience")}</p>
+            <h1 id="welcome-title">
+              <span>{t("demoLandingHeadlineTeach")}</span>{" "}
+              <span>{t("demoLandingHeadlineLearn")}</span>
+            </h1>
+            <p className={styles.lead}>{t("demoLandingLead")}</p>
+            <div className={styles.actions}>
+              <Link className={styles.primary} href="/demo">
+                {t("demoLandingTry")}
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <Link className={styles.textLink} href="/signup?entry=demo">
+                {t("onboardingCreateAccount")}
+              </Link>
             </div>
-            <p>{t("onboardingSampleSkills")}</p>
-          </article>
-        </div>
-      </section>
-      <section className={styles.preview} aria-labelledby="preview-title">
-        <div className={styles.previewHeading}>
-          <div>
-            <span className={styles.sampleBadge}>
-              {t("onboardingPreviewTitle")}
-            </span>
-            <h2 id="preview-title">{t("workspaceLearnerHomeTitle")}</h2>
           </div>
-        </div>
-        <div className={styles.previewFrame}>
-          <nav
-            className={styles.previewNav}
-            aria-label={t("workspaceNavigate")}
-          >
-            <span className={styles.previewBrand}>{t("brand")}</span>
-            <span>
-              <HomeIcon size={17} aria-hidden="true" />
-              {t("onboardingPreviewHome")}
-            </span>
-            <span>
-              <Compass size={17} aria-hidden="true" />
-              {t("onboardingPreviewFindMentor")}
-            </span>
-            <span>
-              <MessageCircle size={17} aria-hidden="true" />
-              {t("onboardingPreviewRequests")}
-            </span>
-            <span>
-              <CalendarDays size={17} aria-hidden="true" />
-              {t("onboardingPreviewSessions")}
-            </span>
-            <span>
-              <UserRound size={17} aria-hidden="true" />
-              {t("prototypeNavProfile")}
-            </span>
-          </nav>
-          <div className={styles.previewContent}>
-            <h3>{t("onboardingPreviewQuestion")}</h3>
-            <p>{t("onboardingPreviewDescription")}</p>
-            <span className={styles.previewAction}>
-              {t("onboardingPreviewAction")}
-              <ArrowRight size={16} aria-hidden="true" />
-            </span>
-            <article className={styles.previewRequest}>
-              <BookOpen size={19} aria-hidden="true" />
+
+          <figure className={styles.example}>
+            <figcaption className={styles.exampleHeader}>
               <div>
-                <strong>{t("onboardingPreviewCardTitle")}</strong>
-                <p>{t("onboardingPreviewCardText")}</p>
+                <p className={styles.kicker}>{t("demoLandingMatchTitle")}</p>
+                <p className={styles.sampleLine}>{t("demoLandingSample")}</p>
+              </div>
+              <span className={styles.duration}>
+                <Clock3 size={16} aria-hidden="true" />
+                {t("demoLandingDuration")}
+              </span>
+            </figcaption>
+            <div className={styles.exchange}>
+              <div className={styles.person}>
+                <p className={styles.personName}>{t("demoLandingArsen")}</p>
+                <dl className={styles.skills}>
+                  <div>
+                    <dt>{t("demoLandingTeaches")}</dt>
+                    <dd>Python</dd>
+                  </div>
+                  <div>
+                    <dt>{t("demoLandingLearns")}</dt>
+                    <dd>Figma</dd>
+                  </div>
+                </dl>
+              </div>
+              <ArrowLeftRight
+                className={styles.exchangeIcon}
+                size={24}
+                aria-hidden="true"
+              />
+              <div className={styles.person}>
+                <p className={styles.personName}>{t("demoLandingAisha")}</p>
+                <dl className={styles.skills}>
+                  <div>
+                    <dt>{t("demoLandingTeaches")}</dt>
+                    <dd>Figma</dd>
+                  </div>
+                  <div>
+                    <dt>{t("demoLandingLearns")}</dt>
+                    <dd>Python</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <div className={styles.guarantee}>
+              <LockKeyhole size={20} aria-hidden="true" />
+              <p>
+                <strong>{t("demoLandingExampleReserve")}</strong>
+                <span>{t("demoLandingExampleReturn")}</span>
+              </p>
+            </div>
+          </figure>
+        </section>
+
+        <section className={styles.formats} aria-labelledby="formats-heading">
+          <h2 id="formats-heading">{t("demoLandingFormats")}</h2>
+          <div className={styles.formatGrid}>
+            <article className={styles.format}>
+              <ArrowLeftRight size={22} aria-hidden="true" />
+              <div>
+                <h3>{t("demoLandingSwap")}</h3>
+                <p>{t("demoLandingSwapBody")}</p>
+              </div>
+            </article>
+            <article className={styles.format}>
+              <Coins size={22} aria-hidden="true" />
+              <div>
+                <h3>{t("demoLandingLesson")}</h3>
+                <p>{t("demoLandingLessonBody")}</p>
               </div>
             </article>
           </div>
-        </div>
-      </section>
-      <section className={styles.how} aria-labelledby="how-title">
-        <h2 id="how-title">{t("onboardingHowTitle")}</h2>
-        <ol>
-          <li>
-            <strong>{t("onboardingStepOneTitle")}</strong>
-            <p>{t("onboardingStepOneText")}</p>
-          </li>
-          <li>
-            <strong>{t("onboardingStepTwoTitle")}</strong>
-            <p>{t("onboardingStepTwoText")}</p>
-          </li>
-          <li>
-            <strong>{t("onboardingStepThreeTitle")}</strong>
-            <p>{t("onboardingStepThreeText")}</p>
-          </li>
-        </ol>
-      </section>
+        </section>
+
+        <section className={styles.faq} aria-labelledby="faq-heading">
+          <h2 id="faq-heading">{t("demoLandingFaq")}</h2>
+          <div className={styles.questions}>
+            {questions.map(([question, answer]) => (
+              <details key={question}>
+                <summary>
+                  {t(question)}
+                  <ChevronDown size={18} aria-hidden="true" />
+                </summary>
+                <p>{t(answer)}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </main>
+
       <footer className={styles.footer}>
-        <p>{t("onboardingNotCourse")}</p>
-        <div>
-          <Link href="/request">{t("onboardingExistingRequest")}</Link>
-          <Link href="/privacy">{t("requestPrivacyLink")}</Link>
-        </div>
+        <Link className={styles.textLink} href="/request">
+          {t("demoLandingPilotRequest")}
+        </Link>
+        <Link className={styles.textLink} href="/privacy">
+          {t("requestPrivacyLink")}
+        </Link>
       </footer>
-    </main>
+    </div>
   );
 }

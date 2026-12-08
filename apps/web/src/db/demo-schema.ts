@@ -83,7 +83,8 @@ export type DemoEventKind =
   | "exchange_cancelled"
   | "exchange_completed"
   | "dispute_opened"
-  | "dispute_resolved";
+  | "dispute_resolved"
+  | "feedback_submitted";
 export type DemoEventProperties = {
   resultCount?: number;
   filteredByCity?: boolean;
@@ -99,6 +100,9 @@ export type DemoEventProperties = {
   reason?: string;
   agreementId?: string;
   sessionId?: string;
+  usefulScore?: number;
+  trustScore?: number;
+  reviewerRole?: "learner" | "teacher";
 };
 
 export const demoEvents = pgTable(

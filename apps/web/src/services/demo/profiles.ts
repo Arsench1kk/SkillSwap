@@ -6,6 +6,7 @@ import type {
   DemoPublicProfile,
 } from "@/src/contracts/demo-profile";
 import { db } from "@/src/db/client";
+import { demoReviews } from "@/src/db/demo-communications-schema";
 import {
   demoEvents,
   demoProfiles,
@@ -102,15 +103,37 @@ export async function listDemoProfiles(
       ))`
     : undefined;
 
+  const reputation = db
+    .select({
+      owner: demoReviews.recipientId,
+      count: sql<number>`count(*)::int`.as("review_count"),
+      usefulness: sql<number>`round(avg(${demoReviews.useful}), 1)::float8`.as(
+        "review_usefulness",
+      ),
+      trust: sql<number>`round(avg(${demoReviews.trust}), 1)::float8`.as(
+        "review_trust",
+      ),
+    })
+    .from(demoReviews)
+    .where(eq(demoReviews.publicReview, true))
+    .groupBy(demoReviews.recipientId)
+    .as("public_reputation");
+
   const rows = await db
     .select({
       ...profileColumns,
+      scores: {
+        count: reputation.count,
+        usefulness: reputation.usefulness,
+        trust: reputation.trust,
+      },
       saved: sql<boolean>`${demoSavedProfiles.profileId} IS NOT NULL`,
       canSave: accountId
         ? sql<boolean>`${demoProfiles.accountId} IS DISTINCT FROM ${accountId}`
         : sql<boolean>`false`,
     })
     .from(demoProfiles)
+    .leftJoin(reputation, eq(reputation.owner, demoProfiles.accountId))
     .leftJoin(
       demoSavedProfiles,
       accountId
@@ -144,12 +167,13 @@ export async function listDemoProfiles(
   }
 
   return rows.map(
-    ({ details: profile, id, synthetic, saved: isSaved, canSave }) => ({
+    ({ details: profile, id, synthetic, saved: isSaved, canSave, scores }) => ({
       ...profile,
       id,
       synthetic,
       saved: isSaved,
       canSave,
+      reputation: scores?.count ? scores : null,
     }),
   );
 }

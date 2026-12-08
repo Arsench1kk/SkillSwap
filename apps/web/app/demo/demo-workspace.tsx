@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   Home,
   LockKeyhole,
+  MessageCircle,
   UserRound,
   Search,
   Wallet,
@@ -28,6 +29,9 @@ import { DemoMatch } from "./demo-match";
 import { DemoOffer } from "./demo-offer";
 import { DemoExchanges } from "./demo-exchanges";
 import { DemoSessions } from "./demo-sessions";
+import { DemoMessages } from "./demo-messages";
+import { DemoNotifications } from "./demo-notifications";
+import { DemoFeedback } from "./demo-feedback";
 import { DemoSessionRoom } from "./demo-session-room";
 import { DemoDisputes } from "./demo-disputes";
 import { DemoWallet, type DemoWalletSnapshot } from "./demo-wallet";
@@ -113,6 +117,36 @@ export function DemoWorkspace({
     void checkAdmin().catch(() => {});
     return () => controller.abort();
   }, [persistedProfiles, accountId]);
+
+  const messages =
+    persistedProfiles && Boolean(accountId) && view === "messages";
+  const notifications =
+    persistedProfiles && Boolean(accountId) && view === "notifications";
+  const feedback =
+    persistedProfiles && Boolean(accountId) && view === "feedback";
+  const [inbox, setInbox] = useState<{ owner: string; unread: number }>();
+  const unread = inbox?.owner === accountId ? (inbox?.unread ?? 0) : 0;
+  const updateUnread = useCallback(
+    (count: number) => {
+      if (accountId) setInbox({ owner: accountId, unread: count });
+    },
+    [accountId],
+  );
+  useEffect(() => {
+    if (!persistedProfiles || !accountId || notifications) return;
+    const controller = new AbortController();
+    async function loadInbox() {
+      const response = await fetch("/api/demo/notifications", {
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const result: { unread: number } = await response.json();
+      if (!controller.signal.aborted) updateUnread(result.unread);
+    }
+    void loadInbox().catch(() => {});
+    return () => controller.abort();
+  }, [accountId, persistedProfiles, notifications, updateUnread, view]);
 
   const walletView =
     persistedProfiles && Boolean(accountId) && view === "wallet";
@@ -241,12 +275,24 @@ export function DemoWorkspace({
                 </span>
               </Link>
             )}
-            <details className={styles.notifications}>
-              <summary aria-label={t("prototypeNotificationLabel")}>
+            {persistedProfiles && accountId ? (
+              <Link
+                href="/demo?view=notifications"
+                className={styles.secondary}
+                aria-label={t("demoInboxTitle")}
+                aria-current={notifications ? "page" : undefined}
+              >
                 <Bell size={18} aria-hidden="true" />
-              </summary>
-              <p>{t("demoWorkspaceNotificationsPreview")}</p>
-            </details>
+                {unread > 0 && <span>{unread}</span>}
+              </Link>
+            ) : (
+              <details className={styles.notifications}>
+                <summary aria-label={t("prototypeNotificationLabel")}>
+                  <Bell size={18} aria-hidden="true" />
+                </summary>
+                <p>{t("demoWorkspaceNotificationsPreview")}</p>
+              </details>
+            )}
             <LanguageSwitcher />
             {signedInName ? (
               <button
@@ -283,7 +329,10 @@ export function DemoWorkspace({
               exchanges ||
               sessions ||
               room ||
-              disputes
+              disputes ||
+              messages ||
+              notifications ||
+              feedback
                 ? undefined
                 : "page"
             }
@@ -345,6 +394,15 @@ export function DemoWorkspace({
               )}
             </>
           )}
+          {persistedProfiles && accountId && (
+            <Link
+              href="/demo?view=messages"
+              aria-current={messages ? "page" : undefined}
+            >
+              <MessageCircle size={19} aria-hidden="true" />{" "}
+              {t("demoMessageTitle")}
+            </Link>
+          )}
         </nav>
 
         <main id="demo-content" className={styles.content} tabIndex={-1}>
@@ -377,6 +435,15 @@ export function DemoWorkspace({
             />
           ) : disputes ? (
             <DemoDisputes />
+          ) : messages ? (
+            <DemoMessages exchangeId={params.get("exchange") ?? undefined} />
+          ) : notifications ? (
+            <DemoNotifications onRead={updateUnread} />
+          ) : feedback ? (
+            <DemoFeedback
+              exchangeId={params.get("exchange") ?? ""}
+              lessonId={params.get("lesson") ?? ""}
+            />
           ) : walletView && accountId ? (
             <DemoWallet
               key={accountId}

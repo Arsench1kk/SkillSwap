@@ -2,7 +2,7 @@
 
 Updated 2026-12-09. Branch `codex/product-demo`. Baseline checked at
 `bd9de9282db79e857128a632c3e1748f213e3a46`, GitHub `main` and the supplied
-atlas source. E00–E06 are complete. E07 is in progress.
+atlas source. E00–E07 are complete. E08 is in progress.
 
 | Task | Status | Verified result |
 | --- | --- | --- |
@@ -17,8 +17,9 @@ atlas source. E00–E06 are complete. E07 is in progress.
 | E03 | PASS | Verified profile onboarding, editing, public search, saves and visibility across two browser contexts. |
 | E04–E05 | PASS | Browser verified a grounded local match, a reloadable offer preview, one-way fallback, and idempotent simulated checkout. |
 | E06 | PASS | Verified versioned terms, both protected session confirmations, atomic reserves, settlement and admin adjudication. |
-| E07 | IN_PROGRESS | Connect feedback, communication and notifications to the stored agreements. |
-| E08–E11 | TODO | Final acceptance remains open. |
+| E07 | PASS | Stored conversations, linked unread notifications, one feedback per participant and consent-gated public aggregates verified. |
+| E08–E09 | IN_PROGRESS | Connect growth and the protected metrics views to stored events. |
+| E10–E11 | TODO | Final acceptance remains open. |
 
 ## Baseline verification
 
@@ -111,3 +112,15 @@ atlas source. E00–E06 are complete. E07 is in progress.
   one or two obligations. Financial actions lock wallets in stable owner order
   and commit with the agreement transition. Admin membership is explicitly
   granted only through the isolated database command. Migration 0021 is local.
+
+## E07 evidence and handoff
+
+- Two separately signed-in browser contexts opened one stored conversation.
+  The receiver used the real notification link and the read receipt persisted
+  after reload. An unrelated account was denied. Repeated feedback submission
+  kept the original score and only opt-in numeric aggregates appeared in
+  Explore. Free-text feedback remained private.
+- E07-H01 for growth and analytics. `demo_reviews` keys feedback by lesson and
+  reviewer. Feedback events expose bounded scores and the reviewer role
+  without free text. Notifications store a recipient and optional agreement
+  and are updated by that recipient only. Migration 0022 is local.

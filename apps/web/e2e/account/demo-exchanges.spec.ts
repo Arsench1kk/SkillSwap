@@ -340,3 +340,84 @@ test("an outdated offer revision or one insufficient wallet never leaves a parti
     await b.ctx.close();
   }
 });
+
+test("partners share a private thread, receive notifications, and can publish only scores", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const other = await createActor(browser, baseURL, "Unrelated Demo Student");
+  try {
+    const offer = await propose(a.api, learn, "LESSON");
+    const aPage = await a.ctx.newPage();
+    await aPage.goto(`/demo?view=messages&exchange=${offer.id}`);
+    await aPage
+      .getByRole("textbox", { name: "Message", exact: true })
+      .fill("Can we cover the first exercise?");
+    await aPage
+      .getByRole("button", { name: "Send message", exact: true })
+      .click();
+    await expect(
+      aPage.getByText("Can we cover the first exercise?", { exact: true }),
+    ).toBeVisible();
+
+    const bPage = await b.ctx.newPage();
+    await bPage.goto("/demo?view=notifications");
+    await expect(bPage.getByText("New message", { exact: true })).toBeVisible();
+    await bPage
+      .getByRole("link", { name: "Open message", exact: true })
+      .click();
+    await expect(
+      bPage.getByText("Can we cover the first exercise?", { exact: true }),
+    ).toBeVisible();
+    await bPage.reload();
+    await expect(
+      bPage.getByText("Can we cover the first exercise?", { exact: true }),
+    ).toBeVisible();
+    expect(
+      (await other.api.get(`/api/demo/messages?exchange=${offer.id}`)).status(),
+    ).toBe(404);
+    const senderThread = await a.api.get(
+      `/api/demo/messages?exchange=${offer.id}`,
+    );
+    expect((await senderThread.json()).thread.messages[0].readAt).toBeTruthy();
+
+    await action(b.api, offer.id, {
+      action: "accept",
+      revision: offer.revision,
+    });
+    await deliver(b.api, a.api, offer.id, offer.lessons[0].id);
+    const url = `/api/demo/feedback?exchange=${offer.id}&lesson=${offer.lessons[0].id}`;
+    const rating = {
+      useful: 5,
+      trust: 4,
+      outcome: "I can build a prototype for class.",
+      publicReview: true,
+    };
+    await expect(await a.api.post(url, { data: rating })).toBeOK();
+    const replay = await a.api.post(url, { data: { ...rating, useful: 2 } });
+    expect((await replay.json()).feedback.useful).toBe(5);
+    await aPage.goto(
+      `/demo?view=feedback&exchange=${offer.id}&lesson=${offer.lessons[0].id}`,
+    );
+    await expect(
+      aPage.getByRole("heading", { name: "Feedback saved" }),
+    ).toBeVisible();
+    const catalog = await other.api.get("/api/demo/catalog", {
+      params: { q: learn, side: "teach" },
+    });
+    const publicProfile = (await catalog.json()).profiles[0];
+    expect(publicProfile.reputation).toEqual({
+      count: 1,
+      usefulness: 5,
+      trust: 4,
+    });
+    expect(JSON.stringify(publicProfile)).not.toContain(rating.outcome);
+    expect((await other.api.get(url)).status()).toBe(404);
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+    await other.ctx.close();
+  }
+});

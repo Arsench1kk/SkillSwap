@@ -155,6 +155,13 @@
       "when": 1796762580991,
       "tag": "0021_product_demo_exchanges",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796762985996,
+      "tag": "0022_product_demo_communications",
+      "breakpoints": true
     }
   ]
 }

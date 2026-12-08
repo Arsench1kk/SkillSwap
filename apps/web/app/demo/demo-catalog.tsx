@@ -331,7 +331,13 @@ function ProfileCard({
         </div>
       </header>
       <p className={styles.hint}>
-        {t(profile.synthetic ? "demoCatalogSample" : "demoCatalogUnreviewed")}
+        {t(
+          profile.synthetic
+            ? "demoCatalogSample"
+            : profile.reputation
+              ? "demoProfileReputation"
+              : "demoCatalogUnreviewed",
+        )}
       </p>
       <dl className={workspace.commitments}>
         <div>
@@ -351,6 +357,16 @@ function ProfileCard({
             <div>
               <dt>{t("demoProfileUniversityLabel")}</dt>
               <dd>{profile.university}</dd>
+            </div>
+          )}
+          {profile.reputation && (
+            <div>
+              <dt>{t("demoProfileReputation")}</dt>
+              <dd>
+                {t("demoFeedbackUseful")} {profile.reputation.usefulness}/5 ·{" "}
+                {t("demoFeedbackTrust")} {profile.reputation.trust}/5 ·{" "}
+                {t("demoProfileReviewCount")} {profile.reputation.count}
+              </dd>
             </div>
           )}
           <div>

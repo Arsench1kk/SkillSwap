@@ -229,6 +229,15 @@ function SessionRoom({
         </section>
       )}
 
+      {exchange && lesson?.status === "confirmed" && (
+        <Link
+          className={workspace.secondary}
+          href={`/demo?view=feedback&exchange=${exchange.id}&lesson=${lesson.id}`}
+        >
+          {t("demoRoomFeedback")}
+        </Link>
+      )}
+
       {exchange && lesson && (
         <>
           <section

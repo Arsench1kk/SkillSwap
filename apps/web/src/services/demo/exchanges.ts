@@ -17,6 +17,7 @@ import {
 } from "@/src/db/demo-exchange-schema";
 import { containsContactData } from "@/src/domain/events";
 import { getMatchSelection } from "./match-selection";
+import { notifyDemoRecipients } from "./notices";
 import { recordDemoEvent } from "./profiles";
 import {
   reserveAgreement,
@@ -243,6 +244,7 @@ export async function createExchange(owner: string, input: DemoExchangeInput) {
       offerKind: inserted.kind,
       matchRequestId: input.match,
     });
+    await notifyDemoRecipients(tx, [partnerId], "offer", inserted.id);
     return dto(inserted, owner);
   });
 }
@@ -257,6 +259,24 @@ async function save(
     .set(change)
     .where(eq(demoAgreements.id, row.id))
     .returning();
+  const receivers = [row.initiatorId, row.partnerId];
+  if (updated.status === "scheduled" && row.status === "proposed")
+    await notifyDemoRecipients(tx, receivers, "accepted", row.id);
+  else if (updated.status === "completed" && row.status !== "completed")
+    await notifyDemoRecipients(tx, receivers, "wallet", row.id);
+  else if (updated.status === "disputed" && row.status !== "disputed")
+    await notifyDemoRecipients(tx, receivers, "dispute", row.id);
+  else if (updated.status === "resolved" && row.status !== "resolved")
+    await notifyDemoRecipients(tx, receivers, "resolved", row.id);
+  else if (updated.status === "proposed" && updated.revision !== row.revision)
+    await notifyDemoRecipients(
+      tx,
+      receivers.filter((id) => id !== updated.authorId),
+      "offer",
+      row.id,
+    );
+  else if (updated.status === "in_progress" && change.lessons)
+    await notifyDemoRecipients(tx, receivers, "session", row.id);
   return updated;
 }
 
@@ -457,7 +477,16 @@ async function applyAction(
               : null;
       if (!next) throw new DemoExchangeError("not_allowed");
       const lessons = row.lessons.map<StoredLesson>((lesson) =>
-        lesson.id === current.id ? { ...lesson, status: next } : lesson,
+        lesson.id === current.id
+          ? {
+              ...lesson,
+              status: next,
+              confirmedAt:
+                next === "confirmed"
+                  ? new Date().toISOString()
+                  : lesson.confirmedAt,
+            }
+          : lesson,
       );
       if (next === "started")
         await event("session_started", { sessionId: current.id });

@@ -43,6 +43,13 @@ export {
   demoExchangeStatus,
 } from "./demo-exchange-schema";
 
+export {
+  demoNoticeKind,
+  demoNotifications,
+  demoMessages,
+  demoReviews,
+} from "./demo-communications-schema";
+
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
   dataType() {
     return "bytea";

@@ -1,0 +1,141 @@
+.messaging,
+.threadList,
+.history,
+.composer,
+.notifications,
+.notificationEvidence {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.messaging {
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.threadList,
+.history,
+.notifications {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.threadLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  min-height: 48px;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.threadLink:hover,
+.threadLink[aria-current="page"] {
+  background: var(--accent-tint);
+}
+
+.threadLink[aria-current="page"] {
+  border-color: var(--accent);
+}
+
+.unread {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-control);
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+}
+
+.conversationHead,
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.conversationHead {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+
+.conversationHead h1 {
+  margin: 0;
+}
+
+.metadata {
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.history {
+  max-height: min(55vh, 28rem);
+  padding: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+
+.message {
+  display: grid;
+  max-width: 100%;
+  gap: var(--space-1);
+  justify-self: start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.message[data-own="true"] {
+  justify-self: end;
+  border-color: var(--accent-border);
+  background: var(--accent-tint);
+}
+
+.messageBody {
+  white-space: pre-wrap;
+}
+
+.composer {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+
+.notification {
+  align-items: center;
+}
+
+.notificationEvidence {
+  gap: var(--space-1);
+}
+
+@media (min-width: 960px) {
+  .messaging {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (min-width: 1050px) {
+  .notification {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-4);
+  }
+}

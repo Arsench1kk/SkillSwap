@@ -13,6 +13,8 @@ import {
   ShieldAlert,
   Home,
   LockKeyhole,
+  Gift,
+  ChartNoAxesCombined,
   MessageCircle,
   UserRound,
   Search,
@@ -32,6 +34,8 @@ import { DemoSessions } from "./demo-sessions";
 import { DemoMessages } from "./demo-messages";
 import { DemoNotifications } from "./demo-notifications";
 import { DemoFeedback } from "./demo-feedback";
+import { DemoRewards } from "./demo-rewards";
+import { DemoAnalytics } from "./demo-analytics";
 import { DemoSessionRoom } from "./demo-session-room";
 import { DemoDisputes } from "./demo-disputes";
 import { DemoWallet, type DemoWalletSnapshot } from "./demo-wallet";
@@ -148,6 +152,9 @@ export function DemoWorkspace({
     return () => controller.abort();
   }, [accountId, persistedProfiles, notifications, updateUnread, view]);
 
+  const analytics =
+    persistedProfiles && Boolean(accountId) && view === "analytics";
+  const rewards = persistedProfiles && Boolean(accountId) && view === "rewards";
   const walletView =
     persistedProfiles && Boolean(accountId) && view === "wallet";
   const [walletState, setWalletState] = useState<{
@@ -403,6 +410,23 @@ export function DemoWorkspace({
               {t("demoMessageTitle")}
             </Link>
           )}
+          {persistedProfiles && accountId && (
+            <Link
+              href="/demo?view=rewards"
+              aria-current={rewards ? "page" : undefined}
+            >
+              <Gift size={19} aria-hidden="true" /> {t("demoRewardTitle")}
+            </Link>
+          )}
+          {persistedProfiles && accountId && adminOwner === accountId && (
+            <Link
+              href="/demo?view=analytics"
+              aria-current={analytics ? "page" : undefined}
+            >
+              <ChartNoAxesCombined size={19} aria-hidden="true" />{" "}
+              {t("demoAnalyticsTitle")}
+            </Link>
+          )}
         </nav>
 
         <main id="demo-content" className={styles.content} tabIndex={-1}>
@@ -444,6 +468,10 @@ export function DemoWorkspace({
               exchangeId={params.get("exchange") ?? ""}
               lessonId={params.get("lesson") ?? ""}
             />
+          ) : analytics ? (
+            <DemoAnalytics />
+          ) : rewards ? (
+            <DemoRewards />
           ) : walletView && accountId ? (
             <DemoWallet
               key={accountId}

@@ -11,6 +11,7 @@ export function SignupContent() {
     <AuthConcept
       mode="signup"
       initialRole={initialRole}
+      referralCode={searchParams.get("ref") ?? undefined}
       demoEntry={searchParams.get("entry") === "demo"}
     />
   );

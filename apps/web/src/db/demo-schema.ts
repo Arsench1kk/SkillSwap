@@ -84,13 +84,21 @@ export type DemoEventKind =
   | "exchange_completed"
   | "dispute_opened"
   | "dispute_resolved"
-  | "feedback_submitted";
+  | "feedback_submitted"
+  | "signup_completed"
+  | "referral_attributed"
+  | "referral_qualified"
+  | "reward_claimed";
 export type DemoEventProperties = {
   resultCount?: number;
   filteredByCity?: boolean;
   filteredByLanguage?: boolean;
   savedOnly?: boolean;
   matchRequestId?: string;
+  mutualCount?: number;
+  category?: "design" | "data" | "programming" | "languages" | "other";
+  incoming?: boolean;
+  beneficiaryId?: string;
   candidateIds?: string[];
   engineMode?: "local";
   offerKind?: "SWAP" | "LESSON";
@@ -102,6 +110,7 @@ export type DemoEventProperties = {
   sessionId?: string;
   usefulScore?: number;
   trustScore?: number;
+  source?: "direct" | "referral";
   reviewerRole?: "learner" | "teacher";
 };
 

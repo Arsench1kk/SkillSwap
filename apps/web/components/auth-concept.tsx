@@ -19,11 +19,13 @@ export function AuthConcept({
   initialRole = "learner",
   token,
   demoEntry = false,
+  referralCode,
 }: {
   mode: AuthMode;
   initialRole?: Role;
   token?: string;
   demoEntry?: boolean;
+  referralCode?: string;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -101,6 +103,10 @@ export function AuthConcept({
           email: email.trim(),
           password,
           activeRole: role,
+          fetchOptions:
+            demoEntry && referralCode
+              ? { headers: { "x-skillswap-referral": referralCode } }
+              : undefined,
           callbackURL: destination,
         });
       } else if (mode === "login") {

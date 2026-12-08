@@ -4,6 +4,7 @@ import {
   type DemoMatchResult,
 } from "@/src/contracts/demo-match";
 import { db } from "@/src/db/client";
+import { classifyDemoSkill } from "@/src/services/demo/categories";
 import { containsContactData } from "@/src/domain/events";
 import { requireAccountSession } from "@/src/lib/account-session";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
@@ -45,12 +46,19 @@ export async function POST(request: Request) {
     const candidates = interpretedSkill
       ? rankDemoMatches(profile, catalog, interpretedSkill)
       : [];
-    const properties = { matchRequestId: id, engineMode: "local" as const };
+    const properties = {
+      matchRequestId: id,
+      engineMode: "local" as const,
+      category: interpretedSkill
+        ? classifyDemoSkill(interpretedSkill)
+        : undefined,
+    };
     await db.transaction(async (tx) => {
       await recordDemoEvent(tx, "match_requested", profile.id, properties);
       await recordDemoEvent(tx, "match_results_shown", profile.id, {
         ...properties,
         resultCount: candidates.length,
+        mutualCount: candidates.filter(({ kind }) => kind === "SWAP").length,
         candidateIds: candidates.map((candidate) => candidate.id),
       });
     });

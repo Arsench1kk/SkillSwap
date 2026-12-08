@@ -3,6 +3,8 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { z } from "zod";
 import { db } from "@/db/client";
+import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { recordDemoSignup } from "@/src/services/demo/rewards";
 import { authEmailContent } from "../i18n/auth-email";
 import { localeFromHeaders } from "../i18n/resolve";
 import {
@@ -71,6 +73,19 @@ export const auth = betterAuth({
       verification: authVerifications,
     },
   }),
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user, context) => {
+          if (!isProductDemoDatabase()) return;
+          const code = z
+            .uuid()
+            .safeParse(context?.request?.headers.get("x-skillswap-referral"));
+          await recordDemoSignup(user.id, code.data);
+        },
+      },
+    },
+  },
   user: {
     additionalFields: {
       activeRole: {

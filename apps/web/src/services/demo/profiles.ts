@@ -35,7 +35,7 @@ function toProfile({ details, ...identity }: ProfileRow): DemoProfile {
 export function recordDemoEvent(
   connection: EventWriter,
   eventName: DemoEventKind,
-  actorProfileId: string,
+  actorProfileId: string | null,
   properties: DemoEventProperties,
   operationKey?: string,
 ) {

@@ -17,8 +17,10 @@ import {
 } from "@/src/db/demo-exchange-schema";
 import { containsContactData } from "@/src/domain/events";
 import { getMatchSelection } from "./match-selection";
+import { classifyDemoSkill } from "./categories";
 import { notifyDemoRecipients } from "./notices";
 import { recordDemoEvent } from "./profiles";
+import { qualifyReferrals, referralWalletOwners } from "./rewards";
 import {
   reserveAgreement,
   settleAgreement,
@@ -242,6 +244,7 @@ export async function createExchange(owner: string, input: DemoExchangeInput) {
     await recordDemoEvent(tx, "offer_sent", matched.profile.id, {
       agreementId: inserted.id,
       offerKind: inserted.kind,
+      category: classifyDemoSkill(lessons[0].skill),
       matchRequestId: input.match,
     });
     await notifyDemoRecipients(tx, [partnerId], "offer", inserted.id);
@@ -325,13 +328,21 @@ async function applyAction(
   owner: string,
   input: DemoExchangeAction,
 ) {
-  const actor = (await lockWallets(tx, [row.initiatorId, row.partnerId])).get(
-    owner,
-  )!;
-  const metadata = { agreementId: row.id, offerKind: row.kind };
+  const participants = [row.initiatorId, row.partnerId];
+  const walletOwners =
+    input.action === "confirm"
+      ? await referralWalletOwners(tx, participants)
+      : participants;
+  const lockedWallets = await lockWallets(tx, walletOwners);
+  const actor = lockedWallets.get(owner)!;
+  const metadata = {
+    agreementId: row.id,
+    offerKind: row.kind,
+    category: classifyDemoSkill(row.lessons[0].skill),
+  };
   const event = async (
     name: Parameters<typeof recordDemoEvent>[1],
-    additional = {},
+    additional: Parameters<typeof recordDemoEvent>[3] = {},
   ) => recordDemoEvent(tx, name, actor.id, { ...metadata, ...additional });
 
   if (statusNow(row) === "expired" && row.status !== "expired") {
@@ -366,7 +377,9 @@ async function applyAction(
       await assertNoConflicts(tx, row);
       const wallets = await lockWallets(tx, [row.initiatorId, row.partnerId]);
       await reserveAgreement(tx, row, wallets);
-      await event("offer_accepted");
+      await event("offer_accepted", {
+        beneficiaryId: lockedWallets.get(row.initiatorId)!.id,
+      });
       for (const lesson of row.lessons)
         await event("session_scheduled", { sessionId: lesson.id });
       const latest = Math.max(
@@ -490,8 +503,10 @@ async function applyAction(
       );
       if (next === "started")
         await event("session_started", { sessionId: current.id });
-      if (next === "confirmed")
+      if (next === "confirmed") {
         await event("session_confirmed", { sessionId: current.id });
+        await qualifyReferrals(tx, participants, row.id, lockedWallets);
+      }
       if (lessons.every(({ status }) => status === "confirmed")) {
         await settleAgreement(tx, row, "fulfill");
         await event("exchange_completed");
@@ -599,6 +614,7 @@ export async function resolveDispute(
       agreementId: row.id,
       offerKind: row.kind,
       reason: decision,
+      category: classifyDemoSkill(row.lessons[0].skill),
     });
     const updated = await save(tx, row, {
       status: "resolved",

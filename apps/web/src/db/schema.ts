@@ -50,6 +50,8 @@ export {
   demoReviews,
 } from "./demo-communications-schema";
 
+export { demoReferrals } from "./demo-growth-schema";
+
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
   dataType() {
     return "bytea";

@@ -2,7 +2,7 @@
 
 Updated 2026-12-09. Branch `codex/product-demo`. Baseline checked at
 `bd9de9282db79e857128a632c3e1748f213e3a46`, GitHub `main` and the supplied
-atlas source. E00–E07 are complete. E08 is in progress.
+atlas source. E00–E09 are complete. E10 verification is in progress.
 
 | Task | Status | Verified result |
 | --- | --- | --- |
@@ -18,8 +18,8 @@ atlas source. E00–E07 are complete. E08 is in progress.
 | E04–E05 | PASS | Browser verified a grounded local match, a reloadable offer preview, one-way fallback, and idempotent simulated checkout. |
 | E06 | PASS | Verified versioned terms, both protected session confirmations, atomic reserves, settlement and admin adjudication. |
 | E07 | PASS | Stored conversations, linked unread notifications, one feedback per participant and consent-gated public aggregates verified. |
-| E08–E09 | IN_PROGRESS | Connect growth and the protected metrics views to stored events. |
-| E10–E11 | TODO | Final acceptance remains open. |
+| E08–E09 | PASS | Referral and feedback rewards credited once. The protected dashboard changed with a real confirmation and kept seeded data distinct. |
+| E10–E11 | IN_PROGRESS | Rehearsal fixtures, independent fresh runs and final acceptance. |
 
 ## Baseline verification
 
@@ -124,3 +124,17 @@ atlas source. E00–E07 are complete. E08 is in progress.
   reviewer. Feedback events expose bounded scores and the reviewer role
   without free text. Notifications store a recipient and optional agreement
   and are updated by that recipient only. Migration 0022 is local.
+
+## E08–E09 evidence and handoff
+
+- Verified referral attribution through the real browser signup link, a 50 SC
+  credit only after the referred student's first confirmed lesson, and a
+  replay-safe 10 SC feedback reward. Migration 0023 adds the referral record.
+- The analytics API denied non-admins. A fresh confirmed lesson increased the
+  current-run count by one. Synthetic history remained unchanged across that
+  action. Filtering by category/format changed source aggregates. The
+  synthetic seed inserted 636 events and inserted zero on retry.
+- E09-H01 for defense rehearsal. Admin Analytics reads pseudonymous event
+  records. Live events and seeded events use marked datasets. The hypothesis
+  calculation illustrates cash flow and uses no real payment data. The
+  analytics and growth changes remain local to the demo branch.

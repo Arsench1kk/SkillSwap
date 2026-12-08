@@ -94,6 +94,16 @@ export async function applyWalletChange(
           ? issued
           : Math.abs(change.availableDelta || change.reservedDelta),
       reason: change.kind,
+      incoming: change.availableDelta > 0,
+      agreementId: [
+        "reserve",
+        "release",
+        "lesson_transfer",
+        "compensation_transfer",
+        "swap_bonus",
+      ].includes(change.kind)
+        ? change.referenceId
+        : undefined,
     });
   return entry;
 }

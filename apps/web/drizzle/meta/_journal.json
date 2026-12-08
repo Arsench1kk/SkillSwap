@@ -162,6 +162,13 @@
       "when": 1796762985996,
       "tag": "0022_product_demo_communications",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796763505488,
+      "tag": "0023_product_demo_growth",
+      "breakpoints": true
     }
   ]
 }

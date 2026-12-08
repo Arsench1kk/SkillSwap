@@ -421,3 +421,165 @@ test("partners share a private thread, receive notifications, and can publish on
     await other.ctx.close();
   }
 });
+
+test("referral and feedback awards each credit once after confirmed learning", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const invited = await browser.newContext({
+    baseURL,
+    viewport: { width: 360, height: 850 },
+  });
+  try {
+    const rewardsPage = await a.ctx.newPage();
+    await rewardsPage.goto("/demo?view=rewards");
+    const inviteUrl = await rewardsPage
+      .getByLabel("Referral link")
+      .inputValue();
+    const signup = await invited.newPage();
+    await signup.goto(inviteUrl);
+    await signup.getByLabel("Your name").fill("Referred Demo Student");
+    await signup
+      .getByLabel("Email address")
+      .fill(`invited-${randomUUID()}@example.test`);
+    await signup
+      .getByLabel("Password", { exact: true })
+      .fill("synthetic-invite-test-password");
+    await signup.getByRole("button", { name: "Create account" }).click();
+    await expect(signup).toHaveURL(/\/demo$/);
+    const initial = await a.api.get("/api/demo/rewards");
+    expect((await initial.json()).referrals).toMatchObject({
+      invited: 1,
+      qualified: 0,
+      paid: 0,
+    });
+    await expect(
+      await invited.request.put("/api/demo/profile", {
+        data: {
+          displayName: "Referred Demo Student",
+          city: "almaty",
+          university: "",
+          bio: "",
+          teachSkills: [{ name: "English", level: "intermediate" }],
+          learnSkills: [{ name: learn, level: "beginner" }],
+          availability: [{ day: "mon", start: "17:00", end: "18:00" }],
+          languages: ["en"],
+          visible: false,
+        },
+      }),
+    ).toBeOK();
+    const offer = await propose(invited.request, learn, "LESSON");
+    await action(b.api, offer.id, {
+      action: "accept",
+      revision: offer.revision,
+    });
+    await deliver(b.api, invited.request, offer.id, offer.lessons[0].id);
+    await wallet(a.api, 370, 0);
+    const qualified = await a.api.get("/api/demo/rewards");
+    expect((await qualified.json()).referrals).toMatchObject({
+      invited: 1,
+      qualified: 1,
+      paid: 1,
+    });
+
+    const feedbackUrl = `/api/demo/feedback?exchange=${offer.id}&lesson=${offer.lessons[0].id}`;
+    await expect(
+      await invited.request.post(feedbackUrl, {
+        data: {
+          useful: 3,
+          trust: 4,
+          outcome: "I can make my own prototype.",
+          publicReview: false,
+        },
+      }),
+    ).toBeOK();
+    const reward = await invited.newPage();
+    await reward.goto("/demo?view=rewards");
+    await reward.getByRole("button", { name: "Claim feedback reward" }).click();
+    await expect(reward.getByText("Claimed", { exact: true })).toBeVisible();
+    const replay = await invited.request.post("/api/demo/rewards", {
+      data: { action: "claim_feedback" },
+    });
+    expect((await replay.json()).feedback.status).toBe("claimed");
+    await wallet(invited.request, 230, 0);
+    await wallet(a.api, 370, 0);
+  } finally {
+    await invited.close();
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
+test("admin analytics separates synthetic history and updates after a confirmed lesson", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const admin = await createActor(browser, baseURL, "Analytics Demo Admin");
+  const pool = createFixturePool();
+  try {
+    expect((await a.api.get("/api/demo/analytics")).status()).toBe(403);
+    await pool.query(
+      'insert into demo_admins (account_id) select id from "user" where email = $1',
+      [admin.email],
+    );
+    const page = await admin.ctx.newPage();
+    await page.goto("/demo?view=analytics");
+    await expect(page.getByText(/Synthetic demonstration data/)).toBeVisible();
+    const synthetic = await admin.api.get("/api/demo/analytics");
+    await expect(synthetic).toBeOK();
+    const seeded = await synthetic.json();
+    expect(seeded.kpis.confirmedLessons).toBeGreaterThan(0);
+    const narrowed = await admin.api.get(
+      "/api/demo/analytics?category=design&kind=LESSON",
+    );
+    expect((await narrowed.json()).kpis.confirmedLessons).toBeLessThan(
+      seeded.kpis.confirmedLessons,
+    );
+
+    await page
+      .getByRole("combobox", { name: "Dataset" })
+      .selectOption("observed_demo");
+    await expect(page.getByText(/Current demo run · Recorded/)).toBeVisible();
+    const counter = page.getByTestId("demo-analytics-confirmed-lessons");
+    const before = Number(await counter.textContent());
+    const offer = await propose(a.api, learn, "LESSON");
+    await action(b.api, offer.id, {
+      action: "accept",
+      revision: offer.revision,
+    });
+    await deliver(b.api, a.api, offer.id, offer.lessons[0].id);
+    await page.getByRole("button", { name: "Refresh analytics" }).click();
+    await expect(counter).toHaveText(String(before + 1));
+
+    const current = await admin.api.get(
+      "/api/demo/analytics?dataset=observed_demo",
+    );
+    await expect(current).toBeOK();
+    const report = await current.json();
+    expect(report.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          agreementId: offer.id,
+          name: "session_confirmed",
+        }),
+      ]),
+    );
+    expect(JSON.stringify(report)).not.toContain(admin.email);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+    await page
+      .getByRole("combobox", { name: "Dataset" })
+      .selectOption("synthetic_history");
+    await expect(counter).toHaveText(String(seeded.kpis.confirmedLessons));
+  } finally {
+    await pool.end();
+    await a.ctx.close();
+    await b.ctx.close();
+    await admin.ctx.close();
+  }
+});

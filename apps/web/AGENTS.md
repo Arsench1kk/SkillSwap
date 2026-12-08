@@ -1,5 +1,9 @@
 ## Team coordination
 
+For the product-demo branch, use E00–E11 and the master plan linked from the
+root instructions. The team coordination rules below govern shared pilot code
+and unchanged legacy flows.
+
 The root `../../AGENTS.md` also applies. Before implementation, read
 `../../docs/launch/README.md`, the ownership/gates in `../../docs/launch/PLAN.md`,
 the open decisions, and your named task. Work only in that package's owned files;

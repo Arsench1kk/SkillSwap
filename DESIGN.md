@@ -95,6 +95,13 @@ components:
 
 # Design System: SkillSwap
 
+## Course prototype scope
+
+The tokens below remain the baseline until E02 establishes and records the
+course prototype direction. The [master plan](SKILLSWAP_MASTER_PLAN.md)
+specifies the demo's account shell, screens and visual review. Keep the legacy
+private-link layout and accessibility rules where those pages are retained.
+
 ## Overview
 
 **Creative North Star: "Familiar Learning Clarity"**

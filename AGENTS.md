@@ -2,7 +2,25 @@
 
 The web app lives in `apps/web`. Paths in this file, `DESIGN.md` and `docs/` such as `messages/en.ts`, `/dev/kit`, and the database schema refer to paths relative to `apps/web`; run web-app commands from `apps/web`. Project guidance and design documents remain in the repository root (use `../../` to reach them from the app directory).
 
-SkillSwap is a web platform where a university student in Almaty or Astana who is stuck on a specific task gets a free 45-minute session with a verified peer. A human operator matches people; the platform handles requests, mentor briefs, sessions and ratings.
+## SkillSwap product-demo goal
+
+On the product-demo branch, build the interactive course prototype described in
+[SKILLSWAP_MASTER_PLAN.md](SKILLSWAP_MASTER_PLAN.md). Read
+[PROGRESS.md](docs/product-demo/PROGRESS.md) and
+[DECISIONS.md](docs/product-demo/DECISIONS.md) before choosing the next unmet
+E00–E11 gate. The main journey connects one teach-and-learn account, self-service
+matching, two-part exchanges, SkillCoin guarantees, one-way lessons, a wallet,
+simulated top-ups, rewards, and product analytics.
+
+Use isolated synthetic records and label local matching, payment and meeting
+simulations. Preserve the existing security, privacy, engineering and ownership
+rules. Verify browser actions, persistence, both participants and balance
+invariants where relevant. Record evidence and the checked commit in PROGRESS.
+The course contract controls demo product scope, while the pilot documents and
+G0/G1 assignments still govern legacy routes and work on shared pilot modules.
+Keep useful code and private-link compatibility. Obtain owner coordination
+before editing a shared pilot surface outside your assignment.
+
 
 Read these before any task, in this order:
 
@@ -12,9 +30,16 @@ Read these before any task, in this order:
 4. `docs/DATA_DICTIONARY.md` (event schema)
 5. `docs/RESOURCES.md` (what to reuse instead of building)
 
+For demo behavior, use the master plan and demo decisions for product
+specifications. Use the original UX and data docs for behavior the demo reuses.
+
 If something you need is not in these files, stop and ask. Do not invent screens, fields, events, copy or design decisions.
 
 ## Team assignments — read before implementation
+
+E00–E11 are course-demo gates. Use the D1–D6 assignments below when a
+demo change touches a shared pilot module. Demo-only preparation can proceed
+without adopting a pilot workstream.
 
 After the five documents above, read `docs/launch/README.md`, then `docs/launch/PLAN.md`, `docs/launch/DECISIONS.md`, and the named task for the teammate you are assisting. These files define the current launch work, ownership, dependencies and acceptance criteria; `docs/PROMPTS.md` is the earlier build sequence, not a replacement for the team plan.
 
@@ -66,12 +91,22 @@ Do not build: your own auth system, a date library, a UI kit, a form framework, 
 
 ## Scope rules
 
+For the isolated course prototype, the master plan specifies the permitted
+matching, internal messages, SkillCoin operations, simulated checkout and session
+room. Use server-owned actors, participants, balances and outcomes. Real
+payments, cash-out and video infrastructure are outside demo scope. The following
+pilot constraints apply to pilot and legacy behavior.
+
 - Out of scope: payments, AI or embedding matching, in-app chat or video, social feeds/follows, native apps. Meet and Telegram stay external.
 - Accounts are the primary workspace path. Use Better Auth with the existing Postgres/Drizzle database; never build custom password/session logic. One account can use learner and mentor roles and switch its active role. Keep existing private-link participant flows working where still used.
 - Public profiles and people search are approved product direction. Their exact fields, visibility, moderation, and privacy rules must be specified before implementing those surfaces; do not invent them.
 - Matching and verification are manual by an operator. Never write copy that says "instant", "AI-powered" or promises a match.
 
 ## Data rules
+
+Use the master plan's section 9 taxonomy for demo events and the legacy dictionary
+for pilot events. Keep demo history and current-run events separable. Preserve
+server-owned provenance and append-only records in both scopes.
 
 - Every meaningful action records an event using the names in `docs/DATA_DICTIONARY.md`, through one function (`recordEvent`). Events are append-only; corrections are new rows.
 - Events never contain contact details, names or free text with contact data. Contact details live in a separate private table.

@@ -1,0 +1,220 @@
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import {
+  economy,
+  type DemoTopupInput,
+  type WalletAmount,
+  type WalletKind,
+} from "@/src/contracts/demo-economy";
+import { db } from "@/src/db/client";
+import { demoProfiles } from "@/src/db/demo-schema";
+import { demoWalletEntries, demoWallets } from "@/src/db/demo-wallet-schema";
+import { recordDemoEvent } from "./profiles";
+
+export type DemoTransaction = Parameters<
+  Parameters<typeof db.transaction>[0]
+>[0];
+export type LockedWallet = typeof demoWallets.$inferSelect;
+
+type WalletChange = {
+  kind: WalletKind;
+  operation: string;
+  availableDelta: number;
+  reservedDelta: number;
+  referenceId?: string;
+  amountKzt?: number;
+};
+
+export class DemoWalletError extends Error {
+  constructor(readonly code: "insufficient_coins" | "invalid_package") {
+    super(code);
+  }
+}
+
+export function nextWalletBalance(
+  wallet: WalletAmount,
+  change: Pick<WalletChange, "availableDelta" | "reservedDelta">,
+): WalletAmount {
+  const available = wallet.available + change.availableDelta;
+  const reserved = wallet.reserved + change.reservedDelta;
+  if (
+    !Number.isSafeInteger(available) ||
+    !Number.isSafeInteger(reserved) ||
+    available < 0 ||
+    reserved < 0
+  )
+    throw new DemoWalletError("insufficient_coins");
+  return { available, reserved };
+}
+
+export async function applyWalletChange(
+  tx: DemoTransaction,
+  wallet: LockedWallet,
+  change: WalletChange,
+) {
+  const [existing] = await tx
+    .select()
+    .from(demoWalletEntries)
+    .where(
+      and(
+        eq(demoWalletEntries.walletId, wallet.id),
+        eq(demoWalletEntries.operation, change.operation),
+      ),
+    )
+    .limit(1);
+  if (existing) return existing;
+
+  const balance = nextWalletBalance(wallet, change);
+  const [entry] = await tx
+    .insert(demoWalletEntries)
+    .values({ walletId: wallet.id, ...change })
+    .returning();
+  await tx
+    .update(demoWallets)
+    .set(balance)
+    .where(eq(demoWallets.id, wallet.id));
+  Object.assign(wallet, balance);
+
+  const issued = change.availableDelta + change.reservedDelta;
+  const eventKind =
+    change.kind === "reserve"
+      ? "coins_reserved"
+      : change.kind === "release"
+        ? "coins_released"
+        : change.kind === "lesson_transfer" ||
+            change.kind === "compensation_transfer"
+          ? "coins_transferred"
+          : issued > 0
+            ? "coins_issued"
+            : null;
+  if (eventKind)
+    await recordDemoEvent(tx, eventKind, wallet.id, {
+      transactionId: entry.id,
+      amount:
+        eventKind === "coins_issued"
+          ? issued
+          : Math.abs(change.availableDelta || change.reservedDelta),
+      reason: change.kind,
+    });
+  return entry;
+}
+
+export async function lockWallets(
+  tx: DemoTransaction,
+  owners: readonly string[],
+) {
+  const ids = [...new Set(owners)].sort();
+  if (!ids.length) return new Map<string, LockedWallet>();
+
+  await tx
+    .insert(demoWallets)
+    .values(ids.map((ownerId) => ({ ownerId })))
+    .onConflictDoNothing();
+  const wallets = await tx
+    .select()
+    .from(demoWallets)
+    .where(inArray(demoWallets.ownerId, ids))
+    .orderBy(asc(demoWallets.ownerId))
+    .for("update");
+  const profiles = await tx
+    .select({ owner: demoProfiles.accountId, id: demoProfiles.id })
+    .from(demoProfiles)
+    .where(inArray(demoProfiles.accountId, ids));
+  const profileIds = new Map(profiles.map(({ owner, id }) => [owner, id]));
+
+  for (const wallet of wallets) {
+    await applyWalletChange(tx, wallet, {
+      kind: "welcome",
+      operation: "welcome",
+      availableDelta: economy.welcome,
+      reservedDelta: 0,
+    });
+    const profileId = profileIds.get(wallet.ownerId);
+    if (profileId)
+      await applyWalletChange(tx, wallet, {
+        kind: "profile_reward",
+        operation: "completed-profile",
+        availableDelta: economy.completedProfile,
+        reservedDelta: 0,
+        referenceId: profileId,
+      });
+  }
+  return new Map(wallets.map((wallet) => [wallet.ownerId, wallet]));
+}
+
+async function snapshot(tx: DemoTransaction, wallet: LockedWallet) {
+  const history = await tx
+    .select({
+      id: demoWalletEntries.id,
+      kind: demoWalletEntries.kind,
+      availableDelta: demoWalletEntries.availableDelta,
+      reservedDelta: demoWalletEntries.reservedDelta,
+      referenceId: demoWalletEntries.referenceId,
+      amountKzt: demoWalletEntries.amountKzt,
+      createdAt: demoWalletEntries.createdAt,
+    })
+    .from(demoWalletEntries)
+    .where(eq(demoWalletEntries.walletId, wallet.id))
+    .orderBy(desc(demoWalletEntries.createdAt), desc(demoWalletEntries.id))
+    .limit(100);
+  return {
+    available: wallet.available,
+    reserved: wallet.reserved,
+    total: wallet.available + wallet.reserved,
+    packages: economy.topups,
+    history,
+  };
+}
+
+export async function getWallet(ownerId: string) {
+  return db.transaction(async (tx) => {
+    const wallet = (await lockWallets(tx, [ownerId])).get(ownerId)!;
+    return snapshot(tx, wallet);
+  });
+}
+
+export function simulateTopup(ownerId: string, input: DemoTopupInput) {
+  const selected = economy.topups.find(({ coins }) => input.coins === coins);
+  if (!selected) throw new DemoWalletError("invalid_package");
+
+  return db.transaction(async (tx) => {
+    const wallet = (await lockWallets(tx, [ownerId])).get(ownerId)!;
+    await recordDemoEvent(
+      tx,
+      "topup_started",
+      wallet.id,
+      {
+        reason: "simulated",
+        amount: selected.coins,
+        amountKzt: selected.kzt,
+      },
+      `topup-start:${wallet.id}:${input.id}`,
+    );
+    const entry = await applyWalletChange(tx, wallet, {
+      kind: `topup_${input.outcome}`,
+      operation: `topup:${input.id}`,
+      availableDelta: input.outcome === "succeeded" ? selected.coins : 0,
+      reservedDelta: 0,
+      referenceId: input.id,
+      amountKzt: selected.kzt,
+    });
+    const outcome =
+      entry.kind === "topup_succeeded"
+        ? "succeeded"
+        : entry.kind === "topup_failed"
+          ? "failed"
+          : "cancelled";
+    await recordDemoEvent(
+      tx,
+      outcome === "succeeded" ? "topup_succeeded" : "topup_failed",
+      wallet.id,
+      {
+        reason: outcome,
+        amount: Math.max(0, entry.availableDelta),
+        amountKzt: entry.amountKzt ?? 0,
+        transactionId: entry.id,
+      },
+      `topup-result:${entry.id}`,
+    );
+    return { outcome, wallet: await snapshot(tx, wallet) };
+  });
+}

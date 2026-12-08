@@ -1,0 +1,178 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import type { DemoProfileInput } from "../../src/contracts/demo-profile";
+
+test.skip(
+  process.env.SKILLSWAP_PRODUCT_DEMO !== "true",
+  "Isolated demo database required.",
+);
+
+async function demoAccount(request: APIRequestContext, origin: string) {
+  const signedUp = await request.post("/api/auth/sign-up/email", {
+    headers: { origin },
+    data: {
+      name: "Synthetic Match Student",
+      email: `match-wallet-${randomUUID()}@example.test`,
+      password: "isolated-match-wallet-test",
+      activeRole: "learner",
+    },
+  });
+  await expect(signedUp).toBeOK();
+}
+
+const profile: DemoProfileInput = {
+  displayName: "Synthetic Match Student",
+  city: "almaty",
+  university: "",
+  bio: "",
+  languages: ["en"],
+  teachSkills: [{ name: "Python", level: "intermediate" }],
+  learnSkills: [{ name: "Figma", level: "beginner" }],
+  availability: [{ day: "mon", start: "17:30", end: "18:30" }],
+  visible: false,
+};
+
+test("local matching grounds reciprocal and one-way drafts in the catalog", async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  await demoAccount(page.request, baseURL);
+  await expect(
+    await page.request.put("/api/demo/profile", { data: profile }),
+  ).toBeOK();
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.goto("/demo?view=match");
+  await expect(page.getByRole("heading", { name: "AI Match" })).toBeVisible();
+  await page
+    .getByLabel("Learning goal", { exact: true })
+    .fill("I can teach Python and want to learn Figma");
+  await page.getByRole("button", { name: "Find matches" }).click();
+  await expect(page.getByRole("heading", { name: "Aisha Demo" })).toBeVisible();
+  await expect(
+    page.getByText("Local matching", { exact: true }).first(),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: /preview swap/i })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Offer draft" }),
+  ).toBeVisible();
+  await expect(page.getByText("Aisha Demo", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Aisha Demo", { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+
+  const lesson = await page.request.post("/api/demo/match", {
+    data: {
+      goal: "I can teach Figma and want to learn SQL",
+    },
+  });
+  await expect(lesson).toBeOK();
+  const result = await lesson.json();
+  expect(result.interpretedSkill).toBe("SQL");
+  expect(result.mode).toBe("local");
+  expect(result.candidates).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        name: "Daniyar Demo",
+        kind: "LESSON",
+        teach: null,
+        learn: "SQL",
+      }),
+    ]),
+  );
+  const noMatch = await page.request.post("/api/demo/match", {
+    data: {
+      goal: "I can teach Figma and want to learn orbital gardening",
+    },
+  });
+  await expect(noMatch).toBeOK();
+  expect((await noMatch.json()).candidates).toEqual([]);
+});
+
+test("wallet issuance and simulated orders are idempotent and failures preserve balance", async ({
+  page,
+  baseURL,
+  request,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  expect((await request.get("/api/demo/wallet")).status()).toBe(401);
+  await demoAccount(page.request, baseURL);
+  const first = await page.request.get("/api/demo/wallet");
+  expect(await first.json()).toMatchObject({
+    available: 300,
+    reserved: 0,
+    total: 300,
+  });
+  await expect(
+    await page.request.put("/api/demo/profile", { data: profile }),
+  ).toBeOK();
+
+  const id = randomUUID();
+  const data = { id, coins: 100, outcome: "succeeded" };
+  const completed = await Promise.all([
+    page.request.post("/api/demo/wallet/topup", { data }),
+    page.request.post("/api/demo/wallet/topup", { data }),
+  ]);
+  for (const response of completed) {
+    await expect(response).toBeOK();
+    const result = await response.json();
+    expect(result.outcome).toBe("succeeded");
+    expect(result.wallet).toMatchObject({
+      available: 420,
+      reserved: 0,
+      total: 420,
+    });
+    expect(
+      result.wallet.history.filter(
+        ({ kind }: { kind: string }) => kind === "topup_succeeded",
+      ),
+    ).toHaveLength(1);
+  }
+  for (const outcome of ["failed", "cancelled"]) {
+    const response = await page.request.post("/api/demo/wallet/topup", {
+      data: {
+        id: randomUUID(),
+        coins: 600,
+        outcome,
+      },
+    });
+    await expect(response).toBeOK();
+    expect(await response.json()).toMatchObject({
+      outcome,
+      wallet: { available: 420 },
+    });
+  }
+  expect(
+    (
+      await page.request.post("/api/demo/wallet/topup", {
+        data: {
+          id: randomUUID(),
+          coins: 99,
+          outcome: "succeeded",
+        },
+      })
+    ).status(),
+  ).toBe(400);
+
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.goto("/demo?view=wallet");
+  await expect(page.getByTestId("demo-wallet-available")).toContainText(
+    "420 SC",
+  );
+  await page.getByRole("button", { name: "Top up SkillCoins" }).click();
+  await page.getByRole("radio", { name: /100 SC/ }).check();
+  await page.getByRole("button", { name: "Continue to review" }).click();
+  await page.getByRole("button", { name: "Confirm simulated top-up" }).click();
+  await expect(page.getByTestId("demo-wallet-available")).toContainText(
+    "520 SC",
+  );
+  await page.reload();
+  await expect(page.getByTestId("demo-wallet-available")).toContainText(
+    "520 SC",
+  );
+});

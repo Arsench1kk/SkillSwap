@@ -2,7 +2,7 @@
 
 Updated 2026-12-09. Branch `codex/product-demo`. Baseline checked at
 `bd9de9282db79e857128a632c3e1748f213e3a46`, GitHub `main` and the supplied
-atlas source. E00–E03 are complete. E04 and the independent E05 wallet foundation are in progress.
+atlas source. E00–E05 are complete. E06 is in progress.
 
 | Task | Status | Verified result |
 | --- | --- | --- |
@@ -15,8 +15,9 @@ atlas source. E00–E03 are complete. E04 and the independent E05 wallet foundat
 | E02.1 Visual direction | PASS | One shared design direction for eight views, including the separate partner profile. Independent review passed. Fixed mobile funnel alignment, SC labels and the illustrative match intent. |
 | E02.2–4 Connected first slice | PASS | Landing → course workspace → sample catalog. Better Auth signup and login use the same shell. Locale, fixtures and controls were verified in the browser. |
 | E03 | PASS | Verified profile onboarding, editing, public search, saves and visibility across two browser contexts. |
-| E04–E05 | IN_PROGRESS | Deterministic matching and a shared transactional wallet for the exchange gate. |
-| E06–E11 | TODO | Follow master-plan dependencies. Final acceptance remains open. |
+| E04–E05 | PASS | Browser verified a grounded local match, a reloadable offer preview, one-way fallback, and idempotent simulated checkout. |
+| E06 | IN_PROGRESS | Implement persistent terms, two-confirmation lessons, disputes and one settlement. |
+| E07–E11 | TODO | Final acceptance remains open. |
 
 ## Baseline verification
 
@@ -77,9 +78,19 @@ atlas source. E00–E03 are complete. E04 and the independent E05 wallet foundat
 - The owner authorized the remaining demo gates on the isolated branch on
   2026-12-09. Publication still requires a separate instruction.
 
-## Next
+## E04–E05 evidence and handoff
 
-Ground local matches in the published catalog, make them explainable and carry
-the selected skills into an offer draft. Build the isolated wallet with one
-balance source and idempotent simulated top-ups. These are prerequisites to
-E06's reciprocal settlement and one-way lessons.
+- Two integrated Playwright checks passed against PostgreSQL. Local ranking
+  recommended Aisha for Figma, interpreted an explicit SQL learning goal
+  without treating the teaching skill as the target, and returned no
+  invented candidate for an unsupported goal. The linked draft reopened
+  after reload. Its slot and settlement actions are E06 work.
+- An authenticated account received 300 SC once and a completed profile
+  added 20 SC once. Concurrent submissions of the same 100 SC order credited
+  only once. Failed and cancelled orders preserved balances. The wallet
+  displayed a subsequent checkout and the balance after reload.
+- E05-H01 for the exchange and analytics work. `lockWallets` acquires wallet
+  locks in owner ID order. Keep reservations and settlements in the same
+  transaction as the corresponding state change. Ledger rows are append-only.
+  Migration 0020 is demo-only. Checkout and matching are local simulations.
+  The branch remains local.

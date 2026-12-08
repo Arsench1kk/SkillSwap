@@ -60,12 +60,32 @@ export const demoSavedProfiles = pgTable(
   ],
 );
 
-export type DemoEventKind = "onboarding_completed" | "search_performed";
+export type DemoEventKind =
+  | "onboarding_completed"
+  | "search_performed"
+  | "match_requested"
+  | "match_results_shown"
+  | "match_selected"
+  | "coins_issued"
+  | "coins_reserved"
+  | "coins_released"
+  | "coins_transferred"
+  | "topup_started"
+  | "topup_succeeded"
+  | "topup_failed";
 export type DemoEventProperties = {
   resultCount?: number;
   filteredByCity?: boolean;
   filteredByLanguage?: boolean;
   savedOnly?: boolean;
+  matchRequestId?: string;
+  candidateIds?: string[];
+  engineMode?: "local";
+  offerKind?: "SWAP" | "LESSON";
+  transactionId?: string;
+  amount?: number;
+  amountKzt?: number;
+  reason?: string;
 };
 
 export const demoEvents = pgTable(

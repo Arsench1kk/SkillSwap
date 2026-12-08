@@ -11,6 +11,7 @@ import {
   Home,
   LockKeyhole,
   UserRound,
+  Search,
   Wallet,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -20,6 +21,9 @@ import { authClient } from "@/src/lib/auth-client";
 import type { DemoProfile } from "@/src/contracts/demo-profile";
 import { DemoProfileEditor } from "./profile-editor";
 import { DemoCatalog } from "./demo-catalog";
+import { DemoMatch } from "./demo-match";
+import { DemoOfferPreview } from "./demo-offer-preview";
+import { DemoWallet, type DemoWalletSnapshot } from "./demo-wallet";
 import styles from "./demo-workspace.module.css";
 
 const exploreUrl = "/demo?view=explore";
@@ -67,13 +71,41 @@ export function DemoWorkspace({
   const t = useTranslations();
   const router = useRouter();
   const params = useSearchParams();
-  const exploring = params.get("view") === "explore";
+  const view = params.get("view");
+  const exploring = view === "explore";
   const { data, error, isPending, refetch } = authClient.useSession();
   const signedInName = data?.user.name;
   const accountId = data?.user.id;
   const editingProfile =
     persistedProfiles && Boolean(accountId) && params.get("view") === "profile";
   const initialQuery = params.get("q") ?? "";
+  const matching = persistedProfiles && Boolean(accountId) && view === "match";
+  const offerPreview =
+    persistedProfiles && Boolean(accountId) && view === "offer";
+  const walletView =
+    persistedProfiles && Boolean(accountId) && view === "wallet";
+  const [walletState, setWalletState] = useState<{
+    owner: string;
+    wallet: DemoWalletSnapshot;
+  }>();
+  const wallet =
+    walletState?.owner === accountId ? walletState?.wallet : undefined;
+  useEffect(() => {
+    if (!persistedProfiles || !accountId || walletView) return;
+    const controller = new AbortController();
+    const owner = accountId;
+    async function loadWallet() {
+      const response = await fetch("/api/demo/wallet", {
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const result: DemoWalletSnapshot = await response.json();
+      if (!controller.signal.aborted) setWalletState({ owner, wallet: result });
+    }
+    void loadWallet().catch(() => {});
+    return () => controller.abort();
+  }, [accountId, persistedProfiles, walletView]);
   const [profileResult, setProfileResult] = useState<ProfileResult | null>(
     null,
   );
@@ -169,6 +201,14 @@ export function DemoWorkspace({
                 </span>
               </Link>
             )}
+            {persistedProfiles && accountId && wallet && (
+              <Link className={styles.walletShortcut} href="/demo?view=wallet">
+                <Wallet size={18} aria-hidden="true" />
+                <span>
+                  {t("demoWalletTitle")} <strong>{wallet.available} SC</strong>
+                </span>
+              </Link>
+            )}
             <details className={styles.notifications}>
               <summary aria-label={t("prototypeNotificationLabel")}>
                 <Bell size={18} aria-hidden="true" />
@@ -202,7 +242,15 @@ export function DemoWorkspace({
         <nav className={styles.navigation} aria-label={t("workspaceNavigate")}>
           <Link
             href="/demo"
-            aria-current={exploring || editingProfile ? undefined : "page"}
+            aria-current={
+              exploring ||
+              editingProfile ||
+              matching ||
+              offerPreview ||
+              walletView
+                ? undefined
+                : "page"
+            }
           >
             <Home size={19} aria-hidden="true" /> {t("prototypeNavHome")}
           </Link>
@@ -218,6 +266,22 @@ export function DemoWorkspace({
               {t("prototypeNavProfile")}
             </Link>
           )}
+          {persistedProfiles && accountId && (
+            <>
+              <Link
+                href="/demo?view=match"
+                aria-current={matching || offerPreview ? "page" : undefined}
+              >
+                <Search size={19} aria-hidden="true" /> {t("demoMatchTitle")}
+              </Link>
+              <Link
+                href="/demo?view=wallet"
+                aria-current={walletView ? "page" : undefined}
+              >
+                <Wallet size={19} aria-hidden="true" /> {t("demoWalletTitle")}
+              </Link>
+            </>
+          )}
         </nav>
 
         <main id="demo-content" className={styles.content} tabIndex={-1}>
@@ -231,7 +295,22 @@ export function DemoWorkspace({
               persistedProfiles ? "demoPersistedNotice" : "demoWorkspaceNotice",
             )}
           </p>
-          {exploring ? (
+          {matching ? (
+            <DemoMatch />
+          ) : offerPreview ? (
+            <DemoOfferPreview
+              partnerId={params.get("partner") ?? ""}
+              skill={params.get("skill") ?? ""}
+              matchId={params.get("match") ?? ""}
+            />
+          ) : walletView && accountId ? (
+            <DemoWallet
+              key={accountId}
+              onWalletChange={(wallet) =>
+                setWalletState({ owner: accountId, wallet })
+              }
+            />
+          ) : exploring ? (
             persistedProfiles ? (
               <DemoCatalog
                 key={`${accountId ?? "guest"}:${initialQuery}`}

@@ -31,7 +31,7 @@ function toProfile({ details, ...identity }: ProfileRow): DemoProfile {
   return { ...details, ...identity };
 }
 
-function recordEvent(
+export function recordDemoEvent(
   connection: EventWriter,
   eventName: DemoEventKind,
   actorProfileId: string,
@@ -70,7 +70,7 @@ export function writeDemoProfile(accountId: string, input: DemoProfileInput) {
         set: { details, visible, updatedAt },
       })
       .returning(profileColumns);
-    await recordEvent(
+    await recordDemoEvent(
       tx,
       "onboarding_completed",
       profile.id,
@@ -135,7 +135,7 @@ export async function listDemoProfiles(
   if (accountId && (q || city || language || side || saved)) {
     const actor = await getDemoProfile(accountId);
     if (actor)
-      await recordEvent(db, "search_performed", actor.id, {
+      await recordDemoEvent(db, "search_performed", actor.id, {
         resultCount: rows.length,
         filteredByCity: Boolean(city),
         filteredByLanguage: Boolean(language),

@@ -1,0 +1,91 @@
+import type {
+  DemoProfile,
+  DemoPublicProfile,
+} from "@/src/contracts/demo-profile";
+import type { DemoMatchCandidate } from "@/src/contracts/demo-match";
+
+function normalized(value: string): string {
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}+#.]+/gu, " ")
+    .trim()
+    .replace(/\.$/, "");
+}
+
+export function interpretLearningGoal(
+  goal: string,
+  knownSkills: readonly string[],
+): string | null {
+  const intentSeparator =
+    /(?:→|->|\bto learn\b|\blearn\b|\bstudy\b|хочу изучить|изучить|освоить|үйренгім келеді|үйрену)/giu;
+  const segments = goal.split(intentSeparator);
+  const target = ` ${normalized(segments.at(-1) ?? goal)} `;
+  const skills = [...new Set(knownSkills)].sort((a, b) => b.length - a.length);
+  return (
+    skills.find((skill) => target.includes(` ${normalized(skill)} `)) ?? null
+  );
+}
+
+export function rankDemoMatches(
+  profile: DemoProfile,
+  catalog: readonly DemoPublicProfile[],
+  learningSkill: string,
+): DemoMatchCandidate[] {
+  const goal = normalized(learningSkill);
+  const canTeach = new Map(
+    profile.teachSkills.map(({ name }) => [normalized(name), name]),
+  );
+  const candidates: DemoMatchCandidate[] = [];
+  for (const partner of catalog) {
+    if (partner.id === profile.id || partner.availability.length === 0)
+      continue;
+    const lesson = partner.teachSkills.find(
+      ({ name }) => normalized(name) === goal,
+    );
+    if (!lesson) continue;
+    const reciprocal =
+      partner.learnSkills
+        .map(({ name }) => canTeach.get(normalized(name)))
+        .find((skill) => skill !== undefined) ?? null;
+    const overlaps = profile.availability.some((a) =>
+      partner.availability.some(
+        (b) => a.day === b.day && a.start < b.end && b.start < a.end,
+      ),
+    );
+    const sharedLanguage = profile.languages.some((language) =>
+      partner.languages.includes(language),
+    );
+    const factors = {
+      goal: 40,
+      mutual: reciprocal ? 25 : 0,
+      time: overlaps ? 15 : 0,
+      language: sharedLanguage ? 10 : 0,
+      reliability: 5,
+    };
+    const raw =
+      factors.goal +
+      factors.mutual +
+      factors.time +
+      factors.language +
+      factors.reliability;
+    candidates.push({
+      id: partner.id,
+      name: partner.displayName,
+      city: partner.city,
+      kind: reciprocal ? "SWAP" : "LESSON",
+      score: reciprocal ? raw : Math.round((raw * 100) / 75),
+      teach: reciprocal,
+      learn: lesson.name,
+      factors,
+    });
+  }
+  return candidates
+    .sort(
+      (a, b) =>
+        Number(b.kind === "SWAP") - Number(a.kind === "SWAP") ||
+        b.score - a.score ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, 20);
+}

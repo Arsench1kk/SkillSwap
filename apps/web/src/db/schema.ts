@@ -36,6 +36,13 @@ export {
   demoWalletEntries,
 } from "./demo-wallet-schema";
 
+export {
+  demoAdmins,
+  demoAgreements,
+  demoExchangeKind,
+  demoExchangeStatus,
+} from "./demo-exchange-schema";
+
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
   dataType() {
     return "bytea";

@@ -8,6 +8,9 @@ import {
   ArrowRightLeft,
   Bell,
   Compass,
+  CalendarDays,
+  ArrowLeftRight,
+  ShieldAlert,
   Home,
   LockKeyhole,
   UserRound,
@@ -22,7 +25,11 @@ import type { DemoProfile } from "@/src/contracts/demo-profile";
 import { DemoProfileEditor } from "./profile-editor";
 import { DemoCatalog } from "./demo-catalog";
 import { DemoMatch } from "./demo-match";
-import { DemoOfferPreview } from "./demo-offer-preview";
+import { DemoOffer } from "./demo-offer";
+import { DemoExchanges } from "./demo-exchanges";
+import { DemoSessions } from "./demo-sessions";
+import { DemoSessionRoom } from "./demo-session-room";
+import { DemoDisputes } from "./demo-disputes";
 import { DemoWallet, type DemoWalletSnapshot } from "./demo-wallet";
 import styles from "./demo-workspace.module.css";
 
@@ -82,6 +89,31 @@ export function DemoWorkspace({
   const matching = persistedProfiles && Boolean(accountId) && view === "match";
   const offerPreview =
     persistedProfiles && Boolean(accountId) && view === "offer";
+  const exchanges =
+    persistedProfiles && Boolean(accountId) && view === "exchanges";
+  const sessions =
+    persistedProfiles && Boolean(accountId) && view === "sessions";
+  const room = persistedProfiles && Boolean(accountId) && view === "room";
+  const disputes =
+    persistedProfiles && Boolean(accountId) && view === "disputes";
+  const [adminOwner, setAdminOwner] = useState<string>();
+  useEffect(() => {
+    if (!persistedProfiles || !accountId) return;
+    const controller = new AbortController();
+    const owner = accountId;
+    async function checkAdmin() {
+      const response = await fetch("/api/demo/permissions", {
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const permissions: { admin: boolean } = await response.json();
+      if (!controller.signal.aborted && permissions.admin) setAdminOwner(owner);
+    }
+    void checkAdmin().catch(() => {});
+    return () => controller.abort();
+  }, [persistedProfiles, accountId]);
+
   const walletView =
     persistedProfiles && Boolean(accountId) && view === "wallet";
   const [walletState, setWalletState] = useState<{
@@ -105,7 +137,7 @@ export function DemoWorkspace({
     }
     void loadWallet().catch(() => {});
     return () => controller.abort();
-  }, [accountId, persistedProfiles, walletView]);
+  }, [accountId, persistedProfiles, walletView, view]);
   const [profileResult, setProfileResult] = useState<ProfileResult | null>(
     null,
   );
@@ -247,7 +279,11 @@ export function DemoWorkspace({
               editingProfile ||
               matching ||
               offerPreview ||
-              walletView
+              walletView ||
+              exchanges ||
+              sessions ||
+              room ||
+              disputes
                 ? undefined
                 : "page"
             }
@@ -282,6 +318,33 @@ export function DemoWorkspace({
               </Link>
             </>
           )}
+          {persistedProfiles && accountId && (
+            <>
+              <Link
+                href="/demo?view=exchanges"
+                aria-current={exchanges ? "page" : undefined}
+              >
+                <ArrowLeftRight size={19} aria-hidden="true" />{" "}
+                {t("demoExchangeList")}
+              </Link>
+              <Link
+                href="/demo?view=sessions"
+                aria-current={sessions || room ? "page" : undefined}
+              >
+                <CalendarDays size={19} aria-hidden="true" />{" "}
+                {t("demoSessionListTitle")}
+              </Link>
+              {adminOwner === accountId && (
+                <Link
+                  href="/demo?view=disputes"
+                  aria-current={disputes ? "page" : undefined}
+                >
+                  <ShieldAlert size={19} aria-hidden="true" />{" "}
+                  {t("demoDisputeTitle")}
+                </Link>
+              )}
+            </>
+          )}
         </nav>
 
         <main id="demo-content" className={styles.content} tabIndex={-1}>
@@ -298,11 +361,22 @@ export function DemoWorkspace({
           {matching ? (
             <DemoMatch />
           ) : offerPreview ? (
-            <DemoOfferPreview
+            <DemoOffer
               partnerId={params.get("partner") ?? ""}
               skill={params.get("skill") ?? ""}
               matchId={params.get("match") ?? ""}
             />
+          ) : exchanges ? (
+            <DemoExchanges id={params.get("id") ?? undefined} />
+          ) : sessions ? (
+            <DemoSessions />
+          ) : room ? (
+            <DemoSessionRoom
+              exchangeId={params.get("exchange") ?? ""}
+              lessonId={params.get("lesson") ?? ""}
+            />
+          ) : disputes ? (
+            <DemoDisputes />
           ) : walletView && accountId ? (
             <DemoWallet
               key={accountId}

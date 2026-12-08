@@ -47,3 +47,11 @@ preserve the owner's total. Transfers preserve total supply. Rewards and success
 simulated top-ups issue SC once. Failed authorization, insufficient funds, expiry
 before acceptance and unsuccessful checkout preserve balances. Use the plan's
 WUSL definition and report confirmed sessions and rating coverage separately.
+
+## Demo timing defaults
+
+E06 uses a 48-hour offer window, a 14-day slot horizon and a 48-hour confirmation
+window after the last scheduled lesson. These apply to the isolated course
+demo. Participants can open a simulated room before the scheduled time for
+the defense. A missed confirmation deadline preserves the reserve for review.
+The existing pilot windows continue to govern legacy private links.

@@ -1,0 +1,127 @@
+import { z } from "zod";
+
+export const demoExchangeKinds = ["SWAP", "LESSON"] as const;
+export const demoExchangeStatuses = [
+  "proposed",
+  "scheduled",
+  "in_progress",
+  "disputed",
+  "completed",
+  "cancelled",
+  "declined",
+  "expired",
+  "resolved",
+] as const;
+export const demoLessonStatuses = [
+  "scheduled",
+  "started",
+  "awaiting",
+  "confirmed",
+  "cancelled",
+] as const;
+export const demoDisputeDecisions = [
+  "initiator_fulfilled",
+  "partner_fulfilled",
+  "refund_all",
+  "fulfill",
+] as const;
+
+export const exchangeRules = {
+  offerHours: 48,
+  fulfillmentHours: 14 * 24,
+  confirmationHours: 48,
+  minutes: 45,
+} as const;
+
+const slots = z
+  .array(z.iso.datetime({ offset: true }))
+  .min(1)
+  .max(2);
+const revision = z.number().int().min(1);
+
+export const demoExchangeInput = z.strictObject({
+  id: z.uuid(),
+  partner: z.uuid(),
+  match: z.uuid(),
+  skill: z.string().trim().min(1).max(50),
+  kind: z.enum(demoExchangeKinds),
+  slots,
+  goal: z.string().trim().min(1).max(280),
+});
+
+export const demoExchangeAction = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("accept"), revision }),
+  z.strictObject({ action: z.literal("decline"), revision }),
+  z.strictObject({ action: z.literal("counter"), revision, slots }),
+  z.strictObject({ action: z.literal("reschedule"), revision, slots }),
+  z.strictObject({ action: z.literal("cancel") }),
+  z.strictObject({ action: z.literal("start"), lessonId: z.uuid() }),
+  z.strictObject({ action: z.literal("teach_complete"), lessonId: z.uuid() }),
+  z.strictObject({ action: z.literal("confirm"), lessonId: z.uuid() }),
+  z.strictObject({
+    action: z.literal("dispute"),
+    reason: z.string().trim().min(5).max(280),
+  }),
+]);
+
+export const demoDisputeInput = z.strictObject({
+  decision: z.enum(demoDisputeDecisions),
+  note: z.string().trim().min(5).max(280),
+});
+
+export type DemoExchangeKind = (typeof demoExchangeKinds)[number];
+export type DemoExchangeStatus = (typeof demoExchangeStatuses)[number];
+export type DemoLessonStatus = (typeof demoLessonStatuses)[number];
+export type DemoDisputeDecision = (typeof demoDisputeDecisions)[number];
+export type DemoExchangeInput = z.infer<typeof demoExchangeInput>;
+export type DemoExchangeAction = z.infer<typeof demoExchangeAction>;
+export type DemoDisputeInput = z.infer<typeof demoDisputeInput>;
+
+type Dispute = {
+  reason: string;
+  decision: DemoDisputeDecision | null;
+  note: string | null;
+};
+
+export type DemoExchange = {
+  id: string;
+  kind: DemoExchangeKind;
+  status: DemoExchangeStatus;
+  revision: number;
+  partner: string;
+  isInitiator: boolean;
+  needsDecision: boolean;
+  cost: number;
+  goal: string;
+  createdAt: string;
+  expiresAt: string;
+  deadlineAt: string | null;
+  lessons: {
+    id: string;
+    skill: string;
+    role: "teach" | "learn";
+    startsAt: string;
+    status: DemoLessonStatus;
+  }[];
+  cancellation: "none" | "requested_by_you" | "requested_by_partner";
+  dispute: Dispute | null;
+  resolution: string | null;
+  held: number;
+};
+
+export type DemoDispute = {
+  id: string;
+  kind: DemoExchangeKind;
+  status: DemoExchangeStatus;
+  createdAt: string;
+  dispute: Dispute | null;
+  parties: [string, string];
+  lessons: {
+    id: string;
+    skill: string;
+    teacher: string;
+    startsAt: string;
+    status: DemoLessonStatus;
+  }[];
+  cost: number;
+};

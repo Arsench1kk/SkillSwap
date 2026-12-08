@@ -5,6 +5,207 @@ export type TranslationCatalog = Partial<Record<MessageKey, string>>;
 
 export const translations = {
   ru: {
+    demoSessionListTitle: "Занятия",
+    demoSessionListIntro:
+      "Посмотрите, когда вы учитесь или преподаёте, и откройте демокомнату нужного занятия.",
+    demoSessionListHeading: "Ваши занятия",
+    demoSessionListFilter: "Фильтр занятий",
+    demoSessionUpcoming: "Предстоящие",
+    demoSessionPast: "Прошедшие",
+    demoSessionListLoading: "Загружаем занятия…",
+    demoSessionListUnavailable: "Не удалось загрузить занятия.",
+    demoSessionEmptyUpcoming:
+      "Следующее занятие появится здесь, когда вы согласуете время.",
+    demoSessionEmptyPast: "Здесь появятся завершённые и отменённые занятия.",
+    demoSessionScheduled: "Запланировано",
+    demoSessionStarted: "Идёт занятие",
+    demoSessionAwaiting: "Ожидает подтверждения",
+    demoSessionConfirmed: "Подтверждено",
+    demoSessionCancelled: "Отменено",
+    demoSessionClosed: "Закрыто",
+    demoSessionOnHold: "Приостановлено",
+    demoSessionYouTeach: "Вы преподаёте",
+    demoSessionYouLearn: "Вы учитесь",
+    demoSessionOpenRoom: "Открыть демокомнату",
+    demoSessionViewSession: "Посмотреть занятие",
+    demoSessionBackList: "Все занятия",
+    demoSessionOpenExchange: "Открыть договорённость",
+    demoSessionSimulation: "Имитация встречи",
+    demoSessionRoomTitle: "Демокомната занятия",
+    demoSessionRoomIntro:
+      "Используйте эту комнату для репетиции занятия и подтверждения результата.",
+    demoSessionRoomLoading: "Открываем демокомнату…",
+    demoSessionRoomUnavailable:
+      "Это занятие недоступно. Вернитесь к списку занятий.",
+    demoSessionConnection: "Не удалось загрузить занятие. Повторите попытку.",
+    demoSessionDetails: "Детали занятия",
+    demoSessionYourRole: "Ваша роль",
+    demoSessionPartner: "Партнёр",
+    demoSessionStartsAt: "Начало",
+    demoSessionDuration: "Занятие на 45 минут",
+    demoSessionGuaranteeHeld:
+      "Резерв остаётся заблокированным, пока администратор демоверсии рассматривает спор.",
+    demoSessionWaitingTeacher: "Партнёр начнёт занятие из своей демокомнаты.",
+    demoSessionWaitingLearner:
+      "Теперь партнёр может подтвердить занятие в своей комнате.",
+    demoSessionStart: "Начать демозанятие",
+    demoSessionMarkDelivered: "Отметить занятие проведённым",
+    demoSessionConfirm: "Подтвердить занятие",
+    demoSessionRefresh: "Обновить занятие",
+    demoSessionSaving: "Сохраняем занятие…",
+    demoSessionDeliverySaved:
+      "Проведение отмечено. Партнёр может подтвердить занятие.",
+    demoSessionConfirmationSaved:
+      "Занятие подтверждено. Откройте договорённость, чтобы проверить её статус.",
+    demoSessionReportSaved:
+      "Сообщение отправлено на рассмотрение. Резерв остаётся заблокированным.",
+    demoSessionActionChanged:
+      "Занятие изменилось. Обновите страницу, чтобы увидеть доступные действия.",
+    demoSessionActionError:
+      "Не удалось сохранить действие. Обновите занятие перед повторной попыткой.",
+    demoSessionReport: "Сообщить о проблеме",
+    demoSessionReportEffect:
+      "Администратор демоверсии рассмотрит ваше сообщение. На это время резерв останется заблокированным.",
+    demoSessionReportReason: "Что произошло?",
+    demoSessionSendReport: "Отправить сообщение",
+    demoDisputeAdminMode: "Администратор демоверсии",
+    demoDisputeTitle: "Споры",
+    demoDisputeIntro:
+      "Проверьте сообщение и записи о занятиях прежде, чем вынести решение по резерву.",
+    demoDisputeLoading: "Загружаем споры…",
+    demoDisputeForbidden:
+      "Войдите как администратор демоверсии, чтобы рассматривать споры.",
+    demoDisputeUnavailable: "Не удалось загрузить споры. Повторите попытку.",
+    demoDisputePending: "Ожидают рассмотрения",
+    demoDisputeRefresh: "Обновить споры",
+    demoDisputeEmpty: "Нет споров, ожидающих рассмотрения.",
+    demoDisputeResolved: "Решено",
+    demoDisputeOpen: "Открытый спор",
+    demoDisputeSwap: "Обмен · гарантия с каждого",
+    demoDisputeLesson: "Занятие · согласованная цена",
+    demoDisputeReportedProblem: "Сообщение о проблеме",
+    demoDisputeSavedDecision: "Записанное решение",
+    demoDisputeDecision: "Выберите подтверждённый исход",
+    demoDisputePartyFulfilled:
+      "Обязательство выполнил только один участник: {participant}",
+    demoDisputeRefundAll: "Вернуть весь резерв",
+    demoDisputeFulfill: "Оба студента выполнили договорённость",
+    demoDisputeFulfillLesson: "Занятие проведено",
+    demoDisputeDecisionNote: "Причина решения",
+    demoDisputeChanged:
+      "Спор изменился. Обновите список перед принятием решения.",
+    demoDisputeDecisionError:
+      "Записи о занятиях не подтверждают этот исход. Проверьте сведения и выберите ещё раз.",
+    demoDisputeSaveError:
+      "Не удалось сохранить решение. Обновите список перед повторной попыткой.",
+    demoDisputeSaving: "Сохраняем решение…",
+    demoDisputeResolve: "Разрешить спор",
+    demoExchangeAccept: "Принять предложение",
+    demoExchangeActions: "Действия с обменом",
+    demoExchangeActive: "Активные",
+    demoExchangeAll: "Все обмены",
+    demoExchangeBack: "К списку обменов",
+    demoExchangeCancelAsk: "Запросить отмену",
+    demoExchangeCancelConfirm: "Подтвердить отмену",
+    demoExchangeCancelIncoming:
+      "Партнёр попросил об отмене. Подтвердите, чтобы завершить договорённость.",
+    demoExchangeCancelProposal: "Отменить предложение",
+    demoExchangeCancelWaiting: "Ждём, когда партнёр подтвердит отмену.",
+    demoExchangeChangedError:
+      "Условия изменились. Обновите данные обмена и проверьте условия.",
+    demoExchangeConflictError:
+      "Время занятия пересекается с другой встречей. Выберите другое время.",
+    demoExchangeCounter: "Предложить другое время",
+    demoExchangeDeadline: "Срок выполнения договорённости",
+    demoExchangeDecision: "Решение",
+    demoExchangeDecline: "Отклонить предложение",
+    demoExchangeDetail: "Детали обмена",
+    demoExchangeDetailLoadError:
+      "Не удалось открыть обмен. Обновите страницу или вернитесь к списку.",
+    demoExchangeDispute: "Спор",
+    demoExchangeDisputeHeld:
+      "SkillCoins остаются в резерве, пока администратор рассматривает спор.",
+    demoExchangeFilter: "Фильтры обменов",
+    demoExchangeFilteredEmpty: "В этой категории пока нет обменов.",
+    demoExchangeFundsError:
+      "У одного из участников недостаточно доступных SkillCoins для принятия условий.",
+    demoExchangeHistory: "История",
+    demoExchangeIncoming: "Входящие",
+    demoExchangeInvalidOffer:
+      "Проверьте навык и время занятий или выберите актуальный результат подбора.",
+    demoExchangeInvalidTime:
+      "Выберите будущее время занятий в пределах указанного срока.",
+    demoExchangeLearnTime: "Время занятия, на котором вы учитесь",
+    demoExchangeLessonAwaiting: "Ждёт подтверждения",
+    demoExchangeLessonConfirmed: "Подтверждено",
+    demoExchangeLessonCost: "Стоимость занятия",
+    demoExchangeLessonScheduled: "Запланировано",
+    demoExchangeLessonSettled:
+      "Ученик подтвердил занятие. Зарезервированные SkillCoins перечислены преподавателю.",
+    demoExchangeLessonStarted: "Началось",
+    demoExchangeLessonTerms:
+      "Ученик резервирует стоимость занятия. Преподаватель получит монеты после подтверждения занятия учеником.",
+    demoExchangeLessonTimes: "Время занятий",
+    demoExchangeLessons: "Занятия",
+    demoExchangeList: "Обмены",
+    demoExchangeListEmpty:
+      "Найдите партнёра, чтобы отправить первое предложение.",
+    demoExchangeListIntro:
+      "Здесь можно посмотреть предложения, согласованные занятия и прошлые обмены.",
+    demoExchangeListLoadError: "Не удалось загрузить обмены.",
+    demoExchangeNotAllowed:
+      "Действие недоступно для этого обмена. Обновите страницу, чтобы проверить его статус.",
+    demoExchangeOfferExpires: "Срок действия предложения",
+    demoExchangeOpenRoom: "Открыть комнату занятия",
+    demoExchangeOutgoing: "Исходящие",
+    demoExchangePerStudent: "Гарантия с каждого участника",
+    demoExchangeReason: "Причина",
+    demoExchangeReasonRequired: "Опишите проблему хотя бы пятью символами.",
+    demoExchangeRefresh: "Обновить",
+    demoExchangeReport: "Сообщить о проблеме",
+    demoExchangeReschedule: "Перенести занятия",
+    demoExchangeResolutionFulfill:
+      "Администратор подтвердил, что договорённость выполнена.",
+    demoExchangeResolutionInitiator:
+      "Участник, отправивший первое предложение, выполнил договорённость.",
+    demoExchangeResolutionPartner:
+      "Участник, получивший первое предложение, выполнил договорённость.",
+    demoExchangeResolutionRefund:
+      "Администратор вернул зарезервированные SkillCoins.",
+    demoExchangeSaveError:
+      "Не удалось сохранить изменения обмена. Попробуйте ещё раз.",
+    demoExchangeSend: "Отправить предложение",
+    demoExchangeSendReport: "Отправить сообщение о проблеме",
+    demoExchangeSendTerms:
+      "SkillCoins резервируются после согласия обоих студентов.",
+    demoExchangeSendTimes: "Отправить предложенное время",
+    demoExchangeStatusCancelled: "Отменён",
+    demoExchangeStatusCompleted: "Завершён",
+    demoExchangeStatusDeclined: "Отклонён",
+    demoExchangeStatusDisputed: "На рассмотрении спора",
+    demoExchangeStatusExpired: "Истёк",
+    demoExchangeStatusProgress: "В процессе",
+    demoExchangeStatusProposed: "Предложен",
+    demoExchangeStatusResolved: "Спор решён",
+    demoExchangeStatusScheduled: "Запланирован",
+    demoExchangeSwapSettled:
+      "Оба занятия подтверждены. Гарантийные взносы возвращены участникам.",
+    demoExchangeSwapTerms:
+      "Каждый участник проводит одно занятие на 45 минут и резервирует одинаковое количество SkillCoins. Оба взноса возвращаются после подтверждения двух занятий.",
+    demoExchangeTeachTime: "Время занятия, которое вы проводите",
+    demoExchangeView: "Открыть обмен",
+    demoExchangeWaiting: "Партнёр должен рассмотреть текущие условия.",
+    demoExchangeYourDecision: "Партнёр ждёт вашего решения.",
+    demoExchangeYourReserve: "Ваши зарезервированные SkillCoins",
+    demoExchangeGoalRequired: "Укажите цель обучения.",
+    demoExchangeDeadlinePassed: "Срок выполнения договорённости истёк.",
+    demoExchangePartnerUnavailable:
+      "Этот партнёр недоступен. Вернитесь к подбору и выберите другого студента.",
+    demoExchangeOfferWindow:
+      "У партнёра есть {hours} ч, чтобы ответить на предложение.",
+    demoExchangeTimeWindow: "Выберите время занятий в ближайшие {days} дней.",
+    demoExchangeOverlappingTimes:
+      "Занятия пересекаются. Выберите для них разное время.",
     demoWalletTitle: "Кошелёк",
     demoWalletIntro: "Следите за доступными SkillCoins и резервами по обменам.",
     demoWalletBalances: "Ваши SkillCoins",
@@ -963,6 +1164,206 @@ export const translations = {
       "Разберите задачу онлайн и определите следующий шаг.",
   } satisfies TranslationCatalog,
   kk: {
+    demoSessionListTitle: "Сабақтар",
+    demoSessionListIntro:
+      "Қашан үйрететініңізді немесе үйренетініңізді қарап, сабақтың демо бөлмесін ашыңыз.",
+    demoSessionListHeading: "Сіздің сабақтарыңыз",
+    demoSessionListFilter: "Сабақтарды сүзу",
+    demoSessionUpcoming: "Алдағы",
+    demoSessionPast: "Өткен",
+    demoSessionListLoading: "Сабақтар жүктелуде…",
+    demoSessionListUnavailable: "Сабақтарыңызды жүктеу мүмкін болмады.",
+    demoSessionEmptyUpcoming:
+      "Уақытты келіскенде, келесі сабақ осы жерде көрсетіледі.",
+    demoSessionEmptyPast:
+      "Аяқталған және тоқтатылған сабақтар осы жерде көрсетіледі.",
+    demoSessionScheduled: "Жоспарланды",
+    demoSessionStarted: "Сабақ жүріп жатыр",
+    demoSessionAwaiting: "Растау күтілуде",
+    demoSessionConfirmed: "Расталды",
+    demoSessionCancelled: "Тоқтатылды",
+    demoSessionClosed: "Жабылды",
+    demoSessionOnHold: "Тоқтатыла тұрды",
+    demoSessionYouTeach: "Сіз үйретесіз",
+    demoSessionYouLearn: "Сіз үйренесіз",
+    demoSessionOpenRoom: "Демо бөлмені ашу",
+    demoSessionViewSession: "Сабақты көру",
+    demoSessionBackList: "Барлық сабақтар",
+    demoSessionOpenExchange: "Келісімді ашу",
+    demoSessionSimulation: "Кездесу симуляциясы",
+    demoSessionRoomTitle: "Сабақтың демо бөлмесі",
+    demoSessionRoomIntro:
+      "Осы бөлмеде сабақты көрсетіп, оның нәтижесін бірге растаңыз.",
+    demoSessionRoomLoading: "Демо бөлме ашылуда…",
+    demoSessionRoomUnavailable:
+      "Бұл сабақ қолжетімсіз. Сабақтар тізіміне қайтыңыз.",
+    demoSessionConnection: "Сабақты жүктеу мүмкін болмады. Қайта көріңіз.",
+    demoSessionDetails: "Сабақ мәліметтері",
+    demoSessionYourRole: "Сіздің рөліңіз",
+    demoSessionPartner: "Серіктес",
+    demoSessionStartsAt: "Басталуы",
+    demoSessionDuration: "45 минуттық сабақ",
+    demoSessionGuaranteeHeld:
+      "Демо әкімшісі дауды қарағанша, монеталар резервте қалады.",
+    demoSessionWaitingTeacher: "Серіктес сабақты өз демо бөлмесінен бастайды.",
+    demoSessionWaitingLearner:
+      "Енді серіктес сабақты өз бөлмесінен растай алады.",
+    demoSessionStart: "Демо сабақты бастау",
+    demoSessionMarkDelivered: "Сабақты өткізілген деп белгілеу",
+    demoSessionConfirm: "Сабақты растау",
+    demoSessionRefresh: "Сабақты жаңарту",
+    demoSessionSaving: "Сабақ сақталуда…",
+    demoSessionDeliverySaved:
+      "Өткізілгені белгіленді. Серіктес сабақты растай алады.",
+    demoSessionConfirmationSaved:
+      "Сабақ расталды. Күйін тексеру үшін келісімді ашыңыз.",
+    demoSessionReportSaved:
+      "Хабарлама қарауға жіберілді. Монеталар резервте қалды.",
+    demoSessionActionChanged:
+      "Сабақ өзгерді. Қолжетімді әрекеттерді көру үшін оны жаңартыңыз.",
+    demoSessionActionError:
+      "Әрекетті сақтау мүмкін болмады. Қайталап көрмес бұрын сабақты жаңартыңыз.",
+    demoSessionReport: "Мәселе туралы хабарлау",
+    demoSessionReportEffect:
+      "Демо әкімшісі хабарламаңызды қарайды. Қарау кезінде монеталар резервте қалады.",
+    demoSessionReportReason: "Не болды?",
+    demoSessionSendReport: "Хабарламаны жіберу",
+    demoDisputeAdminMode: "Демо әкімшісі",
+    demoDisputeTitle: "Даулар",
+    demoDisputeIntro:
+      "Резерв бойынша шешім қабылдамас бұрын хабарламаны және сабақ жазбаларын тексеріңіз.",
+    demoDisputeLoading: "Даулар жүктелуде…",
+    demoDisputeForbidden: "Дауларды қарау үшін демо әкімшісі ретінде кіріңіз.",
+    demoDisputeUnavailable: "Дауларды жүктеу мүмкін болмады. Қайта көріңіз.",
+    demoDisputePending: "Қаралуда",
+    demoDisputeRefresh: "Дауларды жаңарту",
+    demoDisputeEmpty: "Қарауды күткен даулар жоқ.",
+    demoDisputeResolved: "Шешілді",
+    demoDisputeOpen: "Ашық дау",
+    demoDisputeSwap: "Алмасу · әр студенттің кепілі",
+    demoDisputeLesson: "Сабақ · келісілген баға",
+    demoDisputeReportedProblem: "Хабарланған мәселе",
+    demoDisputeSavedDecision: "Тіркелген шешім",
+    demoDisputeDecision: "Расталған нәтижені таңдаңыз",
+    demoDisputePartyFulfilled:
+      "Міндеттемені орындаған жалғыз қатысушы: {participant}",
+    demoDisputeRefundAll: "Резервтегі барлық монетаны қайтару",
+    demoDisputeFulfill: "Екі студент те келісімді орындады",
+    demoDisputeFulfillLesson: "Сабақ өткізілді",
+    demoDisputeDecisionNote: "Шешімнің себебі",
+    demoDisputeChanged:
+      "Дау өзгерді. Шешім қабылдамас бұрын тізімді жаңартыңыз.",
+    demoDisputeDecisionError:
+      "Сабақ жазбалары бұл нәтижені растамайды. Деректерді қарап, қайта таңдаңыз.",
+    demoDisputeSaveError:
+      "Шешімді сақтау мүмкін болмады. Қайталап көрмес бұрын тізімді жаңартыңыз.",
+    demoDisputeSaving: "Шешім сақталуда…",
+    demoDisputeResolve: "Дауды шешу",
+    demoExchangeAccept: "Ұсынысты қабылдау",
+    demoExchangeActions: "Алмасу әрекеттері",
+    demoExchangeActive: "Белсенді",
+    demoExchangeAll: "Барлық алмасу",
+    demoExchangeBack: "Алмасуларға оралу",
+    demoExchangeCancelAsk: "Бас тартуды сұрау",
+    demoExchangeCancelConfirm: "Бас тартуды растау",
+    demoExchangeCancelIncoming:
+      "Серіктес келісімнен бас тартуды сұрады. Келісімді аяқтау үшін растаңыз.",
+    demoExchangeCancelProposal: "Ұсыныстан бас тарту",
+    demoExchangeCancelWaiting: "Серіктестің бас тартуды растауын күтеміз.",
+    demoExchangeChangedError:
+      "Шарттар өзгерді. Әрекет жасамас бұрын алмасу деректерін жаңартыңыз.",
+    demoExchangeConflictError:
+      "Сабақ уақыты басқа кездесумен қабаттасады. Басқа уақытты таңдаңыз.",
+    demoExchangeCounter: "Басқа уақыт ұсыну",
+    demoExchangeDeadline: "Келісімді орындау мерзімі",
+    demoExchangeDecision: "Шешім",
+    demoExchangeDecline: "Ұсынысты қабылдамау",
+    demoExchangeDetail: "Алмасу мәліметтері",
+    demoExchangeDetailLoadError:
+      "Алмасу ашылмады. Жаңартыңыз немесе алмасулар тізіміне оралыңыз.",
+    demoExchangeDispute: "Дау",
+    demoExchangeDisputeHeld:
+      "Әкімші дауды қарайтын кезде SkillCoins резервте қалады.",
+    demoExchangeFilter: "Алмасуларды сүзу",
+    demoExchangeFilteredEmpty: "Бұл санатта алмасу жоқ.",
+    demoExchangeFundsError:
+      "Шарттарды қабылдау үшін бір студенттің қолжетімді SkillCoins монеталары жеткіліксіз.",
+    demoExchangeHistory: "Тарих",
+    demoExchangeIncoming: "Кіріс ұсыныстар",
+    demoExchangeInvalidOffer:
+      "Дағды мен сабақ уақытын тексеріңіз немесе іріктеудің соңғы нәтижесін таңдаңыз.",
+    demoExchangeInvalidTime:
+      "Сабақ уақытын көрсетілген мерзім ішінен таңдаңыз.",
+    demoExchangeLearnTime: "Үйренетін сабақ уақыты",
+    demoExchangeLessonAwaiting: "Растауды күтуде",
+    demoExchangeLessonConfirmed: "Расталды",
+    demoExchangeLessonCost: "Сабақ құны",
+    demoExchangeLessonScheduled: "Жоспарланды",
+    demoExchangeLessonSettled:
+      "Үйренуші сабақты растады. Резервтегі SkillCoins монеталары сабақ өткізген студентке аударылды.",
+    demoExchangeLessonStarted: "Басталды",
+    demoExchangeLessonTerms:
+      "Үйренуші сабақ құнын резервке қояды. Үйренуші сабақты растаған соң, монеталар сабақ өткізген студентке аударылады.",
+    demoExchangeLessonTimes: "Сабақ уақыты",
+    demoExchangeLessons: "Сабақтар",
+    demoExchangeList: "Алмасулар",
+    demoExchangeListEmpty:
+      "Алғашқы ұсынысыңызды жіберу үшін дағды бойынша серіктес табыңыз.",
+    demoExchangeListIntro:
+      "Ұсыныстарды, келісілген сабақтарды және бұрынғы алмасуларды қараңыз.",
+    demoExchangeListLoadError: "Алмасулар жүктелмеді.",
+    demoExchangeNotAllowed:
+      "Бұл алмасуда бұл әрекет қолжетімсіз. Күйін тексеру үшін жаңартыңыз.",
+    demoExchangeOfferExpires: "Ұсыныстың жарамдылық мерзімі",
+    demoExchangeOpenRoom: "Сабақ бөлмесін ашу",
+    demoExchangeOutgoing: "Шығыс ұсыныстар",
+    demoExchangePerStudent: "Әр студенттің кепілдігі",
+    demoExchangeReason: "Себеп",
+    demoExchangeReasonRequired: "Мәселені кемінде бес таңбамен сипаттаңыз.",
+    demoExchangeRefresh: "Жаңарту",
+    demoExchangeReport: "Мәселе туралы хабарлау",
+    demoExchangeReschedule: "Сабақ уақытын өзгерту",
+    demoExchangeResolutionFulfill: "Әкімші келісімнің орындалғанын растады.",
+    demoExchangeResolutionInitiator:
+      "Алғашқы ұсынысты жіберген студент келісімді орындады.",
+    demoExchangeResolutionPartner:
+      "Алғашқы ұсынысты алған студент келісімді орындады.",
+    demoExchangeResolutionRefund:
+      "Әкімші резервтегі SkillCoins монеталарын қайтарды.",
+    demoExchangeSaveError: "Алмасу өзгерістері сақталмады. Қайталап көріңіз.",
+    demoExchangeSend: "Ұсыныс жіберу",
+    demoExchangeSendReport: "Мәселе туралы хабар жіберу",
+    demoExchangeSendTerms:
+      "Екі студент те шарттарды қабылдаған соң, SkillCoins резервке алынады.",
+    demoExchangeSendTimes: "Ұсынылған уақытты жіберу",
+    demoExchangeStatusCancelled: "Бас тартылды",
+    demoExchangeStatusCompleted: "Аяқталды",
+    demoExchangeStatusDeclined: "Қабылданбады",
+    demoExchangeStatusDisputed: "Дау қаралуда",
+    demoExchangeStatusExpired: "Мерзімі өтті",
+    demoExchangeStatusProgress: "Жүріп жатыр",
+    demoExchangeStatusProposed: "Ұсынылды",
+    demoExchangeStatusResolved: "Дау шешілді",
+    demoExchangeStatusScheduled: "Жоспарланды",
+    demoExchangeSwapSettled:
+      "Екі сабақ та расталды. Кепілдіктер екі студентке де қайтарылды.",
+    demoExchangeSwapTerms:
+      "Әр студент бір 45 минуттық сабақ өткізіп, бірдей мөлшерде SkillCoins резервке қояды. Екі сабақ та расталған соң, екі резерв те қайтарылады.",
+    demoExchangeTeachTime: "Үйрететін сабақ уақыты",
+    demoExchangeView: "Алмасуды ашу",
+    demoExchangeWaiting: "Серіктестің қазіргі шарттарды қарауын күтеміз.",
+    demoExchangeYourDecision: "Серіктес шешіміңізді күтіп отыр.",
+    demoExchangeYourReserve: "Резервтегі SkillCoins монеталарыңыз",
+    demoExchangeGoalRequired: "Үйрену мақсатын енгізіңіз.",
+    demoExchangeDeadlinePassed: "Келісімді орындау мерзімі өтті.",
+    demoExchangePartnerUnavailable:
+      "Бұл серіктес қолжетімсіз. Басқа студентті таңдау үшін іріктеуге оралыңыз.",
+    demoExchangeOfferWindow:
+      "Серіктесіңіз ұсынысқа {hours} сағат ішінде жауап бере алады.",
+    demoExchangeTimeWindow:
+      "Сабақ уақытын алдағы {days} күннің ішінен таңдаңыз.",
+    demoExchangeOverlappingTimes:
+      "Сабақ уақыты қабаттасады. Екі сабаққа бөлек уақыт таңдаңыз.",
     demoWalletTitle: "Әмиян",
     demoWalletIntro:
       "Қолдағы SkillCoins пен алмасуға сақталған кепілдерді бақылаңыз.",

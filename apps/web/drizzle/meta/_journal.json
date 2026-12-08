@@ -148,6 +148,13 @@
       "when": 1796762113181,
       "tag": "0020_product_demo_wallet",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796762580991,
+      "tag": "0021_product_demo_exchanges",
+      "breakpoints": true
     }
   ]
 }

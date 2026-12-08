@@ -2,7 +2,7 @@
 
 Updated 2026-12-09. Branch `codex/product-demo`. Baseline checked at
 `bd9de9282db79e857128a632c3e1748f213e3a46`, GitHub `main` and the supplied
-atlas source. E00–E05 are complete. E06 is in progress.
+atlas source. E00–E06 are complete. E07 is in progress.
 
 | Task | Status | Verified result |
 | --- | --- | --- |
@@ -16,8 +16,9 @@ atlas source. E00–E05 are complete. E06 is in progress.
 | E02.2–4 Connected first slice | PASS | Landing → course workspace → sample catalog. Better Auth signup and login use the same shell. Locale, fixtures and controls were verified in the browser. |
 | E03 | PASS | Verified profile onboarding, editing, public search, saves and visibility across two browser contexts. |
 | E04–E05 | PASS | Browser verified a grounded local match, a reloadable offer preview, one-way fallback, and idempotent simulated checkout. |
-| E06 | IN_PROGRESS | Implement persistent terms, two-confirmation lessons, disputes and one settlement. |
-| E07–E11 | TODO | Final acceptance remains open. |
+| E06 | PASS | Verified versioned terms, both protected session confirmations, atomic reserves, settlement and admin adjudication. |
+| E07 | IN_PROGRESS | Connect feedback, communication and notifications to the stored agreements. |
+| E08–E11 | TODO | Final acceptance remains open. |
 
 ## Baseline verification
 
@@ -94,3 +95,19 @@ atlas source. E00–E05 are complete. E06 is in progress.
   transaction as the corresponding state change. Ledger rows are append-only.
   Migration 0020 is demo-only. Checkout and matching are local simulations.
   The branch remains local.
+
+## E06 evidence and handoff
+
+- Two-account checks passed for reciprocal settlement, protected dispute
+  resolution, LESSON payment and an agreed cancellation. Both reserves
+  remained held after the first reciprocal lesson. Successful reciprocal
+  settlement added the limited bonus once. Confirmed one-sided default
+  moved only the losing reserve after admin review. Example balances include
+  the 20 SC profile reward, so each participant started at 320 SC.
+- Concurrent repeat acceptance, stale counteroffer revision and asymmetric
+  insufficient funds were checked. A rejected hold left both wallets intact.
+- E06-H01 for session, communications, growth and analytics work. Agreement
+  permissions are derived from Better Auth. `demo_agreements.lessons` contains
+  one or two obligations. Financial actions lock wallets in stable owner order
+  and commit with the agreement transition. Admin membership is explicitly
+  granted only through the isolated database command. Migration 0021 is local.

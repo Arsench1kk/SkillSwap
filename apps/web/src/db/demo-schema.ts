@@ -72,7 +72,18 @@ export type DemoEventKind =
   | "coins_transferred"
   | "topup_started"
   | "topup_succeeded"
-  | "topup_failed";
+  | "topup_failed"
+  | "offer_sent"
+  | "offer_accepted"
+  | "offer_declined"
+  | "offer_expired"
+  | "session_scheduled"
+  | "session_started"
+  | "session_confirmed"
+  | "exchange_cancelled"
+  | "exchange_completed"
+  | "dispute_opened"
+  | "dispute_resolved";
 export type DemoEventProperties = {
   resultCount?: number;
   filteredByCity?: boolean;
@@ -86,6 +97,8 @@ export type DemoEventProperties = {
   amount?: number;
   amountKzt?: number;
   reason?: string;
+  agreementId?: string;
+  sessionId?: string;
 };
 
 export const demoEvents = pgTable(

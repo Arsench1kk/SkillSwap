@@ -1,4 +1,201 @@
 export const messages = {
+  demoSessionListTitle: "Sessions",
+  demoSessionListIntro:
+    "See when you teach or learn and open the demo room for each lesson.",
+  demoSessionListHeading: "Your sessions",
+  demoSessionListFilter: "Filter sessions",
+  demoSessionUpcoming: "Upcoming",
+  demoSessionPast: "Past",
+  demoSessionListLoading: "Loading sessions…",
+  demoSessionListUnavailable: "Could not load your sessions.",
+  demoSessionEmptyUpcoming:
+    "Your next lesson appears here once you agree on a time.",
+  demoSessionEmptyPast: "Finished and cancelled lessons will appear here.",
+  demoSessionScheduled: "Scheduled",
+  demoSessionStarted: "In progress",
+  demoSessionAwaiting: "Awaiting confirmation",
+  demoSessionConfirmed: "Confirmed",
+  demoSessionCancelled: "Cancelled",
+  demoSessionClosed: "Closed",
+  demoSessionOnHold: "On hold",
+  demoSessionYouTeach: "You teach",
+  demoSessionYouLearn: "You learn",
+  demoSessionOpenRoom: "Open demo room",
+  demoSessionViewSession: "View session",
+  demoSessionBackList: "All sessions",
+  demoSessionOpenExchange: "Open exchange",
+  demoSessionSimulation: "Meeting simulation",
+  demoSessionRoomTitle: "Demo lesson room",
+  demoSessionRoomIntro:
+    "Use this room to rehearse the lesson and confirm it together.",
+  demoSessionRoomLoading: "Opening the demo room…",
+  demoSessionRoomUnavailable:
+    "This lesson is unavailable. Return to your sessions.",
+  demoSessionConnection: "Could not load the lesson. Try again.",
+  demoSessionDetails: "Lesson details",
+  demoSessionYourRole: "Your role",
+  demoSessionPartner: "Partner",
+  demoSessionStartsAt: "Starts at",
+  demoSessionDuration: "45-minute lesson",
+  demoSessionGuaranteeHeld:
+    "The reserve stays on hold while a demo administrator reviews the dispute.",
+  demoSessionWaitingTeacher:
+    "Your partner starts the lesson from their demo room.",
+  demoSessionWaitingLearner:
+    "Your partner can now confirm the lesson from their room.",
+  demoSessionStart: "Start demo lesson",
+  demoSessionMarkDelivered: "Mark lesson delivered",
+  demoSessionConfirm: "Confirm lesson",
+  demoSessionRefresh: "Refresh lesson",
+  demoSessionSaving: "Saving lesson…",
+  demoSessionDeliverySaved:
+    "Delivery recorded. Your partner can confirm the lesson.",
+  demoSessionConfirmationSaved:
+    "Lesson confirmed. Open the exchange to see its current status.",
+  demoSessionReportSaved: "Report sent for review. The reserve stays on hold.",
+  demoSessionActionChanged:
+    "The lesson changed. Refresh it to see the latest actions.",
+  demoSessionActionError:
+    "Could not save the action. Refresh the lesson before trying again.",
+  demoSessionReport: "Report a problem",
+  demoSessionReportEffect:
+    "A demo administrator will review your report. The reserve stays on hold during review.",
+  demoSessionReportReason: "What happened?",
+  demoSessionSendReport: "Send report",
+  demoDisputeAdminMode: "Demo administrator",
+  demoDisputeTitle: "Disputes",
+  demoDisputeIntro:
+    "Review the reported issue and the recorded lessons before resolving the reserve.",
+  demoDisputeLoading: "Loading disputes…",
+  demoDisputeForbidden: "Sign in as the demo administrator to review disputes.",
+  demoDisputeUnavailable: "Could not load disputes. Try again.",
+  demoDisputePending: "Awaiting review",
+  demoDisputeRefresh: "Refresh disputes",
+  demoDisputeEmpty: "There are no disputes awaiting review.",
+  demoDisputeResolved: "Resolved",
+  demoDisputeOpen: "Open dispute",
+  demoDisputeSwap: "Swap · guarantee per student",
+  demoDisputeLesson: "Lesson · agreed price",
+  demoDisputeReportedProblem: "Reported problem",
+  demoDisputeSavedDecision: "Recorded decision",
+  demoDisputeDecision: "Choose a verified outcome",
+  demoDisputePartyFulfilled: "Only {participant} fulfilled the agreement",
+  demoDisputeRefundAll: "Return all reserved coins",
+  demoDisputeFulfill: "Both students fulfilled the agreement",
+  demoDisputeFulfillLesson: "The lesson was delivered",
+  demoDisputeDecisionNote: "Reason for the decision",
+  demoDisputeChanged:
+    "This dispute has changed. Refresh the list before making a decision.",
+  demoDisputeDecisionError:
+    "The recorded lessons do not support this outcome. Review the evidence and choose again.",
+  demoDisputeSaveError:
+    "Could not save the decision. Refresh the list before trying again.",
+  demoDisputeSaving: "Saving decision…",
+  demoDisputeResolve: "Resolve dispute",
+  demoExchangeAccept: "Accept offer",
+  demoExchangeActions: "Exchange actions",
+  demoExchangeActive: "Active",
+  demoExchangeAll: "All exchanges",
+  demoExchangeBack: "Back to exchanges",
+  demoExchangeCancelAsk: "Request cancellation",
+  demoExchangeCancelConfirm: "Confirm cancellation",
+  demoExchangeCancelIncoming:
+    "Your partner asked to cancel. Confirm to end this agreement.",
+  demoExchangeCancelProposal: "Cancel offer",
+  demoExchangeCancelWaiting:
+    "Waiting for your partner to confirm cancellation.",
+  demoExchangeChangedError:
+    "The terms have changed. Refresh the exchange before acting.",
+  demoExchangeConflictError:
+    "A lesson conflicts with another time. Choose a different time.",
+  demoExchangeCounter: "Suggest different times",
+  demoExchangeDeadline: "Complete by",
+  demoExchangeDecision: "Decision",
+  demoExchangeDecline: "Decline offer",
+  demoExchangeDetail: "Exchange details",
+  demoExchangeDetailLoadError:
+    "Could not open this exchange. Refresh or return to the exchange list.",
+  demoExchangeDispute: "Dispute",
+  demoExchangeDisputeHeld:
+    "Reserved SkillCoins stay on hold while an administrator reviews the dispute.",
+  demoExchangeFilter: "Filter exchanges",
+  demoExchangeFilteredEmpty: "No exchanges in this view.",
+  demoExchangeFundsError:
+    "A student has too few available SkillCoins to accept these terms.",
+  demoExchangeHistory: "History",
+  demoExchangeIncoming: "Incoming",
+  demoExchangeInvalidOffer:
+    "Check the skill and lesson times, or pick a recent match.",
+  demoExchangeInvalidTime:
+    "Choose future lesson times within the allowed window.",
+  demoExchangeLearnTime: "Learning lesson time",
+  demoExchangeLessonAwaiting: "Awaiting confirmation",
+  demoExchangeLessonConfirmed: "Confirmed",
+  demoExchangeLessonCost: "Lesson cost",
+  demoExchangeLessonScheduled: "Scheduled",
+  demoExchangeLessonSettled:
+    "The learner confirmed the lesson. The reserved SkillCoins went to the teacher.",
+  demoExchangeLessonStarted: "Started",
+  demoExchangeLessonTerms:
+    "The student learning reserves the lesson price. The teacher receives it once the learner confirms delivery.",
+  demoExchangeLessonTimes: "Lesson times",
+  demoExchangeLessons: "Lessons",
+  demoExchangeList: "Exchanges",
+  demoExchangeListEmpty: "Find a skill partner to send your first offer.",
+  demoExchangeListIntro: "Review offers, agreed lessons and past exchanges.",
+  demoExchangeListLoadError: "Could not load your exchanges.",
+  demoExchangeNotAllowed:
+    "This action is unavailable for the current exchange. Refresh to check its status.",
+  demoExchangeOfferExpires: "Offer expires",
+  demoExchangeOpenRoom: "Open lesson room",
+  demoExchangeOutgoing: "Outgoing",
+  demoExchangePerStudent: "Guarantee per student",
+  demoExchangeReason: "Reason",
+  demoExchangeReasonRequired: "Describe the problem in at least 5 characters.",
+  demoExchangeRefresh: "Refresh",
+  demoExchangeReport: "Report a problem",
+  demoExchangeReschedule: "Reschedule lessons",
+  demoExchangeResolutionFulfill:
+    "The administrator confirmed that the agreement was fulfilled.",
+  demoExchangeResolutionInitiator:
+    "The student who sent the first offer fulfilled the agreement.",
+  demoExchangeResolutionPartner:
+    "The student who received the first offer fulfilled the agreement.",
+  demoExchangeResolutionRefund:
+    "The administrator returned the reserved SkillCoins.",
+  demoExchangeSaveError: "Could not save the exchange. Try again.",
+  demoExchangeSend: "Send offer",
+  demoExchangeSendReport: "Send report",
+  demoExchangeSendTerms:
+    "SkillCoins move into reserve after both students agree to the terms.",
+  demoExchangeSendTimes: "Send proposed times",
+  demoExchangeStatusCancelled: "Cancelled",
+  demoExchangeStatusCompleted: "Completed",
+  demoExchangeStatusDeclined: "Declined",
+  demoExchangeStatusDisputed: "In dispute",
+  demoExchangeStatusExpired: "Expired",
+  demoExchangeStatusProgress: "In progress",
+  demoExchangeStatusProposed: "Proposed",
+  demoExchangeStatusResolved: "Resolved",
+  demoExchangeStatusScheduled: "Scheduled",
+  demoExchangeSwapSettled:
+    "Both lessons were confirmed. Both guarantees were released.",
+  demoExchangeSwapTerms:
+    "Each student teaches one 45-minute lesson and reserves the same amount of SkillCoins. Both reserves return when both lessons are confirmed.",
+  demoExchangeTeachTime: "Teaching lesson time",
+  demoExchangeView: "View exchange",
+  demoExchangeWaiting: "Waiting for your partner to review the current terms.",
+  demoExchangeYourDecision: "Your partner is waiting for your decision.",
+  demoExchangeYourReserve: "Your reserved SkillCoins",
+  demoExchangeGoalRequired: "Enter a learning goal.",
+  demoExchangeDeadlinePassed: "The fulfillment deadline passed.",
+  demoExchangePartnerUnavailable:
+    "This partner is unavailable. Return to matching to choose another student.",
+  demoExchangeOfferWindow:
+    "Your partner has {hours} hours to respond to this offer.",
+  demoExchangeTimeWindow: "Choose lesson times within the next {days} days.",
+  demoExchangeOverlappingTimes:
+    "These lessons overlap. Choose different times for the two lessons.",
   demoWalletTitle: "Wallet",
   demoWalletIntro:
     "Track the SkillCoins you can spend and the guarantees held for exchanges.",

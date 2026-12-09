@@ -1,0 +1,61 @@
+[
+  {
+    "viewport": "desktop",
+    "mode": "default",
+    "route": "/site/",
+    "localRequests": 31,
+    "approvedArtBoundsAndPoseVerified": true
+  },
+  {
+    "viewport": "mobile",
+    "mode": "default",
+    "route": "/nested/landing/index.html",
+    "localRequests": 31,
+    "approvedArtBoundsAndPoseVerified": true
+  },
+  {
+    "viewport": "mobile",
+    "mode": "fallback",
+    "route": "/nested/landing/index.html",
+    "localRequests": 29,
+    "approvedArtBoundsAndPoseVerified": false
+  },
+  {
+    "viewport": "mobile",
+    "mode": "reduced",
+    "route": "/nested/landing/index.html",
+    "localRequests": 31,
+    "approvedArtBoundsAndPoseVerified": false
+  },
+  {
+    "viewport": "mobile",
+    "mode": "no-js",
+    "route": "/nested/landing/index.html",
+    "localRequests": 13,
+    "approvedArtBoundsAndPoseVerified": false
+  },
+  {
+    "route": "/source/circle-of-trust/",
+    "mode": "team-material"
+  },
+  {
+    "route": "/archive/motion-concepts/the-promise.html",
+    "mode": "team-material"
+  },
+  {
+    "route": "/archive/motion-concepts/clear-exchange.html",
+    "mode": "team-material"
+  },
+  {
+    "route": "/review-media/brand-board.html",
+    "mode": "team-material"
+  },
+  {
+    "mode": "authoring-source",
+    "blender": "5.2.0 LTS",
+    "checks": [
+      "Satin Pearl geometry and packed grain",
+      "Exchange profile nodes"
+    ]
+  }
+]

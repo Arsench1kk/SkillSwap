@@ -1,5 +1,5 @@
-@font-face{font-family:"Source Sans 3";src:url("../source-sans-3.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Source Sans 3";src:url("../source-sans-3.woff2") format("woff2");font-weight:600 700;font-display:swap}
+@font-face{font-family:"Source Sans 3";src:url("../site/400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Source Sans 3";src:url("../site/600.woff2") format("woff2");font-weight:600 700;font-display:swap}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ss-pearl);color:var(--ss-ink);font:16px/1.5 var(--ss-font)}
 p,h1,h2,h3,ul,dl,dd{margin:0}
@@ -14,7 +14,7 @@ small{font-size:14px}
 .masthead a{min-height:var(--ss-target)}
 .board a:focus-visible{outline:2px solid var(--ss-blue);outline-offset:4px}
 .cover{position:relative;isolation:isolate;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:var(--ss-space-6);overflow:hidden;background:var(--ss-paper);min-height:460px;padding:var(--ss-space-12);border:1px solid var(--ss-line);border-radius:var(--ss-card-radius)}
-.cover::before{content:"";position:absolute;inset:0;z-index:-1;background:url("../pond-overhead.jpg") center / cover;opacity:.25}
+.cover::before{content:"";position:absolute;inset:0;z-index:-1;background:url("../site/pond-overhead.jpg") center / cover;opacity:.25}
 .cover img{display:block;width:100%;height:auto}
 .cover h1{font-size:clamp(36px,4.7vw,64px);margin-block:var(--ss-space-3) var(--ss-space-4)}
 .cover h1 em{color:var(--ss-blue);font-style:normal}

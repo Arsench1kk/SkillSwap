@@ -1,7 +1,7 @@
 import { createCoinRenderer } from './motion-renderer.js';
 
-const fallbackFront = new URL('../assets/coins/a-front.webp', import.meta.url).href;
-const fallbackBack = new URL('../assets/coins/a-back.webp', import.meta.url).href;
+const fallbackFront = new URL('../../site/assets/coins/a-front.webp', import.meta.url).href;
+const fallbackBack = new URL('../../site/assets/coins/a-back.webp', import.meta.url).href;
 
 const landmarks = {
   available: 0,

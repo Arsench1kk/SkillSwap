@@ -8,8 +8,9 @@ import bpy, math, os, json, sys
 from mathutils import Vector
 from math import radians, sin, cos, pi
 
-OUT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODELS=os.path.join(OUT,'models')
+SOURCE=os.path.dirname(os.path.abspath(__file__))
+OUT=os.path.join(os.path.dirname(SOURCE),'site')
+MODELS=os.path.join(SOURCE,'model-parts')
 os.makedirs(MODELS,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 
@@ -267,7 +268,7 @@ scene.view_settings.view_transform='AgX'
 
 # Apply scale/convert all curves (including bevel strokes/text) on export copies via exporter.
 bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'source','exchange.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SOURCE,'exchange.blend'))
 # glTF contains actual mesh text/icons; native .blend keeps editable FONT/CURVE data.
 bpy.ops.object.select_all(action='DESELECT')
 convertibles=[o for o in bpy.context.scene.objects if o.type in {'CURVE','FONT'}]
@@ -281,7 +282,7 @@ def export(path,objects,center=False):
     for o in objects:o.select_set(True)
     kwargs=dict(filepath=path,export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_cameras=False,export_lights=False,export_extras=True,export_materials='EXPORT')
     bpy.ops.export_scene.gltf(**kwargs)
-export(os.path.join(MODELS,'exchange.glb'),[c for r in roots for c in descendants(r)])
+export(os.path.join(OUT,'models','exchange.glb'),[c for r in roots for c in descendants(r)])
 for r in roots+list(exports.values()):
     # Root position removed only for individual assets; local child transforms preserved.
     oldparent=r.parent;oldmatrix=r.matrix_world.copy();local=r.matrix_basis.copy()
@@ -297,9 +298,9 @@ for o in bpy.context.scene.objects:
 corners=[o.matrix_world@Vector(c) for o in bpy.context.scene.objects if o.type in {'MESH','CURVE','FONT'} for c in o.bound_box]
 bounds={'min':[min(p[i] for p in corners) for i in range(3)],'max':[max(p[i] for p in corners) for i in range(3)]}
 files = ['exchange.glb'] + [r.name + '.glb' for r in roots + list(exports.values())]
-manifest={'coordinate_system':'glTF: X right, Y up, Z toward viewer. Standalone GLBs centered on their root; rotations cleared.','roots':[r.name for r in roots],'extras':list(exports),'triangles':triangles,'blender_bounds':bounds,'files':{f:os.path.getsize(os.path.join(MODELS,f)) for f in sorted(files)},'source':'Original procedural reconstruction of user-provided illustration; no reference textures or copied model assets.'}
+manifest={'coordinate_system':'glTF: X right, Y up, Z toward viewer. Standalone GLBs centered on their root; rotations cleared.','roots':[r.name for r in roots],'extras':list(exports),'triangles':triangles,'blender_bounds':bounds,'files':{f:os.path.getsize(os.path.join(OUT,'models',f) if f == 'exchange.glb' else os.path.join(MODELS,f)) for f in sorted(files)},'source':'Original procedural reconstruction of user-provided illustration; no reference textures or copied model assets.'}
 with open(os.path.join(MODELS,'manifest.json'),'w') as f:json.dump(manifest,f,indent=2)
 print('MODEL_MANIFEST',json.dumps(manifest))
 if '--export-only' not in sys.argv:
-    scene.render.filepath=os.path.join(OUT,'assets','model-preview.png')
+    scene.render.filepath=os.path.join(SOURCE,'model-preview.png')
     bpy.ops.render.render(write_still=True)

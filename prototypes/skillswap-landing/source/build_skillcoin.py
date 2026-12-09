@@ -14,11 +14,12 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector
 
-ROOT = Path(__file__).resolve().parent.parent
-ART = ROOT / "assets" / "coins"
-KOI = ROOT / "assets" / "identity" / "koi-a.svg"
-OUTPUT = ROOT / "models" / "skillcoin.glb"
-SOURCE = ROOT / "source" / "skillcoin.blend"
+ART_SOURCE = Path(__file__).resolve().parent
+ART = ART_SOURCE / "coins"
+KOI = ART_SOURCE / "identity" / "koi-a.svg"
+RUNTIME = ART_SOURCE.parent / "site"
+OUTPUT = RUNTIME / "models" / "skillcoin.glb"
+SOURCE = ART_SOURCE / "skillcoin.blend"
 
 # The face normals and art follow the exported axes: X right, Y up, +Z obverse.
 FINISHES = {
@@ -368,6 +369,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
     ART.mkdir(parents=True, exist_ok=True)
+    (ART_SOURCE / "model-parts").mkdir(exist_ok=True)
     grain = write_grain()
     coin = make_coin()
     materials = {key: {role: material(config["name"], role, setting, grain, True)
@@ -379,15 +381,15 @@ def main():
     for key, config in FINISHES.items():
         export_materials = {role: material(config["name"] + " web", role, setting, grain, False)
                             for role, setting in config.items() if role != "name"}
-        destination = OUTPUT if key == "a" else OUTPUT.with_stem(f"{OUTPUT.stem}-{key}")
+        destination = OUTPUT if key == "a" else ART_SOURCE / "model-parts" / f"{OUTPUT.stem}-{key}.glb"
         export_glb(coin, export_materials, destination)
     assign_finish(coin, materials["a"])
     set_angle(camera, lights, True)
     scene.render.resolution_x = scene.render.resolution_y = 768
     scene.cycles.samples = 48
-    scene.render.filepath = "//../assets/coins/a-front.webp"
+    scene.render.filepath = "//coins/a-front.webp"
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE))
-    with (ROOT / "source" / "skillcoin-materials.json").open("w") as out:
+    with (ART_SOURCE / "skillcoin-materials.json").open("w") as out:
         palette = {key: {"name": config["name"], "materials": {
             role: {"baseColor": settings[0], "metalness": settings[1], "roughness": settings[2]}
             for role, settings in config.items() if role != "name"}}
@@ -395,7 +397,7 @@ def main():
         json.dump({"units": "Blender units",
                    "axes": {"obverse": "+Z", "up": "+Y", "right": "+X"},
                    "diameter": 3.302, "bodyDepth": .400,
-                   "colorways": palette, "grainMap": "assets/coins/satin-grain.png"},
+                   "colorways": palette, "grainMap": "coins/satin-grain.png"},
                   out, indent=2)
         out.write("\n")
     if args.export_only:
@@ -409,7 +411,8 @@ def main():
             shots += ((True, "edge"),)
         for front, suffix in shots:
             set_angle(camera, lights, front, edge=suffix == "edge")
-            scene.render.filepath = str(ART / f"{key}-{suffix}.webp")
+            output = RUNTIME / "assets" / "coins" if key == "a" and suffix != "edge" else ART
+            scene.render.filepath = str(output / f"{key}-{suffix}.webp")
             bpy.ops.render.render(write_still=True)
 
 

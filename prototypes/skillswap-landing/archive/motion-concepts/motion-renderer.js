@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const modelUrl = new URL('../models/skillcoin.glb', import.meta.url);
+const modelUrl = new URL('../../site/models/skillcoin.glb', import.meta.url);
 
 function makeSurface(world, wet, reflection) {
   const uniforms = {

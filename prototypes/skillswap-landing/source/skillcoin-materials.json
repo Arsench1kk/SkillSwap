@@ -144,5 +144,5 @@
       }
     }
   },
-  "grainMap": "assets/coins/satin-grain.png"
+  "grainMap": "coins/satin-grain.png"
 }

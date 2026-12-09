@@ -22,7 +22,7 @@
   [Проверки PR](https://github.com/Arsench1kk/SkillSwap/pull/55/checks).
 
 - Дополнение по оболочке для D1: [черновик PR №57](https://github.com/Arsench1kk/SkillSwap/pull/57), ветка
-  `codex/nurlan-workspace-updates`, head `0b24e56335fca1c4bd2e041219fbf8b9c879edc2`.
+  `codex/nurlan-workspace-updates`, head `79a94e6be736add15bc57d231d1ba526e99af16a`.
   На той же базе колокольчик в `prototype-app.tsx` ведёт к заявкам ученика
   или приглашениям наставника. При совместном ревью проверить обе кнопки с клавиатуры.
   Проверка — `e2e/workspace-updates.spec.ts`.

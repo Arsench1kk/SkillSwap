@@ -14,6 +14,20 @@ Read these before any task, in this order:
 
 If something you need is not in these files, stop and ask. Do not invent screens, fields, events, copy or design decisions.
 
+## Product Lead and Maintainer
+
+Arsen (Arsench1kk, D1) has final product, architecture, design, and integration
+authority for SkillSwap. D1–D6 assignments identify the primary owners. The
+Product Lead may fix defects, complete work across assignments, reassign
+remaining work, and approve or merge PRs. The absence of another
+participant's reply or unfinished work does not by itself block D1.
+
+Required technical checks, GitHub rules, privacy, security and data integrity
+apply to all changes. Do not hide defects, disable tests, bypass mandatory
+reviews, or rewrite collaborators' history. Record the actual contributor,
+evidence and the remaining owner in the handoff and the
+[contribution log on the team branch](https://github.com/Arsench1kk/SkillSwap/blob/codex/product-demo/docs/product-demo/CONTRIBUTION_LOG.md).
+
 ## Team assignments — read before implementation
 
 After the five documents above, read `docs/launch/README.md`, then `docs/launch/PLAN.md`, `docs/launch/DECISIONS.md`, and the named task for the teammate you are assisting. These files define the current launch work, ownership, dependencies and acceptance criteria; `docs/PROMPTS.md` is the earlier build sequence, not a replacement for the team plan.
@@ -27,7 +41,7 @@ After the five documents above, read `docs/launch/README.md`, then `docs/launch/
 
 Determine your teammate/task from the user's instruction. If it is missing or ambiguous, ask which teammate you are assisting before changing implementation; do not infer identity from Git author settings or take over all six packages. State your task ID, current G0/G1 gate, allowed files and dependencies before editing.
 
-Follow the ownership matrix in `docs/launch/PLAN.md`. Only D1 authors shared schema/migrations; only D6 edits message catalogs, package/lockfiles and shared configuration, except the explicitly coordinated G0 refactor/formatting. Request changes from the file owner instead of modifying their module or copying its business logic. Do not implement proposed feature directories/screens until their specification and dependencies are ready. Open product decisions are not approved requirements; continue independent work while clarifying dependent decisions.
+Follow the ownership matrix in `docs/launch/PLAN.md`. D1 owns shared schema and migrations. D6 is the primary owner of message catalogs, packages, lockfiles and shared configuration. Contributors coordinate changes to another module through its owner or the Product Lead. D1 may act directly under the authority above. Reuse the existing business logic. Do not implement proposed feature directories/screens until their specification and dependencies are ready. Open product decisions are not approved requirements; continue independent work while clarifying dependent decisions.
 
 Use a task branch and small PRs, preserving other contributors' work. The user can explicitly authorize publication, but do not push feature changes directly to `main` by default. Keep production data, secrets, raw private links and generated screenshots out of task commits. The audit records a specific local snapshot and does not assert that its unpublished application changes exist on GitHub.
 

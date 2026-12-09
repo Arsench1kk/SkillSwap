@@ -7,14 +7,14 @@ and unchanged legacy flows.
 For the E10.1 product-demo redesign, read
 [TEAM_PLAN](../../docs/product-demo/TEAM_PLAN.md) for the ownership matrix and
 [CONTRIBUTION_GUIDE](../../docs/product-demo/CONTRIBUTION_GUIDE.md) for PR and
-verification rules. Wait for owner-approved design tokens and App Shell before
-parallel UI implementation. Demo work goes through PRs against
-`codex/product-demo`.
+verification rules. Pearl Flow and App Shell are approved. Demo work goes
+through PRs against `codex/product-demo`.
 
 The root `../../AGENTS.md` also applies. Before implementation, read
 `../../docs/launch/README.md`, the ownership/gates in `../../docs/launch/PLAN.md`,
-the open decisions, and your named task. Work only in that package's owned files;
-do not treat this app-specific file as replacing the root product/data rules.
+the open decisions, and your named task. Work within the assigned package by
+default. D1 may work across packages under the Product Lead authority in the
+root instructions. The root product and data rules apply to all changes.
 Read `../../docs/launch/HANDOFFS.md` and incoming author records before editing.
 Publish your own cross-team handoff when a task changes another owner's contract
 or dependencies; the protocol applies equally to D1–D6 and their agents.

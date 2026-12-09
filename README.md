@@ -2,7 +2,7 @@
 
 SkillSwap связывает студентов, которые могут научить друг друга конкретным навыкам. Next.js-приложение находится в `apps/web`.
 
-**Целевая ветка команды — `codex/product-demo`.** Для проверки единого продукта используйте [`codex/skillswap-2-team-integration`](https://github.com/Arsench1kk/SkillSwap/tree/codex/skillswap-2-team-integration). Это кандидат с новым лендингом и Pearl Flow. Начинайте экранные PR от `codex/product-demo` после подтверждения общего SHA в [командном плане](docs/product-demo/TEAM_PLAN.md). E11 остаётся открытым.
+**Общая база команды — [`codex/product-demo`](https://github.com/Arsench1kk/SkillSwap/tree/codex/product-demo).** [PR #95](https://github.com/Arsench1kk/SkillSwap/pull/95) объединил утверждённый лендинг и Pearl Flow. SHA принятого снимка задаёт [`skillswap-2.0-team-baseline`](https://github.com/Arsench1kk/SkillSwap/tree/skillswap-2.0-team-baseline). E11 остаётся открытым.
 
 ## Локальная репетиция
 
@@ -11,7 +11,7 @@ SkillSwap связывает студентов, которые могут на�
 ```sh
 git clone https://github.com/Arsench1kk/SkillSwap.git
 cd SkillSwap
-git switch --track origin/codex/skillswap-2-team-integration
+git switch --track origin/codex/product-demo
 cd apps/web
 npm ci
 
@@ -43,7 +43,7 @@ npm run start -- --hostname 127.0.0.1 --port 3124
 ## Работа команды
 
 - [Направления D1–D6 и GitHub Issues](docs/product-demo/TEAM_PLAN.md#github-issues), [дизайн-система](docs/product-demo/DESIGN_SYSTEM.md), [dev-only UI Kit](http://localhost:3124/dev/kit/pearl).
-- [Правила веток, PR и QA](docs/product-demo/CONTRIBUTION_GUIDE.md), [состояние интеграции](docs/product-demo/PROGRESS.md), [журналы передач](docs/launch/HANDOFFS.md). Пилот ведётся по [правилам запуска](docs/launch/PLAN.md).
-- После фиксации базы выполните `git fetch origin` и `git switch -c codex/<ваш-код>-<экран> origin/codex/product-demo`. PR направляйте в `codex/product-demo`. Укажите Issue, границы владельца и сценарии проверки.
+- [Правила веток, PR и QA](docs/product-demo/CONTRIBUTION_GUIDE.md), [состояние интеграции](docs/product-demo/PROGRESS.md), [журнал вклада](docs/product-demo/CONTRIBUTION_LOG.md), [журналы передач](docs/launch/HANDOFFS.md). Пилот ведётся по [правилам запуска](docs/launch/PLAN.md).
+- Для новой задачи выполните `git fetch origin` и `git switch -c codex/<ваш-код>-<экран> origin/codex/product-demo`. PR направляйте в `codex/product-demo`. Укажите Issue, границы владельца и сценарии проверки.
 
 Запускайте проверки из `apps/web`. Browser E2E требует отдельной базы с именем `*_test` или `*_test_*`, см. [настройку тестов](docs/product-demo/DEMO_RUNBOOK.md#e00-baseline).

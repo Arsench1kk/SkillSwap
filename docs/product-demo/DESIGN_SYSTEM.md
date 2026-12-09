@@ -1,6 +1,6 @@
 # SkillSwap 2.0 · Pearl Flow
 
-Pearl Flow утверждён для App Shell и общих компонентов D1-01. Оболочка реализована в кандидате общей базы. Контент функциональных экранов, серверные контракты и Landing имеют отдельные ворота. [Решение владельца в #66](https://github.com/Arsench1kk/SkillSwap/issues/66#issuecomment-7557609766)
+Pearl Flow утверждён для App Shell и общих компонентов D1-01. Оболочка включена в общую базу `codex/product-demo` через [PR #95](https://github.com/Arsench1kk/SkillSwap/pull/95). Контент функциональных экранов, серверные контракты и Landing имеют отдельные ворота. [Решение владельца в #66](https://github.com/Arsench1kk/SkillSwap/issues/66#issuecomment-7557609766)
 
 ## Как подключать
 

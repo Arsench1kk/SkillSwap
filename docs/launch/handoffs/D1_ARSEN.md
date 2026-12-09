@@ -1373,7 +1373,17 @@ D2 использует `/api/account/requests/:id`, D3 —
 
 ## D1-H049 — кандидат общей базы SkillSwap 2.0
 
+Исторический снимок кандидата. [#95](https://github.com/Arsench1kk/SkillSwap/pull/95) объединён. Текущий контракт и база записаны в [D1-H050](#d1-h050).
+
 - **Адресаты:** D2–D6. **Ветка:** [`codex/skillswap-2-team-integration`](https://github.com/Arsench1kk/SkillSwap/tree/codex/skillswap-2-team-integration). **База:** `codex/product-demo` @ `df98d2ed422ff5d813a0b0687e29aacee782c23f`.
 - **Зависимости:** командные правила #91, финальный #59 @ `db3ebb83e70f7f635e741f3ed4c438657f555603`, Pearl Flow #94 @ `11d963ec1adc630c4ec40a93c8759a44349f5715`. E11 открыт.
 - **Контракты:** `/` обслуживает D1-02. Существующие ссылки `/demo`, `/demo?view=launch`, `/login?entry=demo`, `/signup?entry=demo` и `/request` сохранены. Роли и сессии задаёт текущий сервер. [Старт и ветки](../../../README.md) · [Токены и UI Kit](../../product-demo/DESIGN_SYSTEM.md).
 - **Действия:** D2–D5 проверяют свои маршруты и слоты на кандидате. D3 смотрит узкие исправления #72 и #75. D6 подтверждает переводы публичной арт-истории и оптимизированный Source Sans 3, участвует в QA E11. Экранные PR начинаются с общего SHA после окончательной интеграции.
+
+## D1-H050 — общая база и правила ответственности
+
+- **Адресаты:** D2–D6. **База:** [`codex/product-demo`](https://github.com/Arsench1kk/SkillSwap/tree/codex/product-demo). **Интеграция:** [#95](https://github.com/Arsench1kk/SkillSwap/pull/95), merge `14af74d6a0e26f43930a418f12300ae25dba1bc1`. D1-H049 описывает этап кандидата и заменён этой записью. Проверенный снимок привязан к [тегу](https://github.com/Arsench1kk/SkillSwap/tree/skillswap-2.0-team-baseline).
+- **Решение:** Арсен принял Pearl Flow и лендинг. D1 как Product Lead и Maintainer ведёт общую интеграцию и при необходимости работает в любой зоне. Отсутствие ответа коллеги не блокирует D1 при соблюдении технических зависимостей, правил GitHub и требований безопасности.
+- **Контракты и затронутые части:** `apps/web/app/demo/pearl-shell.tsx` использует Better Auth для выхода любой действующей сессии. Серверные ограничения выбранных ролей, Wallet и уведомлений действуют. В `e2e/home.spec.ts` проверены выход #72 и гостевой SSR при задержке сессии. В `e2e/mentor/account-profile.spec.ts` проверен недоступный скрытый профиль #75. Серверная политика видимости не менялась. `.github/workflows/ci.yml` запускает существующие четыре задания также на push общей ветки.
+- **Действия:** D2–D6 создают свои ветки от `origin/codex/product-demo` и сохраняют назначение по [TEAM_PLAN](../../product-demo/TEAM_PLAN.md). D3 ведёт оставшиеся Auth, onboarding, профили и настройки. D6 ведёт Source Sans 3, локализацию лендинга и приёмку устройств для E11.
+- **Проверка и вклад:** [CI #95](https://github.com/Arsench1kk/SkillSwap/actions/runs/48357214480) прошёл. Реализация и оставшиеся зоны записаны в [CONTRIBUTION_LOG](../../product-demo/CONTRIBUTION_LOG.md). Права, экономика, модели AI и команды запуска сохранены. E11 остаётся открытым.

@@ -21,9 +21,22 @@ rules. Verify browser actions, persistence, both participants and balance
 invariants where relevant. Record evidence and the checked commit in PROGRESS.
 The course contract controls demo product scope, while the pilot documents and
 G0/G1 assignments still govern legacy routes and work on shared pilot modules.
-Keep useful code and private-link compatibility. Obtain owner coordination
-before editing a shared pilot surface outside your assignment.
+Keep useful code and private-link compatibility. Follow the primary ownership
+assignments and the Product Lead authority below.
 
+## Product Lead and Maintainer
+
+Arsen (Arsench1kk, D1) has final product, architecture, design, and integration
+authority for SkillSwap. The D1–D6 matrix assigns primary responsibility. The
+Product Lead may fix defects, complete work across assignments, reassign
+remaining work, and approve or merge PRs. A missing reply or unfinished work
+from another participant does not by itself block D1. Coordination records
+still identify affected contracts, the actual contributor and the next owner.
+
+Required technical checks, GitHub rules, security, privacy, and data integrity
+still apply. Do not hide defects, disable tests, bypass required reviews, or
+rewrite collaborators' history. Record significant contributions and supporting
+evidence in [CONTRIBUTION_LOG.md](docs/product-demo/CONTRIBUTION_LOG.md).
 
 Read these before any task, in this order:
 
@@ -40,9 +53,10 @@ If something you need is not in these files, stop and ask. Do not invent screens
 
 ## Team coordination for the product-demo redesign
 
-The working E10.1 baseline lives on `codex/product-demo`. Owner visual
-acceptance is open. Read the [team plan](docs/product-demo/TEAM_PLAN.md),
-[UX plan](docs/product-demo/UX_REDESIGN_PLAN.md), [proposed design system](docs/product-demo/DESIGN_SYSTEM.md)
+The SkillSwap 2.0 team baseline lives on `codex/product-demo`. The Product Lead
+accepted the public landing and Pearl Flow. E11 remains open. Read the
+[team plan](docs/product-demo/TEAM_PLAN.md),
+[UX plan](docs/product-demo/UX_REDESIGN_PLAN.md), [design system](docs/product-demo/DESIGN_SYSTEM.md)
 and [contribution guide](docs/product-demo/CONTRIBUTION_GUIDE.md).
 
 For demo UI work use the screen and shared-file ownership in TEAM_PLAN. D1 owns
@@ -53,12 +67,10 @@ sessions, feedback and messages. D5 owns trust, reviewer surfaces, disputes and
 analytics. D6 owns wallet, growth, notifications, localization coordination and
 release QA. Shared source files have one owner until an explicit handoff.
 
-Before owner approval of the design system and App Shell, limit parallel
-screen work to audit, mockups, dependencies and verification plans. Use an
-owner branch and open PRs against `codex/product-demo`. Each PR includes
+Start each screen task from the current `codex/product-demo` on a task branch
+and target `codex/product-demo` for its PR. Each PR includes
 desktop/mobile evidence, user journeys, checks and outstanding limitations.
-Preserve E10.1's backend, access, contracts and SkillCoin economy. Keep the
-preview-only coin concepts independent until the owner chooses. Legacy/pilot
+Preserve E10.1's backend, access, contracts and SkillCoin economy. Keep archived coin concepts separate from the approved public landing. Legacy/pilot
 scope and G0/G1 ownership below remain in effect for shared pilot modules.
 
 ## Team assignments — read before implementation
@@ -78,7 +90,7 @@ After the five documents above, read `docs/launch/README.md`, then `docs/launch/
 
 Determine your teammate/task from the user's instruction. If it is missing or ambiguous, ask which teammate you are assisting before changing implementation; do not infer identity from Git author settings or take over all six packages. State your task ID, current G0/G1 gate, allowed files and dependencies before editing.
 
-Follow the ownership matrix in `docs/launch/PLAN.md`. Only D1 authors shared schema/migrations; only D6 edits message catalogs, package/lockfiles and shared configuration, except the explicitly coordinated G0 refactor/formatting. Request changes from the file owner instead of modifying their module or copying its business logic. Do not implement proposed feature directories/screens until their specification and dependencies are ready. Open product decisions are not approved requirements; continue independent work while clarifying dependent decisions.
+Follow the ownership matrix in `docs/launch/PLAN.md`. D1 owns shared schema and migrations. D6 is the primary owner of message catalogs, packages, lockfiles and shared configuration. Contributors coordinate changes to another module through its owner or the Product Lead. D1 may act directly under the authority above. Reuse the existing logic and confirm technical dependencies before implementing new surfaces. Open product decisions are not approved requirements; continue independent work while clarifying dependent decisions.
 
 Use a task branch and small PRs, preserving other contributors' work. The user can explicitly authorize publication, but do not push feature changes directly to `main` by default. Keep production data, secrets, raw private links and generated screenshots out of task commits. The audit records a specific local snapshot and does not assert that its unpublished application changes exist on GitHub.
 

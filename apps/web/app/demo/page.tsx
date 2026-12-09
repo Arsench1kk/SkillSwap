@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PublicPageLoading } from "@/components/public-page-loading";
@@ -9,6 +9,8 @@ import { DemoWorkspace } from "./demo-workspace";
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
+
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function DemoPage() {
   return (

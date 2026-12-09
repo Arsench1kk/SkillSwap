@@ -1318,6 +1318,16 @@ D2 использует `/api/account/requests/:id`, D3 —
   проверка браузерных артефактов. Планы и рекомендации проверены локально и
   через моки общего адаптера. Изменений схемы PostgreSQL и зависимостей нет.
 
+<a id="d1-h048"></a>
+
+## D1-H048 — Pearl Flow для App Shell
+
+- **Адресаты:** D2, D3, D4, D5, D6. [Утверждение направления в #66](https://github.com/Arsench1kk/SkillSwap/issues/66#issuecomment-7557609766).
+- **Ветка:** `codex/d1-pearl-flow-implementation`, [Draft PR #94](https://github.com/Arsench1kk/SkillSwap/pull/94). **Код:** `e7310df246a2a2a88ee802decdef5cce92420298`. **База:** `codex/product-demo` @ `df98d2ed422ff5d813a0b0687e29aacee782c23f`. #91 и #59 проверяются отдельно.
+- **Поверхности:** `app/demo/pearl-shell.tsx`, `components/pearl/`, `/dev/kit/pearl`. [Контракты и руководство владельцам экранов](../../product-demo/DESIGN_SYSTEM.md).
+- **Действие:** D2–D5 проверяют свои существующие deep links и используют слоты Shell без изменений контракта. D6 согласует подписи и новый WOFF2, а также завершает мобильную проверку на целевых устройствах.
+- **Граница:** визуальное утверждение распространяется на оболочку и общие компоненты. Приёмка реализации #66 и E11 открыты. Feature PR предназначен для review, общий базовый commit оформляется отдельно после приёмки.
+
 <a id="d1-h046"></a>
 
 ## D1-H046 — Product polish course demo E10.1

@@ -708,6 +708,10 @@ export const messages = {
   prototypeAddSkill: "Add a skill",
   prototypeSave: "Save changes",
   prototypeProfileSaved: "Profile updated in this demo.",
+  appearanceTheme: "Theme",
+  appearanceSystem: "System default",
+  appearanceLight: "Light",
+  appearanceDark: "Dark",
   prototypeSettingsTitle: "Make SkillSwap work for you",
   prototypeSettingsSubtitle:
     "These demo preferences stay in this browser session only.",

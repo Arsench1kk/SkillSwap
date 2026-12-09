@@ -9,12 +9,11 @@ const prototypeCss = readFileSync(
   new URL("../../app/prototype/prototype.module.css", import.meta.url),
   "utf8",
 );
-const tokens = Object.fromEntries(
-  [...css.matchAll(/--([\w-]+):\s*(#[\da-fA-F]{6})\s*;/g)].map((match) => [
-    match[1],
-    match[2],
-  ]),
-);
+const palette = [
+  ...css.matchAll(
+    /--([\w-]+):\s*light-dark\(\s*(#[\da-f]{6}),\s*(#[\da-f]{6})\s*\)/gi,
+  ),
+];
 const definedSpacing = new Set(
   [...css.matchAll(/--space-(\d+):/g)].map((match) => `--space-${match[1]}`),
 );
@@ -42,27 +41,36 @@ function contrast(foreground: string, background: string) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-describe("DESIGN.md token contrast pairs", () => {
-  it.each([
-    ["ink", "bg", 4.5],
-    ["ink-muted", "bg", 4.5],
-    ["line-strong", "bg", 3],
-    ["accent", "bg", 4.5],
-    ["accent-ink", "accent", 4.5],
-    ["accent", "accent-tint", 4.5],
-    ["warn", "bg", 4.5],
-    ["danger", "bg", 4.5],
-  ])(
-    "%s on %s meets its contrast threshold",
-    (foreground, background, minimum) => {
-      expect(tokens[foreground]).toBeDefined();
-      expect(tokens[background]).toBeDefined();
-      expect(
-        contrast(tokens[foreground], tokens[background]),
-      ).toBeGreaterThanOrEqual(minimum);
-    },
-  );
-});
+describe.each(["light", "dark"] as const)(
+  "%s theme token contrast pairs",
+  (theme) => {
+    const tokens = Object.fromEntries(
+      palette.map(([, key, light, dark]) => [
+        key,
+        theme === "light" ? light : dark,
+      ]),
+    );
+    it.each([
+      ["ink", "bg", 4.5],
+      ["ink-muted", "bg", 4.5],
+      ["line-strong", "bg", 3],
+      ["accent", "bg", 4.5],
+      ["accent-ink", "accent", 4.5],
+      ["accent", "accent-tint", 4.5],
+      ["warn", "bg", 4.5],
+      ["danger", "bg", 4.5],
+    ])(
+      "%s on %s meets its contrast threshold",
+      (foreground, background, minimum) => {
+        expect(tokens[foreground]).toBeDefined();
+        expect(tokens[background]).toBeDefined();
+        expect(
+          contrast(tokens[foreground], tokens[background]),
+        ).toBeGreaterThanOrEqual(minimum);
+      },
+    );
+  },
+);
 
 it("defines every spacing token used by the app shell and workspace", () => {
   expect(

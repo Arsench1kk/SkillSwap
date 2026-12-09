@@ -6,6 +6,7 @@ export function ThemeSetting() {
   const t = useTranslations();
   return (
     <select
+      aria-label={t("appearanceTheme")}
       ref={(select) => {
         if (select)
           select.value = document.documentElement.dataset.theme ?? "system";

@@ -249,19 +249,17 @@ test("the prototype language switcher translates and persists after reload", asy
   await page.setViewportSize({ width: 360, height: 850 });
   await page.goto("/prototype");
 
-  await page.getByRole("button", { name: "RU", exact: true }).click();
   await expect(
-    page.getByRole("heading", {
-      name: "С какой задачей нужна помощь?",
-    }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "RU", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "RU", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
-
+  await page.getByLabel("Тема", { exact: true }).selectOption("dark");
   await page.getByRole("button", { name: "KK", exact: true }).click();
   await expect(
-    page.getByRole("heading", {
-      name: "Қай тапсырма бойынша көмек керек?",
-    }),
+    page.getByRole("heading", { name: "Баптаулар", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
@@ -270,7 +268,28 @@ test("the prototype language switcher translates and persists after reload", asy
     }),
   ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+});
+
+test("mentor can override the system theme and restore it", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/prototype");
+  await page.getByRole("button", { name: "Mentor", exact: true }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const theme = page.getByLabel("Theme", { exact: true });
+  const bg = () =>
+    page
+      .locator("body")
+      .evaluate((body) => getComputedStyle(body).backgroundColor);
+  await expect(theme).toHaveValue("system");
+  const dark = await bg();
+  await theme.selectOption("light");
+  await expect.poll(bg).not.toBe(dark);
+  await theme.selectOption("system");
+  await expect.poll(bg).toBe(dark);
 });

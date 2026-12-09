@@ -628,6 +628,10 @@ export const translations = {
     prototypeSkills: "Чем вы можете поделиться",
     prototypeAddSkill: "Добавить навык",
     prototypeSave: "Сохранить изменения",
+    appearanceTheme: "Тема",
+    appearanceSystem: "Как в системе",
+    appearanceLight: "Светлая",
+    appearanceDark: "Тёмная",
     prototypeSettingsTitle: "Настройки",
     prototypePublicProfile: "Показывать профиль в поиске",
     prototypePublicProfileHint:
@@ -1334,6 +1338,10 @@ export const translations = {
     prototypeSkills: "Бөлісе алатын дағдылар",
     prototypeAddSkill: "Дағды қосу",
     prototypeSave: "Өзгерістерді сақтау",
+    appearanceTheme: "Тақырып",
+    appearanceSystem: "Жүйедегідей",
+    appearanceLight: "Ашық",
+    appearanceDark: "Қараңғы",
     prototypeSettingsTitle: "Баптаулар",
     prototypePublicProfile: "Профильді іздеуде көрсету",
     prototypePublicProfileHint:

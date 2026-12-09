@@ -29,6 +29,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { ThemeSetting } from "@/components/theme-setting";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { AccountRequestDetail } from "@/features/learner/account-request-detail";
 import { RequestForm } from "@/app/request/request-form";
@@ -688,7 +689,6 @@ function PrototypeWorkspace({
             >
               <Bell size={19} />
             </button>
-            <LanguageSwitcher />
             <button
               className={styles.topAvatar}
               onClick={() => openScreen("profile")}
@@ -1121,15 +1121,13 @@ function PrototypeWorkspace({
                     <p>{t("prototypePreferenceHint")}</p>
                   </div>
                 </div>
+                <div className={styles.languageSetting}>
+                  <span>{t("prototypeLanguage")}</span>
+                  <LanguageSwitcher />
+                </div>
                 <label className={styles.languageSetting}>
-                  {t("prototypeLanguage")}
-                  <span lang={language}>
-                    {language === "en"
-                      ? t("languageEnglish")
-                      : language === "ru"
-                        ? t("languageRussian")
-                        : t("languageKazakh")}
-                  </span>
+                  {t("appearanceTheme")}
+                  <ThemeSetting />
                 </label>
                 <button
                   className={styles.settingsLink}

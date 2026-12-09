@@ -1,29 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f1f3f6;
-  --surface: #ffffff;
-  --surface-subtle: #f8f9fb;
-  --ink: #1f2937;
-  --ink-muted: #5d6675;
-  --line: #e1e5eb;
-  --line-strong: #737f90;
-  --accent: #1d5fd1;
-  --accent-hover: #174aa6;
-  --accent-ink: #ffffff;
-  --accent-tint: #eaf1ff;
-  --accent-tint-ink: #174aa6;
-  --accent-border: #cfe0ff;
-  --accent-soft: #f8faff;
-  --success: #087443;
-  --success-tint: #e8f6ee;
-  --success-border: #b5e2c6;
-  --warn: #875900;
-  --warn-tint: #fff4d6;
-  --warn-border: #f1d78c;
-  --danger: #b42318;
-  --danger-tint: #feeceb;
-  --danger-border: #f4c6c3;
+  color-scheme: light dark;
+  --bg: light-dark(#f1f3f6, #101722);
+  --surface: light-dark(#ffffff, #192332);
+  --surface-subtle: light-dark(#f8f9fb, #202d40);
+  --ink: light-dark(#1f2937, #ecf1fa);
+  --ink-muted: light-dark(#5d6675, #b6c3d5);
+  --line: light-dark(#e1e5eb, #37475d);
+  --line-strong: light-dark(#737f90, #8294ae);
+  --accent: light-dark(#1d5fd1, #8bb7ff);
+  --accent-hover: light-dark(#174aa6, #b1cfff);
+  --accent-ink: light-dark(#ffffff, #101c2d);
+  --accent-tint: light-dark(#eaf1ff, #213955);
+  --accent-tint-ink: light-dark(#174aa6, #bbd6ff);
+  --accent-border: light-dark(#cfe0ff, #406188);
+  --accent-soft: light-dark(#f8faff, #1b293e);
+  --success: light-dark(#087443, #80dfad);
+  --success-tint: light-dark(#e8f6ee, #193b30);
+  --success-border: light-dark(#b5e2c6, #396a52);
+  --warn: light-dark(#875900, #f4cb78);
+  --warn-tint: light-dark(#fff4d6, #3c311c);
+  --warn-border: light-dark(#f1d78c, #786130);
+  --danger: light-dark(#b42318, #ffa69f);
+  --danger-tint: light-dark(#feeceb, #46272b);
+  --danger-border: light-dark(#f4c6c3, #805052);
   --shadow-button: 0 1px 2px rgb(16 45 100 / 16%);
   --scrollbar-thumb: #aab3c0;
   --space-1: 4px;
@@ -51,6 +52,13 @@
   --type-medium: 500;
   --type-semibold: 600;
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -120,7 +128,7 @@ body {
   border-radius: var(--radius-control);
 }
 .language-switcher button {
-  min-width: 40px;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 var(--space-2);
   color: var(--ink-muted);

@@ -1186,8 +1186,9 @@
 
 .languageSetting select {
   width: auto;
-  min-width: 200px;
-  min-height: 39px;
+  min-width: 0;
+  max-width: 65%;
+  min-height: 44px;
 }
 
 .signOutLink {

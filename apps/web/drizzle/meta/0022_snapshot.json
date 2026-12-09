@@ -93,12 +93,8 @@
           "name": "account_participants_auth_user_id_user_id_fk",
           "tableFrom": "account_participants",
           "tableTo": "user",
-          "columnsFrom": [
-            "auth_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["auth_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -106,12 +102,8 @@
           "name": "account_participants_participant_id_participants_participant_id_fk",
           "tableFrom": "account_participants",
           "tableTo": "participants",
-          "columnsFrom": [
-            "participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -234,12 +226,8 @@
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -327,12 +315,8 @@
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -342,9 +326,7 @@
         "session_token_unique": {
           "name": "session_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -416,9 +398,7 @@
         "user_email_unique": {
           "name": "user_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -516,12 +496,8 @@
           "name": "demo_admins_account_id_user_id_fk",
           "tableFrom": "demo_admins",
           "tableTo": "user",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -531,9 +507,7 @@
         "demo_admins_id_unique": {
           "name": "demo_admins_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "policies": {},
@@ -714,12 +688,8 @@
           "name": "demo_agreements_initiator_id_user_id_fk",
           "tableFrom": "demo_agreements",
           "tableTo": "user",
-          "columnsFrom": [
-            "initiator_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["initiator_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -727,12 +697,8 @@
           "name": "demo_agreements_partner_id_user_id_fk",
           "tableFrom": "demo_agreements",
           "tableTo": "user",
-          "columnsFrom": [
-            "partner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["partner_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -830,9 +796,7 @@
         "demo_events_operation_key_unique": {
           "name": "demo_events_operation_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "operation_key"
-          ]
+          "columns": ["operation_key"]
         }
       },
       "policies": {},
@@ -909,12 +873,8 @@
           "name": "demo_messages_agreement_id_demo_agreements_id_fk",
           "tableFrom": "demo_messages",
           "tableTo": "demo_agreements",
-          "columnsFrom": [
-            "agreement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agreement_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -922,12 +882,8 @@
           "name": "demo_messages_sender_id_user_id_fk",
           "tableFrom": "demo_messages",
           "tableTo": "user",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["sender_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1010,12 +966,8 @@
           "name": "demo_notifications_owner_id_user_id_fk",
           "tableFrom": "demo_notifications",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1023,12 +975,8 @@
           "name": "demo_notifications_agreement_id_demo_agreements_id_fk",
           "tableFrom": "demo_notifications",
           "tableTo": "demo_agreements",
-          "columnsFrom": [
-            "agreement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agreement_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1106,12 +1054,8 @@
           "name": "demo_profiles_account_id_user_id_fk",
           "tableFrom": "demo_profiles",
           "tableTo": "user",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1121,9 +1065,7 @@
         "demo_profiles_account_id_unique": {
           "name": "demo_profiles_account_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "account_id"
-          ]
+          "columns": ["account_id"]
         }
       },
       "policies": {},
@@ -1218,12 +1160,8 @@
           "name": "demo_reviews_agreement_id_demo_agreements_id_fk",
           "tableFrom": "demo_reviews",
           "tableTo": "demo_agreements",
-          "columnsFrom": [
-            "agreement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agreement_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1231,12 +1169,8 @@
           "name": "demo_reviews_reviewer_id_user_id_fk",
           "tableFrom": "demo_reviews",
           "tableTo": "user",
-          "columnsFrom": [
-            "reviewer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reviewer_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1244,12 +1178,8 @@
           "name": "demo_reviews_recipient_id_user_id_fk",
           "tableFrom": "demo_reviews",
           "tableTo": "user",
-          "columnsFrom": [
-            "recipient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["recipient_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1257,10 +1187,7 @@
       "compositePrimaryKeys": {
         "demo_reviews_lesson_id_reviewer_id_pk": {
           "name": "demo_reviews_lesson_id_reviewer_id_pk",
-          "columns": [
-            "lesson_id",
-            "reviewer_id"
-          ]
+          "columns": ["lesson_id", "reviewer_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1312,12 +1239,8 @@
           "name": "demo_saved_profiles_account_id_user_id_fk",
           "tableFrom": "demo_saved_profiles",
           "tableTo": "user",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1325,12 +1248,8 @@
           "name": "demo_saved_profiles_profile_id_demo_profiles_id_fk",
           "tableFrom": "demo_saved_profiles",
           "tableTo": "demo_profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1338,10 +1257,7 @@
       "compositePrimaryKeys": {
         "demo_saved_profiles_account_id_profile_id_pk": {
           "name": "demo_saved_profiles_account_id_profile_id_pk",
-          "columns": [
-            "account_id",
-            "profile_id"
-          ]
+          "columns": ["account_id", "profile_id"]
         }
       },
       "uniqueConstraints": {},
@@ -1439,12 +1355,8 @@
           "name": "demo_wallet_entries_wallet_id_demo_wallets_id_fk",
           "tableFrom": "demo_wallet_entries",
           "tableTo": "demo_wallets",
-          "columnsFrom": [
-            "wallet_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["wallet_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1454,10 +1366,7 @@
         "demo_wallet_entry_operation": {
           "name": "demo_wallet_entry_operation",
           "nullsNotDistinct": false,
-          "columns": [
-            "wallet_id",
-            "operation"
-          ]
+          "columns": ["wallet_id", "operation"]
         }
       },
       "policies": {},
@@ -1502,12 +1411,8 @@
           "name": "demo_wallets_owner_id_user_id_fk",
           "tableFrom": "demo_wallets",
           "tableTo": "user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1517,9 +1422,7 @@
         "demo_wallets_owner_id_unique": {
           "name": "demo_wallets_owner_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "owner_id"
-          ]
+          "columns": ["owner_id"]
         }
       },
       "policies": {},
@@ -1710,12 +1613,8 @@
           "name": "events_participant_id_participants_participant_id_fk",
           "tableFrom": "events",
           "tableTo": "participants",
-          "columnsFrom": [
-            "participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1723,12 +1622,8 @@
           "name": "events_corrects_event_id_events_event_id_fk",
           "tableFrom": "events",
           "tableTo": "events",
-          "columnsFrom": [
-            "corrects_event_id"
-          ],
-          "columnsTo": [
-            "event_id"
-          ],
+          "columnsFrom": ["corrects_event_id"],
+          "columnsTo": ["event_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1867,12 +1762,8 @@
           "name": "feedback_session_id_sessions_id_fk",
           "tableFrom": "feedback",
           "tableTo": "sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1880,12 +1771,8 @@
           "name": "feedback_participant_id_participants_participant_id_fk",
           "tableFrom": "feedback",
           "tableTo": "participants",
-          "columnsFrom": [
-            "participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2041,12 +1928,8 @@
           "name": "learner_requests_participant_id_participants_participant_id_fk",
           "tableFrom": "learner_requests",
           "tableTo": "participants",
-          "columnsFrom": [
-            "participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2054,12 +1937,8 @@
           "name": "learner_requests_preferred_mentor_fk",
           "tableFrom": "learner_requests",
           "tableTo": "mentor_profiles",
-          "columnsFrom": [
-            "preferred_mentor_public_id"
-          ],
-          "columnsTo": [
-            "public_id"
-          ],
+          "columnsFrom": ["preferred_mentor_public_id"],
+          "columnsTo": ["public_id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2069,10 +1948,7 @@
         "learner_requests_id_participant_unique": {
           "name": "learner_requests_id_participant_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "participant_id"
-          ]
+          "columns": ["id", "participant_id"]
         }
       },
       "policies": {},
@@ -2185,12 +2061,8 @@
           "name": "link_tokens_recipient_participant_id_participants_participant_id_fk",
           "tableFrom": "link_tokens",
           "tableTo": "participants",
-          "columnsFrom": [
-            "recipient_participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["recipient_participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2321,12 +2193,8 @@
           "name": "matches_request_id_learner_requests_id_fk",
           "tableFrom": "matches",
           "tableTo": "learner_requests",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["request_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2334,12 +2202,8 @@
           "name": "matches_recommended_mentor_id_mentor_profiles_participant_id_fk",
           "tableFrom": "matches",
           "tableTo": "mentor_profiles",
-          "columnsFrom": [
-            "recommended_mentor_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["recommended_mentor_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2347,12 +2211,8 @@
           "name": "matches_mentor_participant_id_mentor_profiles_participant_id_fk",
           "tableFrom": "matches",
           "tableTo": "mentor_profiles",
-          "columnsFrom": [
-            "mentor_participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["mentor_participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2457,12 +2317,8 @@
           "name": "mentor_briefs_request_id_learner_requests_id_fk",
           "tableFrom": "mentor_briefs",
           "tableTo": "learner_requests",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["request_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2470,12 +2326,8 @@
           "name": "mentor_briefs_mentor_participant_id_mentor_profiles_participant_id_fk",
           "tableFrom": "mentor_briefs",
           "tableTo": "mentor_profiles",
-          "columnsFrom": [
-            "mentor_participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["mentor_participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2576,12 +2428,8 @@
           "name": "mentor_profile_reports_reporter_account_id_user_id_fk",
           "tableFrom": "mentor_profile_reports",
           "tableTo": "user",
-          "columnsFrom": [
-            "reporter_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["reporter_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2589,12 +2437,8 @@
           "name": "mentor_profile_reports_profile_fk",
           "tableFrom": "mentor_profile_reports",
           "tableTo": "mentor_profiles",
-          "columnsFrom": [
-            "mentor_public_id"
-          ],
-          "columnsTo": [
-            "public_id"
-          ],
+          "columnsFrom": ["mentor_public_id"],
+          "columnsTo": ["public_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2602,12 +2446,8 @@
           "name": "mentor_profile_reports_replied_by_fk",
           "tableFrom": "mentor_profile_reports",
           "tableTo": "participants",
-          "columnsFrom": [
-            "first_replied_by"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["first_replied_by"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2722,12 +2562,8 @@
           "name": "mentor_profiles_participant_id_participants_participant_id_fk",
           "tableFrom": "mentor_profiles",
           "tableTo": "participants",
-          "columnsFrom": [
-            "participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2735,12 +2571,8 @@
           "name": "mentor_profiles_student_status_checked_by_participants_participant_id_fk",
           "tableFrom": "mentor_profiles",
           "tableTo": "participants",
-          "columnsFrom": [
-            "student_status_checked_by"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["student_status_checked_by"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2826,12 +2658,8 @@
           "name": "participant_contacts_participant_id_participants_participant_id_fk",
           "tableFrom": "participant_contacts",
           "tableTo": "participants",
-          "columnsFrom": [
-            "participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2839,14 +2667,8 @@
           "name": "participant_contacts_learner_request_owner_fk",
           "tableFrom": "participant_contacts",
           "tableTo": "learner_requests",
-          "columnsFrom": [
-            "learner_request_id",
-            "participant_id"
-          ],
-          "columnsTo": [
-            "id",
-            "participant_id"
-          ],
+          "columnsFrom": ["learner_request_id", "participant_id"],
+          "columnsTo": ["id", "participant_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2856,9 +2678,7 @@
         "participant_contacts_learner_request_unique": {
           "name": "participant_contacts_learner_request_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "learner_request_id"
-          ]
+          "columns": ["learner_request_id"]
         }
       },
       "policies": {},
@@ -3096,12 +2916,8 @@
           "name": "reports_participant_id_participants_participant_id_fk",
           "tableFrom": "reports",
           "tableTo": "participants",
-          "columnsFrom": [
-            "participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3197,12 +3013,8 @@
           "name": "sessions_match_id_matches_id_fk",
           "tableFrom": "sessions",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3310,12 +3122,8 @@
           "name": "skill_evidence_mentor_participant_id_mentor_profiles_participant_id_fk",
           "tableFrom": "skill_evidence",
           "tableTo": "mentor_profiles",
-          "columnsFrom": [
-            "mentor_participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["mentor_participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3323,12 +3131,8 @@
           "name": "skill_evidence_verified_by_participants_participant_id_fk",
           "tableFrom": "skill_evidence",
           "tableTo": "participants",
-          "columnsFrom": [
-            "verified_by"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["verified_by"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3447,12 +3251,8 @@
           "name": "state_transitions_actor_participant_id_participants_participant_id_fk",
           "tableFrom": "state_transitions",
           "tableTo": "participants",
-          "columnsFrom": [
-            "actor_participant_id"
-          ],
-          "columnsTo": [
-            "participant_id"
-          ],
+          "columnsFrom": ["actor_participant_id"],
+          "columnsTo": ["participant_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3473,43 +3273,27 @@
     "public.account_active_role": {
       "name": "account_active_role",
       "schema": "public",
-      "values": [
-        "learner",
-        "mentor"
-      ]
+      "values": ["learner", "mentor"]
     },
     "public.brief_type": {
       "name": "brief_type",
       "schema": "public",
-      "values": [
-        "P",
-        "S"
-      ]
+      "values": ["P", "S"]
     },
     "public.contact_type": {
       "name": "contact_type",
       "schema": "public",
-      "values": [
-        "telegram",
-        "phone"
-      ]
+      "values": ["telegram", "phone"]
     },
     "public.data_origin": {
       "name": "data_origin",
       "schema": "public",
-      "values": [
-        "real_pilot",
-        "constructed",
-        "rehearsal"
-      ]
+      "values": ["real_pilot", "constructed", "rehearsal"]
     },
     "public.demo_exchange_kind": {
       "name": "demo_exchange_kind",
       "schema": "public",
-      "values": [
-        "SWAP",
-        "LESSON"
-      ]
+      "values": ["SWAP", "LESSON"]
     },
     "public.demo_exchange_status": {
       "name": "demo_exchange_status",
@@ -3598,11 +3382,7 @@
     "public.experiment_id": {
       "name": "experiment_id",
       "schema": "public",
-      "values": [
-        "E1",
-        "E2",
-        "E3"
-      ]
+      "values": ["E1", "E2", "E3"]
     },
     "public.learner_request_status": {
       "name": "learner_request_status",
@@ -3625,23 +3405,12 @@
     "public.match_human_decision": {
       "name": "match_human_decision",
       "schema": "public",
-      "values": [
-        "pending",
-        "accepted",
-        "rejected",
-        "modified"
-      ]
+      "values": ["pending", "accepted", "rejected", "modified"]
     },
     "public.match_status": {
       "name": "match_status",
       "schema": "public",
-      "values": [
-        "proposed",
-        "accepted",
-        "declined",
-        "withdrawn",
-        "expired"
-      ]
+      "values": ["proposed", "accepted", "declined", "withdrawn", "expired"]
     },
     "public.mentor_brief_status": {
       "name": "mentor_brief_status",
@@ -3662,19 +3431,12 @@
     "public.mentor_city": {
       "name": "mentor_city",
       "schema": "public",
-      "values": [
-        "almaty",
-        "astana"
-      ]
+      "values": ["almaty", "astana"]
     },
     "public.mentor_profile_publication": {
       "name": "mentor_profile_publication",
       "schema": "public",
-      "values": [
-        "hidden",
-        "published",
-        "restricted"
-      ]
+      "values": ["hidden", "published", "restricted"]
     },
     "public.missing_reason": {
       "name": "missing_reason",
@@ -3690,19 +3452,12 @@
     "public.participant_role": {
       "name": "participant_role",
       "schema": "public",
-      "values": [
-        "learner",
-        "mentor",
-        "operator"
-      ]
+      "values": ["learner", "mentor", "operator"]
     },
     "public.participant_status": {
       "name": "participant_status",
       "schema": "public",
-      "values": [
-        "active",
-        "withdrawn"
-      ]
+      "values": ["active", "withdrawn"]
     },
     "public.report_category": {
       "name": "report_category",
@@ -3718,38 +3473,22 @@
     "public.session_completion_state": {
       "name": "session_completion_state",
       "schema": "public",
-      "values": [
-        "scheduled",
-        "started",
-        "completed",
-        "cancelled",
-        "no_show"
-      ]
+      "values": ["scheduled", "started", "completed", "cancelled", "no_show"]
     },
     "public.skill_category": {
       "name": "skill_category",
       "schema": "public",
-      "values": [
-        "STEM",
-        "creative"
-      ]
+      "values": ["STEM", "creative"]
     },
     "public.skill_verification_state": {
       "name": "skill_verification_state",
       "schema": "public",
-      "values": [
-        "pending",
-        "verified",
-        "rejected"
-      ]
+      "values": ["pending", "verified", "rejected"]
     },
     "public.task_category": {
       "name": "task_category",
       "schema": "public",
-      "values": [
-        "STEM",
-        "creative"
-      ]
+      "values": ["STEM", "creative"]
     },
     "public.token_purpose": {
       "name": "token_purpose",
@@ -3777,19 +3516,12 @@
     "public.transition_actor_type": {
       "name": "transition_actor_type",
       "schema": "public",
-      "values": [
-        "participant",
-        "operator",
-        "system"
-      ]
+      "values": ["participant", "operator", "system"]
     },
     "public.transition_subject": {
       "name": "transition_subject",
       "schema": "public",
-      "values": [
-        "learner_request",
-        "mentor_brief"
-      ]
+      "values": ["learner_request", "mentor_brief"]
     }
   },
   "schemas": {},

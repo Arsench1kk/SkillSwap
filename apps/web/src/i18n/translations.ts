@@ -15,7 +15,8 @@ export const translations = {
     demoTrustTitle: "Проверка профилей",
     demoTrustVerified: "Навык проверен в демо",
     demoTrustRequest: "Запросить демопроверку навыка",
-    demoTrustDemoHint: "Проверяющий оценит выбранный навык в рамках демо. Это не сертификат.",
+    demoTrustDemoHint:
+      "Проверяющий оценит выбранный навык в рамках демо. Это не сертификат.",
     demoTrustSkill: "Навык",
     demoTrustReport: "Пожаловаться на профиль",
     demoTrustReason: "Причина",
@@ -30,9 +31,11 @@ export const translations = {
     demoTrustPending: "Ожидает проверки",
     demoTrustDeclined: "Отклонено",
     demoHomeRecommendations: "Рекомендации по вашим целям",
-    demoHomeNoRecommendations: "Пока никто в каталоге не преподаёт эти навыки. Посмотрите другие навыки или уточните цели.",
+    demoHomeNoRecommendations:
+      "Пока никто в каталоге не преподаёт эти навыки. Посмотрите другие навыки или уточните цели.",
     demoHomeRewardReady: "Награду за отзыв можно получить.",
-    demoHomeRewardProgress: "Завершите занятие и оставьте содержательный отзыв, чтобы получить награду.",
+    demoHomeRewardProgress:
+      "Завершите занятие и оставьте содержательный отзыв, чтобы получить награду.",
     demoHomeEarn: "Заработать SkillCoins",
     demoCatalogFilters: "Фильтры",
     demoCatalogRehearsalPartner: "Синтетический участник репетиции",
@@ -42,7 +45,8 @@ export const translations = {
     demoLearningSaved: "Сохранено для этого занятия и доступно только вам",
     demoLearningNoSaved: "Для этого занятия ещё нет сохранённого плана.",
     demoLaunchSwitch: "Сменить аккаунт",
-    demoLaunchSeparate: "Чтобы одновременно играть за обе стороны, откройте отдельный профиль браузера.",
+    demoLaunchSeparate:
+      "Чтобы одновременно играть за обе стороны, откройте отдельный профиль браузера.",
     demoLaunchSwapPath: "Арсен и Айша · взаимный обмен",
     demoLaunchPaidPath: "Данияр и Мира · платное занятие",
     demoLaunchDisputePath: "Аружан и Мира · разбор спора",
@@ -1495,7 +1499,8 @@ export const translations = {
     demoTrustTitle: "Профильдерді тексеру",
     demoTrustVerified: "Дағды демода тексерілді",
     demoTrustRequest: "Дағдыны демода тексеруді сұрау",
-    demoTrustDemoHint: "Тексеруші таңдалған дағдыны демода қарайды. Бұл сертификат емес.",
+    demoTrustDemoHint:
+      "Тексеруші таңдалған дағдыны демода қарайды. Бұл сертификат емес.",
     demoTrustSkill: "Дағды",
     demoTrustReport: "Профильге шағымдану",
     demoTrustReason: "Себеп",
@@ -1510,9 +1515,11 @@ export const translations = {
     demoTrustPending: "Тексеру күтілуде",
     demoTrustDeclined: "Қабылданбады",
     demoHomeRecommendations: "Мақсаттарыңызға сай ұсыныстар",
-    demoHomeNoRecommendations: "Каталогта бұл дағдыларды үйрететін адам әзірге жоқ. Басқа дағдыларды қараңыз немесе мақсаттарыңызды нақтылаңыз.",
+    demoHomeNoRecommendations:
+      "Каталогта бұл дағдыларды үйрететін адам әзірге жоқ. Басқа дағдыларды қараңыз немесе мақсаттарыңызды нақтылаңыз.",
     demoHomeRewardReady: "Пікір үшін сыйақы алуға дайын.",
-    demoHomeRewardProgress: "Сыйақы алу үшін сабақты аяқтап, пайдалы пікір қалдырыңыз.",
+    demoHomeRewardProgress:
+      "Сыйақы алу үшін сабақты аяқтап, пайдалы пікір қалдырыңыз.",
     demoHomeEarn: "SkillCoins табу",
     demoCatalogFilters: "Сүзгілер",
     demoCatalogRehearsalPartner: "Жаттығуға арналған синтетикалық серіктес",
@@ -1522,7 +1529,8 @@ export const translations = {
     demoLearningSaved: "Осы сабақ үшін сақталған, тек сізге қолжетімді",
     demoLearningNoSaved: "Бұл сабақтың жоспары әлі сақталған жоқ.",
     demoLaunchSwitch: "Аккаунтты ауыстыру",
-    demoLaunchSeparate: "Екі тарапты қатар көрсету үшін браузердің бөлек профилін ашыңыз.",
+    demoLaunchSeparate:
+      "Екі тарапты қатар көрсету үшін браузердің бөлек профилін ашыңыз.",
     demoLaunchSwapPath: "Арсен және Айша · өзара алмасу",
     demoLaunchPaidPath: "Данияр және Мира · ақылы сабақ",
     demoLaunchDisputePath: "Аружан және Мира · дауды қарау",

@@ -9,7 +9,8 @@ export const messages = {
   demoTrustTitle: "Profile review",
   demoTrustVerified: "Skill reviewed in demo",
   demoTrustRequest: "Request a demo skill review",
-  demoTrustDemoHint: "A demo reviewer will check the selected skill. This is not a credential.",
+  demoTrustDemoHint:
+    "A demo reviewer will check the selected skill. This is not a credential.",
   demoTrustSkill: "Skill",
   demoTrustReport: "Report this profile",
   demoTrustReason: "Reason",
@@ -24,9 +25,11 @@ export const messages = {
   demoTrustPending: "Awaiting review",
   demoTrustDeclined: "Dismissed",
   demoHomeRecommendations: "Recommended for your goals",
-  demoHomeNoRecommendations: "No published partners teach these skills yet. Browse other skills or adjust your goals.",
+  demoHomeNoRecommendations:
+    "No published partners teach these skills yet. Browse other skills or adjust your goals.",
   demoHomeRewardReady: "Your feedback reward is ready to claim.",
-  demoHomeRewardProgress: "Complete a lesson and leave useful feedback to unlock your reward.",
+  demoHomeRewardProgress:
+    "Complete a lesson and leave useful feedback to unlock your reward.",
   demoHomeEarn: "Earn SkillCoins",
   demoCatalogFilters: "Filters",
   demoCatalogRehearsalPartner: "Synthetic rehearsal partner",
@@ -36,7 +39,8 @@ export const messages = {
   demoLearningSaved: "Saved privately for this lesson",
   demoLearningNoSaved: "No plan has been saved for this lesson.",
   demoLaunchSwitch: "Switch account",
-  demoLaunchSeparate: "Open a separate browser profile to rehearse both sides at once.",
+  demoLaunchSeparate:
+    "Open a separate browser profile to rehearse both sides at once.",
   demoLaunchSwapPath: "Arsen and Aisha · mutual exchange",
   demoLaunchPaidPath: "Daniyar and Mira · single paid lesson",
   demoLaunchDisputePath: "Aruzhan and Mira · dispute review",

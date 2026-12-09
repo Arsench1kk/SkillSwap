@@ -210,10 +210,22 @@ export async function listDemoProfiles(
     });
 
   const verification = filtered.length
-    ? await db.select({ id: demoTrustReviews.profileId, skill: demoTrustReviews.subject })
+    ? await db
+        .select({
+          id: demoTrustReviews.profileId,
+          skill: demoTrustReviews.subject,
+        })
         .from(demoTrustReviews)
-        .where(and(inArray(demoTrustReviews.profileId, filtered.map(({ id }) => id)),
-          eq(demoTrustReviews.kind, "skill"), eq(demoTrustReviews.state, "approved")))
+        .where(
+          and(
+            inArray(
+              demoTrustReviews.profileId,
+              filtered.map(({ id }) => id),
+            ),
+            eq(demoTrustReviews.kind, "skill"),
+            eq(demoTrustReviews.state, "approved"),
+          ),
+        )
     : [];
   return filtered.map(
     ({
@@ -231,7 +243,13 @@ export async function listDemoProfiles(
       saved: isSaved,
       canSave,
       bookable,
-      verifiedSkills: verification.filter((proof) => proof.id === id && profile.teachSkills.some(({ name }) => name === proof.skill)).map(({ skill }) => skill),
+      verifiedSkills: verification
+        .filter(
+          (proof) =>
+            proof.id === id &&
+            profile.teachSkills.some(({ name }) => name === proof.skill),
+        )
+        .map(({ skill }) => skill),
       reputation: scores?.count ? scores : null,
     }),
   );

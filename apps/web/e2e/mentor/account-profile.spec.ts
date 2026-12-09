@@ -162,9 +162,12 @@ test("a mentor edits and publishes a profile that opens directly for a guest", a
   await page.getByRole("button", { name: "Hide profile" }).press("Enter");
   await expect(link).toHaveCount(0);
   await guest.reload();
-  await expect(guest.getByText("This page could not be found.")).toBeVisible();
+  await expect(
+    guest.getByRole("heading", { level: 1, name: "Page unavailable" }),
+  ).toBeVisible();
   await expect(
     guest.getByRole("heading", { name: "Aida Example" }),
   ).toHaveCount(0);
+  await expect(guest.getByText("Spreadsheet formulas")).toHaveCount(0);
   await guest.close();
 });

@@ -113,6 +113,7 @@ export function PearlShell({
   const { language } = useLanguage();
   const labels = shellLabels(language);
   const reviewer = canReview && isReviewerView(view);
+  const studentTools = Boolean(account && rehearsalAvailable);
   const key = `skillswap:pearl-sidebar:${account?.id ?? "guest"}`;
   const storedMode = useSyncExternalStore(
     subscribeSidebar,
@@ -212,12 +213,12 @@ export function PearlShell({
     : [];
   const groups = reviewer
     ? [reviewerNav]
-    : account
+    : studentTools
       ? [...studentGroups, ...(canReview ? [[reviewerNav[0]]] : [])]
       : [[home, explore, ...launch]];
   const tabs = reviewer
     ? reviewerNav
-    : account
+    : studentTools
       ? [home, explore, sessions, messages]
       : [home, explore, ...launch];
   const moreItems = reviewer
@@ -226,13 +227,13 @@ export function PearlShell({
         ...groups
           .flat()
           .filter((item) => !tabs.some((tab) => tab.id === item.id)),
-        ...(account
+        ...(studentTools
           ? [{ id: "me", label: t("prototypeNavProfile"), icon: UserRound }]
           : []),
       ];
   const routeLabel = groups.flat().find((item) => item.id === current)?.label;
   const brand = (className: string) => (
-    <Link className={className} href="/" aria-label={t("brand")}>
+    <a className={className} href="/" aria-label={t("brand")}>
       {/* The mark and adjacent word together form the brand link. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -242,7 +243,7 @@ export function PearlShell({
         alt=""
       />
       <span>{t("brand")}</span>
-    </Link>
+    </a>
   );
   function navItem({ id, label, icon: Icon }: Nav, drawerLink = false) {
     return (
@@ -264,7 +265,7 @@ export function PearlShell({
       className={`${primitives.scope} ${css.shell} skill-canvas`}
       data-sidebar={layout}
       data-reviewer={reviewer}
-      data-signed={Boolean(account)}
+      data-signed={studentTools}
       data-keyboard={keyboard}
     >
       <a className={css.skip} href="#demo-content">
@@ -317,7 +318,7 @@ export function PearlShell({
           <div className={css.headerActions}>
             {account ? (
               <>
-                {!reviewer && (
+                {studentTools && !reviewer && (
                   <Link
                     className={css.balance}
                     href={navHref("wallet")}
@@ -332,7 +333,7 @@ export function PearlShell({
                     {available !== undefined && <span>{available} SC</span>}
                   </Link>
                 )}
-                {!reviewer && (
+                {studentTools && !reviewer && (
                   <Link
                     className={css.notification}
                     href={navHref("notifications")}
@@ -363,21 +364,25 @@ export function PearlShell({
                   }
                 >
                   <p className={css.identity}>{account.name}</p>
-                  <Link className={css.menuItem} href={navHref("me")}>
-                    <UserRound size={18} aria-hidden="true" />
-                    {t("prototypeNavProfile")}
-                  </Link>
-                  <Link className={css.menuItem} href={navHref("settings")}>
-                    <Settings size={18} aria-hidden="true" />
-                    {t("demoSettings")}
-                  </Link>
+                  {studentTools && (
+                    <>
+                      <Link className={css.menuItem} href={navHref("me")}>
+                        <UserRound size={18} aria-hidden="true" />
+                        {t("prototypeNavProfile")}
+                      </Link>
+                      <Link className={css.menuItem} href={navHref("settings")}>
+                        <Settings size={18} aria-hidden="true" />
+                        {t("demoSettings")}
+                      </Link>
+                    </>
+                  )}
                   <div className={css.language}>
                     <LanguageSwitcher />
                   </div>
-                  <Link className={css.menuItem} href="/#questions">
+                  <a className={css.menuItem} href="/#questions">
                     <CircleHelp size={18} aria-hidden="true" />
                     {t("prototypeHelpTitle")}
-                  </Link>
+                  </a>
                   <button
                     type="button"
                     className={css.menuItem}

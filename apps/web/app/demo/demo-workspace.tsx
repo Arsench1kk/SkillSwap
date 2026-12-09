@@ -230,7 +230,7 @@ export function DemoWorkspace({
     try {
       const result = await authClient.signOut();
       if (!result.error) {
-        router.replace("/");
+        window.location.replace("/");
         return;
       }
     } catch {
@@ -263,7 +263,7 @@ export function DemoWorkspace({
   return (
     <PearlShell
       account={
-        persistedProfiles && data?.user
+        data?.user
           ? {
               id: data.user.id,
               name: profile?.profile?.displayName ?? data.user.name,

@@ -1368,3 +1368,12 @@ D2 использует `/api/account/requests/:id`, D3 —
 - **Контракт:** `prototypes/skillswap-landing/` содержит изолированные Hero/обмен, Brand Board, два отдельных кандидата motion, SVG, GLB/Blender, tokens и инструкции. Никаких изменений маршрутов, данных и экономики E10.1. Новый UI ownership course demo — [TEAM_PLAN](../../product-demo/TEAM_PLAN.md). Владение legacy/pilot остаётся по PLAN.
 - **Действие получателя:** определить собственные экраны и зависимости по Issues. До утверждения владельцем токенов и App Shell готовить сценарии и доказательства, а не потребительскую реализацию. D2 согласует entry и переход к каталогу; D3 — auth/profile; D4 — обмен/учёбу; D5 — reviewer; D6 — Wallet, строки и приёмку. Подзадача [D1-01 #66](https://github.com/Arsench1kk/SkillSwap/issues/66) фиксирует утверждение. Сравнение обоих motion-кандидатов остаётся открытым.
 - **Проверки и ограничения:** проверены автономный запуск с относительными путями, Chromium desktop/mobile, reduced motion и WebGL fallback, ссылки, GLB и Blender. Пакет бренда не содержит изменений App Router. Результат приёмки и подключение лендинга к приложению остаются будущим решением владельца.
+
+<a id="d1-h049"></a>
+
+## D1-H049 — кандидат общей базы SkillSwap 2.0
+
+- **Адресаты:** D2–D6. **Ветка:** [`codex/skillswap-2-team-integration`](https://github.com/Arsench1kk/SkillSwap/tree/codex/skillswap-2-team-integration). **База:** `codex/product-demo` @ `df98d2ed422ff5d813a0b0687e29aacee782c23f`.
+- **Зависимости:** командные правила #91, финальный #59 @ `db3ebb83e70f7f635e741f3ed4c438657f555603`, Pearl Flow #94 @ `11d963ec1adc630c4ec40a93c8759a44349f5715`. E11 открыт.
+- **Контракты:** `/` обслуживает D1-02. Существующие ссылки `/demo`, `/demo?view=launch`, `/login?entry=demo`, `/signup?entry=demo` и `/request` сохранены. Роли и сессии задаёт текущий сервер. [Старт и ветки](../../../README.md) · [Токены и UI Kit](../../product-demo/DESIGN_SYSTEM.md).
+- **Действия:** D2–D5 проверяют свои маршруты и слоты на кандидате. D3 смотрит узкие исправления #72 и #75. D6 подтверждает переводы публичной арт-истории и оптимизированный Source Sans 3, участвует в QA E11. Экранные PR начинаются с общего SHA после окончательной интеграции.

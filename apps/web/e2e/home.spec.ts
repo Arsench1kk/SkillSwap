@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
+// Functional navigation and auth checks use the same static mode exposed to users.
+// The default WebGL path is exercised separately in the landing review.
+test.use({ reducedMotion: "reduce" });
+
 test("the landing explains reciprocal lessons and preserves the pilot link", async ({
   page,
 }) => {
@@ -13,11 +17,17 @@ test("the landing explains reciprocal lessons and preserves the pilot link", asy
       name: "Teach what you know. Learn what you need.",
     }),
   ).toBeVisible();
-  await expect(page.getByText("100 SC reserved by each student")).toBeVisible();
+  await expect(
+    page.getByText(
+      /Each person’s 100 SC guarantee returns after both lessons are confirmed/,
+    ),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Send a pilot request without an account" }),
   ).toHaveAttribute("href", "/request");
 
+  await expect(page.locator("#exchange canvas")).toHaveCount(1);
+  await expect(page.locator("#skillcoins [data-stage-button]")).toHaveCount(6);
   const disputeQuestion = page.getByText(
     "What if one student misses a lesson?",
   );
@@ -132,11 +142,20 @@ test("a new demo account reaches the shared workspace and keeps its session afte
     .fill("demo-rehearsal-test-only");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/demo$/);
-  await expect(page.getByText("E02 Synthetic Student")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("E02 Synthetic Student"),
+  ).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("E02 Synthetic Student")).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByRole("main").getByText("E02 Synthetic Student"),
+  ).toBeVisible();
+  const account = page.getByRole("button", { name: "Your account" });
+  await expect(account).toBeVisible();
+  await account.click();
+  const menu = page.getByRole("group", { name: "Your account" });
+  await expect(menu.getByText("E02 Synthetic Student")).toBeVisible();
+  await menu.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: "Try demo", exact: true }).click();
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();

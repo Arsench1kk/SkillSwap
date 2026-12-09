@@ -9,7 +9,7 @@ import {
   toKazakhstanDateTimeInput,
 } from "@/src/domain/time";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
 import fields from "./demo-profiles.module.css";
 import styles from "./demo-exchange.module.css";
@@ -95,6 +95,23 @@ export function parseExchangeSlots(
   return { slots: dates.map((date) => date.toISOString()) };
 }
 
+function exchangeDays(now: number) {
+  const dayMs = 24 * 60 * 60_000;
+  const latest =
+    now +
+    exchangeRules.fulfillmentHours * 60 * 60_000 -
+    exchangeRules.minutes * 60_000;
+  const today = toKazakhstanDateTimeInput(new Date(now)).slice(0, 10);
+  const lastDay = toKazakhstanDateTimeInput(new Date(latest)).slice(0, 10);
+  const start = Date.parse(today + "T12:00:00Z");
+  const count =
+    Math.round((Date.parse(lastDay + "T12:00:00Z") - start) / dayMs) + 1;
+  return Array.from({ length: count }, (_, offset) => {
+    const date = new Date(start + offset * dayMs);
+    return { date, key: date.toISOString().slice(0, 10) };
+  });
+}
+
 export function ExchangeSlots({
   lessons,
   values,
@@ -114,7 +131,21 @@ export function ExchangeSlots({
   const copy = useExchangeCopy();
   const { language } = useLanguage();
   const id = useId();
-  const valuesAsDates = values.map(kazakhstanLocalTimeToUtc);
+  const [days] = useState(() => exchangeDays(Date.now()));
+  const dayLabel = new Intl.DateTimeFormat(language, {
+    timeZone: "Asia/Almaty",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+  const valuesAsDates = values
+    .slice(0, lessons.length)
+    .map(kazakhstanLocalTimeToUtc);
+  const openings = suggestedSlots.flatMap((slot) => {
+    const date = new Date(slot);
+    if (Number.isNaN(date.getTime())) return [];
+    return [{ date, value: toKazakhstanDateTimeInput(date) }];
+  });
   const duration = exchangeRules.minutes * 60_000;
 
   return (
@@ -132,67 +163,104 @@ export function ExchangeSlots({
       )}
       <div className={styles.times}>
         {lessons.map(({ skill, role }, index) => {
-          const options = suggestedSlots
-            .map((slot) => new Date(slot))
-            .filter((candidate) =>
+          const value = values[index] ?? "";
+          const selectedDay = days.find(
+            (day) => day.key === value.slice(0, 10),
+          );
+          const options = openings.filter(
+            (candidate) =>
+              candidate.value.slice(0, 10) === selectedDay?.key &&
               valuesAsDates.every(
-                (value, position) =>
+                (other, position) =>
                   position === index ||
-                  value === null ||
-                  Math.abs(value.getTime() - candidate.getTime()) >= duration,
+                  other === null ||
+                  Math.abs(other.getTime() - candidate.date.getTime()) >=
+                    duration,
               ),
-            )
-            .map((date) => ({
-              value: toKazakhstanDateTimeInput(date),
-              label: formatKazakhstanTime(date, language),
-            }));
+          );
+          const label = t(
+            role === "teach"
+              ? "demoExchangeTeachTime"
+              : "demoExchangeLearnTime",
+          );
+          const selected = valuesAsDates[index];
           return (
-            <div className={styles.slotField} key={role}>
-              <label className={fields.field}>
-                <span>
-                  {t(
-                    role === "teach"
-                      ? "demoExchangeTeachTime"
-                      : "demoExchangeLearnTime",
-                  )}{" "}
-                  · {skill}
-                </span>
-                <input
-                  required
-                  type="datetime-local"
-                  step={60}
-                  value={values[index] ?? ""}
-                  onChange={(event) =>
-                    onChange(index, event.currentTarget.value)
-                  }
-                />
-              </label>
-              {options.length > 0 && (
-                <label className={fields.field}>
-                  <span>
-                    {copy("demoScheduleOverlap")} · {skill}
-                  </span>
-                  <select
-                    value={
-                      options.some((option) => option.value === values[index])
-                        ? values[index]
-                        : ""
-                    }
-                    onChange={(event) => {
-                      if (event.currentTarget.value)
-                        onChange(index, event.currentTarget.value);
-                    }}
-                  >
-                    <option value="">{copy("demoScheduleSelect")}</option>
-                    {options.map(({ value, label }) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+            <fieldset className={styles.slotField} key={role}>
+              <legend>
+                {label} · {skill}
+              </legend>
+              <fieldset className={styles.slotChoices}>
+                <legend>{copy("demoScheduleDay")}</legend>
+                <div className={styles.dayChoices}>
+                  {days.map(({ date, key }) => (
+                    <label className={styles.slotChoice} key={key}>
+                      <input
+                        type="radio"
+                        name={`${id}-day-${role}`}
+                        value={key}
+                        checked={selectedDay?.key === key}
+                        onChange={() => onChange(index, key + "T")}
+                      />
+                      <span>{dayLabel.format(date)}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {selectedDay && (
+                <>
+                  <fieldset className={styles.slotChoices}>
+                    <legend>{copy("demoScheduleTime")}</legend>
+                    {options.length ? (
+                      <div className={styles.hourChoices}>
+                        {options.map((option) => (
+                          <label
+                            className={styles.slotChoice}
+                            key={option.value}
+                          >
+                            <input
+                              type="radio"
+                              name={`${id}-time-${role}`}
+                              value={option.value}
+                              checked={value === option.value}
+                              onChange={() => onChange(index, option.value)}
+                            />
+                            <span>{option.value.slice(11)}</span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className={fields.hint} role="status">
+                        {copy("demoScheduleEmptyDay")}
+                      </p>
+                    )}
+                  </fieldset>
+                  <details>
+                    <summary>{copy("demoScheduleDifferentTime")}</summary>
+                    <label className={fields.field}>
+                      {label}
+                      <input
+                        type="time"
+                        step={60}
+                        value={value.slice(11)}
+                        onChange={(event) =>
+                          onChange(
+                            index,
+                            selectedDay.key + "T" + event.currentTarget.value,
+                          )
+                        }
+                      />
+                    </label>
+                  </details>
+                </>
               )}
-            </div>
+              {selected && (
+                <p className={styles.selectedTime} role="status">
+                  <time dateTime={selected.toISOString()}>
+                    {formatKazakhstanTime(selected, language)}
+                  </time>
+                </p>
+              )}
+            </fieldset>
           );
         })}
       </div>

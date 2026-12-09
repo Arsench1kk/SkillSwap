@@ -762,10 +762,64 @@ test("students send a matched swap and confirm both lessons through the browser"
     if (evidence) await first.screenshot({ path: `${evidence}/match-360.png` });
     await first.getByRole("link", { name: "Preview swap" }).click();
     const soon = Date.now() + 25 * 3_600_000;
-    await first.getByLabel(/Learning lesson time/).fill(localInput(soon));
-    await first
-      .getByLabel(/Teaching lesson time/)
-      .fill(localInput(soon + 3_600_000));
+    const learning = first.getByRole("group", { name: /Learning lesson time/ });
+    const teaching = first.getByRole("group", { name: /Teaching lesson time/ });
+    await expect(learning).not.toContainText(/\b20\d{2}\b/);
+    const days = learning.getByRole("group", { name: "Choose a day" });
+    const dayCount = await days.getByRole("radio").count();
+    expect(dayCount).toBeGreaterThanOrEqual(14);
+    expect(dayCount).toBeLessThanOrEqual(15);
+    const day = days.getByRole("radio").first();
+    await day.focus();
+    await day.press("ArrowRight");
+    await expect(days.getByRole("radio").nth(1)).toBeChecked();
+
+    const openings = await first.request.get("/api/demo/offer-preview", {
+      params: Object.fromEntries(new URL(first.url()).searchParams.entries()),
+    });
+    const { suggestedSlots } = (await openings.json()) as {
+      suggestedSlots: string[];
+    };
+    const shared = localInput(Date.parse(suggestedSlots[0]));
+    const sharedDay = learning.locator(
+      `input[type="radio"][value="${shared.slice(0, 10)}"]`,
+    );
+    await sharedDay.focus();
+    await sharedDay.press("Space");
+    await learning.getByText(shared.slice(11), { exact: true }).click();
+    await expect(learning.locator("time")).toHaveAttribute(
+      "datetime",
+      new Date(suggestedSlots[0]).toISOString(),
+    );
+    for (const width of [360, 1440]) {
+      await first.setViewportSize({ width, height: 900 });
+      expect(
+        await first.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      if (evidence) {
+        await first.screenshot({
+          path: `${evidence}/offer-times-${width}.png`,
+          fullPage: true,
+        });
+      }
+    }
+    await first.setViewportSize({ width: 360, height: 850 });
+
+    // Pick explicit alternate times to exercise the existing exception flow.
+    for (const [group, label, desired] of [
+      [learning, /Learning lesson time/, localInput(soon)],
+      [teaching, /Teaching lesson time/, localInput(soon + 3_600_000)],
+    ] as const) {
+      const choice = group.locator(
+        `input[type="radio"][value="${desired.slice(0, 10)}"]`,
+      );
+      await choice.focus();
+      await choice.press("Space");
+      await group
+        .getByText("Suggest a different time", { exact: true })
+        .click();
+      await group.getByLabel(label).fill(desired.slice(11));
+    }
     await first
       .getByRole("checkbox", { name: /Propose these times as an exception/ })
       .check();
@@ -954,7 +1008,7 @@ test("repeat swaps return guarantees at the pair cap and a joint default refunds
   }
 });
 
-test("course routes fit desktop, tablet and mobile and keep locale and keyboard navigation", async ({
+test("course routes fit desktop, tablet and mobile and keep keyboard navigation", async ({
   browser,
   baseURL,
 }) => {
@@ -1041,24 +1095,66 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
     await expect(
       aPage.getByRole("heading", { name: "Student B Exchange" }),
     ).toBeVisible();
-    await aPage.getByRole("button", { name: "RU", exact: true }).click();
-    await expect(
-      aPage.getByRole("heading", { level: 1, name: "Найти навыки" }),
-    ).toBeVisible();
-    await aPage.getByRole("button", { name: "KK", exact: true }).click();
-    await expect(
-      aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
-    ).toBeVisible();
-    await aPage.reload();
-    await expect(aPage.locator("html")).toHaveAttribute("lang", "kk");
-    await expect(
-      aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
-    ).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     await pool.end();
     await a.ctx.close();
     await b.ctx.close();
     await admin.ctx.close();
+  }
+});
+
+test("the course workspace changes its language from settings", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { ctx } = await createActor(browser, baseURL, "Locale Demo Student");
+  try {
+    const page = await ctx.newPage();
+    await page.goto("/demo");
+    await expect(
+      page.getByRole("button", { name: "RU", exact: true }),
+    ).toHaveCount(0);
+    await page
+      .locator("header")
+      .getByRole("link", { name: "Settings", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Settings" }),
+    ).toBeVisible();
+    const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
+    if (evidence) {
+      for (const width of [360, 1440]) {
+        await page.setViewportSize({ width, height: 850 });
+        await page.screenshot({
+          path: `${evidence}/workspace-language-${width}.png`,
+          fullPage: true,
+        });
+      }
+      await page.setViewportSize({ width: 360, height: 850 });
+    }
+    await page.getByRole("button", { name: "RU", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Настройки" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "KK", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Баптаулар" }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Баптаулар" }),
+    ).toBeVisible();
+    await page.goto("/demo?view=explore");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "KK", exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await ctx.close();
   }
 });

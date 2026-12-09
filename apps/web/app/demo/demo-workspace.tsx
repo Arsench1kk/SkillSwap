@@ -22,7 +22,6 @@ import {
   Settings,
   Wallet,
 } from "lucide-react";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { useTranslations } from "@/src/i18n/provider";
 import { authClient } from "@/src/lib/auth-client";
@@ -324,7 +323,6 @@ export function DemoWorkspace({
                 <p>{t("demoWorkspaceNotificationsPreview")}</p>
               </details>
             )}
-            <LanguageSwitcher />
             {signedInName ? (
               <Link
                 className={styles.headerIcon}

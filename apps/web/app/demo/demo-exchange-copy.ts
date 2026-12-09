@@ -2,15 +2,17 @@ import type { MessageKey } from "@/messages/en";
 import { useLanguage } from "@/src/i18n/provider";
 
 const copy = {
-  demoScheduleOverlap: [
-    "Usually available together",
-    "Общая доступность",
-    "Ортақ бос уақыт",
+  demoScheduleDay: ["Choose a day", "Выберите день", "Күнді таңдаңыз"],
+  demoScheduleTime: ["Available times", "Доступное время", "Бос уақыт"],
+  demoScheduleDifferentTime: [
+    "Suggest a different time",
+    "Предложить другое время",
+    "Басқа уақыт ұсыну",
   ],
-  demoScheduleSelect: [
-    "Choose a shared opening",
-    "Выберите общее окно",
-    "Ортақ бос уақытты таңдаңыз",
+  demoScheduleEmptyDay: [
+    "No shared times on this day.",
+    "На этот день нет общих слотов.",
+    "Бұл күні ортақ бос уақыт жоқ.",
   ],
   demoScheduleNoOverlap: [
     "No shared opening is listed in the next two weeks. You can propose an exception for your partner to review.",

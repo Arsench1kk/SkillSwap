@@ -1,53 +1,49 @@
-# SkillSwap
+# SkillSwap 2.0
 
-SkillSwap is a peer-to-peer student learning platform for specific, urgent tasks. Product context, scope, UX, engineering rules and build prompts live at the repository root and in `docs/`.
+SkillSwap связывает студентов, которые могут научить друг друга конкретным навыкам. Next.js-приложение находится в `apps/web`.
 
-The Next.js application lives in `apps/web/`. This keeps the product specification and historical context at the repository root without colliding with generated app files.
+**Целевая ветка команды — `codex/product-demo`.** Для проверки единого продукта используйте [`codex/skillswap-2-team-integration`](https://github.com/Arsench1kk/SkillSwap/tree/codex/skillswap-2-team-integration). Это кандидат с новым лендингом и Pearl Flow. Начинайте экранные PR от `codex/product-demo` после подтверждения общего SHA в [командном плане](docs/product-demo/TEAM_PLAN.md). E11 остаётся открытым.
 
-## Course product demo
+## Локальная репетиция
 
-The branch `codex/product-demo` contains the functional foundation for the course
-prototype. See the [master plan](SKILLSWAP_MASTER_PLAN.md),
-[implementation status](docs/product-demo/PROGRESS.md),
-[acceptance record](docs/product-demo/ACCEPTANCE.md), and
-[current architecture](docs/product-demo/ARCHITECTURE.md). The E10.1 visual
-result is awaiting owner approval. E11 remains open.
-
-Use the [local rehearsal setup](docs/product-demo/DEMO_RUNBOOK.md#defense-candidate)
-to start Demo Mode on an isolated PostgreSQL database, then open
-[Launch](http://localhost:3124/demo?view=launch). The setup creates five synthetic student accounts and
-a separate reviewer account. The [defense script](docs/product-demo/DEFENSE.md)
-explains the end-to-end flow. The team launch instructions below describe
-the manual pilot.
-
-## Команде и ИИ-агентам — начать здесь
-
-Актуальные задания с именами, порядок параллельной работы и границы файлов:
-**[docs/launch/README.md](docs/launch/README.md)**.
-Codex: правила в `AGENTS.md`. Claude Code: `CLAUDE.md` импортирует те же правила.
-Перед изменениями выберите назначение своего участника; не выполняйте все задачи
-одновременно и не меняйте общие файлы без их владельца.
-
-## Run locally
+Понадобятся Git, Node.js 24 с npm, PostgreSQL 16+ с клиентскими утилитами и OpenSSL. Следующий пример использует отдельный кластер с ролью `skillswap` и слушает только loopback. На Windows его можно запустить в WSL.
 
 ```sh
+git clone https://github.com/Arsench1kk/SkillSwap.git
+cd SkillSwap
+git switch --track origin/codex/skillswap-2-team-integration
 cd apps/web
-cp .env.example .env
-docker compose up -d db
-npm run dev
+npm ci
+
+skillswap_pg_dir=$(mktemp -d)
+initdb -D "$skillswap_pg_dir/postgres" -U skillswap --auth-local=trust --auth-host=trust -E UTF8
+pg_ctl -D "$skillswap_pg_dir/postgres" -l "$skillswap_pg_dir/postgres.log" -o "-h 127.0.0.1 -p 55467 -k $skillswap_pg_dir" -w start
+
+export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+export SKILLSWAP_REHEARSAL_PASSWORD="$(openssl rand -hex 16)"
+export BETTER_AUTH_URL=http://localhost:3124 NEXT_PUBLIC_APP_URL=http://localhost:3124
+export SKILLSWAP_PRODUCT_DEMO=true SKILLSWAP_DATA_ORIGIN=rehearsal
+export AUTH_REQUIRE_EMAIL_VERIFICATION=false SKILLSWAP_AI_MODE=demo
+unset DEEPSEEK_API_KEY RESEND_API_KEY AUTH_EMAIL_FROM
+
+sh scripts/demo/new-rehearsal.sh team_1 55467
+export DATABASE_URL=postgres://skillswap@127.0.0.1:55467/skillswap_demo_rehearsal_team_1
+npm run dev -- --hostname 127.0.0.1 --port 3124
 ```
 
-Useful checks from the repository root:
+Откройте [лендинг](http://localhost:3124/), [приложение](http://localhost:3124/demo) или [Demo Mode](http://localhost:3124/demo?view=launch). Используйте учебные аккаунты, перечисленные на странице подготовки, и локальное значение `SKILLSWAP_REHEARSAL_PASSWORD`. Учётка reviewer выдана отдельному учебному пользователю. Заменяйте `team_1` при создании новой БД. Остановка своего кластера и полный сценарий описаны в [Demo Runbook](docs/product-demo/DEMO_RUNBOOK.md#defense-candidate).
+
+Для production-проверки остановите dev и выполните из `apps/web` с тем же окружением:
 
 ```sh
-npm --prefix apps/web run format:check
-npm --prefix apps/web run lint
-npm --prefix apps/web run typecheck
-npm --prefix apps/web test
-npm --prefix apps/web run e2e
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3124
 ```
 
-For the manual pilot, follow the [team plan](docs/launch/PLAN.md) and the
-[web app setup](apps/web/README.md). The historical [build prompts](docs/PROMPTS.md)
-describe the original screen sequence. Run migrations before local use and
-verify the database target before running fixture or seed commands.
+## Работа команды
+
+- [Направления D1–D6 и GitHub Issues](docs/product-demo/TEAM_PLAN.md#github-issues), [дизайн-система](docs/product-demo/DESIGN_SYSTEM.md), [dev-only UI Kit](http://localhost:3124/dev/kit/pearl).
+- [Правила веток, PR и QA](docs/product-demo/CONTRIBUTION_GUIDE.md), [состояние интеграции](docs/product-demo/PROGRESS.md), [журналы передач](docs/launch/HANDOFFS.md). Пилот ведётся по [правилам запуска](docs/launch/PLAN.md).
+- После фиксации базы выполните `git fetch origin` и `git switch -c codex/<ваш-код>-<экран> origin/codex/product-demo`. PR направляйте в `codex/product-demo`. Укажите Issue, границы владельца и сценарии проверки.
+
+Запускайте проверки из `apps/web`. Browser E2E требует отдельной базы с именем `*_test` или `*_test_*`, см. [настройку тестов](docs/product-demo/DEMO_RUNBOOK.md#e00-baseline).

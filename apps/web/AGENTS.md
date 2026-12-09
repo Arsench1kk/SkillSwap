@@ -4,6 +4,13 @@ For the product-demo branch, use E00–E11 and the master plan linked from the
 root instructions. The team coordination rules below govern shared pilot code
 and unchanged legacy flows.
 
+For the E10.1 product-demo redesign, read
+[TEAM_PLAN](../../docs/product-demo/TEAM_PLAN.md) for the ownership matrix and
+[CONTRIBUTION_GUIDE](../../docs/product-demo/CONTRIBUTION_GUIDE.md) for PR and
+verification rules. Wait for owner-approved design tokens and App Shell before
+parallel UI implementation. Demo work goes through PRs against
+`codex/product-demo`.
+
 The root `../../AGENTS.md` also applies. Before implementation, read
 `../../docs/launch/README.md`, the ownership/gates in `../../docs/launch/PLAN.md`,
 the open decisions, and your named task. Work only in that package's owned files;

@@ -1318,6 +1318,16 @@ D2 использует `/api/account/requests/:id`, D3 —
   проверка браузерных артефактов. Планы и рекомендации проверены локально и
   через моки общего адаптера. Изменений схемы PostgreSQL и зависимостей нет.
 
+<a id="d1-h048"></a>
+
+## D1-H048 — Pearl Flow для App Shell
+
+- **Адресаты:** D2, D3, D4, D5, D6. [Утверждение направления в #66](https://github.com/Arsench1kk/SkillSwap/issues/66#issuecomment-7557609766).
+- **Ветка:** `codex/d1-pearl-flow-implementation`, [Draft PR #94](https://github.com/Arsench1kk/SkillSwap/pull/94). **Код:** `e7310df246a2a2a88ee802decdef5cce92420298`. **База:** `codex/product-demo` @ `df98d2ed422ff5d813a0b0687e29aacee782c23f`. #91 и #59 проверяются отдельно.
+- **Поверхности:** `app/demo/pearl-shell.tsx`, `components/pearl/`, `/dev/kit/pearl`. [Контракты и руководство владельцам экранов](../../product-demo/DESIGN_SYSTEM.md).
+- **Действие:** D2–D5 проверяют свои существующие deep links и используют слоты Shell без изменений контракта. D6 согласует подписи и новый WOFF2, а также завершает мобильную проверку на целевых устройствах.
+- **Граница:** визуальное утверждение распространяется на оболочку и общие компоненты. Приёмка реализации #66 и E11 открыты. Feature PR предназначен для review, общий базовый commit оформляется отдельно после приёмки.
+
 <a id="d1-h046"></a>
 
 ## D1-H046 — Product polish course demo E10.1
@@ -1348,3 +1358,22 @@ D2 использует `/api/account/requests/:id`, D3 —
   данных, отдельная проверка ссылки из кошелька, EN/RU/KK, продакшен-сборка,
   визуальное ревью в Chromium. Сценарий неявки использовал учебный прошедший
   слот. E11 и прогон на устройстве владельца остаются открытыми.
+
+<a id="d1-h047"></a>
+
+## D1-H047 — автономный бренд и запуск командного редизайна course demo
+
+- **Автор и адресаты:** D1 / Арсен → D2, D3, D4, D5, D6.
+- **Статус:** Draft для визуального ревью, проверено 9 декабря 2026. [PR #59](https://github.com/Arsench1kk/SkillSwap/pull/59), ветка `design/landing-brand` @ `d76e9fb3a404bad05d4c17d82e12b06235e6fdb1`. База `codex/product-demo` @ `df98d2ed422ff5d813a0b0687e29aacee782c23f`, независимое [ревью функциональной базы #58](https://github.com/Arsench1kk/SkillSwap/pull/58).
+- **Контракт:** `prototypes/skillswap-landing/` содержит изолированные Hero/обмен, Brand Board, два отдельных кандидата motion, SVG, GLB/Blender, tokens и инструкции. Никаких изменений маршрутов, данных и экономики E10.1. Новый UI ownership course demo — [TEAM_PLAN](../../product-demo/TEAM_PLAN.md). Владение legacy/pilot остаётся по PLAN.
+- **Действие получателя:** определить собственные экраны и зависимости по Issues. До утверждения владельцем токенов и App Shell готовить сценарии и доказательства, а не потребительскую реализацию. D2 согласует entry и переход к каталогу; D3 — auth/profile; D4 — обмен/учёбу; D5 — reviewer; D6 — Wallet, строки и приёмку. Подзадача [D1-01 #66](https://github.com/Arsench1kk/SkillSwap/issues/66) фиксирует утверждение. Сравнение обоих motion-кандидатов остаётся открытым.
+- **Проверки и ограничения:** проверены автономный запуск с относительными путями, Chromium desktop/mobile, reduced motion и WebGL fallback, ссылки, GLB и Blender. Пакет бренда не содержит изменений App Router. Результат приёмки и подключение лендинга к приложению остаются будущим решением владельца.
+
+<a id="d1-h049"></a>
+
+## D1-H049 — кандидат общей базы SkillSwap 2.0
+
+- **Адресаты:** D2–D6. **Ветка:** [`codex/skillswap-2-team-integration`](https://github.com/Arsench1kk/SkillSwap/tree/codex/skillswap-2-team-integration). **База:** `codex/product-demo` @ `df98d2ed422ff5d813a0b0687e29aacee782c23f`.
+- **Зависимости:** командные правила #91, финальный #59 @ `db3ebb83e70f7f635e741f3ed4c438657f555603`, Pearl Flow #94 @ `11d963ec1adc630c4ec40a93c8759a44349f5715`. E11 открыт.
+- **Контракты:** `/` обслуживает D1-02. Существующие ссылки `/demo`, `/demo?view=launch`, `/login?entry=demo`, `/signup?entry=demo` и `/request` сохранены. Роли и сессии задаёт текущий сервер. [Старт и ветки](../../../README.md) · [Токены и UI Kit](../../product-demo/DESIGN_SYSTEM.md).
+- **Действия:** D2–D5 проверяют свои маршруты и слоты на кандидате. D3 смотрит узкие исправления #72 и #75. D6 подтверждает переводы публичной арт-истории и оптимизированный Source Sans 3, участвует в QA E11. Экранные PR начинаются с общего SHA после окончательной интеграции.

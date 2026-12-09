@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // MIT-licensed Three.js distribution, copied verbatim from the approved handoff.
+    "public/landing/vendor/**",
   ]),
 ]);
 

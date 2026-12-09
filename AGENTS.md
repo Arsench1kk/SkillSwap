@@ -38,6 +38,29 @@ specifications. Use the original UX and data docs for behavior the demo reuses.
 
 If something you need is not in these files, stop and ask. Do not invent screens, fields, events, copy or design decisions.
 
+## Team coordination for the product-demo redesign
+
+The working E10.1 baseline lives on `codex/product-demo`. Owner visual
+acceptance is open. Read the [team plan](docs/product-demo/TEAM_PLAN.md),
+[UX plan](docs/product-demo/UX_REDESIGN_PLAN.md), [proposed design system](docs/product-demo/DESIGN_SYSTEM.md)
+and [contribution guide](docs/product-demo/CONTRIBUTION_GUIDE.md).
+
+For demo UI work use the screen and shared-file ownership in TEAM_PLAN. D1 owns
+Product Lead, app shell, brand, navigation and the demo design system. D2 owns
+Dashboard, Marketplace and AI Match. D3 owns demo identity UI, onboarding,
+profiles, skills, settings and reputation. D4 owns offers, exchanges, learning,
+sessions, feedback and messages. D5 owns trust, reviewer surfaces, disputes and
+analytics. D6 owns wallet, growth, notifications, localization coordination and
+release QA. Shared source files have one owner until an explicit handoff.
+
+Before owner approval of the design system and App Shell, limit parallel
+screen work to audit, mockups, dependencies and verification plans. Use an
+owner branch and open PRs against `codex/product-demo`. Each PR includes
+desktop/mobile evidence, user journeys, checks and outstanding limitations.
+Preserve E10.1's backend, access, contracts and SkillCoin economy. Keep the
+preview-only coin concepts independent until the owner chooses. Legacy/pilot
+scope and G0/G1 ownership below remain in effect for shared pilot modules.
+
 ## Team assignments — read before implementation
 
 E00–E11 are course-demo gates. Use the D1–D6 assignments below when a
@@ -67,7 +90,7 @@ Before finishing any task, assess its effect on other owners: APIs/types, shared
 
 Each teammate owns their author journal and records their own adoption/blockers there. This is a narrow coordination-document exception to D6's general documentation ownership; it does not permit editing another owner's implementation or product specs. Personal task files permanently link these journals, so new handoffs normally require only the sender's file to change. Do not mark a handoff adopted on another teammate's behalf.
 
-Publish coordination documentation so it is visible from the default branch (a separate docs PR or an already-authorized docs-only push); publishing a draft feature PR alone does not deliver instructions to agents reading `main`. Preserve unrelated code and never merge feature code merely to deliver a note. If documentation is still only in a branch/PR, report that publication is pending, with its link. Follow `HANDOFFS.md` for the record format and safe dependency review.
+Publish legacy coordination documentation through its default-branch docs process. For the E10.1 redesign, publish coordination via a separate docs PR against `codex/product-demo`; agents must read that branch or the draft coordination PR until it is accepted. Preserve unrelated code and never merge feature code merely to deliver a note. If documentation is still only in a branch/PR, report that publication is pending, with its link. Follow `HANDOFFS.md` for the record format and safe dependency review.
 
 ## Stack (decided defaults)
 
@@ -121,7 +144,7 @@ server-owned provenance and append-only records in both scopes.
 
 ## Design rules
 
-- Use tokens from `DESIGN.md` only. No hard-coded colors, font sizes, radii or shadows in components.
+- Use `DESIGN.md` for existing pilot styles and the owner-approved demo system for a course redesign. No hard-coded colors, font sizes, radii or shadows in components.
 - Every user-facing string comes from the strings file (`messages/en.ts`), keyed by id, so Russian and Kazakh can be added later. No copy invented inline.
 - Do not leave shadcn defaults unchanged. Restyle to the tokens.
 - Avoid the usual AI-generated look: gradient hero blobs, generic stock icons, emoji as decoration, three identical feature cards, fake testimonials or counters, decorative animation, centered-everything layouts. `PRODUCT.md` lists the anti-references.
@@ -132,7 +155,7 @@ server-owned provenance and append-only records in both scopes.
 ## Working agreement
 
 - One screen or one concern per task. Small, reviewable diffs.
-- Start every UI task by stating which screen ID from `docs/UX_SPEC.md` you are building and listing the states you will cover.
+- Start every UI task with the screen ID from the applicable pilot UX spec or product-demo SCREEN_MATRIX and the states you will cover.
 - Write tests for logic (tokens, events, validation, time formatting) and one Playwright smoke test per screen at 360 px width.
 - Never commit secrets. Provide `.env.example`. Validate all input with Zod on the server. Rate-limit public form endpoints in a simple way (database counters), not with a new service.
 - Do not rewrite unrelated files or reformat the whole repository.
@@ -157,9 +180,9 @@ polling or reporting dominate development without a concrete reason.
 A task is done only when all are true:
 
 1. Lint, typecheck and tests pass.
-2. Every state listed for the screen in `docs/UX_SPEC.md` exists (empty, loading, error, expired, and so on).
+2. Every state listed for the screen in its applicable UX spec exists (empty, loading, error, expired, and so on).
 3. The right events are recorded and tested.
-4. Strings come from the strings file; tokens come from `DESIGN.md`.
+4. Strings come from the strings file and tokens come from the approved system for the screen.
 5. The screen works at 360 px and with keyboard only.
 6. The summary lists what was built, what was skipped and why, dependencies added, and open questions.
 7. Cross-team impact is assessed. Relevant handoffs are updated in the author's journal and their publication location is reported; otherwise the PR states that there is no cross-team impact.

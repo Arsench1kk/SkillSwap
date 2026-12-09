@@ -6,23 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   ArrowRightLeft,
-  Bell,
-  Compass,
-  CalendarDays,
-  ChevronDown,
-  ArrowLeftRight,
-  ShieldAlert,
-  Home,
   LockKeyhole,
-  Gift,
-  ChartNoAxesCombined,
-  MessageCircle,
-  UserRound,
   Search,
-  Settings,
   Wallet,
 } from "lucide-react";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { useTranslations } from "@/src/i18n/provider";
 import { authClient } from "@/src/lib/auth-client";
@@ -51,6 +38,8 @@ import {
 } from "./demo-account-details";
 import { DemoDisputes } from "./demo-disputes";
 import { DemoWallet, type DemoWalletSnapshot } from "./demo-wallet";
+import { demoPortrait } from "./demo-person";
+import { PearlShell } from "./pearl-shell";
 import styles from "./demo-workspace.module.css";
 
 const exploreUrl = "/demo?view=explore";
@@ -91,9 +80,11 @@ type ProfileResult = {
 };
 
 export function DemoWorkspace({
+  hasSessionCookie,
   persistedProfiles,
   liveAi,
 }: {
+  hasSessionCookie: boolean;
   persistedProfiles: boolean;
   liveAi: boolean;
 }) {
@@ -101,7 +92,6 @@ export function DemoWorkspace({
   const router = useRouter();
   const params = useSearchParams();
   const view = params.get("view");
-  const [expandedNav, setExpandedNav] = useState(false);
   const exploring = view === "explore";
   const launch = persistedProfiles && view === "launch";
   const { data, error, isPending, refetch } = authClient.useSession();
@@ -242,7 +232,7 @@ export function DemoWorkspace({
     try {
       const result = await authClient.signOut();
       if (!result.error) {
-        router.replace("/");
+        window.location.replace("/");
         return;
       }
     } catch {
@@ -270,387 +260,180 @@ export function DemoWorkspace({
     );
   }
 
-  if (isPending) return <PublicPageLoading />;
+  // The public view is safe to render while the guest session request runs.
+  // A session cookie is only a loading hint; user data always comes from auth.
+  if (isPending && (hasSessionCookie || data?.user))
+    return <PublicPageLoading />;
 
   return (
-    <div className={`${styles.frame} skill-canvas`}>
-      <a className={styles.skip} href="#demo-content">
-        {t("demoWorkspaceSkip")}
-      </a>
-      <header className={styles.topbar}>
-        <div className={styles.topbarInner}>
-          <Link href="/" className={styles.brand}>
-            <span className={styles.mark} aria-hidden="true">
-              <ArrowLeftRight size={21} />
-            </span>
-            {t("brand")}
-          </Link>
-          <div className={styles.account}>
-            {(!persistedProfiles || !accountId) && (
-              <Link className={styles.walletShortcut} href="/demo#demo-wallet">
-                <Wallet size={18} aria-hidden="true" />
-                <span>
-                  {t("demoWorkspaceWalletExample")}{" "}
-                  <strong>{exampleWallet.available} SC</strong>
-                </span>
-              </Link>
-            )}
-            {persistedProfiles && accountId && wallet && (
-              <Link className={styles.walletShortcut} href="/demo?view=wallet">
-                <Wallet size={18} aria-hidden="true" />
-                <span>
-                  <span className={styles.walletLabel}>
-                    {t("demoWalletTitle")}
-                  </span>{" "}
-                  <strong>{wallet.available} SC</strong>
-                </span>
-              </Link>
-            )}
-            {persistedProfiles && accountId ? (
-              <Link
-                href="/demo?view=notifications"
-                className={styles.secondary}
-                aria-label={t("demoInboxTitle")}
-                aria-current={notifications ? "page" : undefined}
-              >
-                <Bell size={18} aria-hidden="true" />
-                {unread > 0 && <span>{unread}</span>}
-              </Link>
-            ) : (
-              <details className={styles.notifications}>
-                <summary aria-label={t("prototypeNotificationLabel")}>
-                  <Bell size={18} aria-hidden="true" />
-                </summary>
-                <p>{t("demoWorkspaceNotificationsPreview")}</p>
-              </details>
-            )}
-            <LanguageSwitcher />
-            {signedInName ? (
-              <Link
-                className={styles.headerIcon}
-                href="/demo?view=settings"
-                aria-label={t("demoSettings")}
-                aria-current={settings ? "page" : undefined}
-              >
-                <Settings size={19} aria-hidden="true" />
-              </Link>
-            ) : (
-              <Link className={styles.secondary} href="/login?entry=demo">
-                {t("onboardingLogIn")}
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <div className={styles.layout}>
-        <nav
-          className={styles.navigation}
-          aria-label={t("workspaceNavigate")}
-          data-expanded={expandedNav}
-          data-signed={Boolean(persistedProfiles && accountId)}
-          onClick={(event) => {
-            if (event.target instanceof Element && event.target.closest("a"))
-              setExpandedNav(false);
-          }}
-        >
-          <Link
-            href="/demo"
-            aria-current={
-              launch ||
-              exploring ||
-              editingProfile ||
-              ownProfile ||
-              settings ||
-              trust ||
-              matching ||
-              offerPreview ||
-              walletView ||
-              exchanges ||
-              sessions ||
-              room ||
-              disputes ||
-              messages ||
-              notifications ||
-              feedback ||
-              analytics ||
-              rewards
-                ? undefined
-                : "page"
+    <PearlShell
+      account={
+        data?.user
+          ? {
+              id: data.user.id,
+              name: profile?.profile?.displayName ?? data.user.name,
+              image: data.user.image,
+              portrait: profile?.profile?.synthetic
+                ? demoPortrait(profile.profile.displayName)
+                : undefined,
             }
-          >
-            <Home size={19} aria-hidden="true" /> {t("prototypeNavHome")}
-          </Link>
-          <Link href={exploreUrl} aria-current={exploring ? "page" : undefined}>
-            <Compass size={19} aria-hidden="true" /> {t("demoWorkspaceExplore")}
-          </Link>
-          {persistedProfiles && accountId && (
-            <Link
-              className={styles.navSecondary}
-              href="/demo?view=me"
-              aria-current={editingProfile || ownProfile ? "page" : undefined}
-            >
-              <UserRound size={19} aria-hidden="true" />{" "}
-              {t("prototypeNavProfile")}
-            </Link>
-          )}
-          {persistedProfiles && accountId && (
-            <>
-              <Link
-                href="/demo?view=match"
-                aria-current={matching || offerPreview ? "page" : undefined}
-              >
-                <Search size={19} aria-hidden="true" /> {t("demoMatchTitle")}
-              </Link>
-              <Link
-                className={styles.navSecondary}
-                href="/demo?view=wallet"
-                aria-current={walletView ? "page" : undefined}
-              >
-                <Wallet size={19} aria-hidden="true" /> {t("demoWalletTitle")}
-              </Link>
-            </>
-          )}
-          {persistedProfiles && accountId && (
-            <>
-              <Link
-                href="/demo?view=exchanges"
-                aria-current={exchanges ? "page" : undefined}
-              >
-                <ArrowLeftRight size={19} aria-hidden="true" />{" "}
-                {t("demoExchangeList")}
-              </Link>
-              <Link
-                className={styles.navSecondary}
-                href="/demo?view=sessions"
-                aria-current={sessions || room ? "page" : undefined}
-              >
-                <CalendarDays size={19} aria-hidden="true" />{" "}
-                {t("demoSessionListTitle")}
-              </Link>
-              {adminOwner === accountId && (
+          : undefined
+      }
+      view={view}
+      available={wallet?.available}
+      unread={unread}
+      canReview={Boolean(accountId && adminOwner === accountId)}
+      rehearsalAvailable={persistedProfiles}
+      mainClassName={styles.content}
+      onSignOut={() => void signOut()}
+      signingOut={signOutState === "pending"}
+    >
+      {signOutState === "error" && (
+        <p className={styles.notice} role="alert">
+          {t("prototypeSignOutFailed")}
+        </p>
+      )}
+      <p className={styles.notice}>
+        {t(persistedProfiles ? "demoPersistedNotice" : "demoWorkspaceNotice")}
+      </p>
+      {launch ? (
+        <DemoLaunch signedIn={Boolean(accountId)} liveAi={liveAi} />
+      ) : matching ? (
+        <DemoMatch
+          key={initialQuery}
+          configured={liveAi}
+          initialSkill={initialQuery}
+        />
+      ) : offerPreview ? (
+        <DemoOffer
+          partnerId={params.get("partner") ?? ""}
+          skill={params.get("skill") ?? ""}
+          matchId={params.get("match") ?? ""}
+        />
+      ) : exchanges ? (
+        <DemoExchanges id={params.get("id") ?? undefined} />
+      ) : sessions ? (
+        <DemoSessions
+          key={params.get("scope")}
+          initialScope={params.get("scope") === "past" ? "past" : "upcoming"}
+        />
+      ) : room ? (
+        <DemoSessionRoom
+          liveAi={liveAi}
+          exchangeId={params.get("exchange") ?? ""}
+          lessonId={params.get("lesson") ?? ""}
+        />
+      ) : disputes ? (
+        <DemoDisputes />
+      ) : trust ? (
+        <DemoTrustQueue />
+      ) : messages ? (
+        <DemoMessages exchangeId={params.get("exchange") ?? undefined} />
+      ) : notifications ? (
+        <DemoNotifications onRead={updateUnread} />
+      ) : feedback ? (
+        <DemoFeedback
+          liveAi={liveAi}
+          exchangeId={params.get("exchange") ?? ""}
+          lessonId={params.get("lesson") ?? ""}
+        />
+      ) : analytics ? (
+        <DemoAnalytics />
+      ) : rewards ? (
+        <DemoRewards />
+      ) : walletView && accountId ? (
+        <DemoWallet
+          key={accountId}
+          getReferenceHref={(reference, kind) =>
+            [
+              "reserve",
+              "release",
+              "swap_bonus",
+              "lesson_transfer",
+              "compensation_transfer",
+            ].includes(kind)
+              ? `/demo?view=exchanges&id=${encodeURIComponent(reference)}`
+              : undefined
+          }
+          onWalletChange={(wallet) =>
+            setWalletState({ owner: accountId, wallet })
+          }
+        />
+      ) : exploring ? (
+        persistedProfiles ? (
+          <>
+            {accountId && !partnerId && (
+              <div className={styles.discoveryAction}>
                 <Link
-                  className={styles.navSecondary}
-                  href="/demo?view=disputes"
-                  aria-current={disputes ? "page" : undefined}
-                >
-                  <ShieldAlert size={19} aria-hidden="true" />{" "}
-                  {t("demoDisputeTitle")}
-                </Link>
-              )}
-            </>
-          )}
-          {persistedProfiles && accountId && (
-            <Link
-              className={styles.navSecondary}
-              href="/demo?view=messages"
-              aria-current={messages ? "page" : undefined}
-            >
-              <MessageCircle size={19} aria-hidden="true" />{" "}
-              {t("demoMessageTitle")}
-            </Link>
-          )}
-          {persistedProfiles && accountId && (
-            <Link
-              className={styles.navSecondary}
-              href="/demo?view=rewards"
-              aria-current={rewards ? "page" : undefined}
-            >
-              <Gift size={19} aria-hidden="true" /> {t("demoRewardTitle")}
-            </Link>
-          )}
-          {persistedProfiles && accountId && adminOwner === accountId && (
-            <Link
-              className={styles.navSecondary}
-              href="/demo?view=analytics"
-              aria-current={analytics ? "page" : undefined}
-            >
-              <ChartNoAxesCombined size={19} aria-hidden="true" />{" "}
-              {t("demoAnalyticsTitle")}
-            </Link>
-          )}
-          {persistedProfiles && !accountId && (
-            <Link
-              href="/demo?view=launch"
-              aria-current={launch ? "page" : undefined}
-            >
-              {t("demoLaunchOpen")}
-            </Link>
-          )}
-          {persistedProfiles && accountId && (
-            <Link
-              className={styles.navSecondary}
-              href="/demo?view=settings"
-              aria-current={settings || trust ? "page" : undefined}
-            >
-              <Settings size={19} aria-hidden="true" /> {t("demoSettings")}
-            </Link>
-          )}
-          {persistedProfiles && accountId && (
-            <button
-              className={styles.navToggle}
-              type="button"
-              aria-expanded={expandedNav}
-              data-current={
-                editingProfile ||
-                ownProfile ||
-                walletView ||
-                sessions ||
-                room ||
-                feedback ||
-                messages ||
-                rewards ||
-                launch ||
-                analytics ||
-                disputes ||
-                settings ||
-                trust
-              }
-              onClick={() => setExpandedNav((expanded) => !expanded)}
-            >
-              <ChevronDown size={19} aria-hidden="true" />{" "}
-              {t(expandedNav ? "demoWorkspaceLess" : "demoWorkspaceMore")}
-            </button>
-          )}
-        </nav>
-
-        <main id="demo-content" className={styles.content} tabIndex={-1}>
-          {signOutState === "error" && (
-            <p className={styles.notice} role="alert">
-              {t("prototypeSignOutFailed")}
-            </p>
-          )}
-          <p className={styles.notice}>
-            {t(
-              persistedProfiles ? "demoPersistedNotice" : "demoWorkspaceNotice",
-            )}
-          </p>
-          {launch ? (
-            <DemoLaunch signedIn={Boolean(accountId)} liveAi={liveAi} />
-          ) : matching ? (
-            <DemoMatch
-              key={initialQuery}
-              configured={liveAi}
-              initialSkill={initialQuery}
-            />
-          ) : offerPreview ? (
-            <DemoOffer
-              partnerId={params.get("partner") ?? ""}
-              skill={params.get("skill") ?? ""}
-              matchId={params.get("match") ?? ""}
-            />
-          ) : exchanges ? (
-            <DemoExchanges id={params.get("id") ?? undefined} />
-          ) : sessions ? (
-            <DemoSessions
-              key={params.get("scope")}
-              initialScope={
-                params.get("scope") === "past" ? "past" : "upcoming"
-              }
-            />
-          ) : room ? (
-            <DemoSessionRoom
-              liveAi={liveAi}
-              exchangeId={params.get("exchange") ?? ""}
-              lessonId={params.get("lesson") ?? ""}
-            />
-          ) : disputes ? (
-            <DemoDisputes />
-          ) : trust ? (
-            <DemoTrustQueue />
-          ) : messages ? (
-            <DemoMessages exchangeId={params.get("exchange") ?? undefined} />
-          ) : notifications ? (
-            <DemoNotifications onRead={updateUnread} />
-          ) : feedback ? (
-            <DemoFeedback
-              liveAi={liveAi}
-              exchangeId={params.get("exchange") ?? ""}
-              lessonId={params.get("lesson") ?? ""}
-            />
-          ) : analytics ? (
-            <DemoAnalytics />
-          ) : rewards ? (
-            <DemoRewards />
-          ) : walletView && accountId ? (
-            <DemoWallet
-              key={accountId}
-              getReferenceHref={(reference, kind) =>
-                [
-                  "reserve",
-                  "release",
-                  "swap_bonus",
-                  "lesson_transfer",
-                  "compensation_transfer",
-                ].includes(kind)
-                  ? `/demo?view=exchanges&id=${encodeURIComponent(reference)}`
-                  : undefined
-              }
-              onWalletChange={(wallet) =>
-                setWalletState({ owner: accountId, wallet })
-              }
-            />
-          ) : exploring ? (
-            persistedProfiles ? (
-              <DemoCatalog
-                key={`${accountId ?? "guest"}:${initialQuery}:${partnerId}`}
-                signedIn={Boolean(accountId)}
-                initialQuery={initialQuery}
-                profileId={partnerId}
-                matchId={params.get("match") ?? ""}
-                matchedSkill={params.get("skill") ?? ""}
-              />
-            ) : (
-              <Explore />
-            )
-          ) : persistedProfiles && accountId ? (
-            profile?.failed ? (
-              <section className={styles.panel}>
-                <p role="alert">{t("demoProfileLoadError")}</p>
-                <button
                   className={styles.secondary}
-                  type="button"
-                  onClick={retryProfile}
+                  href={
+                    initialQuery
+                      ? `/demo?${new URLSearchParams({ view: "match", q: initialQuery })}`
+                      : "/demo?view=match"
+                  }
                 >
-                  {t("prototypeRetry")}
-                </button>
-              </section>
-            ) : !profile ? (
-              <p role="status">{t("loading")}</p>
-            ) : settings ? (
-              <DemoSettings
-                profile={profile.profile}
-                name={signedInName}
-                pending={signOutState === "pending"}
-                admin={adminOwner === accountId}
-                onSignOut={() => void signOut()}
-              />
-            ) : ownProfile && profile.profile ? (
-              <DemoOwnProfile profile={profile.profile} />
-            ) : editingProfile || ownProfile ? (
-              <DemoProfileEditor
-                key={accountId}
-                wallet={wallet}
-                initialProfile={profile.profile}
-                onSaved={(saved) => {
-                  setProfileResult({ accountId, profile: saved });
-                  router.push("/demo");
-                }}
-              />
-            ) : (
-              <PersonalizedHome
-                profile={profile.profile}
-                name={signedInName}
-                liveAi={liveAi}
-                wallet={wallet}
-              />
-            )
-          ) : (
-            <HomeContent name={signedInName} />
-          )}
-        </main>
-      </div>
-    </div>
+                  <Search size={18} aria-hidden="true" /> {t("demoMatchTitle")}
+                </Link>
+              </div>
+            )}
+            <DemoCatalog
+              key={`${accountId ?? "guest"}:${initialQuery}:${partnerId}`}
+              signedIn={Boolean(accountId)}
+              initialQuery={initialQuery}
+              profileId={partnerId}
+              matchId={params.get("match") ?? ""}
+              matchedSkill={params.get("skill") ?? ""}
+            />
+          </>
+        ) : (
+          <Explore />
+        )
+      ) : persistedProfiles && accountId ? (
+        profile?.failed ? (
+          <section className={styles.panel}>
+            <p role="alert">{t("demoProfileLoadError")}</p>
+            <button
+              className={styles.secondary}
+              type="button"
+              onClick={retryProfile}
+            >
+              {t("prototypeRetry")}
+            </button>
+          </section>
+        ) : !profile ? (
+          <p role="status">{t("loading")}</p>
+        ) : settings ? (
+          <DemoSettings
+            profile={profile.profile}
+            name={signedInName}
+            pending={signOutState === "pending"}
+            admin={adminOwner === accountId}
+            onSignOut={() => void signOut()}
+          />
+        ) : ownProfile && profile.profile ? (
+          <DemoOwnProfile profile={profile.profile} />
+        ) : editingProfile || ownProfile ? (
+          <DemoProfileEditor
+            key={accountId}
+            wallet={wallet}
+            initialProfile={profile.profile}
+            onSaved={(saved) => {
+              setProfileResult({ accountId, profile: saved });
+              router.push("/demo");
+            }}
+          />
+        ) : (
+          <PersonalizedHome
+            profile={profile.profile}
+            name={signedInName}
+            liveAi={liveAi}
+            wallet={wallet}
+          />
+        )
+      ) : (
+        <HomeContent name={signedInName} />
+      )}
+    </PearlShell>
   );
 }
 
@@ -682,10 +465,17 @@ function PersonalizedHome({
         )}
         <h1 id="demo-home-heading">{t("demoWorkspaceHomeTitle")}</h1>
         <p>{t(profile ? "demoWorkspaceHomeText" : "demoProfileFirstStep")}</p>
-        <Link className={styles.primary} href={profile ? match : profileUrl}>
-          {t(profile ? "demoMatchTitle" : "demoWorkspaceStartProfile")}
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
+        <div className={styles.discoveryAction}>
+          <Link className={styles.primary} href={profile ? match : profileUrl}>
+            {t(profile ? "demoMatchTitle" : "demoWorkspaceStartProfile")}
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          {!profile && (
+            <Link className={styles.secondary} href={match}>
+              {t("demoMatchTitle")}
+            </Link>
+          )}
+        </div>
       </section>
       {profile && <DemoHomeActivity key={profile.id} />}
       {(wallet || goals.length > 0) && (

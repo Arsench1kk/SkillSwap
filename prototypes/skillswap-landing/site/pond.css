@@ -1,0 +1,17 @@
+/* Both layers share the same image, scale and brightness. Only focus changes. */
+body{isolation:isolate;background:var(--surface-subtle)}
+.pond-environment{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:var(--surface-subtle);opacity:.56;--pond-x:72%;--pond-y:52%;--pond-radius-x:560px;--pond-radius-y:520px}
+.pond-environment::before,.pond-environment::after{content:"";position:absolute;inset:0;background:url('pond-overhead.jpg') center/cover no-repeat}
+.pond-environment::before{filter:blur(4px) saturate(.3);transform:scale(1.012)}
+.pond-environment::after{filter:saturate(.3);mask-image:radial-gradient(ellipse var(--pond-radius-x) var(--pond-radius-y) at var(--pond-x) var(--pond-y),#000 0%,#000 38%,rgba(0,0,0,.96) 48%,rgba(0,0,0,.8) 60%,rgba(0,0,0,.5) 74%,rgba(0,0,0,.16) 90%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse var(--pond-radius-x) var(--pond-radius-y) at var(--pond-x) var(--pond-y),#000 0%,#000 38%,rgba(0,0,0,.96) 48%,rgba(0,0,0,.8) 60%,rgba(0,0,0,.5) 74%,rgba(0,0,0,.16) 90%,transparent 100%)}
+.story{background:var(--surface)}
+.artwork{isolation:isolate}
+.artwork::before,.artwork::after{content:none}
+.motion{background:var(--surface-subtle)}
+@media(max-width:719px){.pond-environment{--pond-x:50%;--pond-y:85%;--pond-radius-x:300px;--pond-radius-y:320px;opacity:.5}.pond-environment::before{filter:blur(2.5px) saturate(.3)}}
+
+.pond-water{position:absolute;inset:0;display:block;width:100%;height:100%}.water-ready::before,.water-ready::after{display:none}.water-reflections{position:absolute;inset:0;z-index:5;pointer-events:none;width:100%;height:100%}
+
+.hero-screen{position:relative;isolation:isolate;overflow:hidden;background:var(--surface-subtle)}
+.hero-screen>.header,.hero-screen>.hero{position:relative;z-index:1}
+.koi-artwork{isolation:isolate}

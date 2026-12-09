@@ -238,3 +238,11 @@ rehearsal on the defense device.
 
 Team review is available in [Draft PR #58](https://github.com/Arsench1kk/SkillSwap/pull/58).
 The handoff is recorded in [D1-H046](../launch/handoffs/D1_ARSEN.md#d1-h046).
+
+## SkillSwap 2.0 · кандидат общей базы
+
+Целевая ветка `codex/product-demo` остаётся на `df98d2ed422ff5d813a0b0687e29aacee782c23f`. В `codex/skillswap-2-team-integration` сведены [#91](https://github.com/Arsench1kk/SkillSwap/pull/91), финальная редакция [#59](https://github.com/Arsench1kk/SkillSwap/pull/59) и Pearl Flow из [#94](https://github.com/Arsench1kk/SkillSwap/pull/94). D1-02 обслуживает утверждённый Hero, 3D-обмен и Circle of Trust через корневой маршрут приложения. CTA ведут в существующие Demo Mode, Login и Signup. В Shell действуют текущие Better Auth, reviewer permissions и данные Wallet/Notifications.
+
+[#72](https://github.com/Arsench1kk/SkillSwap/issues/72) проверяет, доступен ли реальный выход при любой существующей сессии, в том числе вне course DB. [#75](https://github.com/Arsench1kk/SkillSwap/issues/75) сверяет исчезновение скрытого профиля с локализованным состоянием недоступности. Патчи вынесены на review D3. Ответ D6 по оптимизированному WOFF2 остаётся открытым. Функциональные владельцы экранов и экономика E10.1 сохраняются.
+
+D1-01 и D1-02 имеют визуальное утверждение. Приёмка рабочего кандидата, базовый SHA, тег и E11 остаются открыты до соответствующих проверок. [Руководство запуска](../../README.md) · [Дизайн-система](DESIGN_SYSTEM.md) · [Handoff D1-H049](../launch/handoffs/D1_ARSEN.md#d1-h049).

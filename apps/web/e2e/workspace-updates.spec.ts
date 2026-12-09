@@ -5,7 +5,7 @@ test("the workspace bell opens the current role's requests and invitations", asy
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/prototype");
-  const header = page.getByRole("banner");
+  const header = page.locator("main > header");
   await header
     .getByRole("button", { name: "My requests", exact: true })
     .press("Enter");

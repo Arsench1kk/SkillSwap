@@ -769,13 +769,16 @@ test("students send a matched swap and confirm both lessons through the browser"
     const teaching = first.getByRole("group", { name: /Teaching lesson time/ });
     await expect(learning).not.toContainText(/\b20\d{2}\b/);
     const days = learning.getByRole("group", { name: "Choose a day" });
-    const dayCount = await days.getByRole("radio").count();
-    expect(dayCount).toBeGreaterThanOrEqual(14);
-    expect(dayCount).toBeLessThanOrEqual(15);
-    const day = days.getByRole("radio").first();
+    const enabledDays = days.locator('input[type="radio"]:enabled');
+    expect(await days.getByRole("radio").count()).toBeGreaterThanOrEqual(28);
+    expect(await enabledDays.count()).toBeLessThanOrEqual(15);
+    if ((await enabledDays.count()) < 2) {
+      await learning.getByRole("button", { name: "Next month" }).click();
+    }
+    const day = enabledDays.first();
     await day.focus();
     await day.press("ArrowRight");
-    await expect(days.getByRole("radio").nth(1)).toBeChecked();
+    await expect(enabledDays.nth(1)).toBeChecked();
 
     const openings = await first.request.get("/api/demo/offer-preview", {
       params: Object.fromEntries(new URL(first.url()).searchParams.entries()),
@@ -787,6 +790,14 @@ test("students send a matched swap and confirm both lessons through the browser"
     const sharedDay = learning.locator(
       `input[type="radio"][value="${shared.slice(0, 10)}"]`,
     );
+    if (!(await sharedDay.count())) {
+      const shown = await enabledDays.first().getAttribute("value");
+      await learning
+        .getByRole("button", {
+          name: shared > (shown ?? "") ? "Next month" : "Previous month",
+        })
+        .click();
+    }
     await sharedDay.focus();
     await sharedDay.press("Space");
     await learning.getByText(shared.slice(11), { exact: true }).click();
@@ -816,15 +827,37 @@ test("students send a matched swap and confirm both lessons through the browser"
       const choice = group.locator(
         `input[type="radio"][value="${desired.slice(0, 10)}"]`,
       );
+      if (!(await choice.count())) {
+        const shown = await group
+          .locator('input[type="radio"]:enabled')
+          .first()
+          .getAttribute("value");
+        await group
+          .getByRole("button", {
+            name: desired > (shown ?? "") ? "Next month" : "Previous month",
+          })
+          .click();
+      }
       await choice.focus();
       await choice.press("Space");
-      await group
-        .getByLabel("Hour", { exact: true })
-        .selectOption(desired.slice(11, 13));
-      const minute = group.getByLabel("Minute", { exact: true });
-      await expect(minute.locator('option[value="07"]')).toHaveCount(0);
-      await expect(minute.locator('option[value="55"]')).toHaveCount(1);
-      await minute.selectOption(desired.slice(14));
+      const hour = group.getByRole("listbox", { name: "Hour" });
+      await hour.press("Home");
+      for (let step = 0; step < Number(desired.slice(11, 13)); step++) {
+        await hour.press("ArrowDown");
+      }
+      const minute = group.getByRole("listbox", { name: "Minute" });
+      await expect(
+        minute.getByRole("option", { name: "07", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        minute.getByRole("option", { name: "55", exact: true }),
+      ).toHaveCount(1);
+      await minute.press("Home");
+      await minute.hover();
+      await first.mouse.wheel(0, 44);
+      await expect(
+        minute.getByRole("option", { name: "05", exact: true }),
+      ).toHaveAttribute("aria-selected", "true");
       await expect(group.locator("time")).toHaveAttribute(
         "datetime",
         new Date(group === learning ? soon : soon + 3_600_000).toISOString(),

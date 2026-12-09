@@ -8,6 +8,12 @@ const copy = {
     "Предложенное время",
     "Ұсынылған уақыт",
   ],
+  demoSchedulePreviousMonth: [
+    "Previous month",
+    "Предыдущий месяц",
+    "Алдыңғы ай",
+  ],
+  demoScheduleNextMonth: ["Next month", "Следующий месяц", "Келесі ай"],
   demoScheduleHour: ["Hour", "Часы", "Сағат"],
   demoScheduleMinute: ["Minute", "Минуты", "Минут"],
   demoScheduleEmptyDay: [

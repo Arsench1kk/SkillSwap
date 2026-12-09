@@ -13,6 +13,7 @@ import { useId, useState } from "react";
 import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
 import fields from "./demo-profiles.module.css";
 import styles from "./demo-exchange.module.css";
+import { TimeWheel } from "./demo-exchange-time-wheel";
 
 export const exchangeStatusLabels = {
   proposed: "demoExchangeStatusProposed",
@@ -123,6 +124,108 @@ const calendarWeek = Array.from(
   (_, index) => new Date(Date.UTC(2026, 0, 5 + index, 12)),
 );
 
+function ExchangeCalendar({
+  days,
+  selected,
+  onChange,
+}: {
+  days: ReturnType<typeof exchangeDays>;
+  selected?: string;
+  onChange: (value: string) => void;
+}) {
+  const { language } = useLanguage();
+  const copy = useExchangeCopy();
+  const id = useId();
+  const months = [...new Set(days.map(({ key }) => key.slice(0, 7)))];
+  const [monthIndex, setMonthIndex] = useState(() =>
+    Math.max(0, months.indexOf(selected?.slice(0, 7) ?? "")),
+  );
+  const [year, month] = months[monthIndex].split("-").map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1, 12));
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const offset = (first.getUTCDay() + 6) % 7;
+  const available = new Set(days.map(({ key }) => key));
+  const formatter = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(language, { timeZone: "Asia/Almaty", ...options });
+  const dayLabel = formatter({
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const shortWeekday = formatter({ weekday: "narrow" });
+  const monthName = formatter({ month: "long" }).format(first);
+
+  return (
+    <fieldset className={styles.slotChoices}>
+      <legend className={styles.calendarLegend}>
+        {copy("demoScheduleDay")}
+      </legend>
+      <div className={styles.calendarScroll}>
+        <div className={styles.calendarHeader}>
+          <span className={styles.calendarMonths} aria-live="polite">
+            {monthName}
+          </span>
+          {months.length > 1 && (
+            <div className={styles.calendarNav}>
+              <button
+                type="button"
+                aria-label={copy("demoSchedulePreviousMonth")}
+                disabled={monthIndex === 0}
+                onClick={() => setMonthIndex(monthIndex - 1)}
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              <button
+                type="button"
+                aria-label={copy("demoScheduleNextMonth")}
+                disabled={monthIndex === months.length - 1}
+                onClick={() => setMonthIndex(monthIndex + 1)}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
+          )}
+        </div>
+        <div className={styles.dayChoices}>
+          {calendarWeek.map((date) => (
+            <span
+              className={styles.calendarWeekday}
+              key={date.toISOString()}
+              aria-hidden="true"
+            >
+              {shortWeekday.format(date)}
+            </span>
+          ))}
+          {Array.from({ length: daysInMonth }, (_, index) => {
+            const date = new Date(Date.UTC(year, month - 1, index + 1, 12));
+            const key = date.toISOString().slice(0, 10);
+            return (
+              <label
+                className={styles.slotChoice}
+                key={key}
+                style={
+                  index === 0 ? { gridColumnStart: offset + 1 } : undefined
+                }
+              >
+                <input
+                  type="radio"
+                  name={id}
+                  value={key}
+                  aria-label={dayLabel.format(date)}
+                  checked={selected === key}
+                  disabled={!available.has(key)}
+                  onChange={() => onChange(key)}
+                />
+                <span aria-hidden="true">{index + 1}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+    </fieldset>
+  );
+}
+
 export function ExchangeSlots({
   lessons,
   values,
@@ -130,6 +233,7 @@ export function ExchangeSlots({
   suggestedSlots = [],
   allowOutsideAvailability,
   onException,
+  disabled = false,
 }: {
   lessons: readonly { skill: string; role: "teach" | "learn" }[];
   values: readonly string[];
@@ -137,34 +241,13 @@ export function ExchangeSlots({
   suggestedSlots?: readonly string[];
   allowOutsideAvailability: boolean;
   onException: (allowed: boolean) => void;
+  disabled?: boolean;
 }) {
   const t = useTranslations();
   const copy = useExchangeCopy();
   const { language } = useLanguage();
   const id = useId();
   const [days] = useState(() => exchangeDays(Date.now()));
-  const dayLabel = new Intl.DateTimeFormat(language, {
-    timeZone: "Asia/Almaty",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-  const dateNumber = new Intl.DateTimeFormat(language, {
-    timeZone: "Asia/Almaty",
-    day: "numeric",
-  });
-  const weekdayLabel = new Intl.DateTimeFormat(language, {
-    timeZone: "Asia/Almaty",
-    weekday: "short",
-  });
-  const monthLabel = new Intl.DateTimeFormat(language, {
-    timeZone: "Asia/Almaty",
-    month: "long",
-  });
-  const months = [
-    ...new Set(days.map(({ date }) => monthLabel.format(date))),
-  ].join(" / ");
-  const firstDayOffset = (days[0].date.getUTCDay() + 6) % 7;
   const valuesAsDates = values
     .slice(0, lessons.length)
     .map(kazakhstanLocalTimeToUtc);
@@ -222,106 +305,42 @@ export function ExchangeSlots({
               <legend>
                 {label} · {skill}
               </legend>
-              <fieldset className={styles.slotChoices}>
-                <legend>{copy("demoScheduleDay")}</legend>
-                <p className={styles.calendarMonths}>{months}</p>
-                <div className={styles.calendarScroll}>
-                  <div className={styles.dayChoices}>
-                    {calendarWeek.map((date) => (
-                      <span
-                        className={styles.calendarWeekday}
-                        key={date.toISOString()}
-                        aria-hidden="true"
-                      >
-                        {weekdayLabel.format(date)}
-                      </span>
-                    ))}
-                    {days.map(({ date, key }, dayIndex) => (
-                      <label
-                        className={styles.slotChoice}
-                        key={key}
-                        style={
-                          dayIndex === 0
-                            ? { gridColumnStart: firstDayOffset + 1 }
-                            : undefined
-                        }
-                      >
-                        <input
-                          type="radio"
-                          name={`${id}-day-${role}`}
-                          value={key}
-                          aria-label={dayLabel.format(date)}
-                          checked={selectedDay?.key === key}
-                          onChange={() => onChange(index, key + "T")}
-                        />
-                        <span aria-hidden="true">
-                          {dateNumber.format(date)}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </fieldset>
+              <ExchangeCalendar
+                days={days}
+                selected={selectedDay?.key}
+                onChange={(day) => onChange(index, day + "T")}
+              />
               {selectedDay && (
                 <>
                   <div className={styles.clockChoices}>
-                    <label className={fields.field}>
-                      <span id={`${id}-hour-${role}`}>
-                        {copy("demoScheduleHour")}
-                      </span>
-                      <select
-                        aria-labelledby={`${id}-hour-${role}`}
-                        value={hour}
-                        onChange={(event) =>
-                          onChange(
-                            index,
-                            selectedDay.key +
-                              "T" +
-                              event.currentTarget.value +
-                              ":" +
-                              (minutes.includes(minute) ? minute : "00"),
-                          )
-                        }
-                      >
-                        <option value="" disabled>
-                          —
-                        </option>
-                        {hours.map((number) => (
-                          <option key={number} value={number}>
-                            {number}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className={fields.field}>
-                      <span id={`${id}-minute-${role}`}>
-                        {copy("demoScheduleMinute")}
-                      </span>
-                      <select
-                        aria-labelledby={`${id}-minute-${role}`}
-                        value={minute}
-                        disabled={!hour}
-                        onChange={(event) =>
-                          onChange(
-                            index,
-                            selectedDay.key +
-                              "T" +
-                              hour +
-                              ":" +
-                              event.currentTarget.value,
-                          )
-                        }
-                      >
-                        <option value="" disabled>
-                          —
-                        </option>
-                        {minuteOptions.map((number) => (
-                          <option key={number} value={number}>
-                            {number}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <TimeWheel
+                      label={copy("demoScheduleHour")}
+                      options={hours}
+                      value={hour}
+                      disabled={disabled}
+                      onChange={(next) =>
+                        onChange(
+                          index,
+                          selectedDay.key +
+                            "T" +
+                            next +
+                            ":" +
+                            (minutes.includes(minute) ? minute : "00"),
+                        )
+                      }
+                    />
+                    <TimeWheel
+                      label={copy("demoScheduleMinute")}
+                      options={minuteOptions}
+                      value={minute}
+                      disabled={disabled || !hour}
+                      onChange={(next) =>
+                        onChange(
+                          index,
+                          selectedDay.key + "T" + hour + ":" + next,
+                        )
+                      }
+                    />
                   </div>
                   <fieldset className={styles.slotChoices}>
                     <legend>{copy("demoScheduleTime")}</legend>

@@ -270,6 +270,7 @@ function OfferForm({
           values={slots}
           suggestedSlots={suggestedSlots}
           allowOutsideAvailability={exception}
+          disabled={pending}
           onException={setException}
           onChange={(index, value) => {
             setException(false);

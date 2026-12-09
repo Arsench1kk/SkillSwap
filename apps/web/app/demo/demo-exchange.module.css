@@ -265,3 +265,224 @@
     grid-column: auto;
   }
 }
+
+.slotChoices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.slotField legend {
+  font-weight: var(--type-semibold);
+}
+
+.dayChoices,
+.hourChoices {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dayChoices {
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 0;
+}
+
+.calendarScroll {
+  overflow-x: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+}
+
+.calendarHeader,
+.calendarNav {
+  display: flex;
+  align-items: center;
+}
+
+.calendarHeader {
+  min-width: 308px;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.calendarNav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+  border: 0;
+  background: transparent;
+  font-size: var(--type-section-title-size);
+  cursor: pointer;
+}
+
+.calendarNav button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.calendarMonths {
+  padding-inline: var(--space-1);
+  font-weight: var(--type-semibold);
+  text-transform: capitalize;
+}
+
+.calendarWeekday {
+  justify-self: center;
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+}
+
+.dayChoices .slotChoice {
+  justify-content: center;
+}
+
+.dayChoices .slotChoice span {
+  max-width: 44px;
+  border-color: transparent;
+  border-radius: 50%;
+}
+
+.dayChoices .slotChoice input:checked + span {
+  border-color: var(--accent);
+}
+
+.dayChoices .slotChoice input:disabled + span {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.clockChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.timeWheel {
+  --wheel-row: 44px;
+  min-width: 0;
+  font-weight: var(--type-medium);
+}
+
+.wheelFrame {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  margin-top: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.wheelFrame::before {
+  content: "";
+  position: absolute;
+  inset: var(--wheel-row) var(--space-1) auto;
+  height: var(--wheel-row);
+  border-radius: var(--radius-control);
+  background: var(--accent-tint);
+  pointer-events: none;
+}
+
+.wheelList {
+  position: relative;
+  height: calc(3 * var(--wheel-row));
+  padding-block: var(--wheel-row);
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scroll-padding-block: var(--wheel-row);
+  border-radius: var(--radius-control);
+}
+
+.wheelList:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.wheelList[aria-disabled="true"] {
+  overflow: hidden;
+}
+
+.wheelOption {
+  display: grid;
+  place-items: center;
+  height: var(--wheel-row);
+  scroll-snap-align: center;
+  color: var(--ink-muted);
+  cursor: pointer;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.wheelOption[aria-selected="true"] {
+  color: var(--accent-tint-ink);
+  font-weight: var(--type-semibold);
+}
+
+@media (max-width: 420px) {
+  .slotField {
+    padding-inline: 0;
+    border-inline: 0;
+  }
+
+  .calendarScroll {
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-1);
+  }
+}
+
+.hourChoices {
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+}
+
+.slotChoice {
+  display: flex;
+  position: relative;
+  min-width: 0;
+}
+
+.slotChoice input {
+  opacity: 0;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+}
+
+.slotChoice span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-1);
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font-size: var(--type-meta-size);
+  cursor: pointer;
+}
+
+.slotChoice input:checked + span {
+  background: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--accent-tint-ink);
+  font-weight: var(--type-semibold);
+}
+
+.slotChoice input:focus-visible + span {
+  box-shadow: var(--focus-ring);
+}
+
+.selectedTime {
+  color: var(--accent-tint-ink);
+  background: var(--accent-tint);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+}

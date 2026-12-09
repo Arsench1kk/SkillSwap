@@ -96,3 +96,32 @@ local in `output/product-demo/` in the original checkout.
 | S20 | Auth header, profile editor, custom 404 and legacy privacy | Language, sign-out, opt-in profile visibility and unavailable states. |
 | S21–S22 | `?view=disputes`, `?view=analytics` | Role-gated resolution and two labeled analytics datasets. |
 | S23 | `?view=launch` | Named synthetic rehearsal accounts. New-run reset provisions a separate database. |
+
+## Ownership для редизайна E10.1
+
+Сопоставление атласа и исторические решения выше сохраняются. Для новых PR
+использовать актуальные маршруты и владельцев ниже. Новый дизайн готовится
+после общего утверждения системы и Shell. Полная матрица файлов — [TEAM_PLAN](TEAM_PLAN.md).
+
+| Экран и фактический маршрут | Владелец UI | Сохраняем |
+| --- | --- | --- |
+| S01 `/`; автономные концепты вне дерева приложения | D1 | Вход в demo, гостевой путь и оба кандидата до выбора. |
+| S02 `/login?entry=demo`, `/signup?entry=demo`, `/forgot-password`, `/reset-password` | D3 | Better Auth, redirect и отказные состояния. |
+| S03 `/demo` при отсутствии профиля; `/demo?view=profile` | D3 | Onboarding, двунаправленные навыки и сохранение. |
+| S04 `/demo` для профиля с данными | D2 | Реальный Home, активность, рекомендации и Wallet summary. |
+| S05 `/demo?view=explore`; S06 `/demo?view=explore&profile=…` | D2 для каталога и контейнера; D3 для контента публичного профиля | Сохранённые, фильтры, opt-in, оценки и состояние недоступности. Перенос профиля отдельным компонентом. |
+| S07 `/demo?view=match` | D2 | Подтверждённый навык, grounded match и объяснение источника. |
+| S08 `/demo?view=offer`; S09–S10 `/demo?view=exchanges`, `&id=…` | D4 | SWAP/LESSON, terms versions, предложения и резерв. |
+| S11 `/demo?view=sessions`; S12 `/demo?view=room&exchange=…&lesson=…`; S13 `/demo?view=feedback` | D4 | Слоты, история, два подтверждения, private learning/feedback и симуляция комнаты. |
+| S14 `/demo?view=messages` | D4 | Private thread, права и состояние прочтения. |
+| S15–S16 `/demo?view=wallet`; S17 `/demo?view=rewards` | D6 | Ledger, simulated checkout, отдельный reward и referrals. |
+| S18 `/demo?view=me`, `/demo?view=profile` | D3 | Свой профиль, навыки, доступность, публикация и репутация. |
+| S19 `/demo?view=notifications` | D6 | Recipient deep links, read state и badge через Shell D1. |
+| S20 `/demo?view=settings`; `/privacy` как legacy | D3 Settings, D6 локализация/legacy privacy, D1 общий Shell | Настоящие настройки, язык, выход и права. |
+| S21 `/demo?view=trust`, `/demo?view=disputes` | D5 | Очередь reviewer, владельцы спора, проверенная неявка/решение и компенсация по текущим правилам. |
+| S22 `/demo?view=analytics` | D5 | Reviewer boundary и различие synthetic/history/current/projection. |
+| S23 `/demo?view=launch` | D1 | Вход в репетицию через обычную авторизацию, изоляция synthetic данных. |
+
+Для маршрутов `/demo?view=…` нельзя обещать содержание неподходящей роли. Разделы,
+требующие demo environment, сохраняют проверку сессии и доступности. Приёмочные
+скриншоты отделяют состояние пользователя от иллюстративного контента.

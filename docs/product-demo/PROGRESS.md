@@ -238,3 +238,17 @@ rehearsal on the defense device.
 
 Team review is available in [Draft PR #58](https://github.com/Arsench1kk/SkillSwap/pull/58).
 The handoff is recorded in [D1-H046](../launch/handoffs/D1_ARSEN.md#d1-h046).
+
+## Переход к командному редизайну
+
+Проверенная на GitHub база `codex/product-demo` — `df98d2ed422ff5d813a0b0687e29aacee782c23f`.
+Функциональная E10.1 опубликована для командной работы: [Draft PR #58](https://github.com/Arsench1kk/SkillSwap/pull/58).
+Визуальный результат E10.1 не принят. E11 открыт. Автономные бренд и лендинг
+переданы в [Draft PR #59](https://github.com/Arsench1kk/SkillSwap/pull/59).
+Обе motion-концепции доступны для визуальной приёмки. Публичный интерфейс
+приложения и серверные контракты сохраняются.
+
+См. [командный план](TEAM_PLAN.md), [UX-план](UX_REDESIGN_PLAN.md),
+[проект дизайн-системы](DESIGN_SYSTEM.md) и [руководство участника](CONTRIBUTION_GUIDE.md).
+Владелец утверждает общие токены и App Shell перед массовой реализацией.
+[D1-H047](../launch/handoffs/D1_ARSEN.md#d1-h047) фиксирует переход и границы работ.

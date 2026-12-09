@@ -1,0 +1,148 @@
+{
+  "units": "Blender units",
+  "axes": {
+    "obverse": "+Z",
+    "up": "+Y",
+    "right": "+X"
+  },
+  "diameter": 3.302,
+  "bodyDepth": 0.4,
+  "colorways": {
+    "a": {
+      "name": "Satin Pearl",
+      "materials": {
+        "shell": {
+          "baseColor": "#B6C6D1",
+          "metalness": 0.83,
+          "roughness": 0.32
+        },
+        "lip": {
+          "baseColor": "#E0E8EB",
+          "metalness": 0.78,
+          "roughness": 0.23
+        },
+        "channel": {
+          "baseColor": "#8194A5",
+          "metalness": 0.76,
+          "roughness": 0.41
+        },
+        "field": {
+          "baseColor": "#DBE2E5",
+          "metalness": 0.55,
+          "roughness": 0.37
+        },
+        "relief": {
+          "baseColor": "#EDF0EC",
+          "metalness": 0.86,
+          "roughness": 0.25
+        },
+        "blue": {
+          "baseColor": "#2357A3",
+          "metalness": 0.26,
+          "roughness": 0.29
+        },
+        "warm": {
+          "baseColor": "#BD803E",
+          "metalness": 0.3,
+          "roughness": 0.31
+        },
+        "reverse": {
+          "baseColor": "#234977",
+          "metalness": 0.53,
+          "roughness": 0.28
+        }
+      }
+    },
+    "b": {
+      "name": "Glazed Ink",
+      "materials": {
+        "shell": {
+          "baseColor": "#566576",
+          "metalness": 0.83,
+          "roughness": 0.32
+        },
+        "lip": {
+          "baseColor": "#98A9BB",
+          "metalness": 0.82,
+          "roughness": 0.26
+        },
+        "channel": {
+          "baseColor": "#475C71",
+          "metalness": 0.72,
+          "roughness": 0.38
+        },
+        "field": {
+          "baseColor": "#263B51",
+          "metalness": 0.4,
+          "roughness": 0.36
+        },
+        "relief": {
+          "baseColor": "#C0D3E0",
+          "metalness": 0.8,
+          "roughness": 0.24
+        },
+        "blue": {
+          "baseColor": "#4D90D0",
+          "metalness": 0.23,
+          "roughness": 0.27
+        },
+        "warm": {
+          "baseColor": "#E1D8BF",
+          "metalness": 0.25,
+          "roughness": 0.32
+        },
+        "reverse": {
+          "baseColor": "#DAE8EF",
+          "metalness": 0.6,
+          "roughness": 0.26
+        }
+      }
+    },
+    "c": {
+      "name": "Brushed Honey",
+      "materials": {
+        "shell": {
+          "baseColor": "#AA8C60",
+          "metalness": 0.86,
+          "roughness": 0.34
+        },
+        "lip": {
+          "baseColor": "#DFC496",
+          "metalness": 0.82,
+          "roughness": 0.27
+        },
+        "channel": {
+          "baseColor": "#886B45",
+          "metalness": 0.7,
+          "roughness": 0.41
+        },
+        "field": {
+          "baseColor": "#D4BC98",
+          "metalness": 0.58,
+          "roughness": 0.39
+        },
+        "relief": {
+          "baseColor": "#E5CC9B",
+          "metalness": 0.84,
+          "roughness": 0.28
+        },
+        "blue": {
+          "baseColor": "#344F72",
+          "metalness": 0.25,
+          "roughness": 0.32
+        },
+        "warm": {
+          "baseColor": "#8A5537",
+          "metalness": 0.22,
+          "roughness": 0.34
+        },
+        "reverse": {
+          "baseColor": "#624930",
+          "metalness": 0.58,
+          "roughness": 0.3
+        }
+      }
+    }
+  },
+  "grainMap": "assets/coins/satin-grain.png"
+}

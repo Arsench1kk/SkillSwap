@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Clear Exchange · SkillCoins</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/identity/koi-favicon.svg">
+  <link rel="stylesheet" href="../brand/tokens.css">
+  <link rel="stylesheet" href="clear.css">
+  <script type="importmap">
+    {"imports":{"three":"../vendor/build/three.module.js","three/addons/":"../vendor/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#clear-heading">Skip to the exchange</a>
+  <main data-experience data-phase="available" data-render="pending">
+    <div data-driver>
+      <div class="stage" data-stage>
+        <header class="topline wrap">
+          <a class="brand" href="../">
+            <img src="../assets/identity/koi-a.svg" alt="" width="28" height="28">
+            <strong>SkillSwap</strong>
+          </a>
+          <a class="compare" href="the-promise.html">The Promise <span aria-hidden="true">↗</span></a>
+        </header>
+
+        <section class="exhibit wrap" aria-labelledby="clear-heading">
+          <div class="exhibit-heading">
+            <div class="concept-heading">
+              <p class="section-label">SkillCoins</p>
+              <h1 id="clear-heading">Clear Exchange</h1>
+              <p class="preview-instruction"><span class="with-scroll">Scroll or choose a stage.</span><span class="without-scroll">Choose a stage.</span></p>
+            </div>
+            <div class="readout">
+              <p class="section-label phase-label" data-phase-label>Available</p>
+              <h2 data-phase-title>300 SC each</h2>
+              <p data-phase-copy>Arsen and Aisha have 300 SC available before they agree to exchange lessons.</p>
+            </div>
+          </div>
+
+          <div class="tabletop" aria-hidden="true">
+            <div class="tabletop-art" data-art>
+              <div class="tabletop-fallback" data-fallback>
+                <img src="../assets/coins/a-front.webp" alt="" width="768" height="768" data-fallback-coin>
+                <img src="../assets/coins/a-front.webp" alt="" width="768" height="768" data-fallback-coin>
+              </div>
+              <canvas></canvas>
+              <div class="rewards">
+                <span class="reward"><img src="../assets/identity/skillcoin-flat.svg" alt="" width="18" height="18"><span><span data-reward-amount>+10</span> SC</span></span>
+                <span class="reward"><img src="../assets/identity/skillcoin-flat.svg" alt="" width="18" height="18"><span><span data-reward-amount>+10</span> SC</span></span>
+              </div>
+            </div>
+            <div class="tabletop-labels">
+              <span>Arsen</span>
+              <span>Agreement</span>
+              <span>Aisha</span>
+            </div>
+          </div>
+
+          <div class="ledgers">
+            <dl class="owner" aria-label="Arsen's SkillCoins">
+              <div>
+                <dt>Available</dt>
+                <dd><span data-available>300</span> <span class="unit">SC</span></dd>
+              </div>
+              <div>
+                <dt>Reserved</dt>
+                <dd><span data-reserved>0</span> <span class="unit">SC</span></dd>
+              </div>
+            </dl>
+            <ol class="lessons" aria-label="Lesson confirmations">
+              <li data-lesson="1" data-complete="false">
+                <span class="confirmation-mark" aria-hidden="true"></span>
+                <span>Python lesson <span class="sr-only" data-lesson-status>Pending</span></span>
+              </li>
+              <li data-lesson="2" data-complete="false">
+                <span class="confirmation-mark" aria-hidden="true"></span>
+                <span>Figma lesson <span class="sr-only" data-lesson-status>Pending</span></span>
+              </li>
+            </ol>
+            <dl class="owner" aria-label="Aisha's SkillCoins">
+              <div>
+                <dt>Available</dt>
+                <dd><span data-available>300</span> <span class="unit">SC</span></dd>
+              </div>
+              <div>
+                <dt>Reserved</dt>
+                <dd><span data-reserved>0</span> <span class="unit">SC</span></dd>
+              </div>
+            </dl>
+          </div>
+
+          <section class="controls" aria-label="Motion preview controls">
+            <div class="steps" role="group" aria-label="Exchange stages">
+              <button type="button" data-stage-button="available" aria-pressed="true">Available</button>
+              <button type="button" data-stage-button="promise" aria-pressed="false">Guarantee</button>
+              <button type="button" data-stage-button="lessons" aria-pressed="false">Lessons</button>
+              <button type="button" data-stage-button="release" aria-pressed="false">Return</button>
+              <button type="button" data-stage-button="reward" aria-pressed="false">Reward</button>
+            </div>
+            <button class="pause" type="button" data-pause aria-pressed="false">Pause motion</button>
+          </section>
+          <div class="reward-option">
+            <label class="reward-toggle"><input type="checkbox" data-reward-toggle checked> Include the eligible +10 SC reward</label>
+            <p data-reward-status></p>
+          </div>
+          <div class="sr-only" data-announcement role="status"></div>
+          <noscript>
+            <div class="static-story">
+              <h2>How the guarantee works</h2>
+              <ol>
+                <li>Each participant starts with 300 SC available and 0 SC reserved.</li>
+                <li>When they both accept, each sets aside 100 SC. That leaves 200 SC available.</li>
+                <li>The guarantee stays reserved after the first lesson. Both lessons must be confirmed.</li>
+                <li>Each participant gets their own 100 SC back, bringing the available balance to 300 SC.</li>
+                <li>An eligible participant receives a separate 10 SC reward, bringing the balance to 310 SC.</li>
+              </ol>
+            </div>
+          </noscript>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="clear-direction.js"></script>
+</body>
+</html>

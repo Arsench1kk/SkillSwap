@@ -233,7 +233,12 @@ export function PearlShell({
       ];
   const routeLabel = groups.flat().find((item) => item.id === current)?.label;
   const brand = (className: string) => (
-    <a className={className} href="/" aria-label={t("brand")}>
+    <Link
+      className={className}
+      href="/"
+      prefetch={false}
+      aria-label={t("brand")}
+    >
       {/* The mark and adjacent word together form the brand link. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -243,7 +248,7 @@ export function PearlShell({
         alt=""
       />
       <span>{t("brand")}</span>
-    </a>
+    </Link>
   );
   function navItem({ id, label, icon: Icon }: Nav, drawerLink = false) {
     return (
@@ -379,10 +384,14 @@ export function PearlShell({
                   <div className={css.language}>
                     <LanguageSwitcher />
                   </div>
-                  <a className={css.menuItem} href="/#questions">
+                  <Link
+                    className={css.menuItem}
+                    href="/#questions"
+                    prefetch={false}
+                  >
                     <CircleHelp size={18} aria-hidden="true" />
                     {t("prototypeHelpTitle")}
-                  </a>
+                  </Link>
                   <button
                     type="button"
                     className={css.menuItem}

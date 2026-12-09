@@ -65,7 +65,7 @@ identity and the six-person work split are separate team decisions.
   The default auth flow still returns to `/prototype`. New labels are
   represented in all three catalogs. This change has no effect on work based on
   `main`. Keep the two auth destinations distinct if integrating the shell.
-  The next commit connects the demo catalog to PostgreSQL. Local only.
+  The initial E02 handoff was local. The current branch publication is recorded below.
 
 ## E03 evidence and handoff
 
@@ -235,3 +235,6 @@ The original checkout holds the local screenshot evidence outside Git.
 See the [gap matrix](E10.1_GAP_CLOSURE.md), [runbook](DEMO_RUNBOOK.md) and
 [defense script](DEFENSE.md). E11 is open pending owner acceptance and a
 rehearsal on the defense device.
+
+Team review is available in [Draft PR #58](https://github.com/Arsench1kk/SkillSwap/pull/58).
+The handoff is recorded in [D1-H046](../launch/handoffs/D1_ARSEN.md#d1-h046).

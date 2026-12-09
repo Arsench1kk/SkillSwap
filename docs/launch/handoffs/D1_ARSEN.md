@@ -1287,7 +1287,7 @@ D2 использует `/api/account/requests/:id`, D3 —
 - Review the setup and evidence in [demo progress](../../product-demo/PROGRESS.md).
   Use the `new-rehearsal.sh` database provisioning command for a fresh run.
   Demo signups, matchmaking and top-ups generate synthetic course evidence.
-  The branch has no remote PR. Publication is pending separate authorization.
+  At this handoff the branch was local. The published review is tracked in D1-H046.
 
   The E10 candidate completed two fresh browser rehearsals, including a
   production-build run with external browser requests blocked. The live
@@ -1299,8 +1299,8 @@ D2 использует `/api/account/requests/:id`, D3 —
 ## D1-H045 — DeepSeek и учебный сценарий в course demo
 
 - **Адресаты:** D2, D3, D4, D5, D6.
-- **Статус:** локальная ветка `codex/product-demo`. Публикация записи ожидает
-  отдельного разрешения. **Head реализации:** `fbc391b0b059acedcbdcd3f8815eef7c9d2023d7`.
+- **Статус на момент записи:** локальная ветка `codex/product-demo`. Публикация
+  для команды отслеживается в D1-H046. **Head реализации:** `fbc391b0b059acedcbdcd3f8815eef7c9d2023d7`.
   **Base:** `6bcad51dd0bf1d491b3502cba7823296b611e656`. Продолжение D1-H044.
 - **Контракт:** `POST /api/demo/match` поддерживает режим, проверенную учебную
   цель и происхождение результата. `GET /api/demo/catalog?profile=...` открывает
@@ -1325,8 +1325,9 @@ D2 использует `/api/account/requests/:id`, D3 —
 - **Адресаты:** D2, D3, D4, D5 и D6.
 - **Статус:** локальный head реализации `b99540a9b21f92c2902251ef45f34b54413a2399`
   на `codex/product-demo`. База E10.1 `aff46bd`, продолжение D1-H045.
-  [Ветка и сравнение с main](https://github.com/Arsench1kk/SkillSwap/compare/main...codex/product-demo)
-  предназначены для Draft PR и командного ревью. Визуальная приёмка E10.1 и E11 открыты.
+  Ветка опубликована для командного ревью через
+  [Draft PR #58](https://github.com/Arsench1kk/SkillSwap/pull/58).
+  Визуальная приёмка E10.1 и E11 открыты.
 - **Контракты:** D2/D3 используют публичный идентификатор профиля, различие
   между обзорным образцом и персоной с аккаунтом и пересечение доступности.
   `/api/demo/home` требует сессию. `/api/demo/trust` хранит запросы на

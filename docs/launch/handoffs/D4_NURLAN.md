@@ -10,7 +10,7 @@
 
 - D4 → D1 и D6, 9 декабря 2026. Изменение общей оболочки согласовано.
   [PR №55](https://github.com/Arsench1kk/SkillSwap/pull/55), ветка
-  `codex/nurlan-workspace-appearance`, head `22a59abe52abda2ce749dc10875e97809890f188`,
+  `codex/nurlan-workspace-appearance`, head `4ae5edc15ce663272e9096fa7678dab24ad6269e`,
   base `main` `bd9de9282db79e857128a632c3e1748f213e3a46`. Статус — на ревью.
 - D1: в кабинете ученика и наставника `LanguageSwitcher` вызывается из настроек.
   Вход и публичная главная поддерживают выбор языка до входа в кабинет.
@@ -20,6 +20,12 @@
 - Контраст обеих палитр проверяется в `src/lib/design-tokens.test.ts`.
   Браузерные сценарии находятся в `e2e/prototype.spec.ts`.
   [Проверки PR](https://github.com/Arsench1kk/SkillSwap/pull/55/checks).
+
+- Дополнение по оболочке для D1: [черновик PR №57](https://github.com/Arsench1kk/SkillSwap/pull/57), ветка
+  `codex/nurlan-workspace-updates`, head `0b24e56335fca1c4bd2e041219fbf8b9c879edc2`.
+  На той же базе колокольчик в `prototype-app.tsx` ведёт к заявкам ученика
+  или приглашениям наставника. При совместном ревью проверить обе кнопки с клавиатуры.
+  Проверка — `e2e/workspace-updates.spec.ts`.
 
 ## Состояние D4 на 3 декабря 2026
 

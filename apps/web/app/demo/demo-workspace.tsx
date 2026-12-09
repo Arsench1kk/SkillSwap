@@ -19,6 +19,7 @@ import {
   MessageCircle,
   UserRound,
   Search,
+  Settings,
   Wallet,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -41,6 +42,13 @@ import { DemoLearning } from "./demo-learning";
 import { DemoHomeActivity } from "./demo-home-activity";
 import { DemoLaunch } from "./demo-launch";
 import { DemoSessionRoom } from "./demo-session-room";
+import { DemoTrustQueue } from "./demo-trust";
+import {
+  DemoOwnProfile,
+  DemoRecommendations,
+  DemoRewardShortcut,
+  DemoSettings,
+} from "./demo-account-details";
 import { DemoDisputes } from "./demo-disputes";
 import { DemoWallet, type DemoWalletSnapshot } from "./demo-wallet";
 import styles from "./demo-workspace.module.css";
@@ -101,6 +109,10 @@ export function DemoWorkspace({
   const accountId = data?.user.id;
   const editingProfile =
     persistedProfiles && Boolean(accountId) && params.get("view") === "profile";
+  const ownProfile = persistedProfiles && Boolean(accountId) && view === "me";
+  const settings =
+    persistedProfiles && Boolean(accountId) && view === "settings";
+  const trust = persistedProfiles && Boolean(accountId) && view === "trust";
   const initialQuery = params.get("q") ?? "";
   const partnerId = params.get("profile") ?? "";
   const matching = persistedProfiles && Boolean(accountId) && view === "match";
@@ -261,7 +273,7 @@ export function DemoWorkspace({
   if (isPending) return <PublicPageLoading />;
 
   return (
-    <div className={styles.frame}>
+    <div className={`${styles.frame} skill-canvas`}>
       <a className={styles.skip} href="#demo-content">
         {t("demoWorkspaceSkip")}
       </a>
@@ -269,7 +281,7 @@ export function DemoWorkspace({
         <div className={styles.topbarInner}>
           <Link href="/" className={styles.brand}>
             <span className={styles.mark} aria-hidden="true">
-              s
+              <ArrowLeftRight size={21} />
             </span>
             {t("brand")}
           </Link>
@@ -287,7 +299,10 @@ export function DemoWorkspace({
               <Link className={styles.walletShortcut} href="/demo?view=wallet">
                 <Wallet size={18} aria-hidden="true" />
                 <span>
-                  {t("demoWalletTitle")} <strong>{wallet.available} SC</strong>
+                  <span className={styles.walletLabel}>
+                    {t("demoWalletTitle")}
+                  </span>{" "}
+                  <strong>{wallet.available} SC</strong>
                 </span>
               </Link>
             )}
@@ -311,18 +326,14 @@ export function DemoWorkspace({
             )}
             <LanguageSwitcher />
             {signedInName ? (
-              <button
-                className={styles.secondary}
-                type="button"
-                disabled={signOutState === "pending"}
-                onClick={() => void signOut()}
+              <Link
+                className={styles.headerIcon}
+                href="/demo?view=settings"
+                aria-label={t("demoSettings")}
+                aria-current={settings ? "page" : undefined}
               >
-                {t(
-                  signOutState === "pending"
-                    ? "authSubmitting"
-                    : "prototypeSignOut",
-                )}
-              </button>
+                <Settings size={19} aria-hidden="true" />
+              </Link>
             ) : (
               <Link className={styles.secondary} href="/login?entry=demo">
                 {t("onboardingLogIn")}
@@ -337,6 +348,7 @@ export function DemoWorkspace({
           className={styles.navigation}
           aria-label={t("workspaceNavigate")}
           data-expanded={expandedNav}
+          data-signed={Boolean(persistedProfiles && accountId)}
           onClick={(event) => {
             if (event.target instanceof Element && event.target.closest("a"))
               setExpandedNav(false);
@@ -348,6 +360,9 @@ export function DemoWorkspace({
               launch ||
               exploring ||
               editingProfile ||
+              ownProfile ||
+              settings ||
+              trust ||
               matching ||
               offerPreview ||
               walletView ||
@@ -371,8 +386,9 @@ export function DemoWorkspace({
           </Link>
           {persistedProfiles && accountId && (
             <Link
-              href={profileUrl}
-              aria-current={editingProfile ? "page" : undefined}
+              className={styles.navSecondary}
+              href="/demo?view=me"
+              aria-current={editingProfile || ownProfile ? "page" : undefined}
             >
               <UserRound size={19} aria-hidden="true" />{" "}
               {t("prototypeNavProfile")}
@@ -381,7 +397,6 @@ export function DemoWorkspace({
           {persistedProfiles && accountId && (
             <>
               <Link
-                className={styles.navSecondary}
                 href="/demo?view=match"
                 aria-current={matching || offerPreview ? "page" : undefined}
               >
@@ -463,10 +478,34 @@ export function DemoWorkspace({
             </Link>
           )}
           {persistedProfiles && accountId && (
+            <Link
+              className={styles.navSecondary}
+              href="/demo?view=settings"
+              aria-current={settings || trust ? "page" : undefined}
+            >
+              <Settings size={19} aria-hidden="true" /> {t("demoSettings")}
+            </Link>
+          )}
+          {persistedProfiles && accountId && (
             <button
               className={styles.navToggle}
               type="button"
               aria-expanded={expandedNav}
+              data-current={
+                editingProfile ||
+                ownProfile ||
+                walletView ||
+                sessions ||
+                room ||
+                feedback ||
+                messages ||
+                rewards ||
+                launch ||
+                analytics ||
+                disputes ||
+                settings ||
+                trust
+              }
               onClick={() => setExpandedNav((expanded) => !expanded)}
             >
               <ChevronDown size={19} aria-hidden="true" />{" "}
@@ -487,7 +526,7 @@ export function DemoWorkspace({
             )}
           </p>
           {launch ? (
-            <DemoLaunch />
+            <DemoLaunch signedIn={Boolean(accountId)} liveAi={liveAi} />
           ) : matching ? (
             <DemoMatch
               key={initialQuery}
@@ -517,6 +556,8 @@ export function DemoWorkspace({
             />
           ) : disputes ? (
             <DemoDisputes />
+          ) : trust ? (
+            <DemoTrustQueue />
           ) : messages ? (
             <DemoMessages exchangeId={params.get("exchange") ?? undefined} />
           ) : notifications ? (
@@ -576,9 +617,20 @@ export function DemoWorkspace({
               </section>
             ) : !profile ? (
               <p role="status">{t("loading")}</p>
-            ) : editingProfile ? (
+            ) : settings ? (
+              <DemoSettings
+                profile={profile.profile}
+                name={signedInName}
+                pending={signOutState === "pending"}
+                admin={adminOwner === accountId}
+                onSignOut={() => void signOut()}
+              />
+            ) : ownProfile && profile.profile ? (
+              <DemoOwnProfile profile={profile.profile} />
+            ) : editingProfile || ownProfile ? (
               <DemoProfileEditor
                 key={accountId}
+                wallet={wallet}
                 initialProfile={profile.profile}
                 onSaved={(saved) => {
                   setProfileResult({ accountId, profile: saved });
@@ -621,7 +673,10 @@ function PersonalizedHome({
 
   return (
     <>
-      <section className={styles.lead} aria-labelledby="demo-home-heading">
+      <section
+        className={`${styles.lead} ${styles.dashboardHero}`}
+        aria-labelledby="demo-home-heading"
+      >
         {name && (
           <p className={styles.eyebrow}>{profile?.displayName ?? name}</p>
         )}
@@ -632,11 +687,12 @@ function PersonalizedHome({
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </section>
+      {profile && <DemoHomeActivity key={profile.id} />}
       {(wallet || goals.length > 0) && (
-        <div className={styles.homeGrid}>
+        <div className={styles.dashboardStrip}>
           {wallet && (
             <section
-              className={styles.panel}
+              className={styles.dashboardBalance}
               aria-labelledby="demo-home-wallet"
             >
               <h2 id="demo-home-wallet">{t("demoWalletTitle")}</h2>
@@ -656,7 +712,10 @@ function PersonalizedHome({
             </section>
           )}
           {goals.length > 0 && (
-            <section className={styles.panel} aria-labelledby="demo-next-goal">
+            <section
+              className={styles.dashboardGoals}
+              aria-labelledby="demo-next-goal"
+            >
               <h2 id="demo-next-goal">{t("demoHomeGoals")}</h2>
               <ul>
                 {goals.slice(0, 3).map(({ name }) => (
@@ -676,7 +735,8 @@ function PersonalizedHome({
       )}
       {profile && (
         <>
-          <DemoHomeActivity key={profile.id} />
+          <DemoRecommendations />
+          <DemoRewardShortcut />
           <DemoLearning
             configured={liveAi}
             context={{ kind: "assistant" }}

@@ -38,6 +38,22 @@ const slots = z
   .min(1)
   .max(2);
 const revision = z.number().int().min(1);
+const allowOutsideAvailability = z.boolean().optional();
+
+export const demoExchangeMilestones = [
+  "offer_sent",
+  "offer_revised",
+  "offer_accepted",
+  "offer_declined",
+  "offer_expired",
+  "session_started",
+  "session_confirmed",
+  "session_no_show_verified",
+  "exchange_completed",
+  "exchange_cancelled",
+  "dispute_opened",
+  "dispute_resolved",
+] as const;
 
 export const demoExchangeInput = z.strictObject({
   id: z.uuid(),
@@ -46,14 +62,29 @@ export const demoExchangeInput = z.strictObject({
   skill: z.string().trim().min(1).max(50),
   kind: z.enum(demoExchangeKinds),
   slots,
+  allowOutsideAvailability,
   goal: z.string().trim().min(1).max(280),
 });
 
 export const demoExchangeAction = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("accept"), revision }),
+  z.strictObject({
+    action: z.literal("accept"),
+    revision,
+    acknowledgeOutsideAvailability: z.boolean().optional(),
+  }),
   z.strictObject({ action: z.literal("decline"), revision }),
-  z.strictObject({ action: z.literal("counter"), revision, slots }),
-  z.strictObject({ action: z.literal("reschedule"), revision, slots }),
+  z.strictObject({
+    action: z.literal("counter"),
+    revision,
+    slots,
+    allowOutsideAvailability,
+  }),
+  z.strictObject({
+    action: z.literal("reschedule"),
+    revision,
+    slots,
+    allowOutsideAvailability,
+  }),
   z.strictObject({ action: z.literal("cancel") }),
   z.strictObject({ action: z.literal("start"), lessonId: z.uuid() }),
   z.strictObject({ action: z.literal("teach_complete"), lessonId: z.uuid() }),
@@ -67,6 +98,7 @@ export const demoExchangeAction = z.discriminatedUnion("action", [
 export const demoDisputeInput = z.strictObject({
   decision: z.enum(demoDisputeDecisions),
   note: z.string().trim().min(5).max(280),
+  noShowLessonId: z.uuid().optional(),
 });
 
 export type DemoExchangeKind = (typeof demoExchangeKinds)[number];
@@ -81,6 +113,7 @@ type Dispute = {
   reason: string;
   decision: DemoDisputeDecision | null;
   note: string | null;
+  noShowLessonId?: string;
 };
 
 export type DemoExchange = {
@@ -89,6 +122,7 @@ export type DemoExchange = {
   status: DemoExchangeStatus;
   revision: number;
   partner: string;
+  self?: string;
   isInitiator: boolean;
   needsDecision: boolean;
   cost: number;
@@ -102,11 +136,26 @@ export type DemoExchange = {
     role: "teach" | "learn";
     startsAt: string;
     status: DemoLessonStatus;
+    outsideAvailability?: boolean;
   }[];
   cancellation: "none" | "requested_by_you" | "requested_by_partner";
   dispute: Dispute | null;
   resolution: string | null;
   held: number;
+  partnerHeld?: number;
+  suggestedSlots?: string[];
+  history?: {
+    id: string;
+    event: (typeof demoExchangeMilestones)[number];
+    occurredAt: string;
+    revision?: number;
+    sessionId?: string;
+  }[];
+  financialResult?: {
+    returned: number;
+    bonus: number;
+    transfer: number;
+  };
 };
 
 export type DemoDispute = {
@@ -122,6 +171,7 @@ export type DemoDispute = {
     teacher: string;
     startsAt: string;
     status: DemoLessonStatus;
+    canVerifyNoShow: boolean;
   }[];
   cost: number;
 };

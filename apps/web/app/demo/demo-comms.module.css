@@ -139,3 +139,17 @@
     gap: var(--space-4);
   }
 }
+.conversationHead {
+  padding: var(--space-3);
+  border-inline-start: 3px solid var(--accent);
+  background: var(--course-mint);
+}
+.history {
+  padding: var(--space-3);
+}
+.message {
+  max-width: min(100%, 33rem);
+}
+.notification + .notification {
+  border-top: 1px solid var(--line);
+}

@@ -6,7 +6,7 @@ import type {
   DemoExchange,
   DemoExchangeAction,
 } from "@/src/contracts/demo-exchanges";
-import type { MessageKey } from "@/messages/en";
+import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
 import {
   formatKazakhstanTime,
   toKazakhstanDateTimeInput,
@@ -330,6 +330,24 @@ const resolutionLabels = {
   fulfill: "demoExchangeResolutionFulfill",
 } as const;
 
+const historyLabels = {
+  offer_sent: "demoExchangeSent",
+  offer_revised: "demoExchangeRevised",
+  offer_accepted: "demoExchangeAccepted",
+  offer_declined: "demoExchangeStatusDeclined",
+  offer_expired: "demoExchangeStatusExpired",
+  session_started: "demoExchangeLessonStarted",
+  session_confirmed: "demoExchangeLessonConfirmed",
+  session_no_show_verified: "demoExchangeVerifiedNoShow",
+  exchange_completed: "demoExchangeStatusCompleted",
+  exchange_cancelled: "demoExchangeStatusCancelled",
+  dispute_opened: "demoExchangeStatusDisputed",
+  dispute_resolved: "demoExchangeStatusResolved",
+} as const satisfies Record<
+  NonNullable<DemoExchange["history"]>[number]["event"],
+  ExchangeMessageKey
+>;
+
 function ExchangeDetail({
   exchange,
   onRefresh,
@@ -339,11 +357,12 @@ function ExchangeDetail({
   onRefresh: () => void;
   onUpdated: (exchange: DemoExchange) => void;
 }) {
-  const t = useTranslations();
+  const t = useExchangeCopy();
   const { language } = useLanguage();
   const [form, setForm] = useState<DetailForm | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<MessageKey>();
+  const [exceptionRevision, setExceptionRevision] = useState(0);
+  const [error, setError] = useState<ExchangeMessageKey>();
   const inFlight = useRef(false);
   const active = isActive(exchange);
   const proposed = exchange.status === "proposed";
@@ -362,6 +381,14 @@ function ExchangeDetail({
       exchange.cancellation !== "requested_by_you");
   const canDispute = active || renegotiating;
   const canDecide = proposed && exchange.needsDecision;
+  const proposedException = exchange.lessons.some(
+    ({ outsideAvailability }) => outsideAvailability,
+  );
+  const consent = exceptionRevision === exchange.revision;
+  const result = exchange.financialResult;
+  const nextLesson = byScheduledTime(exchange.lessons).find(
+    ({ status }) => status !== "confirmed" && status !== "cancelled",
+  );
   const resolution =
     exchange.resolution && Object.hasOwn(resolutionLabels, exchange.resolution)
       ? resolutionLabels[exchange.resolution as keyof typeof resolutionLabels]
@@ -417,22 +444,32 @@ function ExchangeDetail({
           </div>
           <ExchangeState exchange={exchange} />
         </header>
-        <dl className={workspace.commitments}>
-          <div>
-            <dt>
-              {t(
-                exchange.kind === "SWAP"
-                  ? "demoExchangePerStudent"
-                  : "demoExchangeLessonCost",
-              )}
-            </dt>
-            <dd>{exchange.cost} SC</dd>
-          </div>
-          <div>
-            <dt>{t("demoExchangeYourReserve")}</dt>
-            <dd>{exchange.held} SC</dd>
-          </div>
-        </dl>
+        <div className={styles.people}>
+          <dl>
+            <dt>{t("demoExchangeYourSide")}</dt>
+            <dd>{exchange.self ?? t("demoExchangeYourSide")}</dd>
+            <dd className={styles.reserveCaption}>
+              {t("demoWorkspaceReserved")} · <strong>{exchange.held} SC</strong>
+            </dd>
+          </dl>
+          <dl>
+            <dt>{t("demoExchangePartnerSide")}</dt>
+            <dd>{exchange.partner}</dd>
+            <dd className={styles.reserveCaption}>
+              {t("demoWorkspaceReserved")} ·{" "}
+              <strong>{exchange.partnerHeld ?? 0} SC</strong>
+            </dd>
+          </dl>
+        </div>
+        <p className={styles.price}>
+          <strong>{exchange.cost} SC</strong>
+          {" · "}
+          {t(
+            exchange.kind === "SWAP"
+              ? "demoExchangePerStudent"
+              : "demoExchangeLessonCost",
+          )}
+        </p>
         {exchange.goal && (
           <div>
             <h3 className={styles.factHeading}>{t("demoMatchGoal")}</h3>
@@ -456,15 +493,31 @@ function ExchangeDetail({
               </time>
             </p>
           )}
-        {proposed && (
+        {(proposed || (active && nextLesson)) && (
+          <aside className={styles.next}>
+            <h3 className={styles.factHeading}>{t("demoExchangeNext")}</h3>
+            <p>
+              {t(
+                proposed
+                  ? exchange.needsDecision
+                    ? "demoExchangeYourDecision"
+                    : "demoExchangeWaiting"
+                  : "demoExchangeNextMeet",
+              )}
+            </p>
+          </aside>
+        )}
+        <details className={styles.agreementRules}>
+          <summary>{t("demoWorkspaceGuarantee")}</summary>
           <p>
             {t(
-              exchange.needsDecision
-                ? "demoExchangeYourDecision"
-                : "demoExchangeWaiting",
+              exchange.kind === "SWAP"
+                ? "demoExchangeSwapTerms"
+                : "demoExchangeLessonTerms",
             )}
           </p>
-        )}
+          <p>{t("demoExchangeAfterReport")}</p>
+        </details>
         {cancelRequested && (active || proposed) && (
           <p>
             {t(
@@ -482,6 +535,45 @@ function ExchangeDetail({
                 : "demoExchangeLessonSettled",
             )}
           </p>
+        )}
+        {result && (
+          <section
+            className={styles.result}
+            aria-labelledby="demo-exchange-financial-result"
+          >
+            <h3 id="demo-exchange-financial-result">
+              {t("demoExchangeResult")}
+            </h3>
+            <dl>
+              {result.returned > 0 && (
+                <div>
+                  <dt>{t("demoExchangeReturned")}</dt>
+                  <dd>+{result.returned} SC</dd>
+                </div>
+              )}
+              {result.bonus > 0 && (
+                <div>
+                  <dt>{t("demoExchangeBonus")}</dt>
+                  <dd>+{result.bonus} SC</dd>
+                </div>
+              )}
+              {result.transfer !== 0 && (
+                <div>
+                  <dt>
+                    {t(
+                      result.transfer > 0
+                        ? "demoExchangeTransferIn"
+                        : "demoExchangeTransferOut",
+                    )}
+                  </dt>
+                  <dd>
+                    {result.transfer > 0 ? "+" : "−"}
+                    {Math.abs(result.transfer)} SC
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
         )}
         <div className={fields.actions}>
           <Link href="/demo?view=wallet" className={workspace.secondary}>
@@ -504,7 +596,7 @@ function ExchangeDetail({
       >
         <h2 id="demo-exchange-lessons">{t("demoExchangeLessons")}</h2>
         <ol className={styles.timeline}>
-          {byScheduledTime(exchange.lessons).map((lesson) => {
+          {byScheduledTime(exchange.lessons).map((lesson, index) => {
             const proposalStatus =
               proposed ||
               exchange.status === "declined" ||
@@ -512,6 +604,9 @@ function ExchangeDetail({
               exchange.status === "cancelled";
             return (
               <li className={styles.timelineRow} key={lesson.id}>
+                <div className={styles.lessonMarker} aria-hidden="true">
+                  {index + 1}
+                </div>
                 <div>
                   <h3 className={styles.factHeading}>
                     {t(
@@ -524,6 +619,11 @@ function ExchangeDetail({
                   <time dateTime={lesson.startsAt} className={fields.hint}>
                     {formatKazakhstanTime(new Date(lesson.startsAt), language)}
                   </time>
+                  {lesson.outsideAvailability && (
+                    <span className={styles.outsideTime}>
+                      {t("demoScheduleExceptionBadge")}
+                    </span>
+                  )}
                 </div>
                 <p
                   className={styles.status}
@@ -535,14 +635,15 @@ function ExchangeDetail({
                       : exchangeLessonLabels[lesson.status],
                   )}
                 </p>
-                {active && lesson.status !== "cancelled" && (
-                  <Link
-                    className={workspace.secondary}
-                    href={roomHref(exchange.id, lesson.id)}
-                  >
-                    {t("demoExchangeOpenRoom")}
-                  </Link>
-                )}
+                {(active || lesson.status === "confirmed") &&
+                  lesson.status !== "cancelled" && (
+                    <Link
+                      className={workspace.secondary}
+                      href={roomHref(exchange.id, lesson.id)}
+                    >
+                      {t("demoExchangeOpenRoom")}
+                    </Link>
+                  )}
               </li>
             );
           })}
@@ -559,15 +660,34 @@ function ExchangeDetail({
           {canDecide && !renegotiating && (
             <p className={fields.hint}>{t("demoExchangeSendTerms")}</p>
           )}
+          {canDecide && proposedException && (
+            <label className={styles.exception}>
+              <input
+                type="checkbox"
+                checked={consent}
+                disabled={pending}
+                onChange={(event) =>
+                  setExceptionRevision(
+                    event.target.checked ? exchange.revision : 0,
+                  )
+                }
+              />
+              <strong>{t("demoScheduleAcceptException")}</strong>
+            </label>
+          )}
           <div className={fields.actions}>
             {canDecide && (
               <>
                 <button
                   className={workspace.primary}
                   type="button"
-                  disabled={pending}
+                  disabled={pending || (proposedException && !consent)}
                   onClick={() =>
-                    void act({ action: "accept", revision: exchange.revision })
+                    void act({
+                      action: "accept",
+                      revision: exchange.revision,
+                      acknowledgeOutsideAvailability: consent || undefined,
+                    })
                   }
                 >
                   {t("demoExchangeAccept")}
@@ -636,7 +756,7 @@ function ExchangeDetail({
           </div>
           {form && (
             <ActionForm
-              key={form}
+              key={`${form}/${exchange.revision}`}
               exchange={exchange}
               form={form}
               pending={pending}
@@ -650,6 +770,36 @@ function ExchangeDetail({
             </p>
           )}
           {pending && <p role="status">{t("demoProfileSaving")}</p>}
+        </section>
+      )}
+
+      {!!exchange.history?.length && (
+        <section
+          className={workspace.panel}
+          aria-labelledby="demo-exchange-history"
+        >
+          <h2 id="demo-exchange-history">{t("demoExchangeActivity")}</h2>
+          <ol className={styles.activity}>
+            {exchange.history.map(
+              ({ id, event, occurredAt, revision, sessionId }) => {
+                const lesson = exchange.lessons.find(
+                  ({ id }) => id === sessionId,
+                );
+                return (
+                  <li key={id}>
+                    <div>
+                      <strong>{t(historyLabels[event])}</strong>
+                      {lesson && <span> · {lesson.skill}</span>}
+                      {revision && <span> · {revision}</span>}
+                    </div>
+                    <time dateTime={occurredAt} className={fields.hint}>
+                      {formatKazakhstanTime(new Date(occurredAt), language)}
+                    </time>
+                  </li>
+                );
+              },
+            )}
+          </ol>
         </section>
       )}
 
@@ -690,7 +840,7 @@ function ActionForm({
   form: DetailForm;
   pending: boolean;
   onSubmit: (body: ExchangeAction) => void;
-  onInvalid: (key: MessageKey) => void;
+  onInvalid: (key: ExchangeMessageKey) => void;
 }) {
   const t = useTranslations();
   const [slots, setSlots] = useState(() =>
@@ -699,6 +849,7 @@ function ActionForm({
     ),
   );
   const [reason, setReason] = useState("");
+  const [exception, setException] = useState(false);
   const reporting = form === "dispute";
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -716,7 +867,12 @@ function ActionForm({
       onInvalid(times.error);
       return;
     }
-    onSubmit({ action: form, revision: exchange.revision, slots: times.slots });
+    onSubmit({
+      action: form,
+      revision: exchange.revision,
+      slots: times.slots,
+      allowOutsideAvailability: exception || undefined,
+    });
   }
 
   return (
@@ -741,13 +897,17 @@ function ActionForm({
           <ExchangeSlots
             lessons={exchange.lessons}
             values={slots}
-            onChange={(index, value) =>
+            suggestedSlots={exchange.suggestedSlots}
+            allowOutsideAvailability={exception}
+            onException={setException}
+            onChange={(index, value) => {
+              setException(false);
               setSlots((current) =>
                 current.map((slot, slotIndex) =>
                   slotIndex === index ? value : slot,
                 ),
-              )
-            }
+              );
+            }}
           />
         )}
         <div className={fields.actions}>

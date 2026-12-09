@@ -20,6 +20,7 @@ type Rewards = {
   };
   feedback: { status: "locked" | "eligible" | "claimed"; coins: number };
   referral: { coins: number; limit: number; windowDays: number };
+  milestones: { published: boolean; agreed: boolean; learned: boolean };
   walletUrl: string;
 };
 
@@ -28,6 +29,12 @@ type RewardResult = {
   status: "ready" | "error";
   rewards?: Rewards;
 };
+
+const milestones = [
+  ["published", "demoRewardPublish", "/demo?view=profile"],
+  ["agreed", "demoRewardAgree", "/demo?view=exchanges"],
+  ["learned", "demoRewardLearn", "/demo?view=sessions"],
+] as const;
 
 const feedbackStatuses = {
   locked: "demoRewardLocked",
@@ -158,6 +165,29 @@ export function DemoRewards() {
                 <dd>{rewards.reserved} SC</dd>
               </div>
             </dl>
+          </section>
+
+          <section
+            className={workspace.panel}
+            aria-labelledby="demo-rewards-milestones"
+          >
+            <h2 id="demo-rewards-milestones">{t("demoRewardMilestones")}</h2>
+            <ol className={styles.milestones}>
+              {milestones.map(([key, label, href]) => (
+                <li key={key}>
+                  <Link href={href} className={styles.milestoneLink}>
+                    <strong>{t(label)}</strong>
+                    <span data-completed={rewards.milestones[key]}>
+                      {t(
+                        rewards.milestones[key]
+                          ? "demoRewardDone"
+                          : "demoRewardOpen",
+                      )}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
           </section>
 
           <div className={styles.grid}>

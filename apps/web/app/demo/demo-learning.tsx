@@ -35,15 +35,23 @@ export function DemoLearning({
   configured,
   context,
   initialGoal = "",
+  readOnly = false,
 }: {
   configured: boolean;
   context: LearningContext;
   initialGoal?: string;
+  readOnly?: boolean;
 }) {
   const { language, translate: t } = useLanguage();
   const goalId = useId();
   const [goal, setGoal] = useState(initialGoal.slice(0, 240));
   const [mode, setMode] = useState<DemoAiMode>(configured ? "live" : "local");
+  const [expanded, setExpanded] = useState(false);
+  const exchangeId = context.kind === "assistant" ? null : context.exchange;
+  const lessonId = context.kind === "assistant" ? null : context.lesson;
+  const [savedState, setSavedState] = useState<"loading" | "loaded" | "error">(
+    "loading",
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<"invalid" | "unavailable" | null>(null);
   const [result, setResult] = useState<DemoLearningResult | null>(null);
@@ -51,6 +59,31 @@ export function DemoLearning({
   const copy = content[context.kind];
 
   useEffect(() => () => active.current?.abort(), []);
+
+  useEffect(() => {
+    if (!expanded || !lessonId || !exchangeId) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({
+      kind: context.kind,
+      exchange: exchangeId,
+      lesson: lessonId,
+    });
+    void fetch(`/api/demo/learning?${query}`, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then((saved: { material: DemoLearningResult | null }) => {
+        if (controller.signal.aborted) return;
+        setSavedState("loaded");
+        if (saved.material && !active.current)
+          setResult((current) => current ?? saved.material);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSavedState("error");
+      });
+    return () => controller.abort();
+  }, [context.kind, exchangeId, expanded, lessonId]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -87,64 +120,89 @@ export function DemoLearning({
   }
 
   return (
-    <details className={`${workspace.panel} ${styles.learning}`}>
+    <details
+      className={`${workspace.panel} ${styles.learning}`}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
       <summary>{t(copy.title)}</summary>
-      <form
-        className={styles.learningContent}
-        onSubmit={(event) => void submit(event)}
-      >
-        <fieldset className={fields.fields} disabled={pending}>
-          <div className={fields.field}>
-            <label htmlFor={goalId}>
-              {t(
-                context.kind === "assistant"
-                  ? "demoMatchGoal"
-                  : "demoAiLearningNote",
-              )}
-            </label>
-            <textarea
-              id={goalId}
-              value={goal}
-              onChange={(event) => setGoal(event.currentTarget.value)}
-              rows={2}
-              required={context.kind === "assistant"}
-              minLength={2}
-              maxLength={240}
+      {!readOnly && (
+        <form
+          className={styles.learningContent}
+          onSubmit={(event) => void submit(event)}
+        >
+          <fieldset className={fields.fields} disabled={pending}>
+            <div className={fields.field}>
+              <label htmlFor={goalId}>
+                {t(
+                  context.kind === "assistant"
+                    ? "demoMatchGoal"
+                    : "demoAiLearningNote",
+                )}
+              </label>
+              <textarea
+                id={goalId}
+                value={goal}
+                onChange={(event) => setGoal(event.currentTarget.value)}
+                rows={2}
+                required={context.kind === "assistant"}
+                minLength={2}
+                maxLength={240}
+              />
+            </div>
+            <DemoAiModeControl
+              configured={configured}
+              mode={mode}
+              onChange={setMode}
             />
-          </div>
-          <DemoAiModeControl
-            configured={configured}
-            mode={mode}
-            onChange={setMode}
-          />
-          <div className={fields.actions}>
-            <button type="submit" className={workspace.primary}>
-              {t(copy.submit)}
-            </button>
-          </div>
-        </fieldset>
-        {pending && (
-          <>
-            <p role="status">{t("demoAiThinking")}</p>
-            <button
-              type="button"
-              className={workspace.secondary}
-              onClick={() => active.current?.abort()}
-            >
-              {t("demoAiCancel")}
-            </button>
-          </>
-        )}
-        {error && (
-          <p role="alert" className={fields.error}>
+            <div className={fields.actions}>
+              <button type="submit" className={workspace.primary}>
+                {t(copy.submit)}
+              </button>
+            </div>
+          </fieldset>
+          {pending && (
+            <>
+              <p role="status">{t("demoAiThinking")}</p>
+              <button
+                type="button"
+                className={workspace.secondary}
+                onClick={() => active.current?.abort()}
+              >
+                {t("demoAiCancel")}
+              </button>
+            </>
+          )}
+          {error && (
+            <p role="alert" className={fields.error}>
+              {t(
+                error === "invalid"
+                  ? "demoMatchInvalid"
+                  : "demoAiLearningError",
+              )}
+            </p>
+          )}
+        </form>
+      )}
+      {expanded &&
+        context.kind !== "assistant" &&
+        !result &&
+        !pending &&
+        !error && (
+          <p className={styles.learningContent} role="status">
             {t(
-              error === "invalid" ? "demoMatchInvalid" : "demoAiLearningError",
+              savedState === "loading"
+                ? "loading"
+                : savedState === "error"
+                  ? "demoAiLearningError"
+                  : "demoLearningNoSaved",
             )}
           </p>
         )}
-      </form>
       {result && (
         <div className={styles.learningContent}>
+          {context.kind !== "assistant" && (
+            <p role="status">{t("demoLearningSaved")}</p>
+          )}
           <DemoAiSource mode={result.mode} fallback={result.fallback} />
           {result.advice ? (
             <p className={styles.aiText}>

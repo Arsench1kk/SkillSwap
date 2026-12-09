@@ -1,0 +1,126 @@
+.credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+
+.creditIcon,
+.stepMarker {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+}
+
+.creditIcon {
+  background: var(--course-gold, var(--warn-tint));
+  color: var(--course-gold-ink, var(--ink));
+}
+
+.credit div {
+  flex: 1 0 min(12rem, 100%);
+  min-width: 0;
+}
+
+.credit strong {
+  color: var(--ink);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+  overflow-wrap: anywhere;
+}
+
+.stepMarker {
+  width: var(--space-6);
+  height: var(--space-6);
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.step[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+}
+
+.step[aria-current="step"] .stepMarker {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.step[data-completed="true"] .stepMarker {
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.suggestions {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  cursor: pointer;
+}
+
+.suggestion:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+}
+
+.suggestion:disabled {
+  border-color: var(--line);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+@media (min-width: 720px) {
+  .step {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--space-3);
+  }
+}

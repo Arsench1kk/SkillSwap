@@ -7,6 +7,7 @@ import { intlLocale } from "@/src/i18n/config";
 import { useLanguage } from "@/src/i18n/provider";
 import { demoSessionStatusLabel } from "./demo-sessions";
 import styles from "./demo-sessions.module.css";
+import { useExchangeCopy } from "./demo-exchange-copy";
 import workspace from "./demo-workspace.module.css";
 
 type DisputeResult =
@@ -179,9 +180,11 @@ function DisputeCase({
   onUpdate: (item: DemoDispute) => void;
   onRefresh: () => void;
 }) {
-  const { language, translate: t } = useLanguage();
+  const { language } = useLanguage();
+  const t = useExchangeCopy();
   const [decision, setDecision] = useState<Decision | null>(null);
   const [note, setNote] = useState("");
+  const [noShowLesson, setNoShowLesson] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<
     "changed" | "not_allowed" | "unavailable" | null
@@ -204,6 +207,9 @@ function DisputeCase({
 
   useEffect(() => () => inFlight.current?.abort(), []);
 
+  const noShowOptions = item.lessons.filter(
+    ({ canVerifyNoShow }) => canVerifyNoShow,
+  );
   async function resolve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (
@@ -225,7 +231,12 @@ function DisputeCase({
           method: "PATCH",
           signal: controller.signal,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ decision, note: note.trim() }),
+          body: JSON.stringify({
+            decision,
+            note: note.trim(),
+            noShowLessonId:
+              decision !== "fulfill" && noShowLesson ? noShowLesson : undefined,
+          }),
         },
       );
       if (!response.ok) {
@@ -309,6 +320,16 @@ function DisputeCase({
             <strong>{labelFor(item.dispute.decision)}</strong>
           )}
           {item.dispute.note && <p>{item.dispute.note}</p>}
+          {item.dispute.noShowLessonId && (
+            <p>
+              {t("demoExchangeVerifiedNoShow")} ·{" "}
+              {
+                item.lessons.find(
+                  ({ id }) => id === item.dispute?.noShowLessonId,
+                )?.skill
+              }
+            </p>
+          )}
         </div>
       )}
 
@@ -329,6 +350,24 @@ function DisputeCase({
               </label>
             ))}
           </fieldset>
+          {decision && decision !== "fulfill" && noShowOptions.length > 0 && (
+            <label className={styles.field}>
+              {t("demoExchangeRecordNoShow")}
+              <select
+                disabled={saving}
+                value={noShowLesson}
+                onChange={(event) => setNoShowLesson(event.target.value)}
+              >
+                <option value="">{t("demoExchangeNoVerifiedNoShow")}</option>
+                {noShowOptions.map(({ id, skill, teacher, startsAt }) => (
+                  <option key={id} value={id}>
+                    {skill} · {teacher} ·{" "}
+                    {formatKazakhstanTime(new Date(startsAt), language)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className={styles.field} htmlFor={`decision-note-${item.id}`}>
             {t("demoDisputeDecisionNote")}
             <textarea

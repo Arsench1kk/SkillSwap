@@ -1,16 +1,11 @@
-import { and, eq, sql } from "drizzle-orm";
 import { demoOfferPreviewInput } from "@/src/contracts/demo-match";
 import { db } from "@/src/db/client";
-import { demoEvents } from "@/src/db/demo-schema";
 import { requireAccountSession } from "@/src/lib/account-session";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { getExchangeSuggestions } from "@/src/services/demo/exchanges";
 import { demoApiError, demoJson } from "@/src/services/demo/http";
-import { rankDemoMatches } from "@/src/services/demo/matching";
-import {
-  getDemoProfile,
-  listDemoProfiles,
-  recordDemoEvent,
-} from "@/src/services/demo/profiles";
+import { getMatchSelection } from "@/src/services/demo/match-selection";
+import { getDemoProfile, recordDemoEvent } from "@/src/services/demo/profiles";
 
 export async function GET(request: Request) {
   if (!isProductDemoDatabase()) return demoJson({ error: "unavailable" }, 404);
@@ -23,29 +18,22 @@ export async function GET(request: Request) {
       match: query.get("match"),
     });
     if (!input.success) return demoJson({ error: "unavailable" }, 404);
-    const profile = await getDemoProfile(session.authUserId);
-    if (!profile) return demoJson({ error: "profile_required" }, 409);
-
-    const [result] = await db
-      .select({ id: demoEvents.id })
-      .from(demoEvents)
-      .where(
-        and(
-          eq(demoEvents.actorProfileId, profile.id),
-          eq(demoEvents.eventName, "match_results_shown"),
-          sql`${demoEvents.properties}->>'matchRequestId' = ${input.data.match}`,
-          sql`${demoEvents.properties}->'candidateIds' ? ${input.data.partner}`,
-        ),
-      )
-      .limit(1);
-    if (!result) return demoJson({ error: "unavailable" }, 404);
-
-    const catalog = await listDemoProfiles({}, null);
-    const target = catalog.find(({ id }) => id === input.data.partner);
-    const [candidate] = target
-      ? rankDemoMatches(profile, [target], input.data.skill)
+    const selection = await getMatchSelection(
+      session.authUserId,
+      input.data.partner,
+      input.data.skill,
+      input.data.match,
+    );
+    if (!selection) {
+      const owner = await getDemoProfile(session.authUserId);
+      return owner
+        ? demoJson({ error: "unavailable" }, 404)
+        : demoJson({ error: "profile_required" }, 409);
+    }
+    const { candidate, profile, partnerOwner } = selection;
+    const suggestedSlots = partnerOwner
+      ? await getExchangeSuggestions(session.authUserId, partnerOwner)
       : [];
-    if (!candidate) return demoJson({ error: "unavailable" }, 404);
 
     await recordDemoEvent(
       db,
@@ -58,7 +46,7 @@ export async function GET(request: Request) {
       },
       `match-selected:${input.data.match}:${candidate.id}`,
     );
-    return demoJson({ candidate });
+    return demoJson({ candidate, suggestedSlots });
   } catch (error) {
     return demoApiError(error);
   }

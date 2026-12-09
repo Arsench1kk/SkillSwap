@@ -1623,3 +1623,39 @@ a {
   min-height: 44px;
   cursor: pointer;
 }
+
+/* Course demo direction. Legacy flows keep their existing palette. */
+.skill-canvas {
+  --bg: #f7f5ee;
+  --surface: #fffdf8;
+  --surface-subtle: #efede6;
+  --ink: #211d33;
+  --ink-muted: #544e64;
+  --line: #dcd6e3;
+  --line-strong: #81778f;
+  --accent: #4431c2;
+  --accent-hover: #34239f;
+  --accent-tint: #eee9ff;
+  --accent-tint-ink: #382592;
+  --accent-border: #cbc0f0;
+  --accent-soft: #f5f0ff;
+  --course-paper: #f7f5ee;
+  --course-mint: #e1f3e8;
+  --course-mint-ink: #20563f;
+  --course-gold: #ffdc79;
+  --course-gold-soft: #fff3c9;
+  --course-gold-ink: #5b3a07;
+  --course-dark: #241e38;
+  --course-light: #fffdf8;
+  --course-size-display: clamp(2.375rem, 5vw, 4.625rem);
+  --course-size-title: clamp(1.8rem, 3.2vw, 3.5rem);
+  --course-border: 2px solid var(--ink);
+  color: var(--ink);
+  background: var(--course-paper);
+  min-height: 100vh;
+}
+
+.skill-canvas .language-switcher button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -21,6 +21,7 @@ atlas source. E00–E10 are complete. E11 is awaiting owner acceptance.
 | E08–E09 | PASS | Referral and feedback rewards credited once. The protected dashboard changed with a real confirmation and kept seeded data distinct. |
 | E10 | PASS | Two fresh automated rehearsals, four viewport widths, three languages, production build, and isolated reset verified. |
 | E04/E07/E09 follow-up | PASS | DeepSeek interpreted an implicit Figma goal in one live browser request. The exact profile, draft, local matching, lesson guidance and learning progress were verified. |
+| E10.1 polish | VERIFIED LOCALLY | [Gap matrix](E10.1_GAP_CLOSURE.md), responsive UI, scheduling and settlement, revised analytics and visual recheck. |
 | E11 | IN_PROGRESS | Local candidate and talking points are available. Final live rehearsal on the defense device and owner acceptance are pending. |
 
 ## Baseline verification
@@ -218,3 +219,16 @@ Reset creates a new isolated database. The live provider check covered AI
 Match. Learning assistant, session plans and post-lesson recommendations were
 verified offline, with the shared provider adapter covered by mocks. Final E11
 acceptance on the actual presentation device is still awaiting the owner.
+
+## E10.1 · Product polish
+
+E10.1 follows the independent review at `aff46bd`. It updates Landing,
+onboarding, the personal dashboard, marketplace, AI matching, agreement
+scheduling, wallet, learning, analytics and the course launch flow. Applying
+migration 0024 adds private lesson materials and demo profile review. The
+isolated repository worktree contains the implementation and documentation.
+The original checkout holds the local screenshot evidence outside Git.
+
+See the [gap matrix](E10.1_GAP_CLOSURE.md), [runbook](DEMO_RUNBOOK.md) and
+[defense script](DEFENSE.md). E11 is open pending owner acceptance and a
+rehearsal on the defense device.

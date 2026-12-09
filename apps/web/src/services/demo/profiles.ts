@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type {
   DemoCatalogInput,
   DemoProfile,
@@ -7,6 +7,7 @@ import type {
 } from "@/src/contracts/demo-profile";
 import { db } from "@/src/db/client";
 import { demoReviews } from "@/src/db/demo-communications-schema";
+import { demoTrustReviews } from "@/src/db/demo-polish-schema";
 import { classifyDemoSkill } from "./categories";
 import {
   demoEvents,
@@ -208,6 +209,12 @@ export async function listDemoProfiles(
       category,
     });
 
+  const verification = filtered.length
+    ? await db.select({ id: demoTrustReviews.profileId, skill: demoTrustReviews.subject })
+        .from(demoTrustReviews)
+        .where(and(inArray(demoTrustReviews.profileId, filtered.map(({ id }) => id)),
+          eq(demoTrustReviews.kind, "skill"), eq(demoTrustReviews.state, "approved")))
+    : [];
   return filtered.map(
     ({
       details: profile,
@@ -224,6 +231,7 @@ export async function listDemoProfiles(
       saved: isSaved,
       canSave,
       bookable,
+      verifiedSkills: verification.filter((proof) => proof.id === id && profile.teachSkills.some(({ name }) => name === proof.skill)).map(({ skill }) => skill),
       reputation: scores?.count ? scores : null,
     }),
   );

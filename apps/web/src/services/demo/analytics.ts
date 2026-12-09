@@ -115,22 +115,36 @@ export function aggregateAnalytics(
       )
       .map((event) => event.actorProfileId),
   );
-  const filtered = historical.filter(
-    (event) =>
+  const segmented = historical.filter(
+    ({ properties, actorProfileId }) =>
+      !(filters.kind || filters.category) ||
+      (properties.agreementId && agreements.has(properties.agreementId)) ||
+      (!properties.agreementId &&
+        !properties.offerKind &&
+        !properties.category &&
+        eligibleActors.has(actorProfileId)) ||
+      ((!filters.kind || properties.offerKind === filters.kind) &&
+        (!filters.category || properties.category === filters.category)),
+  );
+  const actorSource = (actor: string | null) =>
+    actor ? signupMap.get(actor)?.properties.source : undefined;
+  const filtered = segmented.filter(
+    ({ actorProfileId }) =>
+      !filters.source || actorSource(actorProfileId) === filters.source,
+  );
+  const agreementSource = new Map<string, ReturnType<typeof actorSource>>();
+  for (const { eventName, actorProfileId, properties } of historical) {
+    if (eventName === "offer_sent" && properties.agreementId) {
+      agreementSource.set(properties.agreementId, actorSource(actorProfileId));
+    }
+  }
+  const attendanceEvents = segmented.filter(
+    ({ eventName, properties }) =>
+      (eventName === "session_confirmed" ||
+        eventName === "session_no_show_verified") &&
       (!filters.source ||
-        (event.actorProfileId &&
-          signupMap.get(event.actorProfileId)?.properties.source ===
-            filters.source)) &&
-      (!(filters.kind || filters.category) ||
-        (event.properties.agreementId &&
-          agreements.has(event.properties.agreementId)) ||
-        (!event.properties.agreementId &&
-          !event.properties.offerKind &&
-          !event.properties.category &&
-          eligibleActors.has(event.actorProfileId)) ||
-        ((!filters.kind || event.properties.offerKind === filters.kind) &&
-          (!filters.category ||
-            event.properties.category === filters.category))),
+        (properties.agreementId &&
+          agreementSource.get(properties.agreementId) === filters.source)),
   );
   const period = filtered.filter((event) => event.occurredAt >= since);
   const named = (name: DemoEventKind) =>
@@ -158,12 +172,104 @@ export function aggregateAnalytics(
       ).includes(event.eventName),
   );
   const accepted = named("offer_accepted");
-  const lessonIds = new Set(lesson.map((event) => event.properties.sessionId));
-  const rated = reviews.filter((event) =>
-    lessonIds.has(event.properties.sessionId),
+  const confirmedBySession = new Map<string, Event>();
+  for (const event of filtered) {
+    const { sessionId } = event.properties;
+    if (
+      event.eventName === "session_confirmed" &&
+      sessionId &&
+      !confirmedBySession.has(sessionId)
+    ) {
+      confirmedBySession.set(sessionId, event);
+    }
+  }
+  const lessonIds = new Set(
+    lesson.map((event) => event.properties.sessionId).filter(Boolean),
   );
+  const rated = filtered.filter(
+    (event) =>
+      event.eventName === "feedback_submitted" &&
+      event.properties.reviewerRole === "learner" &&
+      lessonIds.has(event.properties.sessionId),
+  );
+  const verifiedConfirmedSessions = new Set(
+    attendanceEvents
+      .filter(({ eventName }) => eventName === "session_confirmed")
+      .map(({ properties }) => properties.sessionId)
+      .filter(Boolean),
+  );
+  const attendancePeriod = attendanceEvents.filter(
+    ({ occurredAt }) => occurredAt >= since,
+  );
+  const verifiedMissed = unique(
+    attendancePeriod.filter(
+      ({ eventName, properties }) =>
+        eventName === "session_no_show_verified" &&
+        properties.sessionId &&
+        !verifiedConfirmedSessions.has(properties.sessionId),
+    ),
+    "sessionId",
+  );
+  const verifiedAttendance =
+    unique(
+      attendancePeriod.filter(
+        ({ eventName }) => eventName === "session_confirmed",
+      ),
+      "sessionId",
+    ) + verifiedMissed;
+  // Bucket by the time the learner confirmed the lesson. Later ratings enrich
+  // the original week once available, and each learner counts once per bucket.
+  const weekCount = Math.ceil(Number(filters.days) / 7);
+  const successfulLearners = Array.from(
+    { length: weekCount },
+    () => new Set<string>(),
+  );
+  for (const review of filtered) {
+    if (
+      review.eventName !== "feedback_submitted" ||
+      review.properties.reviewerRole !== "learner" ||
+      (review.properties.usefulScore ?? 0) < 4 ||
+      !review.properties.sessionId
+    )
+      continue;
+    const confirmation = confirmedBySession.get(review.properties.sessionId);
+    if (
+      !confirmation ||
+      confirmation.occurredAt < since ||
+      confirmation.occurredAt > review.occurredAt
+    )
+      continue;
+    const learner = review.actorProfileId ?? confirmation.actorProfileId;
+    if (!learner) continue;
+    const fromLatest = Math.floor(
+      (now.getTime() - confirmation.occurredAt.getTime()) / (7 * day),
+    );
+    successfulLearners[Math.max(0, weekCount - 1 - fromLatest)].add(learner);
+  }
+  const learnerTrend = successfulLearners.map((learners, index) => ({
+    since: new Date(
+      Math.max(since.getTime(), now.getTime() - (weekCount - index) * 7 * day),
+    ).toISOString(),
+    until: new Date(
+      now.getTime() - (weekCount - 1 - index) * 7 * day,
+    ).toISOString(),
+    count: learners.size,
+  }));
   const started = named("topup_started");
   const succeeded = named("topup_succeeded");
+  const unsuccessful = named("topup_failed");
+  const failedCheckout = unsuccessful.filter(
+    ({ properties }) => properties.reason !== "cancelled",
+  );
+  const cancelledCheckout = unsuccessful.filter(
+    ({ properties }) => properties.reason === "cancelled",
+  );
+  const checkoutStudents = new Set(
+    started.map((event) => event.actorProfileId).filter(Boolean),
+  );
+  const payingStudents = new Set(
+    succeeded.map((event) => event.actorProfileId).filter(Boolean),
+  );
   const invited = named("referral_attributed");
   const qualified = named("referral_qualified");
   const transferCredits = named("coins_transferred").filter(
@@ -195,35 +301,42 @@ export function aggregateAnalytics(
         Boolean(event.properties.resultCount)),
   );
   const cohort = (cohortName: "signup" | "first_lesson", entries: Event[]) => {
-    const matured = [...firstByActor(entries).entries()].filter(
-      ([, entry]) =>
-        entry.occurredAt >= since &&
-        localDay(now) - localDay(entry.occurredAt) > 7 &&
-        localWeek(now) > localWeek(entry.occurredAt) + 1,
+    const participants = [...firstByActor(entries).entries()].filter(
+      ([, entry]) => entry.occurredAt >= since,
     );
+    const localDayElapsed = (entry: Event) =>
+      localDay(now) - localDay(entry.occurredAt);
+    const localWeekElapsed = (entry: Event) =>
+      localWeek(now) - localWeek(entry.occurredAt);
+    const retentionWindow = (
+      elapsed: (entry: Event) => number,
+      target: number,
+    ) => {
+      const eligible = participants.filter(
+        ([, entry]) => elapsed(entry) > target,
+      );
+      const returned = eligible.filter(([actor, entry]) =>
+        meaningful.some(
+          (event) =>
+            event.actorProfileId === actor &&
+            elapsed(entry) - elapsed(event) === target,
+        ),
+      ).length;
+      return {
+        eligible: eligible.length,
+        returned,
+        rate: ratio(returned, eligible.length),
+      };
+    };
+    const daySeven = retentionWindow(localDayElapsed, 7);
+    const nextWeek = retentionWindow(localWeekElapsed, 1);
     return {
       cohort: cohortName,
-      size: matured.length,
-      d7: ratio(
-        matured.filter(([actor, entry]) =>
-          meaningful.some(
-            (event) =>
-              event.actorProfileId === actor &&
-              localDay(event.occurredAt) - localDay(entry.occurredAt) === 7,
-          ),
-        ).length,
-        matured.length,
-      ),
-      w1: ratio(
-        matured.filter(([actor, entry]) =>
-          meaningful.some(
-            (event) =>
-              event.actorProfileId === actor &&
-              localWeek(event.occurredAt) - localWeek(entry.occurredAt) === 1,
-          ),
-        ).length,
-        matured.length,
-      ),
+      size: participants.length,
+      d7: daySeven.rate,
+      w1: nextWeek.rate,
+      daySeven,
+      nextWeek,
     };
   };
   const elapsed = (targets: Event[]) =>
@@ -243,7 +356,34 @@ export function aggregateAnalytics(
       (event) => event.eventName === "coins_issued" && event.occurredAt < since,
     ),
   );
-  const issued = sum(named("coins_issued"));
+  const issuance = named("coins_issued");
+  const issued = sum(issuance);
+  const issuanceReasons = [
+    "welcome",
+    "profile_reward",
+    "topup_succeeded",
+    "swap_bonus",
+    "challenge_reward",
+    "referral_reward",
+  ] as const;
+  type IssuanceReason = (typeof issuanceReasons)[number];
+  const issuanceTotals = new Map<IssuanceReason | "other", number>();
+  for (const entry of issuance) {
+    const reason = entry.properties.reason as IssuanceReason;
+    const key = issuanceReasons.includes(reason) ? reason : "other";
+    issuanceTotals.set(
+      key,
+      (issuanceTotals.get(key) ?? 0) + (entry.properties.amount ?? 0),
+    );
+  }
+  const distribution = [1, 2, 3, 4, 5].map((score) => ({
+    score,
+    usefulness: reviews.filter(
+      ({ properties }) => properties.usefulScore === score,
+    ).length,
+    trust: reviews.filter(({ properties }) => properties.trustScore === score)
+      .length,
+  }));
   const lessonCoins = sum(
     transferCredits.filter(
       (event) => event.properties.reason === "lesson_transfer",
@@ -264,22 +404,7 @@ export function aggregateAnalytics(
     since: since.toISOString(),
     until: now.toISOString(),
     kpis: {
-      weeklySuccessfulLearners: new Set(
-        reviews
-          .filter(
-            (event) =>
-              event.occurredAt.getTime() >= now.getTime() - 7 * day &&
-              (event.properties.usefulScore ?? 0) >= 4 &&
-              event.properties.sessionId &&
-              filtered.some(
-                (item) =>
-                  item.eventName === "session_confirmed" &&
-                  item.properties.sessionId === event.properties.sessionId,
-              ),
-          )
-          .map((event) => event.actorProfileId)
-          .filter(Boolean),
-      ).size,
+      weeklySuccessfulLearners: learnerTrend.at(-1)?.count ?? 0,
       active7: active(7),
       active30: active(30),
       confirmedLessons: unique(lesson, "sessionId"),
@@ -289,6 +414,7 @@ export function aggregateAnalytics(
         unique(lesson, "sessionId"),
       ),
     },
+    learnerTrend,
     funnel: staged.map(([step], index) => ({
       step,
       count: funnelCounts[index],
@@ -340,6 +466,9 @@ export function aggregateAnalytics(
         ),
         unique(accepted, "agreementId"),
       ),
+      verifiedMissed,
+      verifiedAttendance,
+      noShowRate: ratio(verifiedMissed, verifiedAttendance),
       compensated: resolved.filter(
         (event) =>
           event.properties.reason === "initiator_fulfilled" ||
@@ -380,6 +509,7 @@ export function aggregateAnalytics(
       ),
     },
     quality: {
+      distribution,
       usefulness: avg(
         reviews.flatMap((event) => event.properties.usefulScore ?? []),
       ),
@@ -403,6 +533,10 @@ export function aggregateAnalytics(
     wallet: {
       opening,
       issued,
+      issuance: [...issuanceReasons, "other" as const].map((reason) => ({
+        reason,
+        coins: issuanceTotals.get(reason) ?? 0,
+      })),
       closing: opening + issued,
       available: liveWallet?.available ?? null,
       reserved: liveWallet?.reserved ?? null,
@@ -426,18 +560,19 @@ export function aggregateAnalytics(
       ),
     },
     growth: {
-      topupStarted: new Set(
-        started.map((event) => event.actorProfileId).filter(Boolean),
-      ).size,
-      topupSucceeded: new Set(
-        succeeded.map((event) => event.actorProfileId).filter(Boolean),
-      ).size,
+      topupStarted: checkoutStudents.size,
+      topupSucceeded: payingStudents.size,
       topupConversion: ratio(
-        new Set(succeeded.map((event) => event.actorProfileId).filter(Boolean))
-          .size,
-        new Set(started.map((event) => event.actorProfileId).filter(Boolean))
-          .size,
+        [...payingStudents].filter((actor) => checkoutStudents.has(actor))
+          .length,
+        checkoutStudents.size,
       ),
+      checkoutOrders: {
+        started: started.length,
+        succeeded: succeeded.length,
+        failed: failedCheckout.length,
+        cancelled: cancelledCheckout.length,
+      },
       simulatedKzt: sum(succeeded, "amountKzt"),
       invited: invited.length,
       qualified: qualified.length,

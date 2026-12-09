@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useTranslations } from "@/src/i18n/provider";
+import { authClient } from "@/src/lib/auth-client";
 import styles from "./demo-workspace.module.css";
 
 const rehearsalAccounts = [
@@ -13,34 +15,86 @@ const rehearsalAccounts = [
   ["reviewer", null],
 ] as const;
 
-export function DemoLaunch() {
+export function DemoLaunch({
+  signedIn,
+  liveAi,
+}: {
+  signedIn: boolean;
+  liveAi: boolean;
+}) {
   const t = useTranslations();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function switchTo(href: string) {
+    if (pending) return;
+    setPending(true);
+    setFailed(false);
+    try {
+      const result = await authClient.signOut();
+      if (!result.error) {
+        window.location.assign(href);
+        return;
+      }
+    } catch {
+      // Leave the current session visible if the connection fails.
+    }
+    setPending(false);
+    setFailed(true);
+  }
+
   return (
     <>
       <section className={styles.lead}>
+        <p className={styles.eyebrow}>
+          {t(liveAi ? "demoLaunchLive" : "demoLaunchOffline")}
+        </p>
         <h1>{t("demoLaunchTitle")}</h1>
         <p>{t("demoLaunchIntro")}</p>
-        <Link className={styles.primary} href="/signup?entry=demo">
-          {t("onboardingCreateAccount")}
-        </Link>
-        <Link className={styles.secondary} href="/demo?view=explore">
-          {t("demoLaunchPreview")}
-        </Link>
+        <div className={styles.rehearsalActions}>
+          {!signedIn && (
+            <Link className={styles.primary} href="/signup?entry=demo">
+              {t("onboardingCreateAccount")}
+            </Link>
+          )}
+          <Link className={styles.secondary} href="/demo?view=explore">
+            {t("demoLaunchPreview")}
+          </Link>
+        </div>
       </section>
       <section className={styles.panel}>
         <h2>{t("demoLaunchAccounts")}</h2>
-        <ul>
-          {rehearsalAccounts.map(([alias, name]) => (
-            <li key={alias}>
-              <Link
-                className={styles.secondary}
-                href={`/login?entry=demo&persona=${alias}`}
-              >
-                {t("demoLaunchSignIn")} {name ?? t("demoLaunchAdmin")}
-              </Link>
-            </li>
-          ))}
+        <ul className={styles.rehearsalPaths}>
+          <li>{t("demoLaunchSwapPath")}</li>
+          <li>{t("demoLaunchPaidPath")}</li>
+          <li>{t("demoLaunchDisputePath")}</li>
         </ul>
+        <p>{t("demoLaunchSeparate")}</p>
+        <ul className={styles.rehearsalAccounts}>
+          {rehearsalAccounts.map(([alias, name]) => {
+            const href = "/login?entry=demo&persona=" + alias;
+            const label = name ?? t("demoLaunchAdmin");
+            return (
+              <li key={alias}>
+                {signedIn ? (
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={pending}
+                    onClick={() => void switchTo(href)}
+                  >
+                    {t("demoLaunchSwitch")} · {label}
+                  </button>
+                ) : (
+                  <Link className={styles.secondary} href={href}>
+                    {t("demoLaunchSignIn")} {label}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {failed && <p role="alert">{t("prototypeSignOutFailed")}</p>}
       </section>
     </>
   );

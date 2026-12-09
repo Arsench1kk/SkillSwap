@@ -10,7 +10,7 @@ import {
   type DemoExchangeInput,
 } from "@/src/contracts/demo-exchanges";
 import { economy } from "@/src/contracts/demo-economy";
-import type { MessageKey } from "@/messages/en";
+import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
 import { useTranslations } from "@/src/i18n/provider";
 import {
   ExchangeSlots,
@@ -27,7 +27,7 @@ type OfferResult = {
   request: string;
   attempt: number;
 } & (
-  | { status: "ready"; candidate: DemoMatchCandidate }
+  | { status: "ready"; candidate: DemoMatchCandidate; suggestedSlots: string[] }
   | { status: "unavailable" | "error" }
 );
 
@@ -64,11 +64,18 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
             });
           return;
         }
-        const { candidate } = (await result.json()) as {
+        const { candidate, suggestedSlots } = (await result.json()) as {
           candidate: DemoMatchCandidate;
+          suggestedSlots?: string[];
         };
         if (!controller.signal.aborted)
-          setResponse({ request, attempt, status: "ready", candidate });
+          setResponse({
+            request,
+            attempt,
+            status: "ready",
+            candidate,
+            suggestedSlots: suggestedSlots ?? [],
+          });
       } catch {
         if (!controller.signal.aborted)
           setResponse({ request, attempt, status: "error" });
@@ -113,6 +120,7 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
           key={request}
           candidate={current.candidate}
           matchId={matchId}
+          suggestedSlots={current.suggestedSlots}
         />
       )}
     </section>
@@ -122,17 +130,21 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
 function OfferForm({
   candidate,
   matchId,
+  suggestedSlots,
 }: {
   candidate: DemoMatchCandidate;
   matchId: string;
+  suggestedSlots: string[];
 }) {
   const t = useTranslations();
+  const copy = useExchangeCopy();
   const router = useRouter();
   const [kind, setKind] = useState(candidate.kind);
   const [goal, setGoal] = useState(candidate.learn);
   const [slots, setSlots] = useState(["", ""]);
+  const [exception, setException] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<MessageKey>();
+  const [error, setError] = useState<ExchangeMessageKey>();
   const inFlight = useRef(false);
   const replay = useRef<{ key: string; id: string }>(null);
   const canSwap = candidate.kind === "SWAP" && Boolean(candidate.teach);
@@ -162,6 +174,7 @@ function OfferForm({
       match: matchId,
       kind,
       slots: times.slots,
+      allowOutsideAvailability: exception || undefined,
       goal: goal.trim(),
     };
     const key = JSON.stringify(body);
@@ -255,13 +268,17 @@ function OfferForm({
         <ExchangeSlots
           lessons={lessons}
           values={slots}
-          onChange={(index, value) =>
+          suggestedSlots={suggestedSlots}
+          allowOutsideAvailability={exception}
+          onException={setException}
+          onChange={(index, value) => {
+            setException(false);
             setSlots((current) =>
               current.map((slot, slotIndex) =>
                 slotIndex === index ? value : slot,
               ),
-            )
-          }
+            );
+          }}
         />
         <div className={styles.terms}>
           <p>
@@ -284,7 +301,7 @@ function OfferForm({
         </div>
         {error && (
           <p className={fields.error} role="alert">
-            {t(error)}
+            {copy(error)}
           </p>
         )}
         <div className={fields.actions}>

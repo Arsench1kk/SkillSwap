@@ -1,12 +1,17 @@
 "use client";
 
+import { ArrowRight, Check, Coins } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   demoProfileInput,
   type DemoProfile,
   type DemoProfileInput,
 } from "@/src/contracts/demo-profile";
-import { useTranslations } from "@/src/i18n/provider";
+import { useLanguage } from "@/src/i18n/provider";
+import { demoPolishCopy } from "../demo-polish-copy";
+import type { DemoWalletSnapshot } from "./demo-wallet";
+import polish from "./demo-onboarding.module.css";
 import workspace from "./demo-workspace.module.css";
 import styles from "./demo-profiles.module.css";
 import { cities, days, languages, levels } from "./demo-profile-labels";
@@ -24,6 +29,8 @@ type Draft = Omit<
   availability: WindowDraft[];
 };
 type SaveStatus = "idle" | "saving" | "saved" | "invalid" | "error";
+
+const suggestedSkills = ["Figma", "Python", "SQL", "Excel"] as const;
 
 const emptySkill: Skill = { name: "", level: "beginner" };
 const emptyWindow: Window = { day: "mon", start: "", end: "" };
@@ -54,11 +61,19 @@ function initialDraft(profile: DemoProfile | null): Draft {
 export function DemoProfileEditor({
   initialProfile,
   onSaved,
+  wallet,
 }: {
   initialProfile: DemoProfile | null;
   onSaved?: (profile: DemoProfile) => void;
+  wallet?: DemoWalletSnapshot;
 }) {
-  const t = useTranslations();
+  const { language, translate: t } = useLanguage();
+  const copy = demoPolishCopy[language];
+  const welcome = !initialProfile
+    ? wallet?.history.find(
+        ({ kind, availableDelta }) => kind === "welcome" && availableDelta > 0,
+      )
+    : undefined;
   const [draft, setDraft] = useState(() => initialDraft(initialProfile));
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState<SaveStatus>("idle");
@@ -194,7 +209,41 @@ export function DemoProfileEditor({
           {t(initialProfile ? "demoProfileEdit" : "demoProfileOnboard")}
         </h1>
         <p>{t("demoProfileIntro")}</p>
+        {welcome && (
+          <aside className={polish.credit}>
+            <span className={polish.creditIcon} aria-hidden="true">
+              <Coins size={20} />
+            </span>
+            <div>
+              <strong>
+                {copy.welcome.replace(
+                  "{coins}",
+                  String(welcome.availableDelta),
+                )}
+              </strong>
+              <p>{copy.welcomeDescription}</p>
+            </div>
+            <Link className={workspace.secondary} href="/demo?view=wallet">
+              {t("demoWalletTitle")} <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </aside>
+        )}
       </header>
+      <ol className={polish.steps} aria-label={t("demoProfileStep")}>
+        {steps.map((label, index) => (
+          <li
+            key={label}
+            aria-current={step === index ? "step" : undefined}
+            className={polish.step}
+            data-completed={index < step}
+          >
+            <span className={polish.stepMarker} aria-hidden="true">
+              {index < step ? <Check size={14} /> : index + 1}
+            </span>
+            {t(label)}
+          </li>
+        ))}
+      </ol>
       <form
         className={workspace.panel}
         onSubmit={(event) => void submit(event)}
@@ -458,8 +507,24 @@ function SkillRows({
   onChange: (rows: SkillDraft[]) => void;
   addRowKey: () => string;
 }) {
-  const t = useTranslations();
+  const { language, translate: t } = useLanguage();
+  const copy = demoPolishCopy[language];
   const teaching = kind === "teach";
+  const blank = rows.findIndex(({ name }) => !name.trim());
+
+  function addSuggestion(name: string) {
+    if (
+      rows.some((row) => row.name.trim().toLowerCase() === name.toLowerCase())
+    )
+      return;
+    if (blank >= 0) {
+      onChange(
+        rows.map((row, index) => (index === blank ? { ...row, name } : row)),
+      );
+    } else if (rows.length < 5) {
+      onChange([...rows, { ...emptySkill, name, rowKey: addRowKey() }]);
+    }
+  }
   return (
     <fieldset className={styles.optionGroup}>
       <legend>
@@ -523,6 +588,34 @@ function SkillRows({
             )}
           </div>
         ))}
+        <div className={polish.suggestions}>
+          <p className={styles.hint} id={`demo-profile-${kind}-suggestions`}>
+            {copy.suggestions}
+          </p>
+          <div
+            className={styles.actions}
+            role="group"
+            aria-labelledby={`demo-profile-${kind}-suggestions`}
+          >
+            {suggestedSkills.map((skill) => {
+              const selected = rows.some(
+                ({ name }) => name.trim().toLowerCase() === skill.toLowerCase(),
+              );
+              return (
+                <button
+                  className={polish.suggestion}
+                  key={skill}
+                  type="button"
+                  disabled={selected || (blank < 0 && rows.length >= 5)}
+                  onClick={() => addSuggestion(skill)}
+                >
+                  {selected && <Check size={15} aria-hidden="true" />}
+                  {skill}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {rows.length < 5 && (
           <button
             className={workspace.secondary}

@@ -1,6 +1,8 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
+import { DemoAvatar } from "./demo-person";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   DemoMatchCandidate,
@@ -117,7 +119,7 @@ export function DemoMatch({
       </header>
 
       <form
-        className={workspace.panel}
+        className={`${workspace.panel} ${styles.goalEditor}`}
         onSubmit={(event) => void submit(event)}
       >
         <fieldset
@@ -335,9 +337,12 @@ function MatchResults({
       )}
 
       {visible.length > 0 && (
-        <ul className={fields.profileList}>
+        <ul className={styles.matchList}>
           {visible.map((candidate) => (
-            <li key={candidate.id} className={workspace.panel}>
+            <li
+              key={candidate.id}
+              className={`${workspace.panel} ${styles.matchRow}`}
+            >
               <MatchCard candidate={candidate} matchId={id} />
             </li>
           ))}
@@ -367,21 +372,34 @@ function MatchCard({
     skill: candidate.learn,
     match: matchId,
   });
+  const hours = candidate.sharedAvailability?.length
+    ? candidate.sharedAvailability
+    : candidate.availability;
   return (
     <>
       <header className={styles.cardHeader}>
-        <div className={styles.headingText}>
-          <p className={styles.mode}>
-            {t(candidate.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson")}
-          </p>
-          <h3 className={styles.cardName}>{candidate.name}</h3>
-          <p className={fields.hint}>
-            {t(
-              candidate.city === "almaty"
-                ? "prototypeAlmaty"
-                : "prototypeAstana",
-            )}
-          </p>
+        <div className={workspace.partner}>
+          <DemoAvatar
+            name={candidate.name}
+            synthetic={candidate.synthetic && candidate.bookable}
+          />
+          <div className={styles.headingText}>
+            <h3 className={styles.cardName}>{candidate.name}</h3>
+            <p className={styles.mode}>
+              {t(
+                candidate.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson",
+              )}
+              {candidate.synthetic &&
+                ` · ${t(candidate.bookable ? "demoCatalogRehearsalPartner" : "demoCatalogBrowseOnly")}`}
+            </p>
+            <p className={fields.hint}>
+              {t(
+                candidate.city === "almaty"
+                  ? "prototypeAlmaty"
+                  : "prototypeAstana",
+              )}
+            </p>
+          </div>
         </div>
         <dl className={styles.score}>
           <dt>{t("demoMatchScore")}</dt>
@@ -401,15 +419,20 @@ function MatchCard({
             : "demoMatchTimeNoOverlap",
         )}
       </p>
-      {candidate.availability?.length > 0 && (
-        <p className={fields.hint}>
-          {candidate.availability
-            .map(({ day, start, end }) => {
-              const label = days.find(([key]) => key === day);
-              return `${label ? t(label[1]) : day} ${start}–${end}`;
-            })
-            .join(" · ")}{" "}
-          · {t("demoMatchLocalTime")}
+      {hours?.length > 0 && (
+        <p className={styles.matchHours}>
+          <CalendarDays size={18} aria-hidden="true" />
+          <span>
+            {!candidate.sharedAvailability?.length &&
+              `${t("demoCatalogAvailability")} · `}
+            {hours
+              .map(({ day, start, end }) => {
+                const label = days.find(([key]) => key === day);
+                return `${label ? t(label[1]) : day} ${start}–${end}`;
+              })
+              .join(" · ")}{" "}
+            · {t("demoMatchLocalTime")}
+          </span>
         </p>
       )}
       <details className={workspace.profileDetails}>

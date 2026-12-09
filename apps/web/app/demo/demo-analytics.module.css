@@ -1,75 +1,302 @@
-.filters,
-.metrics,
-.kpis,
-.groups {
+.overview {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  padding-block: var(--space-3) var(--space-1);
 }
-.filters,
-.metrics {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+
+.overview h1 {
+  margin: 0;
+  font-size: var(--type-page-title-size);
+  line-height: var(--type-page-title-line);
+  letter-spacing: -0.03em;
 }
-.metrics > div {
-  display: grid;
-  align-content: start;
-  background: var(--surface-subtle);
-  border-radius: var(--radius-control);
-  padding: var(--space-2);
-}
-.metrics dt {
+
+.overview p,
+.meta {
   color: var(--ink-muted);
 }
-.metrics dd {
-  font-weight: var(--type-semibold);
+
+.meta {
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
 }
+
+.filterPanel {
+  align-content: start;
+}
+
+.dataset {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: var(--space-1) solid var(--accent);
+  color: var(--accent-tint-ink);
+  background: var(--accent-tint);
+}
+
+.dataset .meta {
+  color: inherit;
+}
+
+.filters,
+.kpis,
+.groups,
+.cohorts {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  align-items: end;
+}
+
+.compactPanel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  align-content: start;
+  border-block-start: 1px solid var(--line-strong);
+  padding: var(--space-3) 0 var(--space-4);
+}
+
+.kpis > .compactPanel {
+  align-content: start;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: var(--space-4);
+}
+
+.compactPanel h2,
+.cohort h3 {
+  margin: 0;
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+}
+
+.northStar {
+  border-top: var(--space-1) solid var(--accent);
+  background: var(--accent-tint);
+}
+
+.northStar .big {
+  color: var(--accent-tint-ink);
+}
+
 .big {
   font-size: var(--type-page-title-size);
   line-height: var(--type-page-title-line);
   font-variant-numeric: tabular-nums;
 }
-.funnel,
-.events {
+
+.metrics,
+.summaryMetrics {
+  display: grid;
+  margin: 0;
+}
+
+.metrics > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  gap: var(--space-2);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.metrics > div:last-child {
+  border: 0;
+}
+
+.metrics dt,
+.metrics dd,
+.summaryMetrics > div {
+  overflow-wrap: anywhere;
+}
+
+.metrics dd,
+.summaryMetrics dd {
+  margin: 0;
+  font-weight: var(--type-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics dd {
+  text-align: end;
+}
+
+.metrics dd > span {
+  display: block;
+}
+
+.summaryMetrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: var(--space-2);
+}
+
+.summaryMetrics > div,
+.cohort {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table caption {
+  margin-block-end: var(--space-2);
+  text-align: start;
+  font-weight: var(--type-semibold);
+}
+
+.table :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.table th:first-child {
+  text-align: start;
+}
+
+.chart,
+.events,
+.experiments {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.funnel li {
+
+.chart li {
   display: grid;
-  grid-template-columns: minmax(90px, 1fr) minmax(64px, 2fr) 3ch;
+  grid-template-columns: minmax(0, 45%) minmax(0, 1fr) 5ch;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
+  gap: var(--space-1) var(--space-2);
+  padding-block: var(--space-2);
   border-bottom: 1px solid var(--line);
 }
-.funnel meter {
-  width: 100%;
-  height: var(--space-3);
-  accent-color: var(--accent);
-}
-.funnel strong {
-  text-align: end;
-}
-.events li {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
+
+.chart li > span {
   overflow-wrap: anywhere;
 }
+
+.chart li:last-child {
+  border-bottom: 0;
+}
+
+.chart meter {
+  appearance: none;
+  width: 100%;
+  height: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--accent-tint);
+}
+
+.chart meter::-webkit-meter-bar {
+  border: 0;
+  background: var(--accent-tint);
+}
+
+.chart meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+}
+
+.chart meter::-moz-meter-bar {
+  background: var(--accent);
+}
+
+.chart strong {
+  text-align: end;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.funnel .stepDetail {
+  grid-column: 1 / -1;
+}
+
+.cohort h3 {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line);
+}
+
+.events li,
+.experiments li {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
 .events time,
 .events code {
   color: var(--ink-muted);
   font-size: var(--type-meta-size);
   line-height: var(--type-meta-line);
 }
+
+.eventRefs {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--type-meta-size);
+}
+
+.eventRefs code {
+  display: inline-block;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 540px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters select {
+    padding-inline: var(--space-2);
+  }
+}
+
 @media (min-width: 800px) {
   .kpis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .groups {
+
+  .groups,
+  .cohorts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .groups {
+    gap: var(--space-4) var(--space-6);
+  }
+
+  .chart li {
+    grid-template-columns: minmax(0, 30%) minmax(0, 1fr) 6ch;
+  }
+
   .events li {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+}
+
+.segmentToggle {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .segmentToggle {
+    display: inline-flex;
+  }
+  .filters[data-expanded="false"] > [data-segmentation="true"] {
+    display: none;
   }
 }

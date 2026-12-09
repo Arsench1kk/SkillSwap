@@ -1,5 +1,6 @@
 "use client";
 
+import { BadgeCheck, CalendarDays, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { MessageKey } from "@/messages/en";
@@ -10,6 +11,8 @@ import type {
 import { useTranslations } from "@/src/i18n/provider";
 import workspace from "./demo-workspace.module.css";
 import styles from "./demo-profiles.module.css";
+import { DemoAvatar } from "./demo-person";
+import { DemoTrustForm } from "./demo-trust";
 import { cities, days, languages, levels } from "./demo-profile-labels";
 
 type City = DemoProfileInput["city"];
@@ -44,6 +47,13 @@ type SearchResult = {
   profiles: DemoPublicProfile[] | null;
 };
 
+const categories = [
+  ["", "prototypeFilterAll"],
+  ["design", "prototypeFilterDesign"],
+  ["data", "prototypeFilterData"],
+  ["programming", "prototypeFilterCode"],
+  ["languages", "demoProfileLanguages"],
+] as const;
 const cityLabels = Object.fromEntries<MessageKey>(cities);
 const dayLabels = Object.fromEntries<MessageKey>(days);
 const languageLabels = Object.fromEntries<MessageKey>(languages);
@@ -69,6 +79,7 @@ export function DemoCatalog({
   }));
   const [filters, setFilters] = useState(draft);
   const [response, setResponse] = useState<SearchResult>();
+  const [showFilters, setShowFilters] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [saveError, setSaveError] = useState(false);
   const mutationInFlight = useRef(false);
@@ -184,154 +195,188 @@ export function DemoCatalog({
         onSubmit={search}
       >
         <fieldset className={styles.fields} disabled={saving !== null}>
-          <label className={styles.field}>
-            {t("mentorDiscoverySearchLabel")}
-            <input
-              type="search"
-              value={draft.q}
-              maxLength={100}
-              onChange={(event) =>
-                setDraft({ ...draft, q: event.target.value })
-              }
-            />
-          </label>
-          <div className={styles.filterGrid}>
+          <div className={styles.searchLine}>
             <label className={styles.field}>
-              {t("mentorProfileCity")}
-              <select
-                value={draft.city}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    city: event.target.value as Filters["city"],
-                  })
-                }
-              >
-                <option value="">{t("mentorDiscoveryAllCities")}</option>
-                {cities.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {t(label)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              {t("languageLabel")}
-              <select
-                value={draft.language}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    language: event.target.value as Filters["language"],
-                  })
-                }
-              >
-                <option value="">{t("demoCatalogAllLanguages")}</option>
-                {languages.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {t(label)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              {t("demoCatalogSkillDirection")}
-              <select
-                value={draft.side}
-                onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    side: event.target.value as Filters["side"],
-                  })
-                }
-              >
-                <option value="">{t("demoCatalogAnyDirection")}</option>
-                <option value="teach">{t("demoLandingTeaches")}</option>
-                <option value="learn">{t("demoLandingLearns")}</option>
-              </select>
-            </label>
-            <label className={styles.field}>
-              {t("demoCatalogCategory")}
-              <select
-                value={draft.category}
-                onChange={(event) =>
-                  setDraft({ ...draft, category: event.target.value })
-                }
-              >
-                <option value="">{t("demoAnalyticsAll")}</option>
-                <option value="design">{t("prototypeFilterDesign")}</option>
-                <option value="data">{t("prototypeFilterData")}</option>
-                <option value="programming">{t("prototypeFilterCode")}</option>
-                <option value="languages">{t("demoProfileLanguages")}</option>
-                <option value="other">{t("demoAnalyticsOther")}</option>
-              </select>
-            </label>
-            <label className={styles.field}>
-              {t("demoCatalogDay")}
-              <select
-                value={draft.day}
-                onChange={(event) =>
-                  setDraft({ ...draft, day: event.target.value })
-                }
-              >
-                <option value="">{t("demoCatalogAnyDay")}</option>
-                {days.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {t(label)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              {t("demoCatalogSort")}
-              <select
-                value={draft.sort}
-                onChange={(event) =>
-                  setDraft({ ...draft, sort: event.target.value })
-                }
-              >
-                <option value="name">{t("demoCatalogNameOrder")}</option>
-                <option value="reviews">
-                  {t("demoCatalogReviewCountOrder")}
-                </option>
-              </select>
-            </label>
-          </div>
-          {signedIn && (
-            <label className={styles.checkbox}>
+              {t("mentorDiscoverySearchLabel")}
               <input
-                type="checkbox"
-                checked={draft.saved}
+                type="search"
+                value={draft.q}
+                maxLength={100}
                 onChange={(event) =>
-                  setDraft({ ...draft, saved: event.target.checked })
+                  setDraft({ ...draft, q: event.target.value })
                 }
               />
-              {t("demoCatalogSavedOnly")}
             </label>
-          )}
-          {signedIn && (
-            <label className={styles.checkbox}>
-              <input
-                type="checkbox"
-                checked={draft.mutual}
-                onChange={(event) =>
-                  setDraft({ ...draft, mutual: event.target.checked })
-                }
-              />
-              {t("demoCatalogMutualOnly")}
-            </label>
-          )}
-          <div className={styles.actions}>
             <button className={workspace.primary} type="submit">
               {t("demoCatalogSearch")}
             </button>
             <button
               className={workspace.secondary}
               type="button"
-              onClick={clear}
+              aria-controls="course-search-filters"
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters(!showFilters)}
             >
+              <SlidersHorizontal size={18} aria-hidden="true" />{" "}
+              {t("demoCatalogFilters")}
+            </button>
+          </div>
+          <div
+            className={styles.categoryRail}
+            aria-label={t("demoCatalogCategory")}
+            role="group"
+          >
+            {categories.map(([category, key]) => (
+              <button
+                key={category}
+                type="button"
+                aria-pressed={filters.category === category}
+                onClick={() => {
+                  const next = { ...draft, category, q: draft.q.trim() };
+                  setDraft(next);
+                  setFilters(next);
+                }}
+              >
+                {t(key)}
+              </button>
+            ))}
+            <button type="button" onClick={clear}>
               {t("prototypeClearFilters")}
             </button>
+          </div>
+          <div
+            className={styles.filterDisclosure}
+            id="course-search-filters"
+            hidden={!showFilters}
+          >
+            <div className={styles.filterGrid}>
+              <label className={styles.field}>
+                {t("mentorProfileCity")}
+                <select
+                  value={draft.city}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      city: event.target.value as Filters["city"],
+                    })
+                  }
+                >
+                  <option value="">{t("mentorDiscoveryAllCities")}</option>
+                  {cities.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {t(label)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.field}>
+                {t("languageLabel")}
+                <select
+                  value={draft.language}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      language: event.target.value as Filters["language"],
+                    })
+                  }
+                >
+                  <option value="">{t("demoCatalogAllLanguages")}</option>
+                  {languages.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {t(label)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.field}>
+                {t("demoCatalogSkillDirection")}
+                <select
+                  value={draft.side}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      side: event.target.value as Filters["side"],
+                    })
+                  }
+                >
+                  <option value="">{t("demoCatalogAnyDirection")}</option>
+                  <option value="teach">{t("demoLandingTeaches")}</option>
+                  <option value="learn">{t("demoLandingLearns")}</option>
+                </select>
+              </label>
+              <label className={styles.field}>
+                {t("demoCatalogCategory")}
+                <select
+                  value={draft.category}
+                  onChange={(event) =>
+                    setDraft({ ...draft, category: event.target.value })
+                  }
+                >
+                  <option value="">{t("demoAnalyticsAll")}</option>
+                  <option value="design">{t("prototypeFilterDesign")}</option>
+                  <option value="data">{t("prototypeFilterData")}</option>
+                  <option value="programming">
+                    {t("prototypeFilterCode")}
+                  </option>
+                  <option value="languages">{t("demoProfileLanguages")}</option>
+                  <option value="other">{t("demoAnalyticsOther")}</option>
+                </select>
+              </label>
+              <label className={styles.field}>
+                {t("demoCatalogDay")}
+                <select
+                  value={draft.day}
+                  onChange={(event) =>
+                    setDraft({ ...draft, day: event.target.value })
+                  }
+                >
+                  <option value="">{t("demoCatalogAnyDay")}</option>
+                  {days.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {t(label)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.field}>
+                {t("demoCatalogSort")}
+                <select
+                  value={draft.sort}
+                  onChange={(event) =>
+                    setDraft({ ...draft, sort: event.target.value })
+                  }
+                >
+                  <option value="name">{t("demoCatalogNameOrder")}</option>
+                  <option value="reviews">
+                    {t("demoCatalogReviewCountOrder")}
+                  </option>
+                </select>
+              </label>
+            </div>
+            {signedIn && (
+              <label className={styles.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={draft.saved}
+                  onChange={(event) =>
+                    setDraft({ ...draft, saved: event.target.checked })
+                  }
+                />
+                {t("demoCatalogSavedOnly")}
+              </label>
+            )}
+            {signedIn && (
+              <label className={styles.checkbox}>
+                <input
+                  type="checkbox"
+                  checked={draft.mutual}
+                  onChange={(event) =>
+                    setDraft({ ...draft, mutual: event.target.checked })
+                  }
+                />
+                {t("demoCatalogMutualOnly")}
+              </label>
+            )}
           </div>
         </fieldset>
       </form>
@@ -373,9 +418,12 @@ export function DemoCatalog({
         </div>
       )}
       {Boolean(profiles?.length) && (
-        <ul className={styles.profileList}>
+        <ul className={styles.peopleList}>
           {profiles?.map((profile) => (
-            <li key={profile.id} className={workspace.panel}>
+            <li
+              key={profile.id}
+              className={`${workspace.panel} ${styles.personRow}`}
+            >
               <ProfileCard
                 profile={profile}
                 signedIn={signedIn}
@@ -425,35 +473,37 @@ function ProfileCard({
   onToggleSaved: () => void;
 }) {
   const t = useTranslations();
-  const initials = profile.displayName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0])
-    .join("")
-    .toLocaleUpperCase();
 
   return (
     <>
       <header className={workspace.profileHead}>
-        <span className={workspace.initials} aria-hidden="true">
-          {initials}
-        </span>
+        <DemoAvatar
+          name={profile.displayName}
+          synthetic={profile.synthetic && profile.bookable}
+        />
         <div className={styles.profileHeading}>
           {!expanded && <h2>{profile.displayName}</h2>}
           <p className={styles.hint}>{t(cityLabels[profile.city])}</p>
+          <p className={styles.hint}>
+            {t(
+              profile.synthetic
+                ? profile.bookable
+                  ? "demoCatalogRehearsalPartner"
+                  : "demoCatalogBrowseOnly"
+                : profile.reputation
+                  ? "demoProfileReputation"
+                  : "demoCatalogUnreviewed",
+            )}
+          </p>
+          {Boolean(profile.verifiedSkills?.length) && (
+            <p className={workspace.verified}>
+              <BadgeCheck size={17} aria-hidden="true" />{" "}
+              {t("demoTrustVerified")} · {profile.verifiedSkills?.join(", ")}
+            </p>
+          )}
         </div>
       </header>
-      <p className={styles.hint}>
-        {t(
-          profile.synthetic
-            ? "demoCatalogSample"
-            : profile.reputation
-              ? "demoProfileReputation"
-              : "demoCatalogUnreviewed",
-        )}
-      </p>
-      <dl className={workspace.commitments}>
+      <dl className={`${workspace.commitments} ${styles.personSkills}`}>
         <div>
           <dt>{t("demoLandingTeaches")}</dt>
           <dd>{profile.teachSkills.map(({ name }) => name).join(", ")}</dd>
@@ -463,8 +513,18 @@ function ProfileCard({
           <dd>{profile.learnSkills.map(({ name }) => name).join(", ")}</dd>
         </div>
       </dl>
+      {!expanded && profile.availability.length > 0 && (
+        <p className={styles.availability}>
+          <CalendarDays size={18} aria-hidden="true" />
+          {profile.availability
+            .map(
+              ({ day, start, end }) => `${t(dayLabels[day])} ${start}–${end}`,
+            )
+            .join(" · ")}
+        </p>
+      )}
       <details
-        className={workspace.profileDetails}
+        className={`${workspace.profileDetails} ${styles.personDetails}`}
         open={expanded || undefined}
       >
         <summary>{t("demoWorkspaceProfile")}</summary>
@@ -528,6 +588,9 @@ function ProfileCard({
           </div>
         </dl>
       </details>
+      {expanded && signedIn && profile.canSave && (
+        <DemoTrustForm profileId={profile.id} />
+      )}
       {signedIn && profile.canSave && (
         <button
           type="button"

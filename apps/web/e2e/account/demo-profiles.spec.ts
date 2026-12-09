@@ -81,6 +81,7 @@ test("an opted-in profile, search and saves persist across two browser contexts"
     const b = await second.newPage();
     await b.goto("/demo?view=explore");
     await b.getByLabel("Name or skill").fill(skill);
+    await b.getByRole("button", { name: "Filters", exact: true }).click();
     await b
       .getByRole("combobox", { name: "City", exact: true })
       .selectOption("astana");
@@ -94,6 +95,7 @@ test("an opted-in profile, search and saves persist across two browser contexts"
     await save.click();
     await expect(save).toHaveAttribute("aria-pressed", "true");
     await b.reload();
+    await b.getByRole("button", { name: "Filters", exact: true }).click();
     await b.getByRole("checkbox", { name: "Saved profiles only" }).check();
     await b.getByRole("button", { name: "Search", exact: true }).click();
     await expect(save).toHaveAttribute("aria-pressed", "true");
@@ -133,7 +135,9 @@ test("an opted-in profile, search and saves persist across two browser contexts"
     });
     expect((await hiddenFromGuest.json()).profiles).toEqual([]);
 
+    await a.getByRole("button", { name: "More", exact: true }).click();
     await a.getByRole("link", { name: "My profile" }).click();
+    await a.getByRole("link", { name: "Edit your profile" }).click();
     await expect(
       a.getByRole("heading", { name: "Edit your profile" }),
     ).toBeVisible();

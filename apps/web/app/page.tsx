@@ -3,14 +3,21 @@
 import {
   ArrowLeftRight,
   ArrowRight,
+  CalendarCheck,
   ChevronDown,
   Clock3,
   Coins,
+  Compass,
   LockKeyhole,
+  Target,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { useTranslations } from "@/src/i18n/provider";
+import { useLanguage } from "@/src/i18n/provider";
+import { intlLocale } from "@/src/i18n/config";
+import { economy } from "@/src/contracts/demo-economy";
+import { demoPolishCopy } from "./demo-polish-copy";
 import styles from "./demo-landing.module.css";
 
 const questions = [
@@ -19,21 +26,44 @@ const questions = [
   ["demoLandingFaqMoney", "demoLandingFaqMoneyAnswer"],
 ] as const;
 
+const pair = [
+  { name: "demoLandingAisha", teaches: "Figma", learns: "Python" },
+  { name: "demoLandingArsen", teaches: "Python", learns: "Figma" },
+] as const;
+
+const steps = [
+  { title: "goalTitle", body: "goalBody", icon: Target },
+  { title: "matchTitle", body: "matchBody", icon: Compass },
+  { title: "lessonTitle", body: "lessonBody", icon: CalendarCheck },
+] as const;
+
 export default function Home() {
-  const t = useTranslations();
+  const { language, translate: t } = useLanguage();
+  const copy = demoPolishCopy[language];
+  const examplePackage = economy.topups[0];
+  const topUpPrice = new Intl.NumberFormat(intlLocale[language], {
+    style: "currency",
+    currency: "KZT",
+    maximumFractionDigits: 0,
+  }).format(examplePackage.kzt);
 
   return (
-    <div className={styles.page}>
+    <div className={`skill-canvas ${styles.page}`}>
       <a className={styles.skipLink} href="#content">
         {t("demoLandingSkip")}
       </a>
       <header className={styles.header}>
         <Link className={styles.wordmark} href="/">
           <span className={styles.brandMark} aria-hidden="true">
-            s
+            <ArrowLeftRight size={19} />
           </span>
           {t("brand")}
         </Link>
+        <nav className={styles.headerNav} aria-label={copy.navigation}>
+          <a href="#process">{copy.process}</a>
+          <a href="#formats">{t("demoLandingFormats")}</a>
+          <a href="#questions">{t("demoLandingFaq")}</a>
+        </nav>
         <div className={styles.headerActions}>
           <LanguageSwitcher />
           <Link className={styles.textLink} href="/login?entry=demo">
@@ -63,60 +93,83 @@ export default function Home() {
           </div>
 
           <figure className={styles.example}>
-            <figcaption className={styles.exampleHeader}>
-              <div>
-                <p className={styles.kicker}>{t("demoLandingMatchTitle")}</p>
-                <p className={styles.sampleLine}>{t("demoLandingSample")}</p>
-              </div>
-              <span className={styles.duration}>
-                <Clock3 size={16} aria-hidden="true" />
-                {t("demoLandingDuration")}
-              </span>
-            </figcaption>
-            <div className={styles.exchange}>
-              <div className={styles.person}>
-                <p className={styles.personName}>{t("demoLandingArsen")}</p>
-                <dl className={styles.skills}>
-                  <div>
-                    <dt>{t("demoLandingTeaches")}</dt>
-                    <dd>Python</dd>
-                  </div>
-                  <div>
-                    <dt>{t("demoLandingLearns")}</dt>
-                    <dd>Figma</dd>
-                  </div>
-                </dl>
-              </div>
-              <ArrowLeftRight
-                className={styles.exchangeIcon}
-                size={24}
-                aria-hidden="true"
+            <div className={styles.portrait}>
+              <Image
+                fill
+                preload
+                src="/demo-assets/e101-students.webp"
+                alt=""
+                sizes="(max-width: 879px) 100vw, 620px"
               />
-              <div className={styles.person}>
-                <p className={styles.personName}>{t("demoLandingAisha")}</p>
-                <dl className={styles.skills}>
-                  <div>
-                    <dt>{t("demoLandingTeaches")}</dt>
-                    <dd>Figma</dd>
-                  </div>
-                  <div>
-                    <dt>{t("demoLandingLearns")}</dt>
-                    <dd>Python</dd>
-                  </div>
-                </dl>
+            </div>
+            <figcaption className={styles.exampleCaption}>
+              <div className={styles.exampleHeader}>
+                <div>
+                  <p className={styles.kicker}>{t("demoLandingMatchTitle")}</p>
+                  <p className={styles.sampleLine}>{t("demoLandingSample")}</p>
+                </div>
+                <span className={styles.duration}>
+                  <Clock3 size={16} aria-hidden="true" />
+                  {t("demoLandingDuration")}
+                </span>
               </div>
-            </div>
-            <div className={styles.guarantee}>
-              <LockKeyhole size={20} aria-hidden="true" />
-              <p>
-                <strong>{t("demoLandingExampleReserve")}</strong>
-                <span>{t("demoLandingExampleReturn")}</span>
-              </p>
-            </div>
+              <div className={styles.exchange}>
+                {pair.map((student) => (
+                  <div className={styles.person} key={student.name}>
+                    <p className={styles.personName}>{t(student.name)}</p>
+                    <dl className={styles.skills}>
+                      <div>
+                        <dt>{t("demoLandingTeaches")}</dt>
+                        <dd>{student.teaches}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("demoLandingLearns")}</dt>
+                        <dd>{student.learns}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                ))}
+                <ArrowLeftRight
+                  className={styles.exchangeIcon}
+                  size={18}
+                  aria-hidden="true"
+                />
+              </div>
+              <div className={styles.guarantee}>
+                <LockKeyhole size={18} aria-hidden="true" />
+                <p>
+                  <strong>{t("demoLandingExampleReserve")}</strong>
+                  <span>{t("demoLandingExampleReturn")}</span>
+                </p>
+              </div>
+            </figcaption>
           </figure>
         </section>
 
-        <section className={styles.formats} aria-labelledby="formats-heading">
+        <section
+          id="process"
+          className={styles.process}
+          aria-labelledby="process-heading"
+        >
+          <h2 id="process-heading">{copy.process}</h2>
+          <ol className={styles.steps}>
+            {steps.map(({ title, body, icon: Icon }) => (
+              <li key={title}>
+                <Icon size={22} aria-hidden="true" />
+                <div>
+                  <h3>{copy[title]}</h3>
+                  <p>{copy[body]}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
+          id="formats"
+          className={styles.formats}
+          aria-labelledby="formats-heading"
+        >
           <h2 id="formats-heading">{t("demoLandingFormats")}</h2>
           <div className={styles.formatGrid}>
             <article className={styles.format}>
@@ -136,7 +189,26 @@ export default function Home() {
           </div>
         </section>
 
-        <section className={styles.faq} aria-labelledby="faq-heading">
+        <section className={styles.coins} aria-labelledby="coins-heading">
+          <span className={styles.coinMark} aria-hidden="true">
+            <Coins size={24} />
+          </span>
+          <div>
+            <h2 id="coins-heading">{copy.coinsTitle}</h2>
+            <p>{copy.coinsBody}</p>
+            <p>
+              {copy.fundingBody
+                .replace("{coins}", String(examplePackage.coins))
+                .replace("{price}", topUpPrice)}
+            </p>
+          </div>
+        </section>
+
+        <section
+          id="questions"
+          className={styles.faq}
+          aria-labelledby="faq-heading"
+        >
           <h2 id="faq-heading">{t("demoLandingFaq")}</h2>
           <div className={styles.questions}>
             {questions.map(([question, answer]) => (

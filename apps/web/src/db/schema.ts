@@ -781,3 +781,5 @@ export const rateLimitCounters = pgTable(
     check("rate_limit_counters_nonnegative", sql`${table.count} >= 0`),
   ],
 );
+
+export * from "./demo-polish-schema";

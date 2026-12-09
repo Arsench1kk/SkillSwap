@@ -179,7 +179,7 @@ function SessionRoom({
   return (
     <div className={styles.flow}>
       <section
-        className={workspace.lead}
+        className={`${workspace.lead} ${styles.roomLead}`}
         aria-labelledby="demo-session-room-title"
       >
         <div className={styles.actions}>
@@ -236,12 +236,20 @@ function SessionRoom({
       )}
 
       {exchange && lesson?.status === "confirmed" && (
-        <Link
-          className={workspace.secondary}
-          href={`/demo?view=feedback&exchange=${exchange.id}&lesson=${lesson.id}`}
-        >
-          {t("demoRoomFeedback")}
-        </Link>
+        <div className={styles.actions}>
+          <Link
+            className={workspace.secondary}
+            href={`/demo?view=feedback&exchange=${exchange.id}&lesson=${lesson.id}`}
+          >
+            {t("demoRoomFeedback")}
+          </Link>
+          <Link
+            className={workspace.secondary}
+            href="/demo?view=wallet#demo-wallet-activity"
+          >
+            {t("demoLearningWallet")}
+          </Link>
+        </div>
       )}
 
       {exchange && lesson && (
@@ -290,6 +298,10 @@ function SessionRoom({
               </div>
             </dl>
 
+            <div className={styles.lessonGoal}>
+              <h3>{t("demoLearningOutcome")}</h3>
+              <p>{exchange.goal}</p>
+            </div>
             <p className={styles.meta}>{t("demoSessionDuration")}</p>
 
             {disputed && (
@@ -371,18 +383,22 @@ function SessionRoom({
               context={{ kind: "next", exchange: exchangeId, lesson: lessonId }}
             />
           )}
-          {canReport &&
-            ["scheduled", "started", "awaiting"].includes(lesson.status) && (
-              <DemoLearning
-                key="plan"
-                configured={liveAi}
-                context={{
-                  kind: "plan",
-                  exchange: exchangeId,
-                  lesson: lessonId,
-                }}
-              />
-            )}
+          {(lesson.status === "confirmed" ||
+            (canReport &&
+              ["scheduled", "started", "awaiting"].includes(
+                lesson.status,
+              ))) && (
+            <DemoLearning
+              key="plan"
+              configured={liveAi}
+              readOnly={lesson.status === "confirmed"}
+              context={{
+                kind: "plan",
+                exchange: exchangeId,
+                lesson: lessonId,
+              }}
+            />
+          )}
 
           {canReport && (
             <details className={`${workspace.panel} ${styles.report}`}>

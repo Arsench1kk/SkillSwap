@@ -88,6 +88,7 @@ export type DemoPublicProfile = Omit<DemoProfile, "visible"> & {
   saved: boolean;
   canSave: boolean;
   bookable: boolean;
+  verifiedSkills?: string[];
   reputation: { count: number; usefulness: number; trust: number } | null;
 };
 export type DemoCatalogInput = z.infer<typeof demoCatalogInput>;

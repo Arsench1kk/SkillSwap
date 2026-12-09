@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import {
   economy,
   type DemoTopupInput,
@@ -6,6 +6,7 @@ import {
   type WalletKind,
 } from "@/src/contracts/demo-economy";
 import { db } from "@/src/db/client";
+import { demoAgreements } from "@/src/db/demo-exchange-schema";
 import { demoProfiles } from "@/src/db/demo-schema";
 import { demoWalletEntries, demoWallets } from "@/src/db/demo-wallet-schema";
 import { recordDemoEvent } from "./profiles";
@@ -166,12 +167,46 @@ async function snapshot(tx: DemoTransaction, wallet: LockedWallet) {
     .where(eq(demoWalletEntries.walletId, wallet.id))
     .orderBy(desc(demoWalletEntries.createdAt), desc(demoWalletEntries.id))
     .limit(100);
+  const reviewLessons = history.flatMap(({ kind, referenceId }) =>
+    kind === "challenge_reward" && referenceId ? [referenceId] : [],
+  );
+  const relatedLessons = new Map<string, string>();
+  if (reviewLessons.length > 0) {
+    const references = sql.join(
+      reviewLessons.map((id) => sql`${id}`),
+      sql`, `,
+    );
+    const agreements = await tx
+      .select({ id: demoAgreements.id, lessons: demoAgreements.lessons })
+      .from(demoAgreements)
+      .where(
+        and(
+          or(
+            eq(demoAgreements.initiatorId, wallet.ownerId),
+            eq(demoAgreements.partnerId, wallet.ownerId),
+          ),
+          sql`exists (
+            select 1 from jsonb_array_elements(${demoAgreements.lessons}) as lesson
+            where lesson->>'id' in (${references})
+          )`,
+        ),
+      );
+    for (const { id, lessons } of agreements) {
+      for (const lesson of lessons) relatedLessons.set(lesson.id, id);
+    }
+  }
   return {
     available: wallet.available,
     reserved: wallet.reserved,
     total: wallet.available + wallet.reserved,
     packages: economy.topups,
-    history,
+    history: history.map((entry) => ({
+      ...entry,
+      relatedLessonExchange:
+        entry.kind === "challenge_reward" && entry.referenceId
+          ? relatedLessons.get(entry.referenceId)
+          : undefined,
+    })),
   };
 }
 

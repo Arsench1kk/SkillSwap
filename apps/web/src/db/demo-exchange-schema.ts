@@ -26,6 +26,8 @@ export type StoredLesson = {
   startsAt: string;
   status: DemoLessonStatus;
   confirmedAt?: string;
+  outsideAvailability?: boolean;
+  previousStartsAt?: string;
 };
 
 export const demoExchangeKind = pgEnum("demo_exchange_kind", demoExchangeKinds);

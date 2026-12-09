@@ -3,8 +3,14 @@ import {
   type DemoExchange,
 } from "@/src/contracts/demo-exchanges";
 import type { MessageKey } from "@/messages/en";
-import { kazakhstanLocalTimeToUtc } from "@/src/domain/time";
-import { useTranslations } from "@/src/i18n/provider";
+import {
+  formatKazakhstanTime,
+  kazakhstanLocalTimeToUtc,
+  toKazakhstanDateTimeInput,
+} from "@/src/domain/time";
+import { useLanguage, useTranslations } from "@/src/i18n/provider";
+import { useId } from "react";
+import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
 import fields from "./demo-profiles.module.css";
 import styles from "./demo-exchange.module.css";
 
@@ -39,13 +45,19 @@ export function roomHref(exchange: string, lesson: string) {
   return `/demo?${new URLSearchParams({ view: "room", exchange, lesson })}`;
 }
 
-export async function exchangeError(response: Response): Promise<MessageKey> {
+export async function exchangeError(
+  response: Response,
+): Promise<ExchangeMessageKey> {
   const body: { error?: string } = await response.json().catch(() => ({}));
   switch (body.error) {
     case "insufficient_coins":
       return "demoExchangeFundsError";
     case "time_conflict":
       return "demoExchangeConflictError";
+    case "outside_availability":
+      return "demoScheduleOutsideError";
+    case "availability_confirmation":
+      return "demoScheduleConfirmationError";
     case "changed":
       return "demoExchangeChangedError";
     case "not_allowed":
@@ -87,46 +99,114 @@ export function ExchangeSlots({
   lessons,
   values,
   onChange,
+  suggestedSlots = [],
+  allowOutsideAvailability,
+  onException,
 }: {
   lessons: readonly { skill: string; role: "teach" | "learn" }[];
   values: readonly string[];
   onChange: (index: number, value: string) => void;
+  suggestedSlots?: readonly string[];
+  allowOutsideAvailability: boolean;
+  onException: (allowed: boolean) => void;
 }) {
   const t = useTranslations();
+  const copy = useExchangeCopy();
+  const { language } = useLanguage();
+  const id = useId();
+  const valuesAsDates = values.map(kazakhstanLocalTimeToUtc);
+  const duration = exchangeRules.minutes * 60_000;
+
   return (
-    <fieldset
-      className={fields.optionGroup}
-      aria-describedby="demo-exchange-timezone"
-    >
+    <fieldset className={fields.optionGroup} aria-describedby={id}>
       <legend>{t("demoExchangeLessonTimes")}</legend>
-      <p id="demo-exchange-timezone" className={fields.hint}>
+      <p id={id} className={fields.hint}>
         {t("demoProfileTimeZone")}{" "}
         {t("demoExchangeTimeWindow").replace(
           "{days}",
           String(exchangeRules.fulfillmentHours / 24),
         )}
       </p>
+      {!suggestedSlots.length && (
+        <p className={fields.hint}>{copy("demoScheduleNoOverlap")}</p>
+      )}
       <div className={styles.times}>
-        {lessons.map(({ skill, role }, index) => (
-          <label className={fields.field} key={role}>
-            <span>
-              {t(
-                role === "teach"
-                  ? "demoExchangeTeachTime"
-                  : "demoExchangeLearnTime",
-              )}{" "}
-              · {skill}
-            </span>
-            <input
-              required
-              type="datetime-local"
-              step={60}
-              value={values[index] ?? ""}
-              onChange={(event) => onChange(index, event.currentTarget.value)}
-            />
-          </label>
-        ))}
+        {lessons.map(({ skill, role }, index) => {
+          const options = suggestedSlots
+            .map((slot) => new Date(slot))
+            .filter((candidate) =>
+              valuesAsDates.every(
+                (value, position) =>
+                  position === index ||
+                  value === null ||
+                  Math.abs(value.getTime() - candidate.getTime()) >= duration,
+              ),
+            )
+            .map((date) => ({
+              value: toKazakhstanDateTimeInput(date),
+              label: formatKazakhstanTime(date, language),
+            }));
+          return (
+            <div className={styles.slotField} key={role}>
+              <label className={fields.field}>
+                <span>
+                  {t(
+                    role === "teach"
+                      ? "demoExchangeTeachTime"
+                      : "demoExchangeLearnTime",
+                  )}{" "}
+                  · {skill}
+                </span>
+                <input
+                  required
+                  type="datetime-local"
+                  step={60}
+                  value={values[index] ?? ""}
+                  onChange={(event) =>
+                    onChange(index, event.currentTarget.value)
+                  }
+                />
+              </label>
+              {options.length > 0 && (
+                <label className={fields.field}>
+                  <span>
+                    {copy("demoScheduleOverlap")} · {skill}
+                  </span>
+                  <select
+                    value={
+                      options.some((option) => option.value === values[index])
+                        ? values[index]
+                        : ""
+                    }
+                    onChange={(event) => {
+                      if (event.currentTarget.value)
+                        onChange(index, event.currentTarget.value);
+                    }}
+                  >
+                    <option value="">{copy("demoScheduleSelect")}</option>
+                    {options.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          );
+        })}
       </div>
+      <label className={styles.exception}>
+        <input
+          type="checkbox"
+          checked={allowOutsideAvailability}
+          onChange={(event) => onException(event.target.checked)}
+        />
+        <span>
+          <strong>{copy("demoScheduleException")}</strong>
+          <small>{copy("demoScheduleExceptionHint")}</small>
+        </span>
+      </label>
     </fieldset>
   );
 }

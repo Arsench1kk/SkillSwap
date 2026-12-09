@@ -1,56 +1,16 @@
-# SkillSwap defense talking points
+# SkillSwap · сценарий защиты E10.1
 
-## 1. The problem
+Подготовьте свежую учебную базу по [runbook](DEMO_RUNBOOK.md). Откройте Launch в отдельных профилях браузера для двух студентов и reviewer. Возьмите локальный пароль из окружения репетиции. На экране используйте Demo Mode и показывайте источник результата. Все участники сценария синтетические.
 
-Students sometimes need a practical skill for a specific task, and a classmate
-may already know it. SkillSwap connects the skills one student teaches with
-what another wants to learn. The target audience is university students in
-Almaty and Astana. Product demand is still a pilot hypothesis.
+| Время | Сцена | Что сделать и показать |
+| --- | --- | --- |
+| 0:00–0:45 | Проблема и продукт | На Landing объяснить задачу студента, взаимный обмен, бесплатное обучение за счёт обоюдной пользы и гарантию SkillCoins. Тестовые пакеты демонстрируют гипотезу монетизации. |
+| 0:45–1:30 | Активация | Создать учебный аккаунт и показать реальные 300 SC приветственного начисления. Выбрать teach/learn, указать цель через интересующие навыки и доступность. После заполнения профиля показать 20 SC в журнале. |
+| 1:30–2:20 | Площадка и AI Match | Войти как Арсен. Найти Figma. Открыть карточку Айши с подписью «участник репетиции». Показать Figma и Python в обе стороны, общие часы, факторы score и ссылку на черновик. Один ранее записанный Live AI ответ можно показать отдельным кадром S07-L из атласа. |
+| 2:20–4:10 | SWAP и учебная комната | Выбрать два общих слота с интервалом не менее 45 минут. При показе исключения отметить его на черновике и получить согласие Айши. Принять и показать по 100 SC в резерве. Выполнить учебный план, подтвердить оба занятия с двух аккаунтов и показать каждому 100 SC возврата и 10 SC бонуса. |
+| 4:10–5:00 | Результат обучения | Открыть комнату и сохранённый план после перезагрузки. На отзыве оставить приватный результат и показать следующий шаг ученика. Из результата перейти к связанным движениям SkillCoins. |
+| 5:00–5:55 | Спор | Аружан и Мира создают другой SWAP. Мира подтверждает проведённый Аружаном урок. Аружан открывает спор по второму уроку. Покажите удержание обоих резервов и решение отдельного reviewer. Если второе занятие ещё не завершилось по времени, разберите компенсацию без отметки о неявке. Для отметки используйте запись прогона с прошедшим уроком. |
+| 5:55–6:40 | LESSON, Wallet и рост | Мира находит Excel у Данияра и оплачивает одно занятие 100 SC из учебного баланса. После подтверждения Данияр получает 100 SC. Сымитировать пополнение и показать квитанцию. Показать стадии приглашения, условие 50 SC и одноразовую награду за обратную связь. |
+| 6:40–8:00 | Product Analytics | На Synthetic history объяснить Weekly successful learners и знаменатель оценок. Показать потери в воронке и зрелые когорты. На Current demo run найти только что подтверждённое занятие. Разобрать гарантию и качество подбора как гипотезы, затем изменить конверсию в калькуляторе и назвать допущения расходов и маржи. |
 
-## 2. Activation and matching
-
-Create a fresh account and show the 300 SC welcome grant. Set up the profile
-with skills, goals and availability. The completed profile adds 20 SC.
-Use the local matcher with a concrete learning goal, then explain why the
-Python–Figma pair is a reciprocal fit. The displayed score is a rules-based
-rubric. In Live AI mode, show the selected skill, the exercise and the
-catalog partner. For the offline rehearsal, switch to Demo Mode and explicitly
-name Figma. Explain the result using the skills in both directions and the
-availability on the card.
-
-## 3. Reciprocal commitment
-
-Use two prepared student sessions. Accept a SWAP and show the 100 SC held in
-each wallet. Have one student teach and the other confirm. The second lesson
-still has to happen. Confirm it from the other account, then show both reserves
-returned and the available 10 SC bonus. The prepared profiles start at 320 SC
-because they have already earned their profile reward.
-
-## 4. Verified default
-
-Use a separate newly accepted SWAP between Aruzhan and Mira. Complete the
-initiator's teaching obligation, then open a dispute about the other lesson.
-Both reserves stay held. Resolve from the separate demo reviewer account and
-show the compensated wallet. One participant's report cannot move the coins.
-
-## 5. One-way lesson, top-up and growth
-
-Use Daniyar's Excel profile to demonstrate a one-way lesson for 100 SC. The
-teacher receives the learner's reserved coins after confirmation. Use Wallet
-to show simulated checkout and its result. Show the invite link and explain
-the first-confirmed-lesson condition. Use a prequalified invite for the live
-50 SC credit if the schedule is tight.
-
-## 6. Product analytics
-
-Open synthetic history first. Explain the seven-day activation funnel, the
-confirmed beneficial learning metric, feedback coverage and retention.
-Switch to Current demo run and filter for the lesson just recorded. Discuss
-the matching and guarantee hypotheses and their guardrails. The top-up
-scenario is an illustration of gross cash flow.
-
-## 7. What remains to learn
-
-The prototype demonstrates that students can complete this journey in an
-isolated rehearsal. Run observed UX sessions and an opt-in campus pilot to
-test match relevance, trust, repeat use and willingness to pay.
+Если живой сервер недоступен, используйте Chromium-снимки after и прошлый атлас. Обозначьте, какой кадр относится к предыдущей версии или синтетическим данным. Финальный прогон на устройстве владельца относится к E11.

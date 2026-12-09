@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatKazakhstanTime } from "@/src/domain/time";
 import { intlLocale } from "@/src/i18n/config";
@@ -14,6 +15,7 @@ type WalletTransaction = {
   reservedDelta: number;
   createdAt: string;
   referenceId: string | null;
+  relatedLessonExchange?: string;
   amountKzt: number | null;
 };
 
@@ -243,10 +245,15 @@ export function DemoWallet({
       {wallet && (
         <>
           <section
-            className={workspace.panel}
+            className={styles.balanceSheet}
             aria-labelledby="demo-wallet-balances"
           >
-            <h2 id="demo-wallet-balances">{t("demoWalletBalances")}</h2>
+            <div className={styles.panelHeader}>
+              <h2 id="demo-wallet-balances">{t("demoWalletBalances")}</h2>
+              <span className={workspace.coinStamp} aria-hidden="true">
+                SC
+              </span>
+            </div>
             <dl className={styles.balances}>
               <div>
                 <dt>{t("demoWorkspaceAvailable")}</dt>
@@ -268,7 +275,7 @@ export function DemoWallet({
               </div>
             </dl>
             <p className={styles.explanation}>{t("demoWalletGuarantee")}</p>
-            <div>
+            <div className={styles.actions}>
               <button
                 ref={openButton}
                 className={`${workspace.primary} ${styles.action}`}
@@ -280,6 +287,12 @@ export function DemoWallet({
               >
                 {t("demoWalletTopup")}
               </button>
+              <Link className={styles.earn} href="/demo?view=rewards">
+                {t("demoHomeEarn")}
+              </Link>
+              <a className={styles.ledger} href="#demo-wallet-activity">
+                {t("demoWalletLedger")}
+              </a>
             </div>
             {wallet.packages.length === 0 && (
               <p className={styles.explanation}>{t("demoWalletNoPackages")}</p>
@@ -488,9 +501,15 @@ export function DemoWallet({
                   const label = Object.hasOwn(activityLabels, kind)
                     ? activityLabels[kind]
                     : "demoWalletOtherTransaction";
-                  const referenceHref =
-                    entry.referenceId &&
-                    getReferenceHref?.(entry.referenceId, entry.kind);
+                  const referenceHref = entry.referenceId
+                    ? entry.relatedLessonExchange
+                      ? `/demo?${new URLSearchParams({
+                          view: "room",
+                          exchange: entry.relatedLessonExchange,
+                          lesson: entry.referenceId,
+                        })}`
+                      : getReferenceHref?.(entry.referenceId, entry.kind)
+                    : undefined;
                   return (
                     <li className={styles.historyEntry} key={entry.id}>
                       <div className={styles.historySummary}>

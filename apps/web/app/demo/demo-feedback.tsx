@@ -327,6 +327,16 @@ function FeedbackPageContent({
           </p>
         </section>
       )}
+      {saved && (
+        <div className={styles.actions}>
+          <Link
+            className={workspace.secondary}
+            href="/demo?view=wallet#demo-wallet-activity"
+          >
+            {t("demoLearningWallet")}
+          </Link>
+        </div>
+      )}
       {saved && page?.learner && (
         <DemoLearning
           configured={liveAi}

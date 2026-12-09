@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import {
+  demoExchangeMilestones,
   exchangeRules,
   type DemoDispute,
   type DemoDisputeInput,
@@ -15,6 +16,14 @@ import {
   demoAgreements,
   type StoredLesson,
 } from "@/src/db/demo-exchange-schema";
+import { demoEvents, demoProfiles } from "@/src/db/demo-schema";
+import { demoWalletEntries, demoWallets } from "@/src/db/demo-wallet-schema";
+import {
+  demoLessonDurationMs,
+  fitsDemoAvailability,
+  overlapsDemoLesson,
+  suggestDemoLessonTimes,
+} from "@/src/domain/demo-session-availability";
 import { containsContactData } from "@/src/domain/events";
 import { getMatchSelection } from "./match-selection";
 import { classifyDemoSkill } from "./categories";
@@ -29,7 +38,7 @@ import {
 import { lockWallets, type DemoTransaction } from "./wallet";
 
 const hour = 3_600_000;
-const lessonMs = exchangeRules.minutes * 60_000;
+const lessonMs = demoLessonDurationMs;
 const terminal = new Set([
   "completed",
   "declined",
@@ -46,6 +55,8 @@ export class DemoExchangeError extends Error {
       | "changed"
       | "invalid_offer"
       | "time_conflict"
+      | "outside_availability"
+      | "availability_confirmation"
       | "partner_unavailable",
   ) {
     super(code);
@@ -100,6 +111,7 @@ function dto(row: Agreement, owner: string): DemoExchange {
     status,
     revision: row.revision,
     partner: isInitiator ? row.partnerName : row.initiatorName,
+    self: isInitiator ? row.initiatorName : row.partnerName,
     isInitiator,
     needsDecision: status === "proposed" && row.authorId !== owner,
     cost: row.cost,
@@ -107,10 +119,16 @@ function dto(row: Agreement, owner: string): DemoExchange {
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt.toISOString(),
     deadlineAt: row.deadlineAt?.toISOString() ?? null,
-    lessons: row.lessons.map(({ teacher, ...lesson }) => ({
-      ...lesson,
-      role: (teacher === "initiator") === isInitiator ? "teach" : "learn",
-    })),
+    lessons: row.lessons.map(
+      ({ id, skill, startsAt, status, teacher, outsideAvailability }) => ({
+        id,
+        skill,
+        startsAt,
+        status,
+        role: (teacher === "initiator") === isInitiator ? "teach" : "learn",
+        outsideAvailability,
+      }),
+    ),
     cancellation: !row.cancellationBy
       ? "none"
       : row.cancellationBy === owner
@@ -124,10 +142,25 @@ function dto(row: Agreement, owner: string): DemoExchange {
       (row.kind === "SWAP" || isInitiator)
         ? row.cost
         : 0,
+    partnerHeld:
+      row.funded &&
+      !terminal.has(status) &&
+      (row.kind === "SWAP" || !isInitiator)
+        ? row.cost
+        : 0,
   };
 }
 
+function canVerifyNoShow(lesson: StoredLesson, now: number) {
+  return (
+    (lesson.status === "scheduled" || lesson.status === "started") &&
+    new Date(lesson.previousStartsAt ?? lesson.startsAt).getTime() + lessonMs <=
+      now
+  );
+}
+
 function adminDto(row: Agreement): DemoDispute {
+  const now = Date.now();
   return {
     id: row.id,
     kind: row.kind,
@@ -135,9 +168,15 @@ function adminDto(row: Agreement): DemoDispute {
     createdAt: row.createdAt.toISOString(),
     dispute: row.dispute,
     parties: [row.initiatorName, row.partnerName],
-    lessons: row.lessons.map(({ teacher, ...lesson }) => ({
-      ...lesson,
-      teacher: teacher === "initiator" ? row.initiatorName : row.partnerName,
+    lessons: row.lessons.map((lesson) => ({
+      id: lesson.id,
+      skill: lesson.skill,
+      status: lesson.status,
+      startsAt: lesson.previousStartsAt ?? lesson.startsAt,
+      teacher:
+        lesson.teacher === "initiator" ? row.initiatorName : row.partnerName,
+      canVerifyNoShow:
+        row.status === "disputed" && row.funded && canVerifyNoShow(lesson, now),
     })),
     cost: row.cost,
   };
@@ -153,6 +192,96 @@ export async function listExchanges(owner: string) {
   return rows.map((row) => dto(row, owner));
 }
 
+async function detail(row: Agreement, owner: string): Promise<DemoExchange> {
+  const exchange = dto(row, owner);
+  const canEditTimes =
+    exchange.needsDecision ||
+    (["scheduled", "in_progress"].includes(exchange.status) &&
+      allUndelivered(row));
+  const [suggestedSlots, history, entries] = await Promise.all([
+    canEditTimes
+      ? getExchangeSuggestions(row.initiatorId, row.partnerId, row.id)
+      : Promise.resolve([]),
+    db
+      .select({
+        id: demoEvents.id,
+        event: demoEvents.eventName,
+        occurredAt: demoEvents.occurredAt,
+        properties: demoEvents.properties,
+      })
+      .from(demoEvents)
+      .where(
+        and(
+          eq(demoEvents.dataset, "observed_demo"),
+          sql`${demoEvents.properties}->>'agreementId' = ${row.id}`,
+          inArray(demoEvents.eventName, [...demoExchangeMilestones]),
+        ),
+      )
+      .orderBy(asc(demoEvents.occurredAt), asc(demoEvents.id)),
+    terminal.has(exchange.status)
+      ? db
+          .select({
+            kind: demoWalletEntries.kind,
+            available: demoWalletEntries.availableDelta,
+            reserved: demoWalletEntries.reservedDelta,
+          })
+          .from(demoWalletEntries)
+          .innerJoin(
+            demoWallets,
+            eq(demoWallets.id, demoWalletEntries.walletId),
+          )
+          .where(
+            and(
+              eq(demoWallets.ownerId, owner),
+              eq(demoWalletEntries.referenceId, row.id),
+            ),
+          )
+      : Promise.resolve([]),
+  ]);
+  const financialResult = entries.length
+    ? {
+        returned: entries
+          .filter(({ kind }) => kind === "release")
+          .reduce((total, { available }) => total + available, 0),
+        bonus: entries
+          .filter(({ kind }) => kind === "swap_bonus")
+          .reduce((total, { available }) => total + available, 0),
+        transfer: entries
+          .filter(
+            ({ kind }) =>
+              kind === "lesson_transfer" || kind === "compensation_transfer",
+          )
+          .reduce(
+            (total, { available, reserved }) => total + available + reserved,
+            0,
+          ),
+      }
+    : undefined;
+  return {
+    ...exchange,
+    suggestedSlots,
+    history: history
+      .sort(
+        (first, second) =>
+          first.occurredAt.getTime() - second.occurredAt.getTime() ||
+          demoExchangeMilestones.indexOf(
+            first.event as (typeof demoExchangeMilestones)[number],
+          ) -
+            demoExchangeMilestones.indexOf(
+              second.event as (typeof demoExchangeMilestones)[number],
+            ),
+      )
+      .map(({ id, event, occurredAt, properties }) => ({
+        id,
+        event: event as (typeof demoExchangeMilestones)[number],
+        occurredAt: occurredAt.toISOString(),
+        revision: properties.revision,
+        sessionId: properties.sessionId,
+      })),
+    financialResult,
+  };
+}
+
 export async function getExchange(owner: string, id: string) {
   const [row] = await db
     .select()
@@ -160,7 +289,7 @@ export async function getExchange(owner: string, id: string) {
     .where(and(eq(demoAgreements.id, id), ownerClause(owner)))
     .limit(1);
   if (!row) throw new DemoExchangeError("not_found");
-  return dto(row, owner);
+  return detail(row, owner);
 }
 
 export async function createExchange(owner: string, input: DemoExchangeInput) {
@@ -210,6 +339,25 @@ export async function createExchange(owner: string, input: DemoExchangeInput) {
   const partnerId = matched.partnerOwner;
 
   return db.transaction(async (tx) => {
+    await lockWallets(tx, [owner, partnerId]);
+    const [replayed] = await tx
+      .select()
+      .from(demoAgreements)
+      .where(
+        and(
+          eq(demoAgreements.id, input.id),
+          eq(demoAgreements.initiatorId, owner),
+        ),
+      )
+      .limit(1);
+    if (replayed) return dto(replayed, owner);
+
+    const proposedLessons = await proposedSchedule(
+      tx,
+      [owner, partnerId],
+      lessons,
+      input.allowOutsideAvailability,
+    );
     const [inserted] = await tx
       .insert(demoAgreements)
       .values({
@@ -221,7 +369,7 @@ export async function createExchange(owner: string, input: DemoExchangeInput) {
         kind: input.kind,
         goal: input.goal,
         authorId: owner,
-        lessons,
+        lessons: proposedLessons,
         expiresAt: new Date(Date.now() + exchangeRules.offerHours * hour),
         cost:
           input.kind === "SWAP" ? economy.swapGuarantee : economy.lessonPrice,
@@ -283,37 +431,118 @@ async function save(
   return updated;
 }
 
-async function assertNoConflicts(tx: DemoTransaction, agreement: Agreement) {
-  const rows = await tx
+type ScheduleRead = Pick<typeof db, "select">;
+type Participants = readonly [string, string];
+
+async function busyLessonStarts(
+  connection: ScheduleRead,
+  participants: Participants,
+  ignoreId?: string,
+) {
+  const rows = await connection
     .select({ lessons: demoAgreements.lessons })
     .from(demoAgreements)
     .where(
       and(
-        ne(demoAgreements.id, agreement.id),
+        ignoreId ? ne(demoAgreements.id, ignoreId) : undefined,
+        or(ownerClause(participants[0]), ownerClause(participants[1])),
         or(
-          ownerClause(agreement.initiatorId),
-          ownerClause(agreement.partnerId),
+          inArray(demoAgreements.status, [
+            "scheduled",
+            "in_progress",
+            "disputed",
+            "completed",
+          ]),
+          and(
+            eq(demoAgreements.status, "proposed"),
+            eq(demoAgreements.funded, true),
+          ),
         ),
-        inArray(demoAgreements.status, [
-          "scheduled",
-          "in_progress",
-          "disputed",
-          "completed",
-        ]),
       ),
     );
-  const existing = rows
-    .flatMap(({ lessons }) => lessons)
-    .filter(({ status }) => status !== "cancelled")
-    .map(({ startsAt }) => new Date(startsAt).getTime());
+  return rows.flatMap(({ lessons }) =>
+    lessons.flatMap(({ startsAt, status, previousStartsAt }) => {
+      if (status === "cancelled") return [];
+      // Keep the last accepted reservation while different times are being negotiated.
+      return [new Date(previousStartsAt ?? startsAt).getTime()];
+    }),
+  );
+}
+
+async function schedulingProfiles(
+  connection: ScheduleRead,
+  participants: Participants,
+  lock = false,
+) {
+  const query = connection
+    .select({
+      accountId: demoProfiles.accountId,
+      availability: sql<
+        (typeof demoProfiles.$inferSelect)["details"]["availability"]
+      >`${demoProfiles.details}->'availability'`,
+      visible: demoProfiles.visible,
+    })
+    .from(demoProfiles)
+    .where(inArray(demoProfiles.accountId, [...participants]))
+    .orderBy(asc(demoProfiles.accountId));
+  return lock ? query.for("share") : query;
+}
+
+export async function getExchangeSuggestions(
+  first: string,
+  second: string,
+  ignoreId?: string,
+) {
+  const participants = [first, second] as const;
+  const [profiles, busy] = await Promise.all([
+    schedulingProfiles(db, participants),
+    busyLessonStarts(db, participants, ignoreId),
+  ]);
+  if (profiles.length < 2 || profiles.some(({ visible }) => !visible))
+    return [];
+  return suggestDemoLessonTimes(
+    profiles[0].availability,
+    profiles[1].availability,
+    busy,
+    new Date(),
+  ).slice(0, 42);
+}
+
+async function checkSchedule(
+  tx: DemoTransaction,
+  participants: Participants,
+  lessons: readonly StoredLesson[],
+  ignoreId?: string,
+) {
+  const profiles = await schedulingProfiles(tx, participants, true);
+  if (profiles.length < 2) throw new DemoExchangeError("partner_unavailable");
+  const busy = await busyLessonStarts(tx, participants, ignoreId);
+  const starts = lessons.map(({ startsAt }) => new Date(startsAt));
   if (
-    agreement.lessons.some(({ startsAt }) =>
-      existing.some(
-        (start) => Math.abs(start - new Date(startsAt).getTime()) < lessonMs,
-      ),
+    starts.some((start) =>
+      busy.some((booked) => overlapsDemoLesson(start.getTime(), booked)),
     )
   )
     throw new DemoExchangeError("time_conflict");
+
+  const schedules = profiles.map(({ availability }) => availability);
+  return starts.map((start) => !fitsDemoAvailability(start, schedules));
+}
+
+async function proposedSchedule(
+  tx: DemoTransaction,
+  participants: Participants,
+  lessons: StoredLesson[],
+  allowOutsideAvailability: boolean | undefined,
+  ignoreId?: string,
+) {
+  const outside = await checkSchedule(tx, participants, lessons, ignoreId);
+  if (outside.some(Boolean) && !allowOutsideAvailability)
+    throw new DemoExchangeError("outside_availability");
+  return lessons.map((lesson, index) => ({
+    ...lesson,
+    outsideAvailability: outside[index] || undefined,
+  }));
 }
 
 function allUndelivered(row: Agreement) {
@@ -328,7 +557,7 @@ async function applyAction(
   owner: string,
   input: DemoExchangeAction,
 ) {
-  const participants = [row.initiatorId, row.partnerId];
+  const participants: [string, string] = [row.initiatorId, row.partnerId];
   const walletOwners =
     input.action === "confirm"
       ? await referralWalletOwners(tx, participants)
@@ -374,9 +603,24 @@ async function applyAction(
         row.lessons.map(({ startsAt }) => startsAt),
         row.lessons.length,
       );
-      await assertNoConflicts(tx, row);
-      const wallets = await lockWallets(tx, [row.initiatorId, row.partnerId]);
-      await reserveAgreement(tx, row, wallets);
+      const outside = await checkSchedule(
+        tx,
+        participants,
+        row.lessons,
+        row.id,
+      );
+      if (
+        outside.some(
+          (value, index) => value && !row.lessons[index].outsideAvailability,
+        )
+      )
+        throw new DemoExchangeError("outside_availability");
+      if (
+        row.lessons.some(({ outsideAvailability }) => outsideAvailability) &&
+        !input.acknowledgeOutsideAvailability
+      )
+        throw new DemoExchangeError("availability_confirmation");
+      await reserveAgreement(tx, row, lockedWallets);
       await event("offer_accepted", {
         beneficiaryId: lockedWallets.get(row.initiatorId)!.id,
       });
@@ -388,6 +632,10 @@ async function applyAction(
       return save(tx, row, {
         status: "scheduled",
         funded: true,
+        lessons: row.lessons.map((lesson) => ({
+          ...lesson,
+          previousStartsAt: undefined,
+        })),
         cancellationBy: null,
         deadlineAt: new Date(
           latest + lessonMs + exchangeRules.confirmationHours * hour,
@@ -410,17 +658,28 @@ async function applyAction(
             allUndelivered(row);
       if (!allowed) throw new DemoExchangeError("not_allowed");
       const times = lessonTimes(input.slots, row.lessons.length);
+      const lessons = await proposedSchedule(
+        tx,
+        participants,
+        row.lessons.map((lesson, index) => ({
+          ...lesson,
+          startsAt: times[index],
+          previousStartsAt:
+            lesson.previousStartsAt ??
+            (input.action === "reschedule" ? lesson.startsAt : undefined),
+          status: "scheduled",
+        })),
+        input.allowOutsideAvailability,
+        row.id,
+      );
+      await event("offer_revised", { revision: row.revision + 1 });
       return save(tx, row, {
         status: "proposed",
         revision: row.revision + 1,
         authorId: owner,
         cancellationBy: null,
         expiresAt: new Date(Date.now() + exchangeRules.offerHours * hour),
-        lessons: row.lessons.map((lesson, index) => ({
-          ...lesson,
-          startsAt: times[index],
-          status: "scheduled",
-        })),
+        lessons,
       });
     }
     case "cancel":
@@ -527,20 +786,21 @@ async function applyAction(
   }
 }
 
-export function changeExchange(
+export async function changeExchange(
   owner: string,
   id: string,
   input: DemoExchangeAction,
 ) {
-  return db.transaction(async (tx) => {
+  const updated = await db.transaction(async (tx) => {
     const [row] = await tx
       .select()
       .from(demoAgreements)
       .where(and(eq(demoAgreements.id, id), ownerClause(owner)))
       .for("update");
     if (!row) throw new DemoExchangeError("not_found");
-    return dto(await applyAction(tx, row, owner, input), owner);
+    return applyAction(tx, row, owner, input);
   });
+  return detail(updated, owner);
 }
 
 export async function isDemoAdmin(owner: string) {
@@ -609,6 +869,27 @@ export async function resolveDispute(
       )
         throw new DemoExchangeError("not_allowed");
     }
+    if (input.noShowLessonId) {
+      const missed = row.lessons.find(({ id }) => id === input.noShowLessonId);
+      if (
+        decision === "fulfill" ||
+        !missed ||
+        !canVerifyNoShow(missed, Date.now())
+      )
+        throw new DemoExchangeError("not_allowed");
+      await recordDemoEvent(
+        tx,
+        "session_no_show_verified",
+        admin.id,
+        {
+          agreementId: row.id,
+          sessionId: missed.id,
+          offerKind: row.kind,
+          category: classifyDemoSkill(missed.skill),
+        },
+        `session-no-show:${missed.id}`,
+      );
+    }
     await settleAgreement(tx, row, decision);
     await recordDemoEvent(tx, "dispute_resolved", admin.id, {
       agreementId: row.id,
@@ -620,7 +901,12 @@ export async function resolveDispute(
       status: "resolved",
       funded: false,
       resolution: decision,
-      dispute: { ...row.dispute, decision, note: input.note },
+      dispute: {
+        ...row.dispute,
+        decision,
+        note: input.note,
+        noShowLessonId: input.noShowLessonId,
+      },
       lessons: row.lessons.map((lesson) => ({
         ...lesson,
         status:

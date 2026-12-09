@@ -26,6 +26,8 @@ export type DemoMatchCandidate = {
   kind: "SWAP" | "LESSON";
   score: number;
   bookable: boolean;
+  synthetic?: boolean;
+  sharedAvailability?: DemoProfileInput["availability"];
   availability: DemoProfileInput["availability"];
   learn: string;
   teach: string | null;

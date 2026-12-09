@@ -73,6 +73,11 @@ export type DemoEventKind =
   | "topup_started"
   | "topup_succeeded"
   | "topup_failed"
+  | "offer_revised"
+  | "session_no_show_verified"
+  | "skill_review_requested"
+  | "profile_reported"
+  | "trust_review_resolved"
   | "offer_sent"
   | "offer_accepted"
   | "offer_declined"
@@ -91,6 +96,7 @@ export type DemoEventKind =
   | "reward_claimed";
 export type DemoEventProperties = {
   resultCount?: number;
+  revision?: number;
   filteredByCity?: boolean;
   filteredByLanguage?: boolean;
   savedOnly?: boolean;

@@ -249,3 +249,43 @@
     text-align: end;
   }
 }
+
+.balanceSheet {
+  display: grid;
+  gap: var(--space-3);
+  padding: clamp(var(--space-4), 4vw, var(--space-8));
+  border-radius: var(--radius-control);
+  background: var(--course-dark);
+  color: var(--course-light);
+}
+.balanceSheet .balances > div {
+  border: 1px solid var(--course-gold);
+  background: transparent;
+}
+.balanceSheet .balances dt,
+.balanceSheet .explanation {
+  color: inherit;
+}
+.balanceSheet .balances dd,
+.balanceSheet .balances > div:first-child dd,
+.balanceSheet .balances dd small {
+  color: var(--course-gold);
+}
+.balanceSheet .action {
+  background: var(--course-gold);
+  border-color: var(--course-gold);
+  color: var(--course-gold-ink);
+}
+.earn,
+.ledger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--course-light);
+  padding-inline: var(--space-2);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.balanceSheet :is(button, a):focus-visible {
+  outline-color: var(--course-gold);
+}

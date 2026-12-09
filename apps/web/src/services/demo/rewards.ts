@@ -1,6 +1,8 @@
-import { and, asc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { economy } from "@/src/contracts/demo-economy";
 import { db } from "@/src/db/client";
+import { demoAgreements } from "@/src/db/demo-exchange-schema";
+import { demoProfiles } from "@/src/db/demo-schema";
 import { demoReferrals } from "@/src/db/demo-growth-schema";
 import { demoReviews } from "@/src/db/demo-communications-schema";
 import { demoWalletEntries, demoWallets } from "@/src/db/demo-wallet-schema";
@@ -172,7 +174,29 @@ export function readRewards(owner: string, claimFeedback: boolean) {
       })
       .from(demoReferrals)
       .where(eq(demoReferrals.inviterId, owner));
+    const [profile] = await tx
+      .select({ visible: demoProfiles.visible })
+      .from(demoProfiles)
+      .where(eq(demoProfiles.accountId, owner));
+    const [milestones] = await tx
+      .select({
+        agreed: sql<boolean>`coalesce(bool_or(${demoAgreements.status} in ('scheduled','in_progress','disputed','completed','resolved')), false)`,
+        learned: sql<boolean>`coalesce(bool_or(exists (
+          select 1 from jsonb_array_elements(${demoAgreements.lessons}) as item
+          where item->>'status' = 'confirmed'
+          and item->>'teacher' = case when ${demoAgreements.initiatorId} = ${owner}
+             then 'partner' else 'initiator' end
+        )), false)`,
+      })
+      .from(demoAgreements)
+      .where(
+        or(
+          eq(demoAgreements.initiatorId, owner),
+          eq(demoAgreements.partnerId, owner),
+        ),
+      );
     return {
+      milestones: { published: Boolean(profile?.visible), ...milestones },
       available: wallet.available,
       reserved: wallet.reserved,
       referralCode: wallet.id,

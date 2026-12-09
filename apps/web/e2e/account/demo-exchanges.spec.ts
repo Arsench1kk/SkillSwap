@@ -70,7 +70,7 @@ async function pair(browser: Browser, baseURL: string) {
     });
   await expect(await setup(a.api, "Student A Exchange", teach, learn)).toBeOK();
   await expect(await setup(b.api, "Student B Exchange", learn, teach)).toBeOK();
-  return { a, b, learn };
+  return { a, b, learn, teach };
 }
 
 async function propose(
@@ -94,6 +94,7 @@ async function propose(
       skill: learn,
       kind,
       goal: "Complete a practical exercise.",
+      allowOutsideAvailability: true,
       slots: [
         new Date(start).toISOString(),
         ...(kind === "SWAP" ? [new Date(start + 3_600_000).toISOString()] : []),
@@ -109,7 +110,13 @@ async function action(
   id: string,
   data: DemoExchangeAction,
 ) {
-  const response = await api.patch(`/api/demo/exchanges/${id}`, { data });
+  const body =
+    data.action === "accept"
+      ? { ...data, acknowledgeOutsideAvailability: true }
+      : data.action === "counter" || data.action === "reschedule"
+        ? { ...data, allowOutsideAvailability: true }
+        : data;
+  const response = await api.patch(`/api/demo/exchanges/${id}`, { data: body });
   await expect(response).toBeOK();
   return (await response.json()).exchange as DemoExchange;
 }
@@ -138,6 +145,110 @@ async function deliver(
   await action(teacher, id, { action: "teach_complete", lessonId });
   return action(learner, id, { action: "confirm", lessonId });
 }
+
+test("availability and exceptions are checked for the accepted revision", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn, teach } = await pair(browser, baseURL);
+  try {
+    const match = await a.api.post("/api/demo/match", {
+      data: { goal: `Learn ${learn}`, skill: learn },
+    });
+    await expect(match).toBeOK();
+    const result = await match.json();
+    expect(result.candidates).toHaveLength(1);
+    const selection = {
+      partner: result.candidates[0].id,
+      match: result.id,
+      skill: learn,
+    };
+    const preview = await a.api.get("/api/demo/offer-preview", {
+      params: selection,
+    });
+    await expect(preview).toBeOK();
+    const { suggestedSlots } = await preview.json();
+    expect(suggestedSlots.length).toBeGreaterThan(0);
+    const sharedSlot = suggestedSlots[0];
+    const outsideSlot = new Date(
+      Date.parse(sharedSlot) + 86_400_000,
+    ).toISOString();
+    const requestOffer = (slot: string, allowOutsideAvailability?: true) =>
+      a.api.post("/api/demo/exchanges", {
+        data: {
+          ...selection,
+          id: randomUUID(),
+          kind: "LESSON",
+          goal: "Practice the essentials together.",
+          slots: [slot],
+          allowOutsideAvailability,
+        },
+      });
+
+    const unmarked = await requestOffer(outsideSlot);
+    expect(unmarked.status()).toBe(409);
+    expect(await unmarked.json()).toEqual({ error: "outside_availability" });
+    const marked = await requestOffer(outsideSlot, true);
+    await expect(marked).toBeOK();
+    const { exchange: exception } = (await marked.json()) as {
+      exchange: DemoExchange;
+    };
+    expect(exception.lessons[0].outsideAvailability).toBe(true);
+    const accept = (
+      exchange: DemoExchange,
+      acknowledgeOutsideAvailability?: true,
+    ) =>
+      b.api.patch(`/api/demo/exchanges/${exchange.id}`, {
+        data: {
+          action: "accept",
+          revision: exchange.revision,
+          acknowledgeOutsideAvailability,
+        },
+      });
+
+    const unacknowledged = await accept(exception);
+    expect(unacknowledged.status()).toBe(409);
+    expect(await unacknowledged.json()).toEqual({
+      error: "availability_confirmation",
+    });
+    await wallet(a.api, 320, 0);
+    await wallet(b.api, 320, 0);
+    await expect(await accept(exception, true)).toBeOK();
+
+    const collision = await requestOffer(outsideSlot, true);
+    expect(collision.status()).toBe(409);
+    expect(await collision.json()).toEqual({ error: "time_conflict" });
+
+    const standard = await requestOffer(sharedSlot);
+    await expect(standard).toBeOK();
+    const { exchange: regular } = (await standard.json()) as {
+      exchange: DemoExchange;
+    };
+    expect(regular.lessons[0].outsideAvailability).toBeFalsy();
+    await expect(
+      await b.api.put("/api/demo/profile", {
+        data: {
+          displayName: "Student B Exchange",
+          city: "almaty",
+          languages: ["en"],
+          university: "",
+          bio: "",
+          teachSkills: [{ name: learn, level: "intermediate" }],
+          learnSkills: [{ name: teach, level: "beginner" }],
+          availability: [{ day: "tue", start: "17:00", end: "19:00" }],
+          visible: true,
+        },
+      }),
+    ).toBeOK();
+    const stale = await accept(regular, true);
+    expect(stale.status()).toBe(409);
+    expect(await stale.json()).toEqual({ error: "outside_availability" });
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
 
 test("two reciprocal confirmations reserve, release and award once", async ({
   browser,
@@ -363,7 +474,11 @@ test("an outdated offer revision or one insufficient wallet never leaves a parti
     ).toBeOK();
     const fourth = await propose(a.api, learn, "SWAP", 36);
     const rejected = await b.api.patch(`/api/demo/exchanges/${fourth.id}`, {
-      data: { action: "accept", revision: fourth.revision },
+      data: {
+        action: "accept",
+        revision: fourth.revision,
+        acknowledgeOutsideAvailability: true,
+      },
     });
     expect(rejected.status()).toBe(409);
     expect(await rejected.json()).toEqual({ error: "insufficient_coins" });
@@ -651,12 +766,22 @@ test("students send a matched swap and confirm both lessons through the browser"
     await first
       .getByLabel(/Teaching lesson time/)
       .fill(localInput(soon + 3_600_000));
+    await first
+      .getByRole("checkbox", { name: /Propose these times as an exception/ })
+      .check();
     await first.getByRole("button", { name: "Send offer" }).click();
     await expect(
       first.getByRole("heading", { name: "Exchange details" }),
     ).toBeVisible();
     const detail = new URL(first.url()).pathname + new URL(first.url()).search;
     await second.goto(detail);
+    const exception = second.getByRole("checkbox", {
+      name: /I agree to the lesson time outside/,
+    });
+    await expect(
+      second.getByRole("heading", { name: "Exchange actions" }),
+    ).toBeVisible();
+    if (await exception.isVisible()) await exception.check();
     await second.getByRole("button", { name: "Accept offer" }).click();
     await expect(
       second.getByRole("link", { name: "Open lesson room" }),
@@ -903,6 +1028,7 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
       aPage.getByRole("link", { name: "Sessions", exact: true }),
     ).toHaveCount(0);
     await aPage.getByRole("searchbox", { name: "Name or skill" }).fill(learn);
+    await aPage.getByRole("button", { name: "Filters", exact: true }).click();
     await aPage
       .getByRole("combobox", { name: "Skill category" })
       .selectOption("design");

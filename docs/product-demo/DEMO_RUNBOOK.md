@@ -169,3 +169,25 @@ lists $0.30 per million uncached input tokens and $1.20 per million output
 tokens at peak for Flash as checked on 9 December 2026. The provider reports
 actual usage and may change its rates. See [DeepSeek models and pricing](
 https://api-docs.deepseek.com/quick_start/pricing/).
+
+## E10.1 · Repeat the defense
+
+Use the `new-rehearsal.sh` command above with a unique suffix. Keep the AI
+provider off with `SKILLSWAP_AI_MODE=demo` and `DEEPSEEK_API_KEY=''` for the run.
+The seed prepares the five synthetic students and one reviewer. Their matching
+profiles share Monday availability from 17:00 to 19:00, Kazakhstan time.
+Open Launch in separate browser profiles. Choosing a different persona uses
+normal sign-out and sign-in. Keep the password in your local environment.
+
+- In an Arsen–Aisha SWAP, choose two different suggestions at least 45 minutes
+  apart. If rehearsing an exception, mark it on the proposal and acknowledge
+  it on the recipient's screen before accepting. The same choices work for a
+  new database without hand-editing rows.
+- Demonstrate a no-show after a genuinely elapsed rehearsal slot. For a live
+  defense on a fresh database, show compensation without the separate no-show
+  flag or show the recorded no-show evidence. The flag is only available for
+  an eligible past slot.
+- Use a fresh rehearsal for the actual defense. The running QA rehearsal may
+  contain completed agreements, synthetic moderation decisions and simulated
+  top-ups. The [defense script](DEFENSE.md) describes the ordered scenes and the
+  [gap matrix](E10.1_GAP_CLOSURE.md) records outstanding evidence.

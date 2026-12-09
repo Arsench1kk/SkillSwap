@@ -122,6 +122,93 @@ async function seed() {
     if (index % 3 === 1)
       add("search_performed", 7 * 24 + 2, { resultCount: 2, category });
   }
+  // Separate operation keys extend installations seeded before the analytics
+  // expansion without mutating the earlier synthetic cohort.
+  const recent = [
+    { age: 2, rating: 5, trust: 5, checkout: "succeeded" },
+    { age: 4, rating: 3, trust: 4, checkout: "failed" },
+    { age: 6, rating: 5, trust: 4, checkout: "cancelled" },
+    { age: 9, rating: 4, trust: 5, checkout: "succeeded" },
+    { age: 16, rating: 2, trust: 3, checkout: null },
+    { age: 22, rating: 4, trust: 4, checkout: null },
+    { age: 31, rating: null, trust: null, checkout: null },
+    { age: 42, rating: 1, trust: 2, checkout: null },
+  ] as const;
+  recent.forEach(({ age, rating, trust, checkout }, index) => {
+    const actor = randomUUID();
+    const subject = {
+      agreementId: randomUUID(),
+      sessionId: randomUUID(),
+      offerKind: "LESSON",
+      category: categories[index % categories.length],
+    } as const;
+    const origin = anchor - age * 24 * hour;
+    const source = index % 4 === 0 ? "referral" : "direct";
+    let ordinal = 0;
+    const add = (
+      eventName: DemoEventKind,
+      offset: number,
+      properties: DemoEventProperties = {},
+    ) =>
+      rows.push({
+        operationKey: `synthetic-v2:${index}:${ordinal++}`,
+        dataset: "synthetic_history",
+        actorProfileId: actor,
+        eventName,
+        occurredAt: new Date(origin + offset * hour),
+        properties,
+      });
+    add("signup_completed", 0, { source });
+    add("coins_issued", 0, { amount: 300, reason: "welcome" });
+    if (source === "referral") add("referral_attributed", 0);
+    add("onboarding_completed", 1);
+    add("coins_issued", 1, { amount: 20, reason: "profile_reward" });
+    add("search_performed", 2, { resultCount: 2, category: subject.category });
+    add("offer_sent", 4, subject);
+    add("offer_accepted", 5, subject);
+    add("coins_reserved", 5, { ...subject, amount: 100, reason: "reserve" });
+    add("session_scheduled", 5, subject);
+    if (rating === null) {
+      add("dispute_opened", 30, subject);
+      add("session_no_show_verified", 35, subject);
+      add("dispute_resolved", 35, { ...subject, reason: "refund_all" });
+      add("coins_released", 35, { ...subject, amount: 100, reason: "release" });
+      return;
+    }
+    add("session_started", 22, subject);
+    add("session_confirmed", 23, subject);
+    add("coins_transferred", 23, {
+      ...subject,
+      amount: 100,
+      reason: "lesson_transfer",
+      incoming: true,
+    });
+    add("exchange_completed", 23, subject);
+    add("feedback_submitted", 26, {
+      ...subject,
+      reviewerRole: "learner",
+      usefulScore: rating,
+      trustScore: trust,
+    });
+    if (source === "referral") add("referral_qualified", 26, subject);
+    if (checkout) {
+      add("topup_started", 27, { amount: 100, amountKzt: 500 });
+      if (checkout === "succeeded") {
+        add("topup_succeeded", 28, {
+          reason: "succeeded",
+          amount: 100,
+          amountKzt: 500,
+        });
+        add("coins_issued", 28, { amount: 100, reason: "topup_succeeded" });
+      } else {
+        add("topup_failed", 28, {
+          reason: checkout,
+          amount: 0,
+          amountKzt: 500,
+        });
+      }
+    }
+  });
   const inserted = await db
     .insert(demoEvents)
     .values(rows)

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { and, eq } from "drizzle-orm";
+import { db } from "@/src/db/client";
+import { demoLearningMaterials } from "@/src/db/demo-polish-schema";
 import {
   demoLearningInput,
   type DemoLearningResult,
@@ -23,6 +26,41 @@ const advice = {
 };
 const format =
   '{"focus":"A specific goal","steps":["First exercise","Practice","Check understanding"]}';
+
+const savedQuery = z.object({
+  exchange: z.uuid(),
+  lesson: z.uuid(),
+  kind: z.enum(["plan", "next"]),
+});
+
+export async function GET(request: Request) {
+  if (!isProductDemoDatabase()) return demoJson({ error: "unavailable" }, 404);
+  try {
+    const { authUserId } = await requireAccountSession(request.headers);
+    const input = savedQuery.safeParse(
+      Object.fromEntries(new URL(request.url).searchParams),
+    );
+    if (!input.success) return demoJson({ error: "invalid" }, 400);
+    const { exchange, lesson, kind } = input.data;
+    const agreement = await getExchange(authUserId, exchange);
+    if (!agreement.lessons.some((candidate) => candidate.id === lesson))
+      return demoJson({ error: "not_found" }, 404);
+    const [saved] = await db
+      .select({ result: demoLearningMaterials.result })
+      .from(demoLearningMaterials)
+      .where(
+        and(
+          eq(demoLearningMaterials.accountId, authUserId),
+          eq(demoLearningMaterials.lessonId, lesson),
+          eq(demoLearningMaterials.kind, kind),
+        ),
+      )
+      .limit(1);
+    return demoJson({ material: saved?.result ?? null });
+  } catch (error) {
+    return demoExchangeError(error);
+  }
+}
 
 export async function POST(request: Request) {
   if (!isProductDemoDatabase()) return demoJson({ error: "unavailable" }, 404);
@@ -94,11 +132,27 @@ export async function POST(request: Request) {
       data: { skill: lesson.skill, goal },
       schema: z.strictObject(advice),
     });
-    return demoJson(
-      (result.mode === "live"
+    const material: DemoLearningResult =
+      result.mode === "live"
         ? { mode: "live", skill: lesson.skill, advice: result.value }
-        : { ...result, skill: lesson.skill }) satisfies DemoLearningResult,
-    );
+        : { ...result, skill: lesson.skill };
+    await db
+      .insert(demoLearningMaterials)
+      .values({
+        accountId: authUserId,
+        lessonId,
+        kind: parsed.data.kind,
+        result: material,
+      })
+      .onConflictDoUpdate({
+        target: [
+          demoLearningMaterials.accountId,
+          demoLearningMaterials.lessonId,
+          demoLearningMaterials.kind,
+        ],
+        set: { result: material },
+      });
+    return demoJson(material);
   } catch (error) {
     return demoExchangeError(error);
   }

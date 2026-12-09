@@ -89,10 +89,17 @@ export function rankDemoMatches(
       partner.learnSkills
         .map(({ name }) => canTeach.get(normalized(name)))
         .find((skill) => skill !== undefined) ?? null;
-    const overlaps = profile.availability.some((a) =>
-      partner.availability.some(
-        (b) => a.day === b.day && a.start < b.end && b.start < a.end,
-      ),
+    const toMinute = (clock: string) =>
+      Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+    const sharedAvailability = profile.availability.flatMap((a) =>
+      partner.availability.flatMap((b) => {
+        if (a.day !== b.day) return [];
+        const start = a.start < b.start ? b.start : a.start;
+        const end = a.end < b.end ? a.end : b.end;
+        return toMinute(end) - toMinute(start) >= 45
+          ? [{ day: a.day, start, end }]
+          : [];
+      }),
     );
     const sharedLanguage = profile.languages.some((language) =>
       partner.languages.includes(language),
@@ -100,7 +107,7 @@ export function rankDemoMatches(
     const factors = {
       goal: 40,
       mutual: reciprocal ? 25 : 0,
-      time: overlaps ? 15 : 0,
+      time: sharedAvailability.length ? 15 : 0,
       language: sharedLanguage ? 10 : 0,
       reliability: 5,
     };
@@ -114,6 +121,8 @@ export function rankDemoMatches(
       id: partner.id,
       bookable: partner.bookable,
       availability: partner.availability,
+      synthetic: partner.synthetic,
+      sharedAvailability,
       name: partner.displayName,
       city: partner.city,
       kind: reciprocal ? "SWAP" : "LESSON",

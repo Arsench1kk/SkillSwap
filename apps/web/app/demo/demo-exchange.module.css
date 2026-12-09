@@ -267,6 +267,9 @@
 }
 
 .slotChoices {
+  border: 0;
+  margin: 0;
+  padding: 0;
   min-width: 0;
   display: grid;
   gap: var(--space-2);
@@ -283,7 +286,48 @@
 }
 
 .dayChoices {
-  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 0;
+}
+
+.calendarScroll {
+  overflow-x: auto;
+  padding: var(--space-1);
+}
+
+.calendarMonths {
+  font-weight: var(--type-medium);
+}
+
+.calendarWeekday {
+  justify-self: center;
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+}
+
+.dayChoices .slotChoice span {
+  border-color: transparent;
+}
+
+.dayChoices .slotChoice input:checked + span {
+  border-color: var(--accent);
+}
+
+.clockChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+@media (max-width: 420px) {
+  .slotField {
+    padding-inline: 0;
+    border-inline: 0;
+  }
+
+  .calendarScroll {
+    margin-inline: calc(-1 * var(--space-2));
+  }
 }
 
 .hourChoices {
@@ -326,13 +370,6 @@
 
 .slotChoice input:focus-visible + span {
   box-shadow: var(--focus-ring);
-}
-
-.slotField summary {
-  display: list-item;
-  min-height: 44px;
-  padding-block: var(--space-2);
-  cursor: pointer;
 }
 
 .selectedTime {

@@ -761,7 +761,10 @@ test("students send a matched swap and confirm both lessons through the browser"
     ).toBeVisible();
     if (evidence) await first.screenshot({ path: `${evidence}/match-360.png` });
     await first.getByRole("link", { name: "Preview swap" }).click();
-    const soon = Date.now() + 25 * 3_600_000;
+    const soon =
+      Math.ceil(Date.now() / 3_600_000) * 3_600_000 +
+      25 * 3_600_000 +
+      5 * 60_000;
     const learning = first.getByRole("group", { name: /Learning lesson time/ });
     const teaching = first.getByRole("group", { name: /Teaching lesson time/ });
     await expect(learning).not.toContainText(/\b20\d{2}\b/);
@@ -806,9 +809,9 @@ test("students send a matched swap and confirm both lessons through the browser"
     await first.setViewportSize({ width: 360, height: 850 });
 
     // Pick explicit alternate times to exercise the existing exception flow.
-    for (const [group, label, desired] of [
-      [learning, /Learning lesson time/, localInput(soon)],
-      [teaching, /Teaching lesson time/, localInput(soon + 3_600_000)],
+    for (const [group, desired] of [
+      [learning, localInput(soon)],
+      [teaching, localInput(soon + 3_600_000)],
     ] as const) {
       const choice = group.locator(
         `input[type="radio"][value="${desired.slice(0, 10)}"]`,
@@ -816,9 +819,16 @@ test("students send a matched swap and confirm both lessons through the browser"
       await choice.focus();
       await choice.press("Space");
       await group
-        .getByText("Suggest a different time", { exact: true })
-        .click();
-      await group.getByLabel(label).fill(desired.slice(11));
+        .getByLabel("Hour", { exact: true })
+        .selectOption(desired.slice(11, 13));
+      const minute = group.getByLabel("Minute", { exact: true });
+      await expect(minute.locator('option[value="07"]')).toHaveCount(0);
+      await expect(minute.locator('option[value="55"]')).toHaveCount(1);
+      await minute.selectOption(desired.slice(14));
+      await expect(group.locator("time")).toHaveAttribute(
+        "datetime",
+        new Date(group === learning ? soon : soon + 3_600_000).toISOString(),
+      );
     }
     await first
       .getByRole("checkbox", { name: /Propose these times as an exception/ })

@@ -3,16 +3,17 @@ import { useLanguage } from "@/src/i18n/provider";
 
 const copy = {
   demoScheduleDay: ["Choose a day", "Выберите день", "Күнді таңдаңыз"],
-  demoScheduleTime: ["Available times", "Доступное время", "Бос уақыт"],
-  demoScheduleDifferentTime: [
-    "Suggest a different time",
-    "Предложить другое время",
-    "Басқа уақыт ұсыну",
+  demoScheduleTime: [
+    "Suggested times",
+    "Предложенное время",
+    "Ұсынылған уақыт",
   ],
+  demoScheduleHour: ["Hour", "Часы", "Сағат"],
+  demoScheduleMinute: ["Minute", "Минуты", "Минут"],
   demoScheduleEmptyDay: [
-    "No shared times on this day.",
-    "На этот день нет общих слотов.",
-    "Бұл күні ортақ бос уақыт жоқ.",
+    "No suggested times on this day.",
+    "На этот день нет предложенных слотов.",
+    "Бұл күнге ұсынылған уақыт жоқ.",
   ],
   demoScheduleNoOverlap: [
     "No shared opening is listed in the next two weeks. You can propose an exception for your partner to review.",

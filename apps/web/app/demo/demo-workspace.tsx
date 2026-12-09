@@ -80,9 +80,11 @@ type ProfileResult = {
 };
 
 export function DemoWorkspace({
+  hasSessionCookie,
   persistedProfiles,
   liveAi,
 }: {
+  hasSessionCookie: boolean;
   persistedProfiles: boolean;
   liveAi: boolean;
 }) {
@@ -258,7 +260,10 @@ export function DemoWorkspace({
     );
   }
 
-  if (isPending) return <PublicPageLoading />;
+  // The public view is safe to render while the guest session request runs.
+  // A session cookie is only a loading hint; user data always comes from auth.
+  if (isPending && (hasSessionCookie || data?.user))
+    return <PublicPageLoading />;
 
   return (
     <PearlShell

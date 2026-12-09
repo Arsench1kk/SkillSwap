@@ -86,6 +86,36 @@ test("the 360px demo opens by keyboard and the sample catalog searches and reset
   ).toBeVisible();
 });
 
+test("the guest demo is readable while the session check is pending", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  let finishSession!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finishSession = resolve;
+  });
+  await page.route("**/api/auth/get-session*", async (route) => {
+    await pending;
+    await route.continue();
+  });
+  const sessionCheck = page.waitForRequest("**/api/auth/get-session*");
+  try {
+    await page.goto("/demo");
+    await sessionCheck;
+    await expect(
+      page.getByRole("heading", { name: "Find your next skill partner" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Log in", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Your account" }),
+    ).toHaveCount(0);
+  } finally {
+    finishSession();
+  }
+});
+
 test("the language switcher updates the demo copy and persists its choice", async ({
   page,
 }) => {

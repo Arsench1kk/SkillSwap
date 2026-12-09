@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { headers } from "next/headers";
+import { getSessionCookie } from "better-auth/cookies";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
 import { isDemoLiveAiConfigured } from "@/src/services/demo/ai-mode";
@@ -21,10 +22,11 @@ export default function DemoPage() {
 }
 
 async function DemoEntry() {
-  await connection();
+  const hasSessionCookie = Boolean(getSessionCookie(await headers()));
   const persistedProfiles = isProductDemoDatabase();
   return (
     <DemoWorkspace
+      hasSessionCookie={hasSessionCookie}
       persistedProfiles={persistedProfiles}
       liveAi={persistedProfiles && isDemoLiveAiConfigured()}
     />

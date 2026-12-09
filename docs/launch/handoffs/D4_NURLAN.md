@@ -10,14 +10,15 @@
 
 - D4 → D1 и D6, 9 декабря 2026. Изменение общей оболочки согласовано.
   [PR №55](https://github.com/Arsench1kk/SkillSwap/pull/55), ветка
-  `codex/nurlan-workspace-appearance`, head `fff569bc117a519349fe50526985d0ca9272ba10`,
+  `codex/nurlan-workspace-appearance`, head `22a59abe52abda2ce749dc10875e97809890f188`,
   base `main` `bd9de9282db79e857128a632c3e1748f213e3a46`. Статус — на ревью.
 - D1: в кабинете ученика и наставника `LanguageSwitcher` вызывается из настроек.
   Вход и публичная главная поддерживают выбор языка до входа в кабинет.
 - D6: общая палитра в `app/globals.css` и `DESIGN.md` поддерживает обе темы.
   `components/theme-setting.tsx` сохраняет выбор для текущего браузера.
   При проверке переводов включить четыре ключа `appearance*` в EN, RU и KK.
-- Браузерные сценарии находятся в `e2e/prototype.spec.ts`.
+- Контраст обеих палитр проверяется в `src/lib/design-tokens.test.ts`.
+  Браузерные сценарии находятся в `e2e/prototype.spec.ts`.
   [Проверки PR](https://github.com/Arsench1kk/SkillSwap/pull/55/checks).
 
 ## Состояние D4 на 3 декабря 2026

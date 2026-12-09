@@ -6,14 +6,19 @@ The Next.js application lives in `apps/web/`. This keeps the product specificati
 
 ## Course product demo
 
-See the [master plan](SKILLSWAP_MASTER_PLAN.md),
-[current gate](docs/product-demo/PROGRESS.md), and
-[local runbook](docs/product-demo/DEMO_RUNBOOK.md) for the separate course
-prototype. The team launch instructions below describe the manual pilot.
+The branch `codex/product-demo` contains the functional foundation for the course
+prototype. See the [master plan](SKILLSWAP_MASTER_PLAN.md),
+[implementation status](docs/product-demo/PROGRESS.md),
+[acceptance record](docs/product-demo/ACCEPTANCE.md), and
+[current architecture](docs/product-demo/ARCHITECTURE.md). The E10.1 visual
+result is awaiting owner approval. E11 remains open.
 
-The runnable rehearsal uses a dedicated local PostgreSQL database. See the
-[defense setup](docs/product-demo/DEMO_RUNBOOK.md#defense-candidate) and
-[talking points](docs/product-demo/DEFENSE.md).
+Use the [local rehearsal setup](docs/product-demo/DEMO_RUNBOOK.md#defense-candidate)
+to start Demo Mode on an isolated PostgreSQL database, then open
+[Launch](http://localhost:3124/demo?view=launch). The setup creates five synthetic student accounts and
+a separate reviewer account. The [defense script](docs/product-demo/DEFENSE.md)
+explains the end-to-end flow. The team launch instructions below describe
+the manual pilot.
 
 ## Команде и ИИ-агентам — начать здесь
 
@@ -42,9 +47,7 @@ npm --prefix apps/web test
 npm --prefix apps/web run e2e
 ```
 
-The app includes accounts, domain tables and migrations, request/private-link
-flows, and a partly demo workspace. It is not yet ready for real-user launch.
-Follow `docs/launch/PLAN.md` for the manual-pilot team work; `docs/PROMPTS.md` is the
-earlier screen-by-screen build sequence. Do not treat hypotheses as findings.
-See `apps/web/README.md` for database/auth setup. Run migrations before local use,
-and verify a separate test database before commands that create fixtures or seeds.
+For the manual pilot, follow the [team plan](docs/launch/PLAN.md) and the
+[web app setup](apps/web/README.md). The historical [build prompts](docs/PROMPTS.md)
+describe the original screen sequence. Run migrations before local use and
+verify the database target before running fixture or seed commands.

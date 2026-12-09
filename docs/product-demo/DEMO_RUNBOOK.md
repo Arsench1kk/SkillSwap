@@ -106,7 +106,7 @@ export SKILLSWAP_REHEARSAL_PASSWORD="$(openssl rand -hex 16)"
 export BETTER_AUTH_URL=http://localhost:3124 NEXT_PUBLIC_APP_URL=http://localhost:3124
 export SKILLSWAP_PRODUCT_DEMO=true SKILLSWAP_DATA_ORIGIN=rehearsal
 export AUTH_REQUIRE_EMAIL_VERIFICATION=false NEXT_TELEMETRY_DISABLED=1
-export SKILLSWAP_AI_MODE=demo
+export SKILLSWAP_AI_MODE=demo DEEPSEEK_API_KEY=''
 unset RESEND_API_KEY AUTH_EMAIL_FROM
 sh scripts/demo/new-rehearsal.sh defense_1 55467
 export DATABASE_URL=postgres://skillswap@127.0.0.1:55467/skillswap_demo_rehearsal_defense_1
@@ -191,3 +191,12 @@ normal sign-out and sign-in. Keep the password in your local environment.
   contain completed agreements, synthetic moderation decisions and simulated
   top-ups. The [defense script](DEFENSE.md) describes the ordered scenes and the
   [gap matrix](E10.1_GAP_CLOSURE.md) records outstanding evidence.
+
+## Review scope
+
+The commands above exercise the functional demo baseline. Keep the rehearsal
+database separate from Playwright and Vitest databases. Generate a new rehearsal
+suffix for a repeat run. See the [architecture](ARCHITECTURE.md) for the runtime
+boundary and the [acceptance record](ACCEPTANCE.md) for checked scenarios.
+Visual acceptance of E10.1 and the final E11 defense on the owner's device
+remain open.

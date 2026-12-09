@@ -56,3 +56,12 @@ window after the last scheduled lesson. These apply to the isolated course
 demo. Participants can open a simulated room before the scheduled time for
 the defense. A missed confirmation deadline preserves the reserve for review.
 The existing pilot windows continue to govern legacy private links.
+
+## E10.1 decisions for the handoff
+
+| ID | Decision | Consequence |
+| --- | --- | --- |
+| E10.1-D01 | Schedule against both published calendars and already booked lessons. | A slot outside regular hours needs an explicit proposal and recipient acknowledgement for that revision. Existing bookings still block a collision. |
+| E10.1-D02 | Store lesson plans and follow-up guidance privately per participant. | Reviews are private by default. Consent can contribute scores to public aggregates. A demo skill review and profile report go through the reviewer queue. |
+| E10.1-D03 | Separate synthetic analytics, observed rehearsal events and financial projections. | A reviewer records verified no-show separately from a dispute. The scenario calculator displays hypothetical gross revenue, costs and contribution. |
+| E10.1-D04 | Publish the functional baseline for review and pause further redesign. | The visual result and E11 remain open. The next landing, visual identity and six-person work split are separate decisions. |

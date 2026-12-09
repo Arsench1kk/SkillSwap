@@ -2,7 +2,10 @@
 
 Updated 2026-12-09. Branch `codex/product-demo`. Baseline checked at
 `bd9de9282db79e857128a632c3e1748f213e3a46`, GitHub `main` and the supplied
-atlas source. E00–E10 are complete. E11 is awaiting owner acceptance.
+atlas source. The v2 functional foundation is implemented and has local
+rehearsal evidence. The owner has not accepted the E10.1 visual result.
+E11 remains open. Further redesign is paused. The next landing and visual
+identity and the six-person work split are separate team decisions.
 
 | Task | Status | Verified result |
 | --- | --- | --- |
@@ -21,7 +24,7 @@ atlas source. E00–E10 are complete. E11 is awaiting owner acceptance.
 | E08–E09 | PASS | Referral and feedback rewards credited once. The protected dashboard changed with a real confirmation and kept seeded data distinct. |
 | E10 | PASS | Two fresh automated rehearsals, four viewport widths, three languages, production build, and isolated reset verified. |
 | E04/E07/E09 follow-up | PASS | DeepSeek interpreted an implicit Figma goal in one live browser request. The exact profile, draft, local matching, lesson guidance and learning progress were verified. |
-| E10.1 polish | VERIFIED LOCALLY | [Gap matrix](E10.1_GAP_CLOSURE.md), responsive UI, scheduling and settlement, revised analytics and visual recheck. |
+| E10.1 polish | FUNCTIONAL CHECKS PASSED · VISUAL NOT ACCEPTED | [Gap matrix](E10.1_GAP_CLOSURE.md), Chromium recheck, scheduling, settlement and analytics. Visual sign-off remains with the owner. |
 | E11 | IN_PROGRESS | Local candidate and talking points are available. Final live rehearsal on the defense device and owner acceptance are pending. |
 
 ## Baseline verification

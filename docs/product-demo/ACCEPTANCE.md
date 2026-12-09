@@ -51,3 +51,17 @@ plan's 300 SC example.
   [PROGRESS.md](PROGRESS.md).
 - The rehearsal used the current machine and Chromium. A separate defense
   device check and the owner's live acceptance are tracked under E11.
+
+## E10.1 handoff for team review
+
+The A01–A27 results document scoped local functional rehearsals. The E10.1
+snapshot `b99540a` passed 39 targeted Playwright tests and 409 Vitest tests
+with PostgreSQL. The final Wallet-to-lesson link had its own browser check.
+The checkout, DeepSeek fallback and old private-link routes have separate
+test evidence. A Chromium visual recheck covered 1440, 768, 390 and 360 px,
+plus selected keyboard and locale paths.
+
+**Visual acceptance:** E10.1 has not been accepted by the owner.
+**Final acceptance:** E11 is open. A full rehearsal on the owner's defense
+device and final sign-off remain pending. The earlier Live AI smoke used
+one authorized provider call. This publication made no new DeepSeek calls.

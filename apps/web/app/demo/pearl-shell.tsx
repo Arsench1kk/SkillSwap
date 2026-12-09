@@ -1,0 +1,461 @@
+"use client";
+
+import Link from "next/link";
+import {
+  ArrowLeftRight,
+  Bell,
+  CalendarDays,
+  ChartNoAxesCombined,
+  Check,
+  CircleHelp,
+  Compass,
+  Ellipsis,
+  Gift,
+  Home,
+  LogOut,
+  MessageCircle,
+  PanelLeft,
+  Settings,
+  ShieldCheck,
+  ShieldAlert,
+  Sparkles,
+  UserRound,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import {
+  Avatar,
+  PearlButton,
+  PearlDisclosure,
+  SkillCoinMark,
+  type AvatarProps,
+} from "@/components/pearl/primitives";
+import primitives from "@/components/pearl/pearl.module.css";
+import { useLanguage, useTranslations } from "@/src/i18n/provider";
+import { shellLabels } from "./pearl-shell-copy";
+import css from "./pearl-shell.module.css";
+
+const modes = ["expanded", "compact", "hidden"] as const;
+type SidebarMode = (typeof modes)[number];
+const layoutEvent = "skillswap:pearl-sidebar";
+type Nav = { id: string; label: string; icon: LucideIcon };
+type Account = Pick<AvatarProps, "image" | "portrait"> & {
+  id: string;
+  name: string;
+};
+
+export function isReviewerView(view: string | null): boolean {
+  return view === "trust" || view === "disputes" || view === "analytics";
+}
+
+function subscribeSidebar(listener: () => void) {
+  window.addEventListener("storage", listener);
+  window.addEventListener(layoutEvent, listener);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener(layoutEvent, listener);
+  };
+}
+
+function loadSidebar(key: string): SidebarMode {
+  try {
+    const stored = localStorage.getItem(key);
+    return stored === "compact" || stored === "hidden" ? stored : "expanded";
+  } catch {
+    return "expanded";
+  }
+}
+
+function activeView(view: string | null) {
+  if (view === "room" || view === "feedback") return "sessions";
+  if (view === "offer") return "exchanges";
+  if (view === "profile") return "me";
+  return view ?? "home";
+}
+
+function navHref(id: string) {
+  return id === "home" ? "/demo" : `/demo?view=${id}`;
+}
+
+export function PearlShell({
+  account,
+  available,
+  unread,
+  canReview,
+  view,
+  mainClassName,
+  children,
+  onSignOut,
+  signingOut,
+  rehearsalAvailable,
+}: {
+  account?: Account;
+  available?: number;
+  unread: number;
+  canReview: boolean;
+  view: string | null;
+  mainClassName?: string;
+  children: ReactNode;
+  onSignOut: () => void;
+  signingOut: boolean;
+  rehearsalAvailable: boolean;
+}) {
+  const t = useTranslations();
+  const { language } = useLanguage();
+  const labels = shellLabels(language);
+  const reviewer = canReview && isReviewerView(view);
+  const key = `skillswap:pearl-sidebar:${account?.id ?? "guest"}`;
+  const storedMode = useSyncExternalStore(
+    subscribeSidebar,
+    () => loadSidebar(key),
+    () => "expanded" as const,
+  );
+  const [volatileMode, setVolatileMode] = useState<{
+    key: string;
+    mode: SidebarMode;
+  }>();
+  const layout = volatileMode?.key === key ? volatileMode.mode : storedMode;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [keyboard, setKeyboard] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const moreTrigger = useRef<HTMLButtonElement>(null);
+  const current = activeView(view);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    function updateKeyboard() {
+      const field = document.activeElement;
+      const editing =
+        field instanceof HTMLElement &&
+        field.matches(
+          'textarea,input:not([type="checkbox"],[type="radio"],[type="button"],[type="submit"]),[contenteditable="true"]',
+        );
+      setKeyboard(
+        Boolean(
+          editing &&
+          viewport &&
+          viewport.scale === 1 &&
+          window.innerHeight - viewport.height > 120,
+        ),
+      );
+    }
+    viewport.addEventListener("resize", updateKeyboard);
+    document.addEventListener("focusin", updateKeyboard);
+    document.addEventListener("focusout", updateKeyboard);
+    return () => {
+      viewport.removeEventListener("resize", updateKeyboard);
+      document.removeEventListener("focusin", updateKeyboard);
+      document.removeEventListener("focusout", updateKeyboard);
+    };
+  }, []);
+
+  function chooseLayout(next: SidebarMode) {
+    try {
+      localStorage.setItem(key, next);
+      setVolatileMode(undefined);
+      window.dispatchEvent(new Event(layoutEvent));
+    } catch {
+      setVolatileMode({ key, mode: next });
+    }
+  }
+
+  const home: Nav = { id: "home", label: t("prototypeNavHome"), icon: Home };
+  const explore: Nav = { id: "explore", label: labels.explore, icon: Compass };
+  const match: Nav = {
+    id: "match",
+    label: t("demoMatchTitle"),
+    icon: Sparkles,
+  };
+  const sessions: Nav = {
+    id: "sessions",
+    label: t("demoSessionListTitle"),
+    icon: CalendarDays,
+  };
+  const messages: Nav = {
+    id: "messages",
+    label: t("demoMessageTitle"),
+    icon: MessageCircle,
+  };
+  const studentGroups: Nav[][] = [
+    [home, explore, match],
+    [
+      sessions,
+      { id: "exchanges", label: t("demoExchangeList"), icon: ArrowLeftRight },
+      messages,
+    ],
+    [
+      { id: "wallet", label: t("demoWalletTitle"), icon: Wallet },
+      { id: "rewards", label: t("demoRewardTitle"), icon: Gift },
+    ],
+  ];
+  const reviewerNav: Nav[] = [
+    { id: "trust", label: t("demoTrustTitle"), icon: ShieldCheck },
+    { id: "disputes", label: t("demoDisputeTitle"), icon: ShieldAlert },
+    {
+      id: "analytics",
+      label: t("demoAnalyticsTitle"),
+      icon: ChartNoAxesCombined,
+    },
+  ];
+  const launch: Nav[] = rehearsalAvailable
+    ? [{ id: "launch", label: t("demoLaunchOpen"), icon: ShieldCheck }]
+    : [];
+  const groups = reviewer
+    ? [reviewerNav]
+    : account
+      ? [...studentGroups, ...(canReview ? [[reviewerNav[0]]] : [])]
+      : [[home, explore, ...launch]];
+  const tabs = reviewer
+    ? reviewerNav
+    : account
+      ? [home, explore, sessions, messages]
+      : [home, explore, ...launch];
+  const moreItems = reviewer
+    ? [{ ...home, label: labels.student }]
+    : [
+        ...groups
+          .flat()
+          .filter((item) => !tabs.some((tab) => tab.id === item.id)),
+        ...(account
+          ? [{ id: "me", label: t("prototypeNavProfile"), icon: UserRound }]
+          : []),
+      ];
+  const routeLabel = groups.flat().find((item) => item.id === current)?.label;
+  const brand = (className: string) => (
+    <Link className={className} href="/" aria-label={t("brand")}>
+      {/* The mark and adjacent word together form the brand link. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={reviewer ? "/pearl/koi-reverse.svg" : "/pearl/koi-a.svg"}
+        width={34}
+        height={34}
+        alt=""
+      />
+      <span>{t("brand")}</span>
+    </Link>
+  );
+  function navItem({ id, label, icon: Icon }: Nav, drawerLink = false) {
+    return (
+      <Link
+        key={id}
+        className={css.navItem}
+        href={navHref(id)}
+        aria-current={id === current ? "page" : undefined}
+        onClick={drawerLink ? () => drawer.current?.close() : undefined}
+      >
+        <Icon size={20} aria-hidden="true" />
+        <span>{label}</span>
+      </Link>
+    );
+  }
+
+  return (
+    <div
+      className={`${primitives.scope} ${css.shell} skill-canvas`}
+      data-sidebar={layout}
+      data-reviewer={reviewer}
+      data-signed={Boolean(account)}
+      data-keyboard={keyboard}
+    >
+      <a className={css.skip} href="#demo-content">
+        {t("demoWorkspaceSkip")}
+      </a>
+      <aside className={css.sidebar}>
+        {brand(css.brand)}
+        <nav aria-label={t("workspaceNavigate")}>
+          {groups.map((group) => (
+            <div className={css.navGroup} key={group[0].id}>
+              {group.map((item) => navItem(item))}
+            </div>
+          ))}
+          {reviewer && (
+            <div className={css.navGroup}>
+              {navItem({ ...home, label: labels.student })}
+            </div>
+          )}
+        </nav>
+      </aside>
+      <div className={css.workspace}>
+        <header className={css.header}>
+          <div className={css.headerStart}>
+            <PearlDisclosure
+              className={css.sidebarControl}
+              label={labels.sidebar}
+              trigger={<PanelLeft size={20} aria-hidden="true" />}
+            >
+              {modes.map((mode) => (
+                <button
+                  type="button"
+                  className={css.menuItem}
+                  key={mode}
+                  aria-pressed={layout === mode}
+                  data-close-disclosure
+                  onClick={() => chooseLayout(mode)}
+                >
+                  {labels[mode]}{" "}
+                  {layout === mode && <Check size={17} aria-hidden="true" />}
+                </button>
+              ))}
+            </PearlDisclosure>
+            {brand(`${css.brand} ${css.headerBrand}`)}
+            <span className={css.breadcrumb}>
+              {reviewer && labels.reviewer}
+              {reviewer && routeLabel && " / "}
+              {routeLabel}
+            </span>
+          </div>
+          <div className={css.headerActions}>
+            {account ? (
+              <>
+                {!reviewer && (
+                  <Link
+                    className={css.balance}
+                    href={navHref("wallet")}
+                    aria-current={view === "wallet" ? "page" : undefined}
+                    aria-label={
+                      available === undefined
+                        ? t("demoWalletTitle")
+                        : `${t("demoWalletTitle")}, ${available} SC`
+                    }
+                  >
+                    <SkillCoinMark />
+                    {available !== undefined && <span>{available} SC</span>}
+                  </Link>
+                )}
+                {!reviewer && (
+                  <Link
+                    className={css.notification}
+                    href={navHref("notifications")}
+                    aria-current={view === "notifications" ? "page" : undefined}
+                    aria-label={
+                      unread
+                        ? `${t("demoInboxTitle")}, ${unread}`
+                        : t("demoInboxTitle")
+                    }
+                  >
+                    <Bell size={20} aria-hidden="true" />
+                    {unread > 0 && (
+                      <span aria-hidden="true">
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </Link>
+                )}
+                <PearlDisclosure
+                  label={t("demoSettingsAccount")}
+                  active={current === "me" || view === "settings"}
+                  trigger={
+                    <Avatar
+                      name={account.name}
+                      image={account.image}
+                      portrait={account.portrait}
+                    />
+                  }
+                >
+                  <p className={css.identity}>{account.name}</p>
+                  <Link className={css.menuItem} href={navHref("me")}>
+                    <UserRound size={18} aria-hidden="true" />
+                    {t("prototypeNavProfile")}
+                  </Link>
+                  <Link className={css.menuItem} href={navHref("settings")}>
+                    <Settings size={18} aria-hidden="true" />
+                    {t("demoSettings")}
+                  </Link>
+                  <div className={css.language}>
+                    <LanguageSwitcher />
+                  </div>
+                  <Link className={css.menuItem} href="/#questions">
+                    <CircleHelp size={18} aria-hidden="true" />
+                    {t("prototypeHelpTitle")}
+                  </Link>
+                  <button
+                    type="button"
+                    className={css.menuItem}
+                    disabled={signingOut}
+                    onClick={onSignOut}
+                  >
+                    <LogOut size={18} aria-hidden="true" />
+                    {t("prototypeSignOut")}
+                  </button>
+                </PearlDisclosure>
+              </>
+            ) : (
+              <>
+                <LanguageSwitcher />
+                <Link className={css.balance} href="/login?entry=demo">
+                  {t("onboardingLogIn")}
+                </Link>
+              </>
+            )}
+          </div>
+        </header>
+        <main
+          id="demo-content"
+          className={`${css.content} ${mainClassName ?? ""}`}
+          tabIndex={-1}
+        >
+          {children}
+        </main>
+      </div>
+      <nav className={css.bottom} aria-label={t("workspaceNavigate")}>
+        {tabs.map((item) => navItem(item))}
+        {moreItems.length > 0 && (
+          <button
+            type="button"
+            ref={moreTrigger}
+            className={css.navItem}
+            aria-haspopup="dialog"
+            aria-controls="pearl-more"
+            aria-expanded={moreOpen}
+            aria-current={
+              moreItems.some((item) => item.id === current) ? "page" : undefined
+            }
+            onClick={() => {
+              drawer.current?.showModal();
+              setMoreOpen(true);
+            }}
+          >
+            <Ellipsis size={20} aria-hidden="true" />
+            <span>{t("demoWorkspaceMore")}</span>
+          </button>
+        )}
+      </nav>
+      <dialog
+        id="pearl-more"
+        className={css.drawer}
+        ref={drawer}
+        aria-labelledby="pearl-more-title"
+        onClose={() => {
+          setMoreOpen(false);
+          moreTrigger.current?.focus();
+        }}
+      >
+        <div className={css.drawerHeading}>
+          <h2 id="pearl-more-title">{t("demoWorkspaceMore")}</h2>
+          <form method="dialog">
+            <PearlButton
+              type="submit"
+              variant="quiet"
+              aria-label={labels.close}
+            >
+              <X size={20} aria-hidden="true" />
+            </PearlButton>
+          </form>
+        </div>
+        <nav aria-label={t("demoWorkspaceMore")}>
+          {moreItems.map((item) => navItem(item, true))}
+        </nav>
+      </dialog>
+    </div>
+  );
+}

@@ -1,9 +1,13 @@
-import styles from "./demo-workspace.module.css";
+import { Avatar } from "@/components/pearl/primitives";
 
-const portraits: Record<string, string> = {
+const portraits: Record<string, "aisha" | "arsen"> = {
   "Aisha Demo": "aisha",
   "Arsen Demo": "arsen",
 };
+
+export function demoPortrait(name: string) {
+  return Object.hasOwn(portraits, name) ? portraits[name] : undefined;
+}
 
 export function DemoAvatar({
   name,
@@ -12,28 +16,7 @@ export function DemoAvatar({
   name: string;
   synthetic?: boolean;
 }) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0])
-    .join("")
-    .toLocaleUpperCase();
-  const tone =
-    Array.from(name).reduce(
-      (sum, letter) => sum + (letter.codePointAt(0) ?? 0),
-      0,
-    ) % 3;
-  const portrait = synthetic ? portraits[name] : undefined;
-  return portrait ? (
-    <span
-      className={styles.personPhoto}
-      data-portrait={portrait}
-      aria-hidden="true"
-    />
-  ) : (
-    <span className={styles.personAvatar} data-tone={tone} aria-hidden="true">
-      {initials}
-    </span>
+  return (
+    <Avatar name={name} portrait={synthetic ? demoPortrait(name) : undefined} />
   );
 }

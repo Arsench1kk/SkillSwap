@@ -1,5 +1,12 @@
 "use client";
 
+import { Avatar, SkillCoinMark } from "@/components/pearl/primitives";
+import { ArrowRight, MessageCircle } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import {
+  agreementDecision,
+  agreementQueue,
+} from "./demo-exchange-presentation";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
@@ -27,9 +34,9 @@ import styles from "./demo-exchange.module.css";
 
 const listHref = "/demo?view=exchanges";
 const filters = [
-  ["all", "demoExchangeAll"],
-  ["incoming", "demoExchangeIncoming"],
-  ["outgoing", "demoExchangeOutgoing"],
+  ["all", "inboxAll"],
+  ["needsReply", "inboxReply"],
+  ["awaitingPartner", "inboxWait"],
   ["active", "demoExchangeActive"],
   ["history", "demoExchangeHistory"],
 ] as const;
@@ -51,28 +58,9 @@ function byScheduledTime(lessons: DemoExchange["lessons"]) {
 }
 
 function filterExchanges(exchanges: DemoExchange[], filter: ListFilter) {
-  return exchanges.filter((exchange) => {
-    switch (filter) {
-      case "incoming":
-        return exchange.status === "proposed" && exchange.needsDecision;
-      case "outgoing":
-        return exchange.status === "proposed" && !exchange.needsDecision;
-      case "active":
-        return (
-          isActive(exchange) ||
-          exchange.status === "disputed" ||
-          (exchange.status === "proposed" && Boolean(exchange.deadlineAt))
-        );
-      case "history":
-        return (
-          exchange.status !== "proposed" &&
-          !isActive(exchange) &&
-          exchange.status !== "disputed"
-        );
-      default:
-        return true;
-    }
-  });
+  return exchanges
+    .filter((e) => filter === "all" || agreementQueue(e)[filter])
+    .sort((a, b) => agreementQueue(a).priority - agreementQueue(b).priority);
 }
 
 export function DemoExchanges({ id }: { id?: string }) {
@@ -82,11 +70,32 @@ export function DemoExchanges({ id }: { id?: string }) {
     : "/api/demo/exchanges";
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<ExchangeResult>();
-  const [filter, setFilter] = useState<ListFilter>("all");
+  const params = useSearchParams();
+  const filter =
+    filters.find(([value]) => value === params.get("filter"))?.[0] ?? "all";
+  const returnTo = filter === "all" ? listHref : listHref + "&filter=" + filter;
+  function setFilter(value: ListFilter) {
+    const url = new URL(location.href);
+    if (value === "all") url.searchParams.delete("filter");
+    else url.searchParams.set("filter", value);
+    window.history.replaceState(null, "", url);
+  }
   const current =
     result?.endpoint === endpoint && result.attempt === attempt
       ? result.exchanges
       : undefined;
+
+  const previousDetail = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (id) previousDetail.current = id;
+    else if (current && previousDetail.current) {
+      const row = document.getElementById(
+        "exchange-row-" + previousDetail.current,
+      );
+      (row ?? document.getElementById("demo-exchanges-title"))?.focus();
+      previousDetail.current = undefined;
+    }
+  }, [current, id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -123,24 +132,19 @@ export function DemoExchanges({ id }: { id?: string }) {
 
   return (
     <section className={fields.screen} aria-labelledby="demo-exchanges-title">
-      <header className={workspace.lead}>
+      <header className={styles.screenHeader}>
         <div className={styles.headingText}>
-          <h1 id="demo-exchanges-title">
+          <h1
+            className={id && current?.[0] ? styles.sr : undefined}
+            id="demo-exchanges-title"
+            tabIndex={-1}
+          >
             {t(id ? "demoExchangeDetail" : "demoExchangeList")}
           </h1>
-          {!id && <p>{t("demoExchangeListIntro")}</p>}
         </div>
         <div className={fields.actions}>
-          {id && current?.[0] && (
-            <Link
-              className={workspace.secondary}
-              href={`/demo?view=messages&exchange=${encodeURIComponent(id)}`}
-            >
-              {t("demoMessageTitle")}
-            </Link>
-          )}
           {id && (
-            <Link className={workspace.secondary} href={listHref}>
+            <Link className={workspace.secondary} href={returnTo}>
               {t("demoExchangeBack")}
             </Link>
           )}
@@ -203,11 +207,21 @@ export function DemoExchanges({ id }: { id?: string }) {
 }
 
 function ExchangeState({ exchange }: { exchange: DemoExchange }) {
-  const t = useTranslations();
+  const t = useExchangeCopy();
+  const q = agreementQueue(exchange);
+  const label = q.needsReply
+    ? exchange.cancellation === "requested_by_partner"
+      ? "inboxCancel"
+      : "inboxMine"
+    : q.awaitingPartner
+      ? exchange.cancellation === "requested_by_you"
+        ? "inboxCancelWait"
+        : "inboxPartner"
+      : exchangeStatusLabels[exchange.status];
   return (
-    <p className={styles.status} data-status={exchange.status}>
-      {t(exchangeStatusLabels[exchange.status])}
-    </p>
+    <span className={styles.queueState} data-reply={q.needsReply}>
+      {t(label)}
+    </span>
   );
 }
 
@@ -220,8 +234,7 @@ function ExchangeList({
   filter: ListFilter;
   onFilter: (filter: ListFilter) => void;
 }) {
-  const { language } = useLanguage();
-  const t = useTranslations();
+  const t = useExchangeCopy();
   const visible = filterExchanges(exchanges, filter);
 
   return (
@@ -238,6 +251,27 @@ function ExchangeList({
               className={workspace.secondary}
               type="button"
               aria-pressed={value === filter}
+              onFocus={(e) =>
+                e.currentTarget.scrollIntoView({
+                  block: "nearest",
+                  inline: "nearest",
+                })
+              }
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                e.preventDefault();
+                const next =
+                  (filters.findIndex(([v]) => v === value) +
+                    (e.key === "ArrowLeft" ? -1 : 1) +
+                    filters.length) %
+                  filters.length;
+                (
+                  e.currentTarget.parentElement?.children[
+                    next
+                  ] as HTMLButtonElement
+                )?.focus();
+                onFilter(filters[next][0]);
+              }}
               onClick={() => onFilter(value)}
             >
               {t(label)}
@@ -262,52 +296,29 @@ function ExchangeList({
         </div>
       )}
       {visible.length > 0 && (
-        <ul className={fields.profileList}>
-          {visible.map((exchange) => {
-            const nextLesson = byScheduledTime(exchange.lessons).find(
-              (lesson) =>
-                lesson.status === "scheduled" ||
-                lesson.status === "started" ||
-                lesson.status === "awaiting",
-            );
-            return (
-              <li className={workspace.panel} key={exchange.id}>
-                <div className={styles.summaryRow}>
-                  <h2>{exchange.partner}</h2>
-                  <ExchangeState exchange={exchange} />
-                </div>
-                <p>
-                  {t(
-                    exchange.kind === "SWAP"
-                      ? "demoMatchSwap"
-                      : "demoMatchLesson",
-                  )}{" "}
-                  · {exchange.lessons.map(({ skill }) => skill).join(" / ")}
-                </p>
-                {exchange.needsDecision && exchange.status === "proposed" && (
-                  <p className={fields.hint}>{t("demoExchangeYourDecision")}</p>
-                )}
-                {isActive(exchange) && nextLesson && (
-                  <time dateTime={nextLesson.startsAt} className={fields.hint}>
-                    {formatKazakhstanTime(
-                      new Date(nextLesson.startsAt),
-                      language,
-                    )}
-                  </time>
-                )}
-                <p>
-                  {t("demoExchangeYourReserve")} ·{" "}
-                  <strong>{exchange.held} SC</strong>
-                </p>
-                <Link
-                  href={exchangeHref(exchange.id)}
-                  className={workspace.secondary}
-                >
-                  {t("demoExchangeView")}
-                </Link>
-              </li>
-            );
-          })}
+        <ul className={styles.inbox}>
+          {visible.map((exchange) => (
+            <li key={exchange.id}>
+              <Link
+                id={"exchange-row-" + exchange.id}
+                className={styles.inboxRow}
+                href={
+                  exchangeHref(exchange.id) +
+                  (filter === "all" ? "" : "&filter=" + filter)
+                }
+              >
+                <Avatar name={exchange.partner} />
+                <span>
+                  <strong>{exchange.partner}</strong>
+                  <small>
+                    {exchange.lessons.map((l) => l.skill).join(" ⇄ ")}
+                  </small>
+                </span>
+                <ExchangeState exchange={exchange} />
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
     </>
@@ -364,6 +375,14 @@ function ExchangeDetail({
   const [exceptionRevision, setExceptionRevision] = useState(0);
   const [error, setError] = useState<ExchangeMessageKey>();
   const inFlight = useRef(false);
+  const panel = useRef<HTMLElement>(null);
+  const editorTrigger = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (form)
+      panel.current
+        ?.querySelector<HTMLElement>("form textarea, form input, form button")
+        ?.focus();
+  }, [form]);
   const active = isActive(exchange);
   const proposed = exchange.status === "proposed";
   const delivered = exchange.lessons.some(
@@ -371,7 +390,8 @@ function ExchangeDetail({
   );
   const cancelRequested = exchange.cancellation !== "none";
   const canChangeTimes = active && !delivered && !cancelRequested;
-  const renegotiating = proposed && exchange.deadlineAt !== null;
+  const decision = agreementDecision(exchange);
+  const renegotiating = decision.previouslyFunded;
   const canCancelProposal =
     proposed && !renegotiating && !exchange.needsDecision;
   const canCancel =
@@ -386,16 +406,52 @@ function ExchangeDetail({
   );
   const consent = exceptionRevision === exchange.revision;
   const result = exchange.financialResult;
-  const nextLesson = byScheduledTime(exchange.lessons).find(
-    ({ status }) => status !== "confirmed" && status !== "cancelled",
-  );
+
   const resolution =
     exchange.resolution && Object.hasOwn(resolutionLabels, exchange.resolution)
       ? resolutionLabels[exchange.resolution as keyof typeof resolutionLabels]
       : undefined;
 
+  const financialDecision =
+    proposed ||
+    cancelRequested ||
+    exchange.status === "disputed" ||
+    form === "dispute" ||
+    form === "reschedule";
+  const financialTerms = (
+    <>
+      {" "}
+      <strong className={styles.money}>
+        <SkillCoinMark />
+        {t(
+          exchange.kind === "LESSON"
+            ? "demoExchangeLessonCost"
+            : exchange.held === exchange.cost &&
+                exchange.partnerHeld === exchange.cost
+              ? "agreeBoth"
+              : "demoExchangePerStudent",
+        )}{" "}
+        · {exchange.cost} SC
+      </strong>
+      {!(
+        exchange.kind === "SWAP" &&
+        exchange.held === exchange.cost &&
+        exchange.partnerHeld === exchange.cost
+      ) && (
+        <p>
+          {t("demoExchangeYourReserve")} · {exchange.held} SC
+          <br />
+          {exchange.partner} ·{" "}
+          {exchange.partnerHeld === undefined
+            ? t("agreeMissing")
+            : exchange.partnerHeld + " SC"}
+        </p>
+      )}
+    </>
+  );
+
   async function act(body: ExchangeAction) {
-    if (inFlight.current) return;
+    if (inFlight.current || error === "demoExchangeChangedError") return;
     inFlight.current = true;
     setPending(true);
     setError(undefined);
@@ -409,7 +465,9 @@ function ExchangeDetail({
         },
       );
       if (!response.ok) {
-        setError(await exchangeError(response));
+        const message = await exchangeError(response);
+        setError(message);
+        if (message === "demoExchangeChangedError") setExceptionRevision(0);
         return;
       }
       const { exchange: updated } = (await response.json()) as {
@@ -426,361 +484,300 @@ function ExchangeDetail({
   }
 
   function open(next: DetailForm | null) {
+    if (error === "demoExchangeChangedError") return;
+    if (next && document.activeElement instanceof HTMLButtonElement)
+      editorTrigger.current = document.activeElement;
+    if (!next) requestAnimationFrame(() => editorTrigger.current?.focus());
     setForm(next);
     setError(undefined);
   }
 
   return (
     <>
-      <article className={workspace.panel}>
-        <header className={styles.summaryRow}>
-          <div className={styles.headingText}>
-            <h2>{exchange.partner}</h2>
-            <p className={fields.hint}>
+      <article className={styles.agreement}>
+        <header className={styles.identity}>
+          <Avatar name={exchange.partner} />
+          <div>
+            <small>
               {t(
                 exchange.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson",
               )}
-            </p>
+            </small>
+            <h2 className={styles.partnerName}>{exchange.partner}</h2>
+            <ExchangeState exchange={exchange} />
           </div>
-          <ExchangeState exchange={exchange} />
-        </header>
-        <div className={styles.people}>
-          <dl>
-            <dt>{t("demoExchangeYourSide")}</dt>
-            <dd>{exchange.self ?? t("demoExchangeYourSide")}</dd>
-            <dd className={styles.reserveCaption}>
-              {t("demoWorkspaceReserved")} · <strong>{exchange.held} SC</strong>
-            </dd>
-          </dl>
-          <dl>
-            <dt>{t("demoExchangePartnerSide")}</dt>
-            <dd>{exchange.partner}</dd>
-            <dd className={styles.reserveCaption}>
-              {t("demoWorkspaceReserved")} ·{" "}
-              <strong>{exchange.partnerHeld ?? 0} SC</strong>
-            </dd>
-          </dl>
-        </div>
-        <p className={styles.price}>
-          <strong>{exchange.cost} SC</strong>
-          {" · "}
-          {t(
-            exchange.kind === "SWAP"
-              ? "demoExchangePerStudent"
-              : "demoExchangeLessonCost",
-          )}
-        </p>
-        {exchange.goal && (
-          <div>
-            <h3 className={styles.factHeading}>{t("demoMatchGoal")}</h3>
-            <p>{exchange.goal}</p>
-          </div>
-        )}
-        {proposed && !renegotiating && (
-          <p className={fields.hint}>
-            {t("demoExchangeOfferExpires")} ·{" "}
-            <time dateTime={exchange.expiresAt}>
-              {formatKazakhstanTime(new Date(exchange.expiresAt), language)}
-            </time>
-          </p>
-        )}
-        {exchange.deadlineAt &&
-          (active || proposed || exchange.status === "disputed") && (
-            <p className={fields.hint}>
-              {t("demoExchangeDeadline")} ·{" "}
-              <time dateTime={exchange.deadlineAt}>
-                {formatKazakhstanTime(new Date(exchange.deadlineAt), language)}
-              </time>
-            </p>
-          )}
-        {(proposed || (active && nextLesson)) && (
-          <aside className={styles.next}>
-            <h3 className={styles.factHeading}>{t("demoExchangeNext")}</h3>
-            <p>
-              {t(
-                proposed
-                  ? exchange.needsDecision
-                    ? "demoExchangeYourDecision"
-                    : "demoExchangeWaiting"
-                  : "demoExchangeNextMeet",
-              )}
-            </p>
-          </aside>
-        )}
-        <details className={styles.agreementRules}>
-          <summary>{t("demoWorkspaceGuarantee")}</summary>
-          <p>
-            {t(
-              exchange.kind === "SWAP"
-                ? "demoExchangeSwapTerms"
-                : "demoExchangeLessonTerms",
-            )}
-          </p>
-          <p>{t("demoExchangeAfterReport")}</p>
-        </details>
-        {cancelRequested && (active || proposed) && (
-          <p>
-            {t(
-              exchange.cancellation === "requested_by_you"
-                ? "demoExchangeCancelWaiting"
-                : "demoExchangeCancelIncoming",
-            )}
-          </p>
-        )}
-        {exchange.status === "completed" && (
-          <p>
-            {t(
-              exchange.kind === "SWAP"
-                ? "demoExchangeSwapSettled"
-                : "demoExchangeLessonSettled",
-            )}
-          </p>
-        )}
-        {result && (
-          <section
-            className={styles.result}
-            aria-labelledby="demo-exchange-financial-result"
+          <Link
+            className={styles.message}
+            aria-label={t("agreeMessage")}
+            href={
+              "/demo?view=messages&exchange=" + encodeURIComponent(exchange.id)
+            }
           >
-            <h3 id="demo-exchange-financial-result">
-              {t("demoExchangeResult")}
-            </h3>
-            <dl>
-              {result.returned > 0 && (
-                <div>
-                  <dt>{t("demoExchangeReturned")}</dt>
-                  <dd>+{result.returned} SC</dd>
-                </div>
-              )}
-              {result.bonus > 0 && (
-                <div>
-                  <dt>{t("demoExchangeBonus")}</dt>
-                  <dd>+{result.bonus} SC</dd>
-                </div>
-              )}
-              {result.transfer !== 0 && (
-                <div>
-                  <dt>
-                    {t(
-                      result.transfer > 0
-                        ? "demoExchangeTransferIn"
-                        : "demoExchangeTransferOut",
-                    )}
-                  </dt>
-                  <dd>
-                    {result.transfer > 0 ? "+" : "−"}
-                    {Math.abs(result.transfer)} SC
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </section>
-        )}
-        <div className={fields.actions}>
-          <Link href="/demo?view=wallet" className={workspace.secondary}>
-            {t("demoWalletTitle")}
+            <MessageCircle size={20} />
           </Link>
-          <button
-            type="button"
-            className={workspace.secondary}
-            disabled={pending}
-            onClick={onRefresh}
+        </header>
+        <div className={styles.columns}>
+          <section>
+            <h2>
+              {t(
+                decision.revised ? "agreeSchedule" : "demoExchangeLessonTimes",
+              )}
+            </h2>
+            {proposed && !decision.revised && (
+              <p>
+                {t("demoMatchGoal")} · {exchange.goal}
+              </p>
+            )}
+            <ol className={styles.agreementPages}>
+              {byScheduledTime(exchange.lessons).map((lesson) => (
+                <li key={lesson.id}>
+                  <div>
+                    <small>
+                      {t(
+                        lesson.role === "teach"
+                          ? "demoWorkspaceYouTeach"
+                          : "demoWorkspaceYouLearn",
+                      )}
+                    </small>
+                    <strong>{lesson.skill}</strong>
+                  </div>
+                  <div>
+                    <time dateTime={lesson.startsAt}>
+                      {formatKazakhstanTime(
+                        new Date(lesson.startsAt),
+                        language,
+                      )}
+                    </time>
+                    {lesson.outsideAvailability && (
+                      <small>{t("demoScheduleExceptionBadge")}</small>
+                    )}
+                    {(active || lesson.status === "confirmed") &&
+                      lesson.status !== "cancelled" && (
+                        <>
+                          <small>
+                            {t(exchangeLessonLabels[lesson.status])}
+                          </small>
+                          <Link href={roomHref(exchange.id, lesson.id)}>
+                            {t("demoExchangeOpenRoom")}
+                          </Link>
+                        </>
+                      )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <small>{t("demoSessionDuration")}</small>
+          </section>
+          <section
+            ref={panel}
+            aria-busy={pending}
+            className={styles.decision}
+            hidden={!financialDecision && !form && !canChangeTimes && !error}
           >
-            {t("demoExchangeRefresh")}
-          </button>
-        </div>
-      </article>
-
-      <section
-        className={workspace.panel}
-        aria-labelledby="demo-exchange-lessons"
-      >
-        <h2 id="demo-exchange-lessons">{t("demoExchangeLessons")}</h2>
-        <ol className={styles.timeline}>
-          {byScheduledTime(exchange.lessons).map((lesson, index) => {
-            const proposalStatus =
-              proposed ||
-              exchange.status === "declined" ||
-              exchange.status === "expired" ||
-              exchange.status === "cancelled";
-            return (
-              <li className={styles.timelineRow} key={lesson.id}>
-                <div className={styles.lessonMarker} aria-hidden="true">
-                  {index + 1}
-                </div>
-                <div>
-                  <h3 className={styles.factHeading}>
-                    {t(
-                      lesson.role === "teach"
-                        ? "demoWorkspaceYouTeach"
-                        : "demoWorkspaceYouLearn",
-                    )}{" "}
-                    · {lesson.skill}
-                  </h3>
-                  <time dateTime={lesson.startsAt} className={fields.hint}>
-                    {formatKazakhstanTime(new Date(lesson.startsAt), language)}
-                  </time>
-                  {lesson.outsideAvailability && (
-                    <span className={styles.outsideTime}>
-                      {t("demoScheduleExceptionBadge")}
-                    </span>
-                  )}
-                </div>
-                <p
-                  className={styles.status}
-                  data-status={proposalStatus ? exchange.status : lesson.status}
-                >
+            <h2 className={styles.sr}>{t("demoExchangeActions")}</h2>
+            {financialDecision && financialTerms}
+            {proposed && (
+              <>
+                <p>
+                  {t(renegotiating ? "agreeHeld" : "demoExchangeSendTerms")}
+                </p>
+                <p>
                   {t(
-                    proposalStatus
-                      ? exchangeStatusLabels[exchange.status]
-                      : exchangeLessonLabels[lesson.status],
+                    exchange.kind === "SWAP"
+                      ? "agreeReturn"
+                      : "demoExchangeLessonTerms",
                   )}
                 </p>
-                {(active || lesson.status === "confirmed") &&
-                  lesson.status !== "cancelled" && (
-                    <Link
-                      className={workspace.secondary}
-                      href={roomHref(exchange.id, lesson.id)}
-                    >
-                      {t("demoExchangeOpenRoom")}
-                    </Link>
-                  )}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      {(canDecide || canCancel || canDispute) && (
-        <section
-          className={workspace.panel}
-          aria-labelledby="demo-exchange-actions"
-          aria-busy={pending}
-        >
-          <h2 id="demo-exchange-actions">{t("demoExchangeActions")}</h2>
-          {canDecide && !renegotiating && (
-            <p className={fields.hint}>{t("demoExchangeSendTerms")}</p>
-          )}
-          {canDecide && proposedException && (
-            <label className={styles.exception}>
-              <input
-                type="checkbox"
-                checked={consent}
-                disabled={pending}
-                onChange={(event) =>
-                  setExceptionRevision(
-                    event.target.checked ? exchange.revision : 0,
-                  )
-                }
-              />
-              <strong>{t("demoScheduleAcceptException")}</strong>
-            </label>
-          )}
-          <div className={fields.actions}>
-            {canDecide && (
-              <>
-                <button
-                  className={workspace.primary}
-                  type="button"
-                  disabled={pending || (proposedException && !consent)}
-                  onClick={() =>
-                    void act({
-                      action: "accept",
-                      revision: exchange.revision,
-                      acknowledgeOutsideAvailability: consent || undefined,
-                    })
-                  }
-                >
-                  {t("demoExchangeAccept")}
-                </button>
-                <button
-                  className={workspace.secondary}
-                  type="button"
-                  disabled={pending}
-                  aria-expanded={form === "counter"}
-                  onClick={() => open(form === "counter" ? null : "counter")}
-                >
-                  {t("demoExchangeCounter")}
-                </button>
-                <button
-                  className={workspace.secondary}
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    void act({ action: "decline", revision: exchange.revision })
-                  }
-                >
-                  {t("demoExchangeDecline")}
-                </button>
+                <small>
+                  {t("demoExchangeOfferExpires")} ·{" "}
+                  {formatKazakhstanTime(new Date(exchange.expiresAt), language)}
+                </small>
               </>
             )}
-            {canChangeTimes && (
+            {exchange.status === "disputed" && (
+              <p>{t("demoExchangeDisputeHeld")}</p>
+            )}
+            {exchange.cancellation === "requested_by_partner" && (
+              <p>{t("agreeCancelEffect")}</p>
+            )}
+            {canDecide && !form && proposedException && (
+              <label className={styles.exception}>
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  disabled={pending}
+                  onChange={(event) =>
+                    setExceptionRevision(
+                      event.target.checked ? exchange.revision : 0,
+                    )
+                  }
+                />
+                <strong>{t("demoScheduleAcceptException")}</strong>
+              </label>
+            )}
+            <div className={fields.actions}>
+              {canDecide && (
+                <>
+                  {!form && (
+                    <button
+                      className={
+                        exchange.cancellation === "requested_by_partner"
+                          ? workspace.secondary
+                          : workspace.primary
+                      }
+                      type="button"
+                      disabled={
+                        pending ||
+                        error === "demoExchangeChangedError" ||
+                        (proposedException && !consent)
+                      }
+                      onClick={() =>
+                        void act({
+                          action: "accept",
+                          revision: exchange.revision,
+                          acknowledgeOutsideAvailability: consent || undefined,
+                        })
+                      }
+                    >
+                      {t(decision.revised ? "agreeNew" : "demoExchangeAccept")}
+                    </button>
+                  )}
+                  <button
+                    className={workspace.secondary}
+                    type="button"
+                    disabled={pending}
+                    aria-expanded={form === "counter"}
+                    onClick={() => open(form === "counter" ? null : "counter")}
+                  >
+                    {t("demoExchangeCounter")}
+                  </button>
+                </>
+              )}
+              {canChangeTimes && (
+                <button
+                  className={workspace.secondary}
+                  type="button"
+                  disabled={pending}
+                  aria-expanded={form === "reschedule"}
+                  onClick={() =>
+                    open(form === "reschedule" ? null : "reschedule")
+                  }
+                >
+                  {t("demoExchangeReschedule")}
+                </button>
+              )}
+            </div>
+            {canCancel &&
+              exchange.cancellation === "requested_by_partner" &&
+              !form && (
+                <button
+                  className={workspace.primary}
+                  disabled={pending}
+                  onClick={() => {
+                    if (window.confirm(t("demoExchangeCancelConfirm") + "?"))
+                      void act({ action: "cancel" });
+                  }}
+                >
+                  {t("demoExchangeCancelConfirm")}
+                </button>
+              )}
+            {form && (
+              <ActionForm
+                key={`${form}/${exchange.revision}`}
+                exchange={exchange}
+                form={form}
+                pending={pending}
+                onSubmit={(body) => void act(body)}
+                onInvalid={setError}
+              />
+            )}
+            {error && (
+              <p className={fields.error} role="alert">
+                {t(error)}
+              </p>
+            )}
+            {pending && <p role="status">{t("demoProfileSaving")}</p>}
+            {(error || form) && (
               <button
-                className={workspace.secondary}
                 type="button"
+                className={workspace.secondary}
                 disabled={pending}
-                aria-expanded={form === "reschedule"}
-                onClick={() =>
-                  open(form === "reschedule" ? null : "reschedule")
-                }
+                onClick={error ? onRefresh : () => open(null)}
               >
-                {t("demoExchangeReschedule")}
+                {t(error ? "demoExchangeRefresh" : "prototypeCancel")}
               </button>
             )}
-            {canCancel && (
-              <button
-                className={workspace.secondary}
-                type="button"
-                disabled={pending}
-                onClick={() => void act({ action: "cancel" })}
+          </section>
+        </div>
+        <details>
+          <summary>{t("agreeTerms")}</summary>
+          {!financialDecision && financialTerms}
+          {result &&
+            (result.returned || result.bonus || result.transfer) !== 0 && (
+              <section
+                className={styles.result}
+                aria-labelledby="demo-exchange-financial-result"
               >
-                {t(
-                  canCancelProposal
-                    ? "demoExchangeCancelProposal"
-                    : exchange.cancellation === "requested_by_partner"
-                      ? "demoExchangeCancelConfirm"
-                      : "demoExchangeCancelAsk",
-                )}
-              </button>
+                <h3 id="demo-exchange-financial-result">
+                  {t("demoExchangeResult")}
+                </h3>
+                <dl>
+                  {result.returned > 0 && (
+                    <div>
+                      <dt>{t("demoExchangeReturned")}</dt>
+                      <dd>+{result.returned} SC</dd>
+                    </div>
+                  )}
+                  {result.bonus > 0 && (
+                    <div>
+                      <dt>{t("demoExchangeBonus")}</dt>
+                      <dd>+{result.bonus} SC</dd>
+                    </div>
+                  )}
+                  {result.transfer !== 0 && (
+                    <div>
+                      <dt>
+                        {t(
+                          result.transfer > 0
+                            ? "demoExchangeTransferIn"
+                            : "demoExchangeTransferOut",
+                        )}
+                      </dt>
+                      <dd>
+                        {result.transfer > 0 ? "+" : "−"}
+                        {Math.abs(result.transfer)} SC
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
             )}
-            {canDispute && (
-              <button
-                className={workspace.secondary}
-                type="button"
-                disabled={pending}
-                aria-expanded={form === "dispute"}
-                onClick={() => open(form === "dispute" ? null : "dispute")}
-              >
-                {t("demoExchangeReport")}
-              </button>
-            )}
-          </div>
-          {form && (
-            <ActionForm
-              key={`${form}/${exchange.revision}`}
-              exchange={exchange}
-              form={form}
-              pending={pending}
-              onSubmit={(body) => void act(body)}
-              onInvalid={setError}
-            />
-          )}
-          {error && (
-            <p className={fields.error} role="alert">
-              {t(error)}
+
+          <p>
+            {t(
+              exchange.isInitiator
+                ? "demoExchangeOutgoing"
+                : "demoExchangeIncoming",
+            )}{" "}
+          </p>
+          {(!proposed || decision.revised) && (
+            <p>
+              {t("demoMatchGoal")} · {exchange.goal}
             </p>
           )}
-          {pending && <p role="status">{t("demoProfileSaving")}</p>}
-        </section>
-      )}
-
-      {!!exchange.history?.length && (
-        <section
-          className={workspace.panel}
-          aria-labelledby="demo-exchange-history"
-        >
-          <h2 id="demo-exchange-history">{t("demoExchangeActivity")}</h2>
+          {exchange.deadlineAt && (
+            <p>
+              {t("demoExchangeDeadline")} ·{" "}
+              {formatKazakhstanTime(new Date(exchange.deadlineAt), language)}
+            </p>
+          )}
+          <Link href="/demo?view=wallet">{t("demoWalletTitle")}</Link>
+        </details>
+        <details>
+          <summary>{t("agreeHistory")}</summary>
+          {!exchange.history?.length && <p>{t("agreeEmpty")}</p>}{" "}
           <ol className={styles.activity}>
-            {exchange.history.map(
+            {exchange.history?.map(
               ({ id, event, occurredAt, revision, sessionId }) => {
                 const lesson = exchange.lessons.find(
                   ({ id }) => id === sessionId,
@@ -800,31 +797,78 @@ function ExchangeDetail({
               },
             )}
           </ol>
-        </section>
-      )}
+        </details>
+        {(canDecide || canCancel || canDispute) && (
+          <details>
+            <summary>{t("agreeOther")}</summary>
+            <div className={fields.actions}>
+              {canDecide && (
+                <button
+                  disabled={pending}
+                  onClick={() => {
+                    if (window.confirm(t("demoExchangeDecline") + "?"))
+                      void act({
+                        action: "decline",
+                        revision: exchange.revision,
+                      });
+                  }}
+                >
+                  {t("demoExchangeDecline")}
+                </button>
+              )}
+              {canCancel &&
+                exchange.cancellation !== "requested_by_partner" && (
+                  <button
+                    disabled={pending}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          t(
+                            canCancelProposal
+                              ? "demoExchangeCancelProposal"
+                              : "demoExchangeCancelAsk",
+                          ) + "?",
+                        )
+                      )
+                        void act({ action: "cancel" });
+                    }}
+                  >
+                    {t(
+                      canCancelProposal
+                        ? "demoExchangeCancelProposal"
+                        : "demoExchangeCancelAsk",
+                    )}
+                  </button>
+                )}
+              {canDispute && (
+                <button disabled={pending} onClick={() => open("dispute")}>
+                  {t("demoExchangeReport")}
+                </button>
+              )}
+            </div>
+          </details>
+        )}
+        {exchange.dispute && (
+          <section
+            className={workspace.panel}
+            aria-labelledby="demo-exchange-dispute"
+          >
+            <h2 id="demo-exchange-dispute">{t("demoExchangeDispute")}</h2>
 
-      {exchange.dispute && (
-        <section
-          className={workspace.panel}
-          aria-labelledby="demo-exchange-dispute"
-        >
-          <h2 id="demo-exchange-dispute">{t("demoExchangeDispute")}</h2>
-          {exchange.status === "disputed" && (
-            <p>{t("demoExchangeDisputeHeld")}</p>
-          )}
-          <h3 className={styles.factHeading}>{t("demoExchangeReason")}</h3>
-          <p>{exchange.dispute.reason || t("demoExchangeDeadlinePassed")}</p>
-          {resolution && (
-            <>
-              <h3 className={styles.factHeading}>
-                {t("demoExchangeDecision")}
-              </h3>
-              <p>{t(resolution)}</p>
-            </>
-          )}
-          {exchange.dispute.note && <p>{exchange.dispute.note}</p>}
-        </section>
-      )}
+            <h3 className={styles.factHeading}>{t("demoExchangeReason")}</h3>
+            <p>{exchange.dispute.reason || t("demoExchangeDeadlinePassed")}</p>
+            {resolution && (
+              <>
+                <h3 className={styles.factHeading}>
+                  {t("demoExchangeDecision")}
+                </h3>
+                <p>{t(resolution)}</p>
+              </>
+            )}
+            {exchange.dispute.note && <p>{exchange.dispute.note}</p>}
+          </section>
+        )}
+      </article>
     </>
   );
 }

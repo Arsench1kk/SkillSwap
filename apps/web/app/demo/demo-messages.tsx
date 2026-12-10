@@ -6,12 +6,14 @@ import {
   ArrowUpRight,
   CheckCheck,
   ChevronRight,
+  MessageCircle,
   RotateCw,
   Send,
 } from "lucide-react";
 import { authClient } from "@/src/lib/auth-client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { intlLocale } from "@/src/i18n/config";
 import { useLanguage } from "@/src/i18n/provider";
 import { exchangeHref } from "./demo-exchange-fields";
 import styles from "./demo-comms.module.css";
@@ -285,12 +287,13 @@ function Messages({ exchangeId }: { exchangeId?: string }) {
             </ul>
           )}
           {!threads.length && current?.status === "ready" && (
-            <p>
-              {t("demoMessageNoThreads")}{" "}
+            <div className={styles.emptyInbox}>
+              <MessageCircle size={24} aria-hidden="true" />
+              <p>{t("demoMessageNoThreads")}</p>
               <Link href="/demo?view=exchanges">
                 {t("demoMessageSeeExchanges")}
               </Link>
-            </p>
+            </div>
           )}
         </nav>
         {thread ? (
@@ -310,7 +313,10 @@ function Messages({ exchangeId }: { exchangeId?: string }) {
           />
         ) : (
           threads.length > 0 && (
-            <p className={styles.choose}>{t("demoMessageChoose")}</p>
+            <div className={styles.choose}>
+              <MessageCircle size={24} aria-hidden="true" />
+              <p>{t("demoMessageChoose")}</p>
+            </div>
           )
         )}
       </div>
@@ -353,13 +359,13 @@ function Conversation({
     .sort((a, b) => a.sentAt.localeCompare(b.sentAt))
     .slice(-100);
   const lastMessage = messages.at(-1)?.id;
-  const time = new Intl.DateTimeFormat(language, {
+  const time = new Intl.DateTimeFormat(intlLocale[language], {
     timeZone: "Asia/Almaty",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
   });
-  const day = new Intl.DateTimeFormat(language, {
+  const day = new Intl.DateTimeFormat(intlLocale[language], {
     timeZone: "Asia/Almaty",
     day: "numeric",
     month: "long",
@@ -373,42 +379,46 @@ function Conversation({
 
   useEffect(() => {
     const viewport = window.visualViewport;
-    const panel = chat.current,
-      input = composer.current;
-    if (!viewport || !panel || !input) return;
-    function clear() {
-      panel?.style.removeProperty("--chat-keyboard-height");
-    }
+    const panel = chat.current;
+    const input = composer.current;
+    const list = history.current;
+    if (!panel || !input || !list) return;
+
     function resize() {
-      if (!viewport || !input || !panel) return;
-      if (
-        document.activeElement !== input ||
-        innerHeight - viewport.height < 90
-      ) {
-        clear();
-        return;
-      }
-      const bottom = viewport.offsetTop + viewport.height;
+      if (!panel || !input || !list) return;
+      const top = panel.getBoundingClientRect().top;
       panel.style.setProperty(
-        "--chat-keyboard-height",
-        Math.max(
-          160,
-          bottom -
-            Math.max(panel.getBoundingClientRect().top, viewport.offsetTop) -
-            12,
-        ) + "px",
+        "--chat-page-offset",
+        top + window.scrollY + "px",
       );
-      if (history.current && atBottom.current)
-        history.current.scrollTop = history.current.scrollHeight;
-      if (input.getBoundingClientRect().bottom > bottom)
-        input.scrollIntoView({ block: "center", behavior: "instant" });
+      if (
+        viewport &&
+        window.innerHeight - viewport.height >= 90 &&
+        (document.activeElement === input ||
+          panel.style.getPropertyValue("--chat-keyboard-height"))
+      ) {
+        const bottom = viewport.offsetTop + viewport.height;
+        const visibleTop = Math.max(top, viewport.offsetTop);
+        panel.style.setProperty(
+          "--chat-keyboard-height",
+          bottom - visibleTop + "px",
+        );
+        if (input.getBoundingClientRect().bottom > bottom)
+          input.scrollIntoView({ block: "nearest", behavior: "instant" });
+      } else {
+        panel.style.removeProperty("--chat-keyboard-height");
+      }
+      if (atBottom.current) list.scrollTop = list.scrollHeight;
     }
-    viewport.addEventListener("resize", resize);
-    input.addEventListener("blur", clear);
+
+    resize();
+    window.addEventListener("resize", resize);
+    viewport?.addEventListener("resize", resize);
+    input.addEventListener("focus", resize);
     return () => {
-      viewport.removeEventListener("resize", resize);
-      input.removeEventListener("blur", clear);
-      clear();
+      window.removeEventListener("resize", resize);
+      viewport?.removeEventListener("resize", resize);
+      input.removeEventListener("focus", resize);
     };
   }, []);
 
@@ -445,7 +455,8 @@ function Conversation({
           href={exchangeHref(thread.id)}
           aria-label={t("demoMessageOpenExchange")}
         >
-          <ArrowUpRight size={19} aria-hidden="true" />
+          <span>{t("demoMessageOpenExchange")}</span>
+          <ArrowUpRight size={17} aria-hidden="true" />
         </Link>
       </header>
       <ol
@@ -460,17 +471,27 @@ function Conversation({
         }}
       >
         {messages.length === 0 && (
-          <li className={styles.choose}>{t("demoMessageThreadEmpty")}</li>
+          <li className={styles.emptyHistory}>
+            <MessageCircle size={24} aria-hidden="true" />
+            <p>{t("demoMessageThreadEmpty")}</p>
+          </li>
         )}
         {messages.map((message, index) => {
           const sent = new Date(message.sentAt);
           const date = day.format(sent);
           const previous = messages[index - 1];
+          const startsDay =
+            !previous || day.format(new Date(previous.sentAt)) !== date;
           return (
-            <li key={message.id}>
-              {(!previous ||
-                day.format(new Date(previous.sentAt)) !== date) && (
-                <div className={styles.day}>{date}</div>
+            <li
+              key={message.id}
+              data-continuation={!startsDay && previous?.mine === message.mine}
+            >
+              {startsDay && (
+                <div className={styles.day}>
+                  <span>{date}</span>
+                  <span>{t("demoMatchLocalTime")}</span>
+                </div>
               )}
               <div className={styles.message} data-own={message.mine}>
                 <p>{message.body}</p>

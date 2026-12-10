@@ -1,7 +1,7 @@
 "use client";
 
 import { Avatar, PearlButton } from "@/components/pearl/primitives";
-import { ArrowLeft, Check, Plus } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { intlLocale } from "@/src/i18n/config";
@@ -32,16 +32,6 @@ const copy = {
   title: ["How did it go?", "Как прошло занятие?", "Сабақ қалай өтті?"],
   confirmed: ["Lesson confirmed", "Занятие подтверждено", "Сабақ расталды"],
   add: ["Add a comment", "Добавить комментарий", "Пікір қосу"],
-  privacy: [
-    "Who can see my feedback?",
-    "Кто увидит мой отзыв?",
-    "Пікірімді кім көреді?",
-  ],
-  privateText: [
-    "Your written comment stays private. Only averages appear on profiles.",
-    "Текст отзыва остаётся личным. В профиле отображаются только средние оценки.",
-    "Пікір мәтіні құпия қалады. Профильде тек орташа бағалар көрсетіледі.",
-  ],
   saved: [
     "Thank you for sharing your feedback.",
     "Спасибо, что поделились впечатлением.",
@@ -204,12 +194,6 @@ function FeedbackPageContent({
           <ArrowLeft size={17} aria-hidden="true" />
           {t("demoFeedbackBackRoom")}
         </Link>
-        {(page?.canReview || saved) && (
-          <p className={styles.confirmed}>
-            <Check size={16} aria-hidden="true" />
-            {copy.confirmed[locale]}
-          </p>
-        )}
         <h1 id="demo-feedback-title">
           {page?.canReview && !saved
             ? copy.title[locale]
@@ -220,7 +204,13 @@ function FeedbackPageContent({
             <Avatar name={page.partner} />
             <div>
               <strong>{page.partner}</strong>
-              <small>{page.skill}</small>
+              <p className={styles.skill}>{page.skill}</p>
+              {(page.canReview || saved) && (
+                <p className={styles.confirmed}>
+                  <Check size={16} aria-hidden="true" />
+                  {copy.confirmed[locale]}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -269,30 +259,37 @@ function FeedbackPageContent({
       {page?.canReview && !saved && (
         <section aria-label={t("demoFeedbackRatingTitle")}>
           <form className={styles.flow} onSubmit={submit}>
-            <RatingField
-              name="useful"
-              legend={t("demoFeedbackUsefulQuestion")}
-              low={t("demoFeedbackLowUseful")}
-              high={t("demoFeedbackHigh")}
-              rating={useful}
-              onChange={setUseful}
-              display={(score) => numbers.format(score)}
-              disabled={saving}
-            />
-            <RatingField
-              name="trust"
-              legend={t("demoFeedbackTrustQuestion")}
-              low={t("demoFeedbackLowTrust")}
-              high={t("demoFeedbackHigh")}
-              rating={trust}
-              onChange={setTrust}
-              display={(score) => numbers.format(score)}
-              disabled={saving}
-            />
+            <div className={styles.ratings}>
+              <RatingField
+                name="useful"
+                legend={t("demoFeedbackUsefulQuestion")}
+                low={t("demoFeedbackLowUseful")}
+                high={t("demoFeedbackHigh")}
+                rating={useful}
+                onChange={setUseful}
+                display={(score) => numbers.format(score)}
+                disabled={saving}
+              />
+              <RatingField
+                name="trust"
+                legend={t("demoFeedbackTrustQuestion")}
+                low={t("demoFeedbackLowTrust")}
+                high={t("demoFeedbackHigh")}
+                rating={trust}
+                onChange={setTrust}
+                display={(score) => numbers.format(score)}
+                disabled={saving}
+              />
+            </div>
             <details className={styles.comment}>
               <summary>
                 <Plus size={16} aria-hidden="true" />
                 {copy.add[locale]}
+                <ChevronDown
+                  className={styles.chevron}
+                  size={16}
+                  aria-hidden="true"
+                />
               </summary>
               <div className={styles.field}>
                 <label htmlFor="demo-feedback-outcome">
@@ -330,19 +327,13 @@ function FeedbackPageContent({
                     setPublicReview(event.currentTarget.checked)
                   }
                 />
-                <span>
-                  <strong id="demo-feedback-share-label">
-                    {t("demoFeedbackShare")}
-                  </strong>
+                <span id="demo-feedback-share-label">
+                  {t("demoFeedbackShare")}
                 </span>
               </label>
               <p id="demo-feedback-sharing-hint" className={styles.meta}>
                 {t("demoFeedbackShareHint")}
               </p>
-              <details>
-                <summary>{copy.privacy[locale]}</summary>
-                <p className={styles.meta}>{copy.privateText[locale]}</p>
-              </details>
             </div>
 
             {failed && (
@@ -364,35 +355,51 @@ function FeedbackPageContent({
 
       {saved && (
         <section className={styles.saved} aria-labelledby="demo-feedback-saved">
-          <h2 id="demo-feedback-saved" tabIndex={-1} ref={savedHeading}>
-            {t("demoFeedbackSaved")}
-          </h2>
-          <p>{copy.saved[locale]}</p>
-          <details>
-            <summary>{copy.details[locale]}</summary>
-            <dl className={styles.scores}>
-              <div>
-                <dt>{t("demoFeedbackUseful")}</dt>
-                <dd>{numbers.format(saved.useful)} / 5</dd>
-              </div>
-              <div>
-                <dt>{t("demoFeedbackTrust")}</dt>
-                <dd>{numbers.format(saved.trust)} / 5</dd>
-              </div>
-            </dl>
-            {saved.outcome && (
-              <div className={styles.savedOutcome}>
-                <h3>{t("demoFeedbackYourOutcome")}</h3>
-                <p>{saved.outcome}</p>
-              </div>
-            )}
-            <p className={styles.meta}>
-              {t(
-                saved.publicReview
-                  ? "demoFeedbackSharedSummary"
-                  : "demoFeedbackPrivateSummary",
+          <div className={styles.thanks}>
+            <span className={styles.savedMark}>
+              <Check size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="demo-feedback-saved" tabIndex={-1} ref={savedHeading}>
+                {t("demoFeedbackSaved")}
+              </h2>
+              <p>{copy.saved[locale]}</p>
+            </div>
+          </div>
+          <details className={styles.savedDetails}>
+            <summary>
+              {copy.details[locale]}
+              <ChevronDown
+                className={styles.chevron}
+                size={16}
+                aria-hidden="true"
+              />
+            </summary>
+            <div className={styles.savedContent}>
+              <dl className={styles.scores}>
+                <div>
+                  <dt>{t("demoFeedbackUseful")}</dt>
+                  <dd>{numbers.format(saved.useful)} / 5</dd>
+                </div>
+                <div>
+                  <dt>{t("demoFeedbackTrust")}</dt>
+                  <dd>{numbers.format(saved.trust)} / 5</dd>
+                </div>
+              </dl>
+              {saved.outcome && (
+                <div className={styles.savedOutcome}>
+                  <h3>{t("demoFeedbackYourOutcome")}</h3>
+                  <p>{saved.outcome}</p>
+                </div>
               )}
-            </p>
+              <p className={styles.meta}>
+                {t(
+                  saved.publicReview
+                    ? "demoFeedbackSharedSummary"
+                    : "demoFeedbackPrivateSummary",
+                )}
+              </p>
+            </div>
           </details>
         </section>
       )}
@@ -446,6 +453,13 @@ function RatingField({
               required
             />
             <span>{display(score)}</span>
+            {score === rating && (
+              <Check
+                className={styles.scoreMark}
+                size={14}
+                aria-hidden="true"
+              />
+            )}
           </label>
         ))}
       </div>

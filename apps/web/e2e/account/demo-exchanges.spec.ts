@@ -1589,3 +1589,114 @@ test("room respects feedback expiry and only shows a verified no-show for its le
     await admin.ctx.close();
   }
 });
+
+test("feedback keeps a private draft and recovers a saved review after losing the POST response", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const third = await createActor(browser, baseURL, "Unrelated learner");
+  const pool = createFixturePool();
+  const frames = process.env.SKILLSWAP_D4_COMMS_FRAMES;
+  try {
+    const offer = await propose(a.api, learn, "SWAP");
+    await action(b.api, offer.id, { action: "accept", revision: 1 });
+    const lesson = offer.lessons[0];
+    const finished = await deliver(b.api, a.api, offer.id, lesson.id);
+    expect(finished.status).toBe("in_progress");
+    const query = new URLSearchParams({
+      exchange: offer.id,
+      lesson: lesson.id,
+    });
+    const endpoint = "/api/demo/feedback?" + query;
+    const href = "/demo?view=feedback&" + query;
+    const page = await a.ctx.newPage();
+    await page.goto(href);
+    const main = page.getByRole("main");
+    const send = main.getByRole("button", { name: "Send feedback" });
+    await expect(send).toBeVisible();
+    if (frames)
+      for (const width of [360, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({ path: frames + "/s13-new-" + width + ".png" });
+      }
+    await page.setViewportSize({ width: 390, height: 900 });
+    const optIn = main.getByRole("checkbox");
+    await expect(optIn).not.toBeChecked();
+    await send.click();
+    await expect(main.locator('input[name="useful"]').first()).toBeFocused();
+    await main.locator('input[name="useful"][value="5"]').check();
+    await main.locator('input[name="trust"][value="4"]').check();
+    await main.getByText("Add a comment", { exact: true }).click();
+    const text = "Practice ".repeat(30) + "completed.";
+    const outcome = main.locator("textarea");
+    expect(text.length).toBe(280);
+    await outcome.fill(text);
+    await main.getByText("Add a comment", { exact: true }).click();
+    await main.getByText("Add a comment", { exact: true }).click();
+    await expect(outcome).toHaveValue(text);
+    const route = async (r: import("@playwright/test").Route) => {
+      if (r.request().method() !== "POST") return r.continue();
+      await r.fulfill({ status: 503, json: {} });
+    };
+    await page.route("**/api/demo/feedback?**", route);
+    await send.click();
+    await expect(main.getByRole("alert")).toBeVisible();
+    await expect(outcome).toHaveValue(text);
+    await expect(optIn).not.toBeChecked();
+    if (frames) await page.screenshot({ path: frames + "/s13-error-390.png" });
+    await page.unroute("**/api/demo/feedback?**", route);
+    await page.route("**/api/demo/feedback?**", async (r) => {
+      if (r.request().method() !== "POST") return r.continue();
+      await r.fetch();
+      await r.abort("failed");
+    });
+    await send.click();
+    await expect(
+      main.getByRole("heading", { name: "Feedback saved" }),
+    ).toBeFocused();
+    if (frames) await page.screenshot({ path: frames + "/s13-saved-390.png" });
+    const result = await (await a.api.get(endpoint)).json();
+    expect(result.feedback).toMatchObject({
+      useful: 5,
+      trust: 4,
+      outcome: text,
+      publicReview: false,
+    });
+    const oldReplay = await a.api.post(endpoint, {
+      data: { useful: 1, trust: 1, outcome: "Replay", publicReview: true },
+    });
+    expect((await oldReplay.json()).feedback.outcome).toBe(text);
+    const foreign = await third.ctx.newPage();
+    await foreign.goto(href);
+    await expect(foreign.getByRole("main").getByRole("alert")).toBeVisible();
+    await expect(
+      foreign.getByText("Student B Exchange", { exact: true }),
+    ).toHaveCount(0);
+    expect((await (await b.api.get(endpoint)).json()).feedback).toBeNull();
+    await pool.query(
+      `update demo_agreements set lessons=jsonb_set(lessons,'{0,confirmedAt}',to_jsonb($2::text)) where id=$1`,
+      [offer.id, new Date(Date.now() - 49 * 3600000).toISOString()],
+    );
+    const teacher = await b.ctx.newPage();
+    await teacher.goto(href);
+    await expect(
+      teacher
+        .getByRole("main")
+        .getByRole("heading", { name: "Feedback is unavailable" }),
+    ).toBeVisible();
+    await expect(
+      teacher.getByRole("button", { name: "Send feedback" }),
+    ).toHaveCount(0);
+  } finally {
+    await pool.end();
+    await a.ctx.close();
+    await b.ctx.close();
+    await third.ctx.close();
+  }
+});

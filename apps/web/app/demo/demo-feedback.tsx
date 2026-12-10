@@ -1,5 +1,7 @@
 "use client";
 
+import { Avatar, PearlButton } from "@/components/pearl/primitives";
+import { ArrowLeft, Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { intlLocale } from "@/src/i18n/config";
@@ -26,6 +28,27 @@ type FeedbackPage = {
 
 type LoadResult = FeedbackPage | { error: "unavailable" | "forbidden" };
 
+const copy = {
+  title: ["How did it go?", "Как прошло занятие?", "Сабақ қалай өтті?"],
+  confirmed: ["Lesson confirmed", "Занятие подтверждено", "Сабақ расталды"],
+  add: ["Add a comment", "Добавить комментарий", "Пікір қосу"],
+  privacy: [
+    "Who can see my feedback?",
+    "Кто увидит мой отзыв?",
+    "Пікірімді кім көреді?",
+  ],
+  privateText: [
+    "Your written comment stays private. Only averages appear on profiles.",
+    "Текст отзыва остаётся личным. В профиле отображаются только средние оценки.",
+    "Пікір мәтіні құпия қалады. Профильде тек орташа бағалар көрсетіледі.",
+  ],
+  saved: [
+    "Thank you for sharing your feedback.",
+    "Спасибо, что поделились впечатлением.",
+    "Пікіріңізбен бөліскеніңізге рақмет.",
+  ],
+  details: ["Your feedback", "Ваш отзыв", "Сіздің пікіріңіз"],
+} as const;
 const scores = [1, 2, 3, 4, 5] as const;
 
 export function DemoFeedback({
@@ -71,6 +94,7 @@ function FeedbackPageContent({
   const page = result && "feedback" in result ? result : null;
   const saved = page?.feedback ?? null;
   const numbers = new Intl.NumberFormat(intlLocale[language]);
+  const locale = language === "ru" ? 1 : language === "kk" ? 2 : 0;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -136,19 +160,34 @@ function FeedbackPageContent({
           publicReview,
         }),
       });
-      const current =
-        response.status === 409
-          ? await fetch(endpoint, {
-              signal: controller.signal,
-              cache: "no-store",
-            })
-          : response;
-      if (!current.ok) throw new Error();
-      const updated: FeedbackPage = await current.json();
-      if (!updated.feedback && updated.canReview) throw new Error();
+      if (!response.ok) throw new Error();
+      const updated: FeedbackPage = await response.json();
+      if (!updated.feedback) throw new Error();
       if (!controller.signal.aborted) setResult(updated);
     } catch {
-      if (!controller.signal.aborted) setFailed(true);
+      if (controller.signal.aborted) return;
+      try {
+        const status = await fetch(endpoint, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (controller.signal.aborted) return;
+        if ([401, 403, 404].includes(status.status)) {
+          setResult({ error: "forbidden" });
+          return;
+        }
+        if (status.ok) {
+          const updated: FeedbackPage = await status.json();
+          if (controller.signal.aborted) return;
+          if (updated.feedback || !updated.canReview) {
+            setResult(updated);
+            return;
+          }
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      setFailed(true);
     } finally {
       activeRequest.current = null;
       if (!controller.signal.aborted) setSaving(false);
@@ -156,19 +195,34 @@ function FeedbackPageContent({
   }
 
   return (
-    <div className={styles.flow}>
-      <section className={workspace.lead} aria-labelledby="demo-feedback-title">
+    <div className={styles.feedback}>
+      <section className={styles.header} aria-labelledby="demo-feedback-title">
         <Link
           className={styles.roomLink}
           href={demoSessionRoomHref(exchangeId, lessonId)}
         >
+          <ArrowLeft size={17} aria-hidden="true" />
           {t("demoFeedbackBackRoom")}
         </Link>
-        <h1 id="demo-feedback-title">{t("demoFeedbackTitle")}</h1>
-        {page && (
-          <p>
-            {page.skill} · {page.partner}
+        {(page?.canReview || saved) && (
+          <p className={styles.confirmed}>
+            <Check size={16} aria-hidden="true" />
+            {copy.confirmed[locale]}
           </p>
+        )}
+        <h1 id="demo-feedback-title">
+          {page?.canReview && !saved
+            ? copy.title[locale]
+            : t("demoFeedbackTitle")}
+        </h1>
+        {page && (
+          <div className={styles.partner}>
+            <Avatar name={page.partner} />
+            <div>
+              <strong>{page.partner}</strong>
+              <small>{page.skill}</small>
+            </div>
+          </div>
         )}
       </section>
 
@@ -213,11 +267,7 @@ function FeedbackPageContent({
       )}
 
       {page?.canReview && !saved && (
-        <section
-          className={workspace.panel}
-          aria-labelledby="demo-feedback-rating"
-        >
-          <h2 id="demo-feedback-rating">{t("demoFeedbackRatingTitle")}</h2>
+        <section aria-label={t("demoFeedbackRatingTitle")}>
           <form className={styles.flow} onSubmit={submit}>
             <RatingField
               name="useful"
@@ -239,103 +289,112 @@ function FeedbackPageContent({
               display={(score) => numbers.format(score)}
               disabled={saving}
             />
-            <div className={styles.field}>
-              <label htmlFor="demo-feedback-outcome">
-                {t("demoFeedbackOutcome")}
-              </label>
-              <p id="demo-feedback-outcome-hint" className={styles.meta}>
-                {t("demoFeedbackOutcomeHint")}
-              </p>
-              <textarea
-                id="demo-feedback-outcome"
-                aria-describedby="demo-feedback-outcome-hint"
-                rows={3}
-                maxLength={280}
-                value={outcome}
-                disabled={saving}
-                onChange={(event) => setOutcome(event.currentTarget.value)}
-              />
-            </div>
-            <label className={styles.sharing} htmlFor="demo-feedback-share">
-              <input
-                id="demo-feedback-share"
-                type="checkbox"
-                aria-labelledby="demo-feedback-share-label"
-                aria-describedby="demo-feedback-sharing-hint"
-                checked={publicReview}
-                disabled={saving}
-                onChange={(event) =>
-                  setPublicReview(event.currentTarget.checked)
-                }
-              />
-              <span>
-                <strong id="demo-feedback-share-label">
-                  {t("demoFeedbackShare")}
-                </strong>
-                <span id="demo-feedback-sharing-hint" className={styles.meta}>
-                  {t("demoFeedbackShareHint")}
+            <details className={styles.comment}>
+              <summary>
+                <Plus size={16} aria-hidden="true" />
+                {copy.add[locale]}
+              </summary>
+              <div className={styles.field}>
+                <label htmlFor="demo-feedback-outcome">
+                  {t("demoFeedbackOutcome")}
+                </label>
+                <p id="demo-feedback-outcome-hint" className={styles.meta}>
+                  {t("demoFeedbackOutcomeHint")}
+                </p>
+                <textarea
+                  id="demo-feedback-outcome"
+                  aria-describedby="demo-feedback-outcome-hint"
+                  rows={3}
+                  maxLength={280}
+                  value={outcome}
+                  disabled={saving}
+                  onChange={(event) => setOutcome(event.currentTarget.value)}
+                />
+                {outcome.length >= 250 && (
+                  <small className={styles.meta}>
+                    {numbers.format(outcome.length)} / {numbers.format(280)}
+                  </small>
+                )}
+              </div>
+            </details>
+            <div className={styles.privacy}>
+              <label className={styles.sharing} htmlFor="demo-feedback-share">
+                <input
+                  id="demo-feedback-share"
+                  type="checkbox"
+                  aria-labelledby="demo-feedback-share-label"
+                  aria-describedby="demo-feedback-sharing-hint"
+                  checked={publicReview}
+                  disabled={saving}
+                  onChange={(event) =>
+                    setPublicReview(event.currentTarget.checked)
+                  }
+                />
+                <span>
+                  <strong id="demo-feedback-share-label">
+                    {t("demoFeedbackShare")}
+                  </strong>
                 </span>
-              </span>
-            </label>
+              </label>
+              <p id="demo-feedback-sharing-hint" className={styles.meta}>
+                {t("demoFeedbackShareHint")}
+              </p>
+              <details>
+                <summary>{copy.privacy[locale]}</summary>
+                <p className={styles.meta}>{copy.privateText[locale]}</p>
+              </details>
+            </div>
 
             {failed && (
               <p className={styles.error} role="alert">
                 {t("demoFeedbackSubmitError")}
               </p>
             )}
-            <button
+            <PearlButton
+              variant="primary"
               type="submit"
-              className={`${workspace.primary} ${styles.action}`}
-              disabled={saving}
+              className={styles.action}
+              busy={saving}
             >
               {t(saving ? "demoFeedbackSending" : "demoFeedbackSend")}
-            </button>
+            </PearlButton>
           </form>
         </section>
       )}
 
       {saved && (
-        <section
-          className={workspace.panel}
-          aria-labelledby="demo-feedback-saved"
-        >
+        <section className={styles.saved} aria-labelledby="demo-feedback-saved">
           <h2 id="demo-feedback-saved" tabIndex={-1} ref={savedHeading}>
             {t("demoFeedbackSaved")}
           </h2>
-          <dl className={styles.scores}>
-            <div>
-              <dt>{t("demoFeedbackUseful")}</dt>
-              <dd>{numbers.format(saved.useful)} / 5</dd>
-            </div>
-            <div>
-              <dt>{t("demoFeedbackTrust")}</dt>
-              <dd>{numbers.format(saved.trust)} / 5</dd>
-            </div>
-          </dl>
-          {saved.outcome && (
-            <div className={styles.savedOutcome}>
-              <h3>{t("demoFeedbackYourOutcome")}</h3>
-              <p>{saved.outcome}</p>
-            </div>
-          )}
-          <p className={styles.meta}>
-            {t(
-              saved.publicReview
-                ? "demoFeedbackSharedSummary"
-                : "demoFeedbackPrivateSummary",
+          <p>{copy.saved[locale]}</p>
+          <details>
+            <summary>{copy.details[locale]}</summary>
+            <dl className={styles.scores}>
+              <div>
+                <dt>{t("demoFeedbackUseful")}</dt>
+                <dd>{numbers.format(saved.useful)} / 5</dd>
+              </div>
+              <div>
+                <dt>{t("demoFeedbackTrust")}</dt>
+                <dd>{numbers.format(saved.trust)} / 5</dd>
+              </div>
+            </dl>
+            {saved.outcome && (
+              <div className={styles.savedOutcome}>
+                <h3>{t("demoFeedbackYourOutcome")}</h3>
+                <p>{saved.outcome}</p>
+              </div>
             )}
-          </p>
+            <p className={styles.meta}>
+              {t(
+                saved.publicReview
+                  ? "demoFeedbackSharedSummary"
+                  : "demoFeedbackPrivateSummary",
+              )}
+            </p>
+          </details>
         </section>
-      )}
-      {saved && (
-        <div className={styles.actions}>
-          <Link
-            className={workspace.secondary}
-            href="/demo?view=wallet#demo-wallet-activity"
-          >
-            {t("demoLearningWallet")}
-          </Link>
-        </div>
       )}
       {saved && page?.learner && (
         <DemoLearning
@@ -391,12 +450,8 @@ function RatingField({
         ))}
       </div>
       <p id={guideId} className={styles.ends}>
-        <span>
-          {display(1)} · {low}
-        </span>
-        <span>
-          {display(5)} · {high}
-        </span>
+        <span>{low}</span>
+        <span>{high}</span>
       </p>
     </fieldset>
   );

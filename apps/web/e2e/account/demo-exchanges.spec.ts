@@ -1186,13 +1186,13 @@ test("revised swap requires fresh consent and retains both original ledger holds
     await tab.getByRole("button", { name: "Suggest different times" }).click();
     await editScheduleSlot(
       tab,
-      0,
-      localInput(Date.parse(times(2)[0])).slice(0, 14) + "00",
+      1,
+      localInput(Date.parse(times(2)[1])).slice(0, 14) + "00",
     );
     await editScheduleSlot(
       tab,
-      1,
-      localInput(Date.parse(times(2)[1])).slice(0, 14) + "00",
+      0,
+      localInput(Date.parse(times(2)[0])).slice(0, 14) + "00",
     );
     await tab.getByRole("checkbox", { name: /Propose these times/ }).check();
     await tab.getByRole("button", { name: "Send proposed times" }).click();

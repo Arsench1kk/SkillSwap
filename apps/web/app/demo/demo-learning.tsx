@@ -124,9 +124,15 @@ export function DemoLearning({
     <details
       className={`${workspace.panel} ${styles.learning}`}
       open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
-      <summary>{t(copy.title)}</summary>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          setExpanded((open) => !open);
+        }}
+      >
+        {t(copy.title)}
+      </summary>
       {!readOnly && (
         <form
           className={styles.learningContent}

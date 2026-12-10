@@ -8,7 +8,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { DemoExchange } from "@/src/contracts/demo-exchanges";
 import { formatKazakhstanTime } from "@/src/domain/time";
 import { useLanguage } from "@/src/i18n/provider";
-import { demoSessionExchangeHref, demoSessionStatusKey } from "./demo-sessions";
+import {
+  demoSessionExchangeHref,
+  demoSessionScopeQuery,
+  demoSessionStatusKey,
+} from "./demo-sessions";
 import { DemoLearning } from "./demo-learning";
 import styles from "./demo-session-room.module.css";
 import workspace from "./demo-workspace.module.css";
@@ -273,7 +277,8 @@ function SessionRoom({
   }
   const feedbackHref =
     "/demo?view=feedback&" +
-    new URLSearchParams({ exchange: exchangeId, lesson: lessonId });
+    new URLSearchParams({ exchange: exchangeId, lesson: lessonId }) +
+    demoSessionScopeQuery(scope);
   const feedbackAvailable =
     feedback &&
     feedback !== "error" &&

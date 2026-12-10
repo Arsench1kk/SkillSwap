@@ -843,7 +843,7 @@ test("students send a matched swap and confirm both lessons through the browser"
       .check();
     await first.getByRole("button", { name: "Send offer" }).click();
     await expect(
-      first.getByRole("heading", { name: "Exchange details" }),
+      first.getByRole("heading", { name: "Student B Exchange", level: 1 }),
     ).toBeVisible();
     const detail = new URL(first.url()).pathname + new URL(first.url()).search;
     await second.goto(detail);
@@ -1949,5 +1949,33 @@ test("message retry survives a switched conversation and uses one server message
     await a.ctx.close();
     await b.ctx.close();
     await third.ctx.close();
+  }
+});
+
+test("feedback returns to the original historical session", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  try {
+    const offer = await propose(a.api, learn, "LESSON");
+    await action(b.api, offer.id, { action: "accept", revision: 1 });
+    const lesson = offer.lessons[0];
+    await deliver(b.api, a.api, offer.id, lesson.id);
+    const page = await a.ctx.newPage();
+    await page.goto("/demo?view=sessions&scope=past");
+    const row = page.locator("#session-" + lesson.id);
+    await row.click();
+    await page
+      .getByRole("link", { name: "Leave feedback", exact: true })
+      .click();
+    await page.getByRole("link", { name: "Back to lesson room" }).click();
+    await page.getByRole("link", { name: "All sessions" }).click();
+    await expect(row).toBeFocused();
+    expect(new URL(page.url()).searchParams.get("scope")).toBe("past");
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
   }
 });

@@ -39,8 +39,16 @@ export function demoSessionExchangeHref(exchangeId: string) {
   return `/demo?view=exchanges&id=${encodeURIComponent(exchangeId)}`;
 }
 
-export function demoSessionRoomHref(exchangeId: string, lessonId: string) {
-  return `/demo?view=room&exchange=${encodeURIComponent(exchangeId)}&lesson=${encodeURIComponent(lessonId)}`;
+export function demoSessionScopeQuery(scope?: string | null) {
+  return scope === "past" || scope === "upcoming" ? "&scope=" + scope : "";
+}
+
+export function demoSessionRoomHref(
+  exchangeId: string,
+  lessonId: string,
+  scope?: string | null,
+) {
+  return `/demo?view=room&exchange=${encodeURIComponent(exchangeId)}&lesson=${encodeURIComponent(lessonId)}${demoSessionScopeQuery(scope)}`;
 }
 
 function isPast(exchange: DemoExchange, lesson: DemoLesson) {
@@ -194,7 +202,7 @@ export function DemoSessions({
     : null;
 
   const roomUrl = ({ exchange, lesson }: (typeof sessions)[number]) =>
-    demoSessionRoomHref(exchange.id, lesson.id) + "&scope=" + scope;
+    demoSessionRoomHref(exchange.id, lesson.id, scope);
   const roleName = (lesson: DemoLesson) =>
     t(lesson.role === "teach" ? "demoSessionYouTeach" : "demoSessionYouLearn");
   const status = (item: (typeof sessions)[number]) =>

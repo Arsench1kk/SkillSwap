@@ -3,6 +3,7 @@
 import { Avatar, PearlButton } from "@/components/pearl/primitives";
 import { ArrowLeft, Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { intlLocale } from "@/src/i18n/config";
 import { useLanguage } from "@/src/i18n/provider";
@@ -69,6 +70,7 @@ function FeedbackPageContent({
   exchangeId: string;
   lessonId: string;
 }) {
+  const scope = useSearchParams().get("scope");
   const { language, translate: t } = useLanguage();
   const [result, setResult] = useState<LoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -189,7 +191,7 @@ function FeedbackPageContent({
       <section className={styles.header} aria-labelledby="demo-feedback-title">
         <Link
           className={styles.roomLink}
-          href={demoSessionRoomHref(exchangeId, lessonId)}
+          href={demoSessionRoomHref(exchangeId, lessonId, scope)}
         >
           <ArrowLeft size={17} aria-hidden="true" />
           {t("demoFeedbackBackRoom")}

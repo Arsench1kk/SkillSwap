@@ -188,8 +188,23 @@ export async function listDemoProfiles(
     a.some(({ name }) =>
       b.some((other) => other.name.toLowerCase() === name.toLowerCase()),
     );
+  function rehearsalKey(details: Omit<DemoProfileInput, "visible">) {
+    return JSON.stringify([
+      details.displayName.trim().toLowerCase(),
+      details.teachSkills.map(({ name }) => name.toLowerCase()).sort(),
+      details.learnSkills.map(({ name }) => name.toLowerCase()).sort(),
+    ]);
+  }
+  const connectedDemoProfiles = new Set(
+    rows.flatMap(({ synthetic, bookable, details }) =>
+      synthetic && bookable ? [rehearsalKey(details)] : [],
+    ),
+  );
   const filtered = rows.filter(
-    ({ id, details }) =>
+    ({ id, details, synthetic, bookable }) =>
+      (!synthetic ||
+        bookable ||
+        !connectedDemoProfiles.has(rehearsalKey(details))) &&
       (!category ||
         [...details.teachSkills, ...details.learnSkills].some(
           ({ name }) => classifyDemoSkill(name) === category,

@@ -899,6 +899,7 @@ function ActionForm({
             values={slots}
             suggestedSlots={exchange.suggestedSlots}
             allowOutsideAvailability={exception}
+            disabled={pending}
             onException={setException}
             onChange={(index, value) => {
               setException(false);

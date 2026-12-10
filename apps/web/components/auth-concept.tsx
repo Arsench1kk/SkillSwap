@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, MailCheck } from "lucide-react";
 import { authClient } from "@/src/lib/auth-client";
@@ -190,12 +191,16 @@ export function AuthConcept({
   const isConfirmation = complete && mode !== "reset";
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-course={demoEntry || undefined}>
       <header className={styles.header}>
         <Link href="/" className={styles.wordmark} aria-label={t("brand")}>
-          <span className={styles.brandMark} aria-hidden="true">
-            s
-          </span>
+          {demoEntry ? (
+            <Image src="/pearl/koi-a.svg" alt="" width={36} height={36} />
+          ) : (
+            <span className={styles.brandMark} aria-hidden="true">
+              s
+            </span>
+          )}
           <span>{t("brand")}</span>
         </Link>
         <Link className={styles.backLink} href="/">

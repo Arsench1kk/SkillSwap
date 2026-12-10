@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --font-source-sans: "Source Sans 3";
   --bg: #f1f3f6;
   --surface: #ffffff;
   --surface-subtle: #f8f9fb;

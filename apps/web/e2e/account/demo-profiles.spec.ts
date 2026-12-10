@@ -89,13 +89,33 @@ test("an opted-in profile, search and saves persist across two browser contexts"
     await b.getByRole("button", { name: "Search", exact: true }).click();
     const match = b.getByRole("listitem").filter({ hasText: name });
     await expect(match).toBeVisible();
-    await match.getByText("View profile", { exact: true }).click();
-    await expect(match.getByText(/Kazakhstan local time/)).toBeVisible();
-    const save = match.getByRole("button", { name: `Save profile · ${name}` });
+    await expect(b).toHaveURL(/city=astana/);
+    await match
+      .getByRole("link", { name: "View profile", exact: true })
+      .click();
+    await expect(b.getByRole("heading", { name, level: 1 })).toBeVisible();
+    await expect(b.getByText(/Kazakhstan local time/)).toBeVisible();
+    const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
+    if (evidence) {
+      for (const width of [1440, 390]) {
+        await b.setViewportSize({ width, height: 860 });
+        await b.screenshot({ path: `${evidence}/p03-profile-${width}.png` });
+      }
+      await b.setViewportSize({ width: 360, height: 860 });
+    }
+    const save = b.getByRole("button", { name: `Save profile · ${name}` });
     await save.click();
     await expect(save).toHaveAttribute("aria-pressed", "true");
     await b.reload();
-    await b.getByRole("button", { name: "Filters", exact: true }).click();
+    await expect(save).toHaveAttribute("aria-pressed", "true");
+    await b.goBack();
+    await expect(b).toHaveURL(/city=astana/);
+    await expect(
+      b.getByRole("searchbox", { name: "Name or skill" }),
+    ).toHaveValue(skill);
+    await expect(
+      b.getByRole("combobox", { name: "City", exact: true }),
+    ).toHaveValue("astana");
     await b.getByRole("checkbox", { name: "Saved profiles only" }).check();
     await b.getByRole("button", { name: "Search", exact: true }).click();
     await expect(save).toHaveAttribute("aria-pressed", "true");

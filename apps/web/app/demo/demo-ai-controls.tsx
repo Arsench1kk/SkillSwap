@@ -4,6 +4,7 @@ import { useId } from "react";
 import type { DemoAiFallback, DemoAiMode } from "@/src/contracts/demo-ai";
 import { useTranslations } from "@/src/i18n/provider";
 import fields from "./demo-profiles.module.css";
+import styles from "./demo-match.module.css";
 
 const fallbackLabels = {
   configuration: "demoAiMissing",
@@ -35,7 +36,7 @@ export function DemoAiModeControl({
       >
         <option value="local">{t("demoAiDemo")}</option>
         <option value="live" disabled={!configured}>
-          {t("demoAiLive")}
+          {t("demoAiRequestLive")}
         </option>
       </select>
       <span className={fields.hint} id={`${id}-help`}>
@@ -54,15 +55,29 @@ export function DemoAiModeControl({
 export function DemoAiSource({
   mode,
   fallback,
+  edited,
 }: {
   mode: DemoAiMode;
   fallback?: DemoAiFallback;
+  edited?: boolean;
 }) {
   const t = useTranslations();
   return (
-    <p role="status" className={fields.hint}>
-      <strong>{t(mode === "live" ? "demoAiLive" : "demoMatchMode")}</strong>
-      {fallback && <> · {t(fallbackLabels[fallback])}</>}
+    <p role="status" className={styles.source}>
+      <strong data-live={mode === "live"}>
+        {t(
+          edited
+            ? mode === "live"
+              ? "demoAiEditedLive"
+              : "demoAiEditedLocal"
+            : mode === "live"
+              ? "demoAiLive"
+              : "demoMatchMode",
+        )}
+      </strong>
+      {fallback && (
+        <span className={fields.hint}>{t(fallbackLabels[fallback])}</span>
+      )}
     </p>
   );
 }

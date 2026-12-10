@@ -1,9 +1,21 @@
-import { demoProfileInput, demoWeekdays } from "@/src/contracts/demo-profile";
+import {
+  demoProfileInput,
+  demoWeekdays,
+  type DemoProfileInput,
+} from "@/src/contracts/demo-profile";
 import { db, pool } from "@/src/db/client";
 import { demoProfiles } from "@/src/db/demo-schema";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
 
-const fixtures = [
+const fixtures: {
+  name: string;
+  teach: string;
+  learn: string;
+  city: DemoProfileInput["city"];
+  languages: DemoProfileInput["languages"];
+  bio?: string;
+  level?: DemoProfileInput["teachSkills"][number]["level"];
+}[] = [
   {
     name: "Aisha Demo",
     teach: "Figma",
@@ -88,6 +100,60 @@ const fixtures = [
     city: "astana",
     languages: ["ru"],
   },
+  {
+    name: "Amina Demo",
+    teach: "SwiftUI",
+    learn: "Interface accessibility",
+    city: "almaty",
+    languages: ["kk", "en"],
+    level: "advanced",
+    bio: "Builds small SwiftUI apps for campus clubs. Wants to make form flows accessible with VoiceOver.",
+  },
+  {
+    name: "Karina Demo",
+    teach: "Interface accessibility",
+    learn: "SwiftUI",
+    city: "astana",
+    languages: ["ru", "en"],
+    level: "intermediate",
+    bio: "Tests real mobile interfaces with a keyboard and screen reader. Wants to apply those checks in SwiftUI.",
+  },
+  {
+    name: "Maksat Demo",
+    teach: "Applied statistics",
+    learn: "Data storytelling",
+    city: "almaty",
+    languages: ["kk", "ru"],
+    level: "advanced",
+    bio: "Works with student survey data and wants to present uncertainty clearly in a short research talk.",
+  },
+  {
+    name: "Leila Demo",
+    teach: "Data storytelling",
+    learn: "Applied statistics",
+    city: "astana",
+    languages: ["en", "kk"],
+    level: "intermediate",
+    bio: "Builds charts for student publications. Wants to explain sampling and common survey errors.",
+  },
+  {
+    name: "Askar Demo",
+    teach: "Kotlin",
+    learn: "Academic writing",
+    city: "astana",
+    languages: ["kk", "ru", "en"],
+    level: "intermediate",
+    bio: "Maintains an Android study planner and wants feedback on a one-page project proposal.",
+  },
+  {
+    name: "Aigerim Demo",
+    teach: "Academic writing",
+    learn: "Kotlin",
+    city: "almaty",
+    languages: ["ru", "en"],
+    level: "advanced",
+    bio: "Helps classmates structure research papers. Wants to build a first Kotlin app that stores study notes.",
+  },
 ];
 
 async function seed() {
@@ -100,14 +166,16 @@ async function seed() {
       city: fixture.city,
       languages: fixture.languages,
       university: "",
-      bio: "",
-      teachSkills: [{ name: fixture.teach, level: "intermediate" }],
+      bio: fixture.bio ?? "",
+      teachSkills: [
+        { name: fixture.teach, level: fixture.level ?? "intermediate" },
+      ],
       learnSkills: [{ name: fixture.learn, level: "beginner" }],
       availability: [
         {
           day: demoWeekdays[Math.floor(index / 2) % demoWeekdays.length],
-          start: "17:00",
-          end: "19:00",
+          start: index < 12 || index % 2 === 0 ? "17:00" : "18:00",
+          end: index < 12 || index % 2 === 0 ? "19:00" : "20:00",
         },
       ],
       visible: true,

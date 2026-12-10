@@ -53,11 +53,17 @@ export async function findDemoMatches(
           mode: input.mode,
           locale: input.locale,
           instruction:
-            'Extract the learning intent. Choose one exact catalog skill, or null if unrelated or unclear. If a selected skill exists, keep it. Propose a specific exercise for that goal. JSON example: {"skill":"Figma","focus":"Make a reusable layout for one screen.","level":"beginner"}. Choose level beginner, intermediate, advanced, or null if unknown.',
+            'Extract the learning intent. Choose one exact catalog skill, or null if unrelated or unclear. If a selected skill exists, keep it. Use the learner’s existing skills and stated interests only to personalize the exercise. Match the requested goal before the stored interests. Never recommend or invent people. JSON example: {"skill":"Figma","focus":"Make a reusable layout for one screen.","level":"beginner"}. Choose level beginner, intermediate, advanced, or null if unknown.',
           data: {
             goal: input.goal,
             skills: offered,
             selectedSkill: fixedSkill,
+            canTeach: profile.teachSkills.filter(({ name }) =>
+              isSafeLearningText(name),
+            ),
+            learningInterests: profile.learnSkills.filter(({ name }) =>
+              isSafeLearningText(name),
+            ),
           },
           schema: z.strictObject({
             skill: z

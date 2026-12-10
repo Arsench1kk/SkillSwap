@@ -258,24 +258,69 @@
   background: var(--course-dark);
   color: var(--course-light);
 }
-.balanceSheet .balances > div {
-  border: 1px solid var(--course-gold);
-  background: transparent;
+.balanceOverview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(5rem, 17vw, 15rem);
+  align-items: center;
+  gap: var(--space-3);
 }
+
+.pearl {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.balanceSheet .balances > div {
+  border-color: var(--course-gold);
+}
+
 .balanceSheet .balances dt,
 .balanceSheet .explanation {
   color: inherit;
 }
-.balanceSheet .balances dd,
-.balanceSheet .balances > div:first-child dd,
-.balanceSheet .balances dd small {
+
+.balanceSheet .balances dd {
+  color: var(--course-light);
+}
+
+.balanceSheet .balances > div:first-child dd {
   color: var(--course-gold);
 }
-.balanceSheet .action {
+
+.balanceSheet .action:not(:disabled) {
   background: var(--course-gold);
   border-color: var(--course-gold);
   color: var(--course-gold-ink);
 }
+
+.activityLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (width < 36rem) {
+  .balanceSheet {
+    position: relative;
+  }
+
+  .balanceSheet .panelHeader {
+    padding-inline-end: var(--space-12);
+  }
+
+  .balanceOverview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pearl {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-3);
+    width: var(--space-12);
+  }
+}
+
 .earn,
 .ledger {
   display: inline-flex;

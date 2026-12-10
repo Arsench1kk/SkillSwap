@@ -107,6 +107,13 @@ export function DemoSessions({
           )
       : [];
 
+  const dayLabel = new Intl.DateTimeFormat(language, {
+    timeZone: "Asia/Almaty",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
   return (
     <div className={styles.flow}>
       <section
@@ -177,52 +184,59 @@ export function DemoSessions({
 
         {sessions.length > 0 && (
           <ul className={styles.list}>
-            {sessions.map(({ exchange, lesson }) => {
+            {sessions.map(({ exchange, lesson }, index) => {
               const statusLabel = demoSessionStatusKey(exchange, lesson);
+              const day = dayLabel.format(new Date(lesson.startsAt));
+              const previous = sessions[index - 1];
               return (
-                <li className={styles.session} key={lesson.id}>
-                  <div className={styles.compact}>
-                    <h3>{lesson.skill}</h3>
-                    <p>
-                      {t(
-                        lesson.role === "teach"
-                          ? "demoSessionYouTeach"
-                          : "demoSessionYouLearn",
-                      )}
-                      {" · "}
-                      {exchange.partner}
-                    </p>
-                    <time className={styles.meta} dateTime={lesson.startsAt}>
-                      {formatKazakhstanTime(
-                        new Date(lesson.startsAt),
-                        language,
-                      )}
-                    </time>
-                  </div>
-                  <div className={styles.sessionActions}>
-                    <span
-                      className={styles.status}
-                      data-tone={
-                        statusLabel === "demoSessionOnHold"
-                          ? "warning"
-                          : lesson.status === "confirmed"
-                            ? "success"
-                            : "neutral"
-                      }
-                    >
-                      {t(statusLabel)}
-                    </span>
-                    <Link
-                      className={workspace.secondary}
-                      href={demoSessionRoomHref(exchange.id, lesson.id)}
-                      aria-label={`${t(scope === "upcoming" ? "demoSessionOpenRoom" : "demoSessionViewSession")} · ${lesson.skill}`}
-                    >
-                      {t(
-                        scope === "upcoming"
-                          ? "demoSessionOpenRoom"
-                          : "demoSessionViewSession",
-                      )}
-                    </Link>
+                <li key={lesson.id}>
+                  {(!previous ||
+                    dayLabel.format(new Date(previous.lesson.startsAt)) !==
+                      day) && <h3 className={styles.agendaDay}>{day}</h3>}
+                  <div className={styles.session}>
+                    <div className={styles.compact}>
+                      <h4>{lesson.skill}</h4>
+                      <p>
+                        {t(
+                          lesson.role === "teach"
+                            ? "demoSessionYouTeach"
+                            : "demoSessionYouLearn",
+                        )}
+                        {" · "}
+                        {exchange.partner}
+                      </p>
+                      <time className={styles.meta} dateTime={lesson.startsAt}>
+                        {formatKazakhstanTime(
+                          new Date(lesson.startsAt),
+                          language,
+                        )}
+                      </time>
+                    </div>
+                    <div className={styles.sessionActions}>
+                      <span
+                        className={styles.status}
+                        data-tone={
+                          statusLabel === "demoSessionOnHold"
+                            ? "warning"
+                            : lesson.status === "confirmed"
+                              ? "success"
+                              : "neutral"
+                        }
+                      >
+                        {t(statusLabel)}
+                      </span>
+                      <Link
+                        className={workspace.secondary}
+                        href={demoSessionRoomHref(exchange.id, lesson.id)}
+                        aria-label={`${t(scope === "upcoming" ? "demoSessionOpenRoom" : "demoSessionViewSession")} · ${lesson.skill}`}
+                      >
+                        {t(
+                          scope === "upcoming"
+                            ? "demoSessionOpenRoom"
+                            : "demoSessionViewSession",
+                        )}
+                      </Link>
+                    </div>
                   </div>
                 </li>
               );

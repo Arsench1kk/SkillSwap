@@ -762,11 +762,110 @@ test("students send a matched swap and confirm both lessons through the browser"
     ).toBeVisible();
     if (evidence) await first.screenshot({ path: `${evidence}/match-360.png` });
     await first.getByRole("link", { name: "Preview swap" }).click();
-    const soon = Date.now() + 25 * 3_600_000;
-    await first.getByLabel(/Learning lesson time/).fill(localInput(soon));
-    await first
-      .getByLabel(/Teaching lesson time/)
-      .fill(localInput(soon + 3_600_000));
+    const soon =
+      Math.ceil(Date.now() / 3_600_000) * 3_600_000 +
+      25 * 3_600_000 +
+      5 * 60_000;
+    const learning = first.getByRole("group", { name: /Learning lesson time/ });
+    const teaching = first.getByRole("group", { name: /Teaching lesson time/ });
+    await expect(learning).not.toContainText(/\b20\d{2}\b/);
+    const days = learning.getByRole("group", { name: "Choose a day" });
+    const enabledDays = days.locator('input[type="radio"]:enabled');
+    expect(await days.getByRole("radio").count()).toBeGreaterThanOrEqual(28);
+    expect(await enabledDays.count()).toBeLessThanOrEqual(15);
+    if ((await enabledDays.count()) < 2) {
+      await learning.getByRole("button", { name: "Next month" }).click();
+    }
+    const day = enabledDays.first();
+    await day.focus();
+    await day.press("ArrowRight");
+    await expect(enabledDays.nth(1)).toBeChecked();
+
+    const openings = await first.request.get("/api/demo/offer-preview", {
+      params: Object.fromEntries(new URL(first.url()).searchParams.entries()),
+    });
+    const { suggestedSlots } = (await openings.json()) as {
+      suggestedSlots: string[];
+    };
+    const shared = localInput(Date.parse(suggestedSlots[0]));
+    const sharedDay = learning.locator(
+      `input[type="radio"][value="${shared.slice(0, 10)}"]`,
+    );
+    if (!(await sharedDay.count())) {
+      const shown = await enabledDays.first().getAttribute("value");
+      await learning
+        .getByRole("button", {
+          name: shared > (shown ?? "") ? "Next month" : "Previous month",
+        })
+        .click();
+    }
+    await sharedDay.focus();
+    await sharedDay.press("Space");
+    await learning.getByText(shared.slice(11), { exact: true }).click();
+    await expect(learning.locator("time")).toHaveAttribute(
+      "datetime",
+      new Date(suggestedSlots[0]).toISOString(),
+    );
+    for (const width of [360, 1440]) {
+      await first.setViewportSize({ width, height: 900 });
+      expect(
+        await first.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      if (evidence) {
+        await first.evaluate(() => window.scrollTo(0, 0));
+        await first.screenshot({ path: `${evidence}/offer-times-${width}.png` });
+        await first.screenshot({
+          path: `${evidence}/offer-times-full-${width}.png`,
+          fullPage: true,
+        });
+      }
+    }
+    await first.setViewportSize({ width: 360, height: 850 });
+
+    // Pick explicit alternate times to exercise the existing exception flow.
+    for (const [group, desired] of [
+      [learning, localInput(soon)],
+      [teaching, localInput(soon + 3_600_000)],
+    ] as const) {
+      const choice = group.locator(
+        `input[type="radio"][value="${desired.slice(0, 10)}"]`,
+      );
+      if (!(await choice.count())) {
+        const shown = await group
+          .locator('input[type="radio"]:enabled')
+          .first()
+          .getAttribute("value");
+        await group
+          .getByRole("button", {
+            name: desired > (shown ?? "") ? "Next month" : "Previous month",
+          })
+          .click();
+      }
+      await choice.focus();
+      await choice.press("Space");
+      const hour = group.getByRole("listbox", { name: "Hour" });
+      await hour.press("Home");
+      for (let step = 0; step < Number(desired.slice(11, 13)); step++) {
+        await hour.press("ArrowDown");
+      }
+      const minute = group.getByRole("listbox", { name: "Minute" });
+      await expect(
+        minute.getByRole("option", { name: "07", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        minute.getByRole("option", { name: "55", exact: true }),
+      ).toHaveCount(1);
+      await minute.press("Home");
+      await minute.hover();
+      await first.mouse.wheel(0, 44);
+      await expect(
+        minute.getByRole("option", { name: "05", exact: true }),
+      ).toHaveAttribute("aria-selected", "true");
+      await expect(group.locator("time")).toHaveAttribute(
+        "datetime",
+        new Date(group === learning ? soon : soon + 3_600_000).toISOString(),
+      );
+    }
     await first
       .getByRole("checkbox", { name: /Propose these times as an exception/ })
       .check();
@@ -1126,16 +1225,19 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
       .filter({ hasText: learn })
       .getByRole("heading", { name: "Student B Exchange", exact: true });
     await expect(partner).toBeVisible();
-    const more = aPage.getByRole("button", { name: "More", exact: true });
+    const navigation = aPage.getByRole("navigation", {
+      name: "Workspace navigation",
+    });
+    const more = navigation.getByRole("button", { name: "More", exact: true });
     await more.focus();
     await aPage.keyboard.press("Enter");
+    await expect(aPage.getByRole("dialog", { name: "More" })).toBeVisible();
+    await aPage.keyboard.press("Escape");
+    await expect(aPage.getByRole("dialog", { name: "More" })).toBeHidden();
+    await expect(more).toBeFocused();
     await expect(
-      aPage.getByRole("link", { name: "Sessions", exact: true }),
+      navigation.getByRole("link", { name: "Sessions", exact: true }),
     ).toBeVisible();
-    await aPage.getByRole("button", { name: "Less", exact: true }).click();
-    await expect(
-      aPage.getByRole("link", { name: "Sessions", exact: true }),
-    ).toHaveCount(0);
     await aPage.getByRole("searchbox", { name: "Name or skill" }).fill(learn);
     await aPage.getByRole("button", { name: "Filters", exact: true }).click();
     await aPage
@@ -1150,6 +1252,10 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
     await expect(
       aPage.getByRole("heading", { name: "Student B Exchange" }),
     ).toBeVisible();
+    const account = aPage
+      .getByRole("banner")
+      .getByRole("button", { name: "Your account" });
+    await account.click();
     await aPage.getByRole("button", { name: "RU", exact: true }).click();
     await expect(
       aPage.getByRole("heading", { level: 1, name: "Найти навыки" }),

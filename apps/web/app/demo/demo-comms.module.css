@@ -153,3 +153,17 @@
 .notification + .notification {
   border-top: 1px solid var(--line);
 }
+
+.threadBack {
+  display: none;
+}
+
+@media (width < 960px) {
+  .messaging[data-thread-open="true"] > nav {
+    display: none;
+  }
+
+  .threadBack {
+    display: inline-flex;
+  }
+}

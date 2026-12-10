@@ -194,6 +194,14 @@ function SessionRoom({
               {t("demoSessionOpenExchange")}
             </Link>
           )}
+          {exchange && (
+            <Link
+              className={styles.link}
+              href={`/demo?${new URLSearchParams({ view: "messages", exchange: exchange.id })}`}
+            >
+              {t("demoMessageTitle")}
+            </Link>
+          )}
         </div>
         <p className={styles.mode}>{t("demoSessionSimulation")}</p>
         <h1 id="demo-session-room-title">

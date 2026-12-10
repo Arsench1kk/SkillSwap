@@ -152,7 +152,10 @@ export function DemoMessages({ exchangeId }: { exchangeId?: string }) {
       )}
 
       {current?.data && (
-        <div className={styles.messaging}>
+        <div
+          className={styles.messaging}
+          data-thread-open={Boolean(current.data.thread)}
+        >
           <nav
             className={workspace.panel}
             aria-labelledby="demo-message-conversations"
@@ -280,6 +283,12 @@ function Conversation({
       <div className={styles.conversationHead}>
         <h2 id="demo-conversation-title">{thread.partner}</h2>
         <div className={fields.actions}>
+          <Link
+            className={`${workspace.secondary} ${styles.threadBack}`}
+            href={messagesHref}
+          >
+            {t("demoMessageBack")}
+          </Link>
           <Link className={workspace.secondary} href={exchangeHref(thread.id)}>
             {t("demoMessageOpenExchange")}
           </Link>

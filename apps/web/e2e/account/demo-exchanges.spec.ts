@@ -831,6 +831,50 @@ test("students send a matched swap and confirm both lessons through the browser"
             path: `${evidence}/lesson-plan-360.png`,
             fullPage: true,
           });
+        const edit = {
+          exchange: agreementId,
+          lesson: lesson.id,
+          focus: "Build and check one working example",
+          steps: [
+            "Review the example",
+            "Try a variation",
+            "Explain the result",
+          ],
+          outcome: "A completed practice example",
+        };
+        expect(
+          (
+            await learner.request.put("/api/demo/learning", { data: edit })
+          ).status(),
+        ).toBe(404);
+        await teacher.getByRole("button", { name: "Edit lesson plan" }).click();
+        await teacher.getByLabel("Plan focus").fill(edit.focus);
+        for (const [index, step] of edit.steps.entries())
+          await teacher
+            .getByLabel(`Step ${index + 1}`, { exact: true })
+            .fill(step);
+        await teacher.getByLabel("Expected outcome").fill(edit.outcome);
+        const [modified] = await Promise.all([
+          teacher.waitForResponse(
+            (response) =>
+              response.url().endsWith("/api/demo/learning") &&
+              response.request().method() === "PUT",
+          ),
+          teacher
+            .getByRole("button", { name: "Save changes", exact: true })
+            .click(),
+        ]);
+        expect(modified.ok()).toBe(true);
+        expect(await modified.json()).toMatchObject({
+          mode: "local",
+          edited: true,
+          advice: { focus: edit.focus, outcome: edit.outcome },
+        });
+        await teacher.reload();
+        await teacher
+          .getByText("45-minute lesson plan", { exact: true })
+          .click();
+        await expect(teacher.getByText(edit.focus)).toBeVisible();
       }
       await teacher.getByRole("button", { name: "Start demo lesson" }).click();
       await teacher

@@ -3,9 +3,12 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/src/db/client";
 import { demoLearningMaterials } from "@/src/db/demo-polish-schema";
 import {
+  demoLearningAdvice,
+  demoLearningEdit,
   demoLearningInput,
   type DemoLearningResult,
 } from "@/src/contracts/demo-ai";
+import { exchangeRules } from "@/src/contracts/demo-exchanges";
 import { requireAccountSession } from "@/src/lib/account-session";
 import { catalogLearningSkills } from "@/src/services/demo/ai-matching";
 import { demoAiJson, isSafeLearningText } from "@/src/services/demo/deepseek";
@@ -16,16 +19,29 @@ import { demoJson } from "@/src/services/demo/http";
 import { interpretLearningGoal } from "@/src/services/demo/matching";
 import { getDemoProfile, listDemoProfiles } from "@/src/services/demo/profiles";
 
-const advice = {
-  focus: z.string().trim().min(1).max(180),
-  steps: z.tuple([
-    z.string().trim().min(1).max(160),
-    z.string().trim().min(1).max(160),
-    z.string().trim().min(1).max(160),
-  ]),
-};
 const format =
-  '{"focus":"A specific goal","steps":["First exercise","Practice","Check understanding"]}';
+  '{"focus":"One clear learning goal","steps":["Explore a worked example","Apply it to a smaller exercise","Explain the result and check it"],"outcome":"One deliverable the learner can show"}';
+
+const assistantFocus = {
+  prepare: "Provide a preparation checklist for a peer lesson.",
+  questions:
+    "Write three useful questions the learner can ask the teacher, ordered from understanding to practice.",
+  explain:
+    "Explain the topic in plain language, using a small worked example and a way to verify understanding.",
+  practice:
+    "Give a concrete practice task, a constraint and a success criterion.",
+  next: "Propose a short progression of next steps with observable outcomes.",
+} as const;
+
+function planCanBeUpdated(
+  exchangeStatus: string,
+  lessonStatus: string,
+): boolean {
+  return (
+    ["scheduled", "in_progress"].includes(exchangeStatus) &&
+    ["scheduled", "started", "awaiting"].includes(lessonStatus)
+  );
+}
 
 const savedQuery = z.object({
   exchange: z.uuid(),
@@ -90,10 +106,15 @@ export async function POST(request: Request) {
       ];
       const result = await demoAiJson({
         ...context,
-        instruction: `Turn the learner's goal into a practical study task, a start, a focused practice step and a way to check the result. Choose an exact catalog skill only if relevant, otherwise use null. Example JSON ${format.slice(0, -1)},"skill":"Figma"}.`,
-        data: { goal, skills: options },
-        schema: z.strictObject({
-          ...advice,
+        instruction: `${assistantFocus[parsed.data.intent ?? "prepare"]} Choose an exact catalog skill only if relevant, otherwise use null. Keep the three steps actionable. Example JSON ${format.slice(0, -1)},"skill":"Figma"}.`,
+        data: {
+          goal,
+          skills: options,
+          currentLevel: localSkill
+            ? profile.learnSkills.find(({ name }) => name === localSkill)?.level
+            : undefined,
+        },
+        schema: demoLearningAdvice.extend({
           skill: z
             .string()
             .refine((skill) => options.includes(skill))
@@ -102,7 +123,15 @@ export async function POST(request: Request) {
       });
       return demoJson(
         (result.mode === "live"
-          ? { mode: "live", skill: result.value.skill, advice: result.value }
+          ? {
+              mode: "live",
+              skill: result.value.skill,
+              advice: {
+                focus: result.value.focus,
+                steps: result.value.steps,
+                outcome: result.value.outcome,
+              },
+            }
           : { ...result, skill: localSkill }) satisfies DemoLearningResult,
       );
     }
@@ -115,22 +144,35 @@ export async function POST(request: Request) {
     if (
       (kind === "next" &&
         (lesson.role !== "learn" || lesson.status !== "confirmed")) ||
-      (kind === "plan" &&
-        (!["scheduled", "in_progress"].includes(exchange.status) ||
-          !["scheduled", "started", "awaiting"].includes(lesson.status)))
+      (kind === "plan" && !planCanBeUpdated(exchange.status, lesson.status))
     )
       return demoJson({ error: "changed" }, 409);
 
-    // Only the lesson skill and an explicitly submitted learning note leave the app.
-    // In particular, no agreement goal, stored feedback, participant or ledger data.
+    const profile = await getDemoProfile(authUserId);
+    const ownSkills =
+      lesson.role === "teach" ? profile?.teachSkills : profile?.learnSkills;
+    const ownLevel = ownSkills?.find(
+      ({ name }) => name.toLowerCase() === lesson.skill.toLowerCase(),
+    )?.level;
+    const currentLevel =
+      parsed.data.level ?? (lesson.role === "learn" ? ownLevel : undefined);
+    // Send only the public skill label, level, timing, role and voluntary note.
     const result = await demoAiJson({
       ...context,
       instruction:
         kind === "plan"
-          ? `Write three concrete activities for a 45-minute peer lesson: orient for 5 minutes, practice for 30, reflect for 10. Example JSON ${format}.`
-          : `Suggest independent practice after a confirmed peer lesson. Tie three concrete steps to the learner's voluntary reflection if present, without assuming outcomes. Example JSON ${format}.`,
-      data: { skill: lesson.skill, goal },
-      schema: z.strictObject(advice),
+          ? `Write three concrete stages for the scheduled peer lesson: a topic and preparation, a practical exercise, and a way to check the learning outcome. Fit the session duration and use the available study time to scope independent preparation and follow-up. Adapt the difficulty to the stated level and use the lesson skill as the teacher's subject. Treat the optional note as the learner's goal. Include the expected artifact or observable outcome. Example JSON ${format}.`
+          : `Suggest independent practice after a confirmed peer lesson. Tie three concrete steps and an observable outcome to the learner's voluntary reflection if present, without assuming results. Example JSON ${format}.`,
+      data: {
+        skill: lesson.skill,
+        goal,
+        role: lesson.role,
+        learnerLevel: currentLevel,
+        teacherLevel: lesson.role === "teach" ? ownLevel : undefined,
+        sessionMinutes: exchangeRules.minutes,
+        studyMinutes: parsed.data.minutes,
+      },
+      schema: demoLearningAdvice,
     });
     const material: DemoLearningResult =
       result.mode === "live"
@@ -153,6 +195,56 @@ export async function POST(request: Request) {
         set: { result: material },
       });
     return demoJson(material);
+  } catch (error) {
+    return demoExchangeError(error);
+  }
+}
+
+export async function PUT(request: Request) {
+  if (!isProductDemoDatabase()) return demoJson({ error: "unavailable" }, 404);
+  try {
+    const { authUserId } = await requireAccountSession(request.headers);
+    const input = demoLearningEdit.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (!input.success) return demoJson({ error: "invalid_goal" }, 400);
+    const { exchange: exchangeId, lesson: lessonId, ...advice } = input.data;
+    if (
+      !Object.values(advice)
+        .flat()
+        .every((line) => isSafeLearningText(line ?? ""))
+    )
+      return demoJson({ error: "invalid_goal" }, 400);
+
+    const exchange = await getExchange(authUserId, exchangeId);
+    const lesson = exchange.lessons.find(({ id }) => id === lessonId);
+    if (!lesson) return demoJson({ error: "not_found" }, 404);
+    if (!planCanBeUpdated(exchange.status, lesson.status))
+      return demoJson({ error: "changed" }, 409);
+
+    const ownerPlan = and(
+      eq(demoLearningMaterials.accountId, authUserId),
+      eq(demoLearningMaterials.lessonId, lessonId),
+      eq(demoLearningMaterials.kind, "plan"),
+    );
+    const material = await db.transaction(async (tx) => {
+      const [saved] = await tx
+        .select({ result: demoLearningMaterials.result })
+        .from(demoLearningMaterials)
+        .where(ownerPlan)
+        .for("update");
+      if (!saved) return null;
+      const result: DemoLearningResult = {
+        ...saved.result,
+        advice,
+        edited: true,
+      };
+      await tx.update(demoLearningMaterials).set({ result }).where(ownerPlan);
+      return result;
+    });
+    return material
+      ? demoJson(material)
+      : demoJson({ error: "not_found" }, 404);
   } catch (error) {
     return demoExchangeError(error);
   }

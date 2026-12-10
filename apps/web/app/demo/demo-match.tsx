@@ -53,6 +53,7 @@ export function DemoMatch({
   const [format, setFormat] = useState<Format>("all");
   const [state, setState] = useState<MatchState>({ status: "idle" });
   const request = useRef<AbortController | null>(null);
+  const goalInput = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -109,26 +110,37 @@ export function DemoMatch({
   return (
     <section className={fields.screen} aria-labelledby="demo-match-title">
       <header className={workspace.lead}>
-        <div className={styles.headingText}>
-          <p className={styles.mode}>
-            {t(mode === "live" ? "demoAiLive" : "demoMatchMode")}
-          </p>
-          <h1 id="demo-match-title">{t("demoMatchTitle")}</h1>
-        </div>
+        <h1 id="demo-match-title">{t("demoMatchTitle")}</h1>
         <p>{t("demoMatchIntro")}</p>
       </header>
 
       <form
         className={`${workspace.panel} ${styles.goalEditor}`}
         onSubmit={(event) => void submit(event)}
+        aria-busy={state.status === "loading"}
       >
         <fieldset
           className={fields.fields}
           disabled={state.status === "loading"}
         >
-          <label className={fields.field}>
-            {t("demoMatchGoal")}
+          <div className={fields.field}>
+            <div className={styles.goalHeader}>
+              <label htmlFor="demo-match-goal">{t("demoMatchGoal")}</label>
+              <button
+                type="button"
+                className={workspace.secondary}
+                onClick={() => {
+                  setGoal(t("demoAiGoalExample"));
+                  setSkill("");
+                  goalInput.current?.focus();
+                }}
+              >
+                {t("demoAiUseExample")}
+              </button>
+            </div>
             <textarea
+              id="demo-match-goal"
+              ref={goalInput}
               placeholder={t("demoAiGoalExample")}
               rows={3}
               minLength={2}
@@ -137,7 +149,7 @@ export function DemoMatch({
               value={goal}
               onChange={(event) => setGoal(event.target.value)}
             />
-          </label>
+          </div>
           <div className={styles.formOptions}>
             <label className={fields.field}>
               {t("demoMatchSkill")}
@@ -166,22 +178,23 @@ export function DemoMatch({
           </div>
         </fieldset>
         {state.status === "loading" && (
-          <button
-            type="button"
-            className={workspace.secondary}
-            onClick={() => {
-              request.current?.abort();
-              setState({ status: "idle" });
-            }}
-          >
-            {t("demoAiCancel")}
-          </button>
+          <div className={fields.actions}>
+            <p role="status">{t("demoMatchPending")}</p>
+            <button
+              type="button"
+              className={workspace.secondary}
+              onClick={() => {
+                request.current?.abort();
+                setState({ status: "idle" });
+                requestAnimationFrame(() => goalInput.current?.focus());
+              }}
+            >
+              {t("demoAiCancel")}
+            </button>
+          </div>
         )}
       </form>
 
-      {state.status === "loading" && (
-        <p role="status">{t("demoMatchPending")}</p>
-      )}
       {state.status === "invalid" && (
         <p className={fields.error} role="alert">
           {t("demoMatchInvalid")}
@@ -256,11 +269,13 @@ function MatchResults({
 
   return (
     <section className={styles.results} aria-labelledby="demo-match-results">
-      <header className={workspace.panel}>
-        <h2 id="demo-match-results" ref={heading} tabIndex={-1}>
-          {t("demoMatchResults")}
-        </h2>
-        <DemoAiSource mode={result.mode} fallback={result.fallback} />
+      <header className={styles.resultsHeader}>
+        <div className={styles.resultHeading}>
+          <h2 id="demo-match-results" ref={heading} tabIndex={-1}>
+            {t("demoMatchResults")}
+          </h2>
+          <DemoAiSource mode={result.mode} fallback={result.fallback} />
+        </div>
         {interpretedSkill && (
           <div className={fields.actions}>
             <p role="status">
@@ -406,55 +421,61 @@ function MatchCard({
           <dd>{candidate.score}</dd>
         </dl>
       </header>
-      <MatchDirections candidate={candidate} />
-      <p className={fields.hint}>
-        {t(candidate.teach ? "demoMatchExplainSwap" : "demoMatchExplainLesson")
-          .replaceAll("{learn}", () => candidate.learn)
-          .replaceAll("{teach}", () => candidate.teach ?? "")}
-      </p>
-      <p className={fields.hint}>
-        {t(
-          candidate.factors.time > 0
-            ? "demoMatchTimeOverlap"
-            : "demoMatchTimeNoOverlap",
-        )}
-      </p>
-      {hours?.length > 0 && (
-        <p className={styles.matchHours}>
-          <CalendarDays size={18} aria-hidden="true" />
-          <span>
-            {!candidate.sharedAvailability?.length &&
-              `${t("demoCatalogAvailability")} · `}
-            {hours
-              .map(({ day, start, end }) => {
-                const label = days.find(([key]) => key === day);
-                return `${label ? t(label[1]) : day} ${start}–${end}`;
-              })
-              .join(" · ")}{" "}
-            · {t("demoMatchLocalTime")}
-          </span>
+      <div className={styles.matchOffer}>
+        <MatchDirections candidate={candidate} />
+        <p className={fields.hint}>
+          {t(
+            candidate.teach ? "demoMatchExplainSwap" : "demoMatchExplainLesson",
+          )
+            .replaceAll("{learn}", () => candidate.learn)
+            .replaceAll("{teach}", () => candidate.teach ?? "")}
         </p>
-      )}
-      <details className={workspace.profileDetails}>
-        <summary>{t("demoMatchWhy")}</summary>
-        <dl className={styles.factors}>
-          {factorLabels
-            .filter(
-              ([factor]) => candidate.kind === "SWAP" || factor !== "mutual",
-            )
-            .map(([factor, label]) => (
-              <div key={factor}>
-                <dt>{t(label)}</dt>
-                <dd>{candidate.factors[factor]}</dd>
-              </div>
-            ))}
-        </dl>
-        <p className={fields.hint}>{t("demoMatchReliabilityNote")}</p>
-      </details>
-      {!candidate.bookable && (
-        <p className={fields.hint}>{t("demoMatchCatalogOnly")}</p>
-      )}
-      <div className={fields.actions}>
+      </div>
+      <div className={styles.matchContext}>
+        <p className={fields.hint}>
+          {t(
+            candidate.factors.time > 0
+              ? "demoMatchTimeOverlap"
+              : "demoMatchTimeNoOverlap",
+          )}
+        </p>
+        {hours?.length > 0 && (
+          <p className={styles.matchHours}>
+            <CalendarDays size={18} aria-hidden="true" />
+            <span>
+              {!candidate.sharedAvailability?.length &&
+                `${t("demoCatalogAvailability")} · `}
+              {hours
+                .map(({ day, start, end }) => {
+                  const label = days.find(([key]) => key === day);
+                  return `${label ? t(label[1]) : day} ${start}–${end}`;
+                })
+                .join(" · ")}{" "}
+              · {t("demoMatchLocalTime")}
+            </span>
+          </p>
+        )}
+        <details className={workspace.profileDetails}>
+          <summary>{t("demoMatchWhy")}</summary>
+          <dl className={styles.factors}>
+            {factorLabels
+              .filter(
+                ([factor]) => candidate.kind === "SWAP" || factor !== "mutual",
+              )
+              .map(([factor, label]) => (
+                <div key={factor}>
+                  <dt>{t(label)}</dt>
+                  <dd>{candidate.factors[factor]}</dd>
+                </div>
+              ))}
+          </dl>
+          <p className={fields.hint}>{t("demoMatchReliabilityNote")}</p>
+        </details>
+        {!candidate.bookable && (
+          <p className={fields.hint}>{t("demoMatchCatalogOnly")}</p>
+        )}
+      </div>
+      <div className={`${fields.actions} ${styles.matchActions}`}>
         {candidate.bookable && (
           <Link className={workspace.primary} href={`/demo?${offer}`}>
             {t(

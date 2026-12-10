@@ -15,3 +15,9 @@
 | [#75](https://github.com/Arsench1kk/SkillSwap/issues/75) | Амир, D3 | Арсен с Codex обновил регрессионную проверку скрытого публичного профиля под действующее локализованное состояние | [`21f964f`](https://github.com/Arsench1kk/SkillSwap/commit/21f964f), [#95](https://github.com/Arsench1kk/SkillSwap/pull/95) | E2E проверяет заголовок `Page unavailable` и отсутствие имени и проверенного навыка после снятия публикации. Серверный фильтр сохранён | D3 ведёт остальную приёмку публичного профиля, видимости и репутации |
 
 [CI интеграции](https://github.com/Arsench1kk/SkillSwap/actions/runs/48357214480) · [D1-H050](../launch/handoffs/D1_ARSEN.md#d1-h050) · [Матрица ответственности](TEAM_PLAN.md)
+
+## Production-quality prototype
+
+| Issue | Основной ответственный | Фактический исполнитель и работа | Проверка и остаток |
+| --- | --- | --- | --- |
+| [#71](https://github.com/Arsench1kk/SkillSwap/issues/71), [#80](https://github.com/Arsench1kk/SkillSwap/issues/80) · P01 | Руслан (D2), Нурлан (D4) | Арсен с Codex развил существующий DeepSeek-адаптер и UX рекомендаций. В уроке добавлены уровень и время практики, редактирование приватного плана. Помощник поддерживает пять учебных целей и локальный режим. | Один согласованный browser smoke признал Figma и перевёл на существующий черновик SWAP. Автоматизация использует Demo Mode и mocks. Отдельные улучшения discovery и обучения ведутся в P02–P06. |

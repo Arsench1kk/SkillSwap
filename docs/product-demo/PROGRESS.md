@@ -246,3 +246,9 @@ The handoff is recorded in [D1-H046](../launch/handoffs/D1_ARSEN.md#d1-h046).
 В [CI кандидата](https://github.com/Arsench1kk/SkillSwap/actions/runs/48357214480) прошли все четыре задания. Playwright выполнил 100 проверок и пропустил 17. В Chromium проверены учебные аккаунты, лендинг 1440/390/360, статичный fallback, reduced motion, настоящие CTA, Pearl Flow, переключение языка и выход. [#72](https://github.com/Arsench1kk/SkillSwap/issues/72) — выход по существующей сессии после перезагрузки. [#75](https://github.com/Arsench1kk/SkillSwap/issues/75) — локализованный unavailable state и отсутствие данных скрытого профиля. D1 принял оба узких изменения. Остальная работа по #72 и #75 остаётся за D3.
 
 Проверенный снимок публикуется как [`skillswap-2.0-team-baseline`](https://github.com/Arsench1kk/SkillSwap/tree/skillswap-2.0-team-baseline) после [CI целевой ветки](https://github.com/Arsench1kk/SkillSwap/actions/workflows/ci.yml?query=branch%3Acodex%2Fproduct-demo). D6 ведёт полное покрытие Source Sans 3 для EN/RU/KK, локализацию художественного текста и расширенную браузерную проверку. E11 открыт. [Запуск](../../README.md) · [Дизайн-система](DESIGN_SYSTEM.md) · [Журнал вклада](CONTRIBUTION_LOG.md) · [D1-H050](../launch/handoffs/D1_ARSEN.md#d1-h050).
+
+## Production-quality prototype · порядок P01–P06
+
+Основной путь показа проходит через AI Match, Home, Explore, профиль, предложение, занятие и Wallet. Лендинг, Pearl Flow App Shell и экономика остаются действующими. [P01 · AI Match](https://github.com/Arsench1kk/SkillSwap/issues/71) · [Учебная комната](https://github.com/Arsench1kk/SkillSwap/issues/80).
+
+Product Analytics отложен до заключительного этапа. В [backlog #83](https://github.com/Arsench1kk/SkillSwap/issues/83) остаются два наблюдения аудита: фильтр SWAP обнуляет статистику Matching, а метрика времени до первого урока может выбрать повторный урок внутри окна. Текущие события и расчёты этого раздела сохранены.

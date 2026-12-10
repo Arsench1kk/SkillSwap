@@ -536,6 +536,41 @@ export const translations = {
       "Достигнут лимит онлайн AI. Показаны локальные рекомендации.",
     demoAiGoalExample:
       "Я знаю Python и хочу спроектировать первый экран приложения.",
+    demoAiRequestLive: "Использовать DeepSeek",
+    demoAiUseExample: "Вставить пример",
+    demoAiEditedLive: "Черновик DeepSeek · С вашими правками",
+    demoAiEditedLocal: "Локальный план · С вашими правками",
+    demoAiIntentLabel: "Чем помочь",
+    demoAiIntentPrepare: "Подготовиться к занятию",
+    demoAiIntentQuestions: "Подготовить вопросы преподавателю",
+    demoAiIntentExplain: "Разобраться в сложной теме",
+    demoAiIntentPractice: "Найти упражнение",
+    demoAiIntentNext: "Выбрать следующий шаг",
+    demoAiQuestionsStart:
+      "Запишите, что вы уже попробовали и на каком шаге остановились.",
+    demoAiQuestionsPractice:
+      "Попросите преподавателя разобрать один пример, который прояснит этот шаг.",
+    demoAiQuestionsCheck:
+      "Уточните, как самостоятельно проверить своё решение.",
+    demoAiExplainStart:
+      "Назовите понятие, в котором хотите разобраться, и объясните его своими словами.",
+    demoAiExplainPractice:
+      "Разберите простой пример, измените одну деталь и предскажите результат.",
+    demoAiExplainCheck:
+      "Объясните, почему результат изменился, и отметьте, где ещё нужна помощь.",
+    demoAiPlanLevel: "Текущий уровень",
+    demoAiPlanUseProfileLevel: "Использовать уровень из профиля",
+    demoAiPlanMinutes: "Время на самостоятельную практику",
+    demoAiMinutesValue: "{minutes} мин",
+    demoAiPlanFocus: "Цель плана",
+    demoAiPlanStep: "Шаг {number}",
+    demoAiPlanOutcome: "Ожидаемый результат",
+    demoAiEditPlan: "Редактировать план занятия",
+    demoAiSavingPlan: "Сохраняем план…",
+    demoAiPlanSaveError:
+      "Не удалось сохранить план. Ваши правки остались в форме.",
+    demoAiSavedReadError: "Не удалось загрузить сохранённый материал.",
+    demoAiRetrySaved: "Загрузить снова",
     demoAiEditSkill: "Изменить навык",
     demoAiCancel: "Отменить запрос",
     demoAiAssistant: "Учебный помощник",
@@ -2018,6 +2053,39 @@ export const translations = {
     demoAiLimited: "Онлайн AI лимитіне жетті. Жергілікті ұсыныстар көрсетілді.",
     demoAiGoalExample:
       "Python білемін және қолданбамның алғашқы экранын жобалағым келеді.",
+    demoAiRequestLive: "DeepSeek қолдану",
+    demoAiUseExample: "Осы мысалды қолдану",
+    demoAiEditedLive: "DeepSeek нобайы · Өзгерістеріңізбен",
+    demoAiEditedLocal: "Жергілікті жоспар · Өзгерістеріңізбен",
+    demoAiIntentLabel: "Қандай көмек керек",
+    demoAiIntentPrepare: "Сабаққа дайындалу",
+    demoAiIntentQuestions: "Оқытушыға сұрақтар дайындау",
+    demoAiIntentExplain: "Күрделі тақырыпты түсіну",
+    demoAiIntentPractice: "Жаттығу табу",
+    demoAiIntentNext: "Келесі оқу қадамын таңдау",
+    demoAiQuestionsStart:
+      "Не жасап көргеніңізді және қай қадамда қиналғаныңызды жазыңыз.",
+    demoAiQuestionsPractice:
+      "Оқытушыдан осы қадамды түсіндіретін бір мысалды талдауды сұраңыз.",
+    demoAiQuestionsCheck: "Өз шешіміңізді қалай тексеруге болатынын сұраңыз.",
+    demoAiExplainStart:
+      "Түсінгіңіз келетін ұғымды атап, оны өз сөзіңізбен түсіндіріңіз.",
+    demoAiExplainPractice:
+      "Қарапайым мысалды талдап, бір бөлшегін өзгертіңіз де, нәтижесін болжап көріңіз.",
+    demoAiExplainCheck:
+      "Нәтиже неге өзгергенін түсіндіріп, қай тұста әлі көмек керек екенін белгілеңіз.",
+    demoAiPlanLevel: "Қазіргі деңгей",
+    demoAiPlanUseProfileLevel: "Профильдегі деңгейді қолдану",
+    demoAiPlanMinutes: "Өз бетіңізше жаттығуға бөлетін уақыт",
+    demoAiMinutesValue: "{minutes} мин",
+    demoAiPlanFocus: "Жоспардың мақсаты",
+    demoAiPlanStep: "{number}-қадам",
+    demoAiPlanOutcome: "Күтілетін нәтиже",
+    demoAiEditPlan: "Сабақ жоспарын өңдеу",
+    demoAiSavingPlan: "Жоспар сақталуда…",
+    demoAiPlanSaveError: "Жоспар сақталмады. Өзгерістеріңіз формада қалды.",
+    demoAiSavedReadError: "Сақталған материал жүктелмеді.",
+    demoAiRetrySaved: "Қайта жүктеу",
     demoAiEditSkill: "Дағдыны өзгерту",
     demoAiCancel: "Сұраудан бас тарту",
     demoAiAssistant: "Оқу көмекшісі",

@@ -117,7 +117,7 @@
 .learningContent {
   display: grid;
   gap: var(--space-3);
-  justify-items: start;
+  width: 100%;
 }
 
 .learning ol {
@@ -137,11 +137,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-}
-
-.goalEditor {
-  background: var(--course-gold-soft);
-  border-color: var(--course-gold);
 }
 
 .matchList {
@@ -175,4 +170,115 @@
     grid-template-columns: minmax(190px, 0.95fr) minmax(220px, 1.05fr);
     align-items: start;
   }
+}
+
+.goalEditor {
+  background: var(--surface);
+  border-color: var(--line);
+  border-block-start: var(--space-1) solid var(--accent);
+  gap: var(--space-4);
+}
+
+.goalHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.resultsHeader {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+.resultHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+
+.resultsHeader h2,
+.resultHeading h3 {
+  margin: 0;
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+  font-weight: var(--type-semibold);
+  overflow-wrap: anywhere;
+}
+
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.source strong {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+}
+
+.source strong[data-live="true"] {
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+}
+
+.matchRow .cardHeader,
+.matchActions {
+  grid-column: 1 / -1;
+}
+
+.matchOffer,
+.matchContext,
+.learningResult {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: var(--space-3);
+}
+
+.matchOffer dd,
+.matchContext p {
+  overflow-wrap: anywhere;
+}
+
+.matchActions {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--line);
+}
+
+.learningResult {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  justify-items: start;
+}
+
+.learningResult .resultHeading > p:last-child {
+  flex-basis: 100%;
+}
+
+.learningResult ol {
+  margin: 0;
+  padding-inline-start: var(--space-6);
+}
+
+.learningOutcome {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--space-1) solid var(--accent);
+  overflow-wrap: anywhere;
 }

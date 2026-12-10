@@ -443,3 +443,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.page[data-course="true"] .formPanel {
+  border-block-start: var(--space-1) solid var(--accent);
+}
+
+.page[data-course="true"] .context > p {
+  line-height: var(--type-body-line);
+}
+
+.page[data-course="true"] .disclosure {
+  border-color: var(--accent-border);
+  color: var(--accent-tint-ink);
+}

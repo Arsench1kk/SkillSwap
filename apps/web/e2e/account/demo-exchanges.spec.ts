@@ -813,7 +813,9 @@ test("students send a matched swap and confirm both lessons through the browser"
       ).toBeLessThanOrEqual(width);
       if (evidence) {
         await first.evaluate(() => window.scrollTo(0, 0));
-        await first.screenshot({ path: `${evidence}/offer-times-${width}.png` });
+        await first.screenshot({
+          path: `${evidence}/offer-times-${width}.png`,
+        });
         await first.screenshot({
           path: `${evidence}/offer-times-full-${width}.png`,
           fullPage: true,

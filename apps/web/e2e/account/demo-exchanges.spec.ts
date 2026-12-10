@@ -761,11 +761,33 @@ test("students send a matched swap and confirm both lessons through the browser"
     ).toBeVisible();
     if (evidence) await first.screenshot({ path: `${evidence}/match-360.png` });
     await first.getByRole("link", { name: "Preview swap" }).click();
-    const soon = Date.now() + 25 * 3_600_000;
-    await first.getByLabel(/Learning lesson time/).fill(localInput(soon));
-    await first
-      .getByLabel(/Teaching lesson time/)
-      .fill(localInput(soon + 3_600_000));
+    await expect(
+      first.getByRole("heading", { name: "Offer draft" }),
+    ).toBeVisible();
+    const goal = first.getByRole("textbox", { name: "Learning goal" });
+    await goal.fill("Learn by reviewing one worked example");
+    const formats = first.locator("input[name=demo-exchange-kind]");
+    await formats.nth(1).check();
+    await formats.nth(0).check();
+    const edit = first.getByRole("button", { name: "Edit time" });
+    await edit.first().click();
+    await first.keyboard.press("Escape");
+    await expect(edit.first()).toBeFocused();
+    const tomorrow = localInput(Date.now() + 24 * 3600000).slice(0, 10);
+    for (const [index, hour] of ["17", "18"].entries()) {
+      await edit.nth(index).click();
+      const editor = first.getByRole("dialog");
+      const date = editor.locator('input[value="' + tomorrow + '"]');
+      if (!(await date.count()))
+        await editor.getByRole("button", { name: "Next month" }).click();
+      await date.press("Space");
+      await editor
+        .getByRole("listbox", { name: "Hour" })
+        .getByRole("option", { name: hour, exact: true })
+        .click();
+      await editor.getByRole("button", { name: "Apply" }).click();
+      await expect(goal).toHaveValue("Learn by reviewing one worked example");
+    }
     await first
       .getByRole("checkbox", { name: /Propose these times as an exception/ })
       .check();

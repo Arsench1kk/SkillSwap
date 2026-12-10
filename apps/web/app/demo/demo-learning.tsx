@@ -133,6 +133,45 @@ export function DemoLearning({
     }
   }
 
+  const material = result && (
+    <div className={styles.learningContent}>
+      {context.kind !== "assistant" && (
+        <p role="status">{t("demoLearningSaved")}</p>
+      )}
+      <DemoAiSource mode={result.mode} fallback={result.fallback} />
+      {result.advice ? (
+        <p className={styles.aiText}>
+          <strong>{result.advice.focus}</strong>
+        </p>
+      ) : (
+        result.skill && (
+          <p className={styles.aiText}>
+            <strong>{result.skill}</strong>
+          </p>
+        )
+      )}
+      <ol>
+        {(result.advice?.steps ?? copy.steps.map((key) => t(key))).map(
+          (step, index) => (
+            <li key={index}>{step}</li>
+          ),
+        )}
+      </ol>
+      {context.kind !== "plan" && (
+        <Link
+          className={workspace.secondary}
+          href={
+            result.skill
+              ? `/demo?${new URLSearchParams({ view: "match", q: result.skill })}`
+              : "/demo?view=explore"
+          }
+        >
+          {t(result.skill ? "demoMatchSubmit" : "demoWorkspaceExplore")}
+        </Link>
+      )}
+    </div>
+  );
+
   return (
     <details
       className={`${workspace.panel} ${styles.learning}`}
@@ -155,6 +194,7 @@ export function DemoLearning({
       >
         {t(copy.title)}
       </summary>
+      {rememberRoomPlanFor && material}
       {!readOnly && (
         <form
           className={styles.learningContent}
@@ -251,44 +291,7 @@ export function DemoLearning({
             {t("prototypeRetry")}
           </button>
         )}
-      {result && (
-        <div className={styles.learningContent}>
-          {context.kind !== "assistant" && (
-            <p role="status">{t("demoLearningSaved")}</p>
-          )}
-          <DemoAiSource mode={result.mode} fallback={result.fallback} />
-          {result.advice ? (
-            <p className={styles.aiText}>
-              <strong>{result.advice.focus}</strong>
-            </p>
-          ) : (
-            result.skill && (
-              <p className={styles.aiText}>
-                <strong>{result.skill}</strong>
-              </p>
-            )
-          )}
-          <ol>
-            {(result.advice?.steps ?? copy.steps.map((key) => t(key))).map(
-              (step, index) => (
-                <li key={index}>{step}</li>
-              ),
-            )}
-          </ol>
-          {context.kind !== "plan" && (
-            <Link
-              className={workspace.secondary}
-              href={
-                result.skill
-                  ? `/demo?${new URLSearchParams({ view: "match", q: result.skill })}`
-                  : "/demo?view=explore"
-              }
-            >
-              {t(result.skill ? "demoMatchSubmit" : "demoWorkspaceExplore")}
-            </Link>
-          )}
-        </div>
-      )}
+      {!rememberRoomPlanFor && material}
     </details>
   );
 }

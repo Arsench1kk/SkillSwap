@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar } from "@/components/pearl/primitives";
+import { Avatar, PearlButton } from "@/components/pearl/primitives";
 import { ArrowLeft, Clock3 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -217,6 +217,18 @@ function SessionRoom({
   const missed = exchange?.dispute?.noShowLessonId === lessonId;
   const waiting = canReport && lesson && !lessonAction;
   const complete = lesson?.status === "confirmed";
+  const showPlan = Boolean(
+    complete ||
+    (canReport &&
+      lesson &&
+      ["scheduled", "started", "awaiting"].includes(lesson.status)),
+  );
+  const distinctGoal = Boolean(
+    exchange?.goal.trim() &&
+    lesson &&
+    exchange.goal.trim().toLocaleLowerCase(language) !==
+      lesson.skill.trim().toLocaleLowerCase(language),
+  );
   const secondPending =
     complete &&
     canReport &&
@@ -333,15 +345,45 @@ function SessionRoom({
                 <time dateTime={lesson.startsAt}>
                   {formatKazakhstanTime(new Date(lesson.startsAt), language)}
                 </time>
-                <small>{t("demoSessionDuration")}</small>
+                {!showPlan && <small>{t("demoSessionDuration")}</small>}
               </div>
             </div>
           </header>
           <div className={styles.columns}>
-            <section className={styles.goal}>
-              <h2>{t("demoMatchGoal")}</h2>
-              <p>{exchange.goal}</p>
-            </section>
+            <div className={styles.lessonContent}>
+              {distinctGoal && (
+                <section className={styles.goal}>
+                  <h2>{t("demoMatchGoal")}</h2>
+                  <p>{exchange.goal}</p>
+                </section>
+              )}
+              <div className={styles.learning}>
+                {showPlan && (
+                  <DemoLearning
+                    key="plan"
+                    configured={liveAi}
+                    readOnly={complete}
+                    rememberRoomPlanFor={lesson.role}
+                    context={{
+                      kind: "plan",
+                      exchange: exchangeId,
+                      lesson: lessonId,
+                    }}
+                  />
+                )}
+                {complete && lesson.role === "learn" && (
+                  <DemoLearning
+                    key="next"
+                    configured={liveAi}
+                    context={{
+                      kind: "next",
+                      exchange: exchangeId,
+                      lesson: lessonId,
+                    }}
+                  />
+                )}
+              </div>
+            </div>
             <section
               ref={step}
               tabIndex={-1}
@@ -351,14 +393,12 @@ function SessionRoom({
             >
               {money && <p className={styles.effect}>{money}</p>}
               {lessonAction && !error && (
-                <button
-                  className={workspace.primary}
-                  type="button"
-                  disabled={sending || refreshing}
+                <PearlButton
+                  busy={sending || refreshing}
                   onClick={() => void send({ action: lessonAction, lessonId })}
                 >
                   {t(actionLabels[lessonAction])}
-                </button>
+                </PearlButton>
               )}
               {waiting && (
                 <p>
@@ -374,14 +414,13 @@ function SessionRoom({
                 </p>
               )}
               {(waiting || error) && (
-                <button
-                  className={workspace.secondary}
-                  type="button"
+                <PearlButton
+                  variant={error ? "secondary" : "quiet"}
                   disabled={refreshing || sending}
                   onClick={refresh}
                 >
                   {t("demoSessionRefresh")}
-                </button>
+                </PearlButton>
               )}
               {(sending || refreshing) && (
                 <p role="status">
@@ -452,71 +491,39 @@ function SessionRoom({
                 </div>
               )}
             </section>
-            <div className={styles.learning}>
-              {(complete ||
-                (canReport &&
-                  ["scheduled", "started", "awaiting"].includes(
-                    lesson.status,
-                  ))) && (
-                <DemoLearning
-                  key="plan"
-                  configured={liveAi}
-                  readOnly={complete}
-                  rememberRoomPlanFor={lesson.role}
-                  context={{
-                    kind: "plan",
-                    exchange: exchangeId,
-                    lesson: lessonId,
-                  }}
-                />
-              )}
-              {complete && lesson.role === "learn" && (
-                <DemoLearning
-                  key="next"
-                  configured={liveAi}
-                  context={{
-                    kind: "next",
-                    exchange: exchangeId,
-                    lesson: lessonId,
-                  }}
-                />
-              )}
-              {canReport && (
-                <details className={styles.report}>
-                  <summary>{t("demoSessionReport")}</summary>
-                  <form onSubmit={report}>
-                    <p>{t("demoSessionReportEffect")}</p>
-                    <label>
-                      {t("demoSessionReportReason")}
-                      <textarea
-                        value={reason}
-                        onChange={(event) =>
-                          setReason(event.currentTarget.value)
-                        }
-                        required
-                        minLength={5}
-                        maxLength={280}
-                        rows={2}
-                        disabled={sending || refreshing}
-                      />
-                    </label>
-                    <button
-                      className={workspace.secondary}
-                      type="submit"
-                      disabled={
-                        sending ||
-                        refreshing ||
-                        Boolean(error) ||
-                        reason.trim().length < 5
-                      }
-                    >
-                      {t("demoSessionSendReport")}
-                    </button>
-                  </form>
-                </details>
-              )}
-            </div>
           </div>
+          {canReport && (
+            <details className={styles.report}>
+              <summary>{t("demoSessionReport")}</summary>
+              <form onSubmit={report}>
+                <p>{t("demoSessionReportEffect")}</p>
+                <label>
+                  {t("demoSessionReportReason")}
+                  <textarea
+                    value={reason}
+                    onChange={(event) => setReason(event.currentTarget.value)}
+                    required
+                    minLength={5}
+                    maxLength={280}
+                    rows={2}
+                    disabled={sending || refreshing}
+                  />
+                </label>
+                <button
+                  className={workspace.secondary}
+                  type="submit"
+                  disabled={
+                    sending ||
+                    refreshing ||
+                    Boolean(error) ||
+                    reason.trim().length < 5
+                  }
+                >
+                  {t("demoSessionSendReport")}
+                </button>
+              </form>
+            </details>
+          )}
         </>
       )}
     </article>

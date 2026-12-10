@@ -26,7 +26,7 @@
 .title {
   display: grid;
   gap: var(--space-3);
-  padding-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--pearl-line);
   align-items: end;
 }
@@ -37,8 +37,10 @@
   margin-bottom: var(--space-2);
 }
 .phase {
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
   font-weight: var(--type-semibold);
-  color: var(--pearl-action);
+  color: var(--pearl-muted);
 }
 .person [data-avatar] {
   border-radius: 50%;
@@ -52,6 +54,7 @@
   color: var(--pearl-action);
 }
 .columns,
+.lessonContent,
 .goal,
 .step,
 .learning {
@@ -60,8 +63,13 @@
   gap: var(--space-2);
   align-content: start;
 }
-.columns {
-  gap: var(--space-4);
+.columns,
+.lessonContent {
+  gap: var(--space-3);
+}
+.learning:empty,
+.step:empty {
+  display: none;
 }
 .goal h2 {
   font-weight: var(--type-semibold);
@@ -81,13 +89,29 @@
   justify-content: center;
 }
 .effect {
-  background: var(--pearl-selected);
-  border-inline-start: 2px solid var(--pearl-action);
-  padding: var(--space-2);
+  border-inline-start: 2px solid var(--pearl-line);
+  padding-inline-start: var(--space-2);
+  color: var(--pearl-ink);
 }
-.learning summary {
+.learning > details {
+  padding: 0 var(--space-3);
+  border-color: var(--pearl-line);
+  background: var(--pearl-paper);
+}
+.learning summary,
+.report summary {
+  min-height: var(--pearl-target);
   cursor: pointer;
   padding-block: var(--space-2);
+}
+.learning ol {
+  padding-inline-start: var(--space-4);
+}
+.learning li + li {
+  margin-block-start: var(--space-2);
+}
+.report summary {
+  color: var(--pearl-muted);
 }
 .report form,
 .report label {
@@ -111,14 +135,9 @@
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   }
   .step {
-    grid-row: 1/3;
-    grid-column: 2;
     border-inline-start: 1px solid var(--pearl-line);
     padding-inline-start: var(--space-3);
     justify-items: start;
-  }
-  .learning {
-    grid-column: 1;
   }
 }
 
@@ -126,5 +145,12 @@
   .step > a,
   .step > button:first-of-type {
     width: 100%;
+  }
+}
+
+@container (max-width: 30rem) {
+  .time {
+    font-size: var(--type-meta-size);
+    line-height: var(--type-meta-line);
   }
 }

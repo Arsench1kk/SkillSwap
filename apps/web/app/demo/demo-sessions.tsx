@@ -95,7 +95,7 @@ function sessionDate(
       : relative && day === tomorrow
         ? labels.tomorrow[index]
         : calendar;
-  return name + ", " + local.slice(11, 16);
+  return { day: name, clock: local.slice(11, 16) };
 }
 
 export function DemoSessions({
@@ -189,6 +189,9 @@ export function DemoSessions({
       ) ??
       upcoming[0]);
   const others = upcoming.filter((item) => item !== featured);
+  const featuredDate = featured
+    ? sessionDate(featured.lesson.startsAt, language, true, now)
+    : null;
 
   const roomUrl = ({ exchange, lesson }: (typeof sessions)[number]) =>
     demoSessionRoomHref(exchange.id, lesson.id) + "&scope=" + scope;
@@ -206,23 +209,28 @@ export function DemoSessions({
       className={styles.schedule}
       aria-labelledby="demo-session-list-title"
     >
-      <h1 id="demo-session-list-title">{t("demoSessionListTitle")}</h1>
-      <nav className={styles.switch} aria-label={t("demoSessionListFilter")}>
-        <Link
-          href={listHref}
-          id="sessions-upcoming"
-          aria-current={!past ? "page" : undefined}
-        >
-          {t("demoSessionUpcoming")}
-        </Link>
-        <Link
-          href={listHref + "&scope=past"}
-          id="sessions-past"
-          aria-current={past ? "page" : undefined}
-        >
-          {t("demoSessionPast")}
-        </Link>
-      </nav>
+      <header className={styles.diaryHeader}>
+        <h1 id="demo-session-list-title">{t("demoSessionListTitle")}</h1>
+        <nav className={styles.switch} aria-label={t("demoSessionListFilter")}>
+          <Link
+            href={listHref}
+            id="sessions-upcoming"
+            aria-current={!past ? "page" : undefined}
+          >
+            {t("demoSessionUpcoming")}
+          </Link>
+          <Link
+            href={listHref + "&scope=past"}
+            id="sessions-past"
+            aria-current={past ? "page" : undefined}
+          >
+            {t("demoSessionPast")}
+          </Link>
+        </nav>
+      </header>
+      {sessions.length > 0 && (
+        <small className={styles.zone}>{t("demoProfileTimeZone")}</small>
+      )}
       {!result && <p role="status">{t("demoSessionListLoading")}</p>}
       {result && "failed" in result && (
         <div role="alert">
@@ -243,12 +251,23 @@ export function DemoSessions({
         "exchanges" in result &&
         !sessions.length &&
         !renegotiations.length && (
-          <p role="status">
+          <p role="status" className={styles.emptyDiary}>
             {t(past ? "demoSessionEmptyPast" : "demoSessionEmptyUpcoming")}
           </p>
         )}
-      {featured && (
-        <article className={styles.featuredLesson}>
+      {featured && featuredDate && (
+        <article
+          className={styles.featuredLesson}
+          data-confirm={needsConfirmation(featured)}
+        >
+          <time
+            className={styles.featuredTime}
+            dateTime={featured.lesson.startsAt}
+          >
+            <CalendarDays size={18} aria-hidden="true" />
+            <span>{featuredDate.day}</span>
+            <strong>{featuredDate.clock}</strong>
+          </time>
           <div>
             <p className={styles.eyebrow}>
               {needsConfirmation(featured)
@@ -267,15 +286,6 @@ export function DemoSessions({
               </div>
             </div>
           </div>
-          <div className={styles.featuredTime}>
-            <CalendarDays size={20} aria-hidden="true" />
-            <div>
-              <time dateTime={featured.lesson.startsAt}>
-                {sessionDate(featured.lesson.startsAt, language, true, now)}
-              </time>
-              <small>{t("demoProfileTimeZone")}</small>
-            </div>
-          </div>
           <Link
             className={workspace.primary}
             id={"session-" + featured.lesson.id}
@@ -286,36 +296,44 @@ export function DemoSessions({
           </Link>
         </article>
       )}
-      {!featured && others.length > 0 && (
-        <small>{t("demoProfileTimeZone")}</small>
-      )}
       {others.length > 0 && (
         <section aria-label={labels.later[index]}>
           {featured && <h2>{labels.later[index]}</h2>}
           <ul className={styles.lessonRows}>
-            {others.map((item) => (
-              <li key={item.lesson.id}>
-                <Link id={"session-" + item.lesson.id} href={roomUrl(item)}>
-                  <Avatar name={item.exchange.partner} />
-                  <span>
-                    <strong>{item.lesson.skill}</strong>
-                    <small>
-                      {item.exchange.partner} · {roleName(item.lesson)}
-                    </small>
-                  </span>
-                  <span>
-                    <time dateTime={item.lesson.startsAt}>
-                      {sessionDate(item.lesson.startsAt, language, !past, now)}
-                    </time>
-                    {(item.lesson.status !== "scheduled" ||
-                      item.exchange.status === "disputed") && (
-                      <small>{status(item)}</small>
-                    )}
-                  </span>
-                  <ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
+            {others.map((item) => {
+              const date = sessionDate(
+                item.lesson.startsAt,
+                language,
+                !past,
+                now,
+              );
+              return (
+                <li key={item.lesson.id}>
+                  <Link id={"session-" + item.lesson.id} href={roomUrl(item)}>
+                    <Avatar name={item.exchange.partner} />
+                    <span>
+                      <strong>{item.lesson.skill}</strong>
+                      <small>
+                        {item.exchange.partner} · {roleName(item.lesson)}
+                      </small>
+                    </span>
+                    <span>
+                      <time
+                        className={styles.rowTime}
+                        dateTime={item.lesson.startsAt}
+                      >
+                        <span>{date.day}</span> <strong>{date.clock}</strong>
+                      </time>
+                      {(item.lesson.status !== "scheduled" ||
+                        item.exchange.status === "disputed") && (
+                        <small>{status(item)}</small>
+                      )}
+                    </span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

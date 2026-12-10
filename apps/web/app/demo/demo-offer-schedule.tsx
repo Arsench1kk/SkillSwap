@@ -150,7 +150,7 @@ function ExchangeCalendar({
   );
 }
 
-export function OfferSchedule({
+export function DemoScheduleEditor({
   lessons,
   values,
   onChange,

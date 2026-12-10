@@ -2,7 +2,7 @@
 
 import { ArrowLeftRight, BookOpen, GraduationCap } from "lucide-react";
 import { Avatar, SkillCoinMark } from "@/components/pearl/primitives";
-import { OfferSchedule } from "./demo-offer-schedule";
+import { DemoScheduleEditor } from "./demo-offer-schedule";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -300,7 +300,7 @@ function OfferForm({
               onChange={(event) => setGoal(event.currentTarget.value)}
             />
           </label>
-          <OfferSchedule
+          <DemoScheduleEditor
             lessons={lessons}
             values={slots}
             suggestedSlots={suggestedSlots}

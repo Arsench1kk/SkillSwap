@@ -4,6 +4,7 @@ import {
   test,
   type APIRequestContext,
   type Browser,
+  type Page,
 } from "@playwright/test";
 import type {
   DemoExchange,
@@ -144,6 +145,41 @@ async function deliver(
   await action(teacher, id, { action: "start", lessonId });
   await action(teacher, id, { action: "teach_complete", lessonId });
   return action(learner, id, { action: "confirm", lessonId });
+}
+
+async function editScheduleSlot(page: Page, index: number, value: string) {
+  const [localDay, clock] = value.split("T");
+  const [hour, minute] = clock.split(":");
+  await page.getByRole("button", { name: "Edit time" }).nth(index).click();
+  const editor = page.getByRole("dialog");
+  const date = editor.locator('input[type="radio"][value="' + localDay + '"]');
+  if (!(await date.count())) {
+    const month = dateMonth(
+      await editor
+        .locator('input[type="radio"]:enabled')
+        .first()
+        .getAttribute("value"),
+    );
+    await editor
+      .getByRole("button", {
+        name: localDay.slice(0, 7) > month ? "Next month" : "Previous month",
+      })
+      .click();
+  }
+  await date.press("Space");
+  await editor
+    .getByRole("listbox", { name: "Hour" })
+    .getByRole("option", { name: hour, exact: true })
+    .click();
+  await editor
+    .getByRole("listbox", { name: "Minute" })
+    .getByRole("option", { name: minute, exact: true })
+    .click();
+  await editor.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(editor).toBeHidden();
+}
+function dateMonth(day: string | null) {
+  return day?.slice(0, 7) ?? "";
 }
 
 test("availability and exceptions are checked for the accepted revision", async ({
@@ -799,17 +835,7 @@ test("students send a matched swap and confirm both lessons through the browser"
     await expect(edit.first()).toBeFocused();
     const tomorrow = localInput(Date.now() + 24 * 3600000).slice(0, 10);
     for (const [index, hour] of ["17", "18"].entries()) {
-      await edit.nth(index).click();
-      const editor = first.getByRole("dialog");
-      const date = editor.locator('input[value="' + tomorrow + '"]');
-      if (!(await date.count()))
-        await editor.getByRole("button", { name: "Next month" }).click();
-      await date.press("Space");
-      await editor
-        .getByRole("listbox", { name: "Hour" })
-        .getByRole("option", { name: hour, exact: true })
-        .click();
-      await editor.getByRole("button", { name: "Apply" }).click();
+      await editScheduleSlot(first, index, tomorrow + "T" + hour + ":00");
       await expect(goal).toHaveValue("Learn by reviewing one worked example");
     }
     await first
@@ -1158,12 +1184,16 @@ test("revised swap requires fresh consent and retains both original ledger holds
     const tab = await b.ctx.newPage();
     await tab.goto(href);
     await tab.getByRole("button", { name: "Suggest different times" }).click();
-    await tab
-      .getByLabel(/Learning lesson time/)
-      .fill(localInput(Date.parse(times(2)[0])));
-    await tab
-      .getByLabel(/Teaching lesson time/)
-      .fill(localInput(Date.parse(times(2)[1])));
+    await editScheduleSlot(
+      tab,
+      0,
+      localInput(Date.parse(times(2)[0])).slice(0, 14) + "00",
+    );
+    await editScheduleSlot(
+      tab,
+      1,
+      localInput(Date.parse(times(2)[1])).slice(0, 14) + "00",
+    );
     await tab.getByRole("checkbox", { name: /Propose these times/ }).check();
     await tab.getByRole("button", { name: "Send proposed times" }).click();
     await expect(
@@ -1193,11 +1223,25 @@ test("revised swap requires fresh consent and retains both original ledger holds
       expect(ledger.reserved).toBe(100);
       expect(ledger.entries).toHaveLength(1);
     }
-    const revision = await action(b.api, offer.id, {
-      action: "reschedule",
-      slots: times(6),
-      revision: 2,
-    });
+    await tab.goto(href);
+    await tab.getByRole("button", { name: "Reschedule lessons" }).click();
+    await editScheduleSlot(
+      tab,
+      0,
+      localInput(Date.parse(times(6)[0])).slice(0, 14) + "05",
+    );
+    await editScheduleSlot(
+      tab,
+      1,
+      localInput(Date.parse(times(6)[1])).slice(0, 14) + "10",
+    );
+    await tab.getByRole("checkbox", { name: /Propose these times/ }).check();
+    await tab.getByRole("button", { name: "Send proposed times" }).click();
+    await expect(
+      tab.getByText("Waiting for partner", { exact: true }),
+    ).toBeVisible();
+    const revision = (await (await b.api.get(path)).json())
+      .exchange as DemoExchange;
     await student.reload();
     await expect(student.getByText(/Accepting adds no new hold/)).toBeVisible();
     if (screenshots) {

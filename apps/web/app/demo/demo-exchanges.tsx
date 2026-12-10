@@ -8,6 +8,7 @@ import {
   agreementQueue,
 } from "./demo-exchange-presentation";
 import Link from "next/link";
+import { DemoScheduleEditor } from "./demo-offer-schedule";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   DemoExchange,
@@ -20,7 +21,6 @@ import {
 } from "@/src/domain/time";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import {
-  ExchangeSlots,
   exchangeError,
   exchangeHref,
   exchangeLessonLabels,
@@ -380,7 +380,7 @@ function ExchangeDetail({
   useEffect(() => {
     if (form)
       panel.current
-        ?.querySelector<HTMLElement>("form textarea, form input, form button")
+        ?.querySelector<HTMLElement>("form :is(textarea, input, button)")
         ?.focus();
   }, [form]);
   const active = isActive(exchange);
@@ -938,9 +938,10 @@ function ActionForm({
             <p className={fields.hint}>{t("demoExchangeDisputeHeld")}</p>
           </>
         ) : (
-          <ExchangeSlots
+          <DemoScheduleEditor
             lessons={exchange.lessons}
             values={slots}
+            disabled={pending}
             suggestedSlots={exchange.suggestedSlots}
             allowOutsideAvailability={exception}
             onException={setException}

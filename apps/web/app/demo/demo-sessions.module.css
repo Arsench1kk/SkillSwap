@@ -249,3 +249,120 @@
 .lessonGoal h3 {
   font-weight: var(--type-semibold);
 }
+
+.schedule {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.schedule h1,
+.featuredLesson h2 {
+  font-size: var(--type-page-title-size, 2rem);
+  line-height: 1.1;
+  font-weight: var(--type-semibold);
+}
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.switch a,
+.featuredLesson > a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.switch a {
+  padding-inline: var(--space-3);
+  border-radius: var(--pearl-control-radius);
+  color: var(--pearl-action);
+}
+.switch a[aria-current] {
+  background: var(--pearl-selected);
+  font-weight: var(--type-semibold);
+}
+.featuredLesson {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--pearl-paper);
+  border: 1px solid var(--pearl-line);
+  border-radius: var(--pearl-panel-radius);
+}
+.eyebrow {
+  color: var(--pearl-action);
+  font-weight: var(--type-semibold);
+}
+.lessonPerson,
+.featuredTime {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.lessonPerson {
+  margin-top: var(--space-2);
+}
+.lessonPerson [data-avatar],
+.lessonRows [data-avatar] {
+  border-radius: 50%;
+}
+.featuredLesson small,
+.lessonRows small {
+  display: block;
+  color: var(--pearl-muted);
+}
+.lessonRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lessonRows li {
+  border-bottom: 1px solid var(--pearl-line);
+}
+.lessonRows a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  padding-block: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+.lessonRows a > :nth-child(3) {
+  grid-column: 2;
+  color: var(--pearl-muted);
+}
+.lessonRows a > svg {
+  grid-column: 3;
+  grid-row: 1/3;
+  color: var(--pearl-action);
+}
+.lessonRows a > [data-avatar] {
+  grid-row: 1/3;
+}
+.schedule :focus-visible {
+  outline: 2px solid var(--pearl-action);
+  outline-offset: 2px;
+}
+@container (min-width:36rem) {
+  .featuredLesson {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+  .featuredLesson > a {
+    justify-self: start;
+  }
+  .lessonRows a {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .lessonRows a > :nth-child(3),
+  .lessonRows a > svg,
+  .lessonRows a > [data-avatar] {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}

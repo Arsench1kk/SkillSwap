@@ -881,9 +881,9 @@ test("students send a matched swap and confirm both lessons through the browser"
         fullPage: true,
       });
     await progress.getByRole("link", { name: "Past" }).click();
-    await expect(first.getByRole("button", { name: "Past" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    await expect(first.getByRole("link", { name: "Past" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
   } finally {
     await a.ctx.close();
@@ -1060,5 +1060,109 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
     await a.ctx.close();
     await b.ctx.close();
     await admin.ctx.close();
+  }
+});
+
+test("sessions prioritize the learner's confirmations and preserve historical navigation", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  try {
+    const student = await a.ctx.newPage();
+    const offers = await (async () => {
+      const out = [];
+      for (const offset of [25, 28, 31])
+        out.push(await propose(a.api, learn, "LESSON", offset));
+      return out;
+    })();
+    for (const offer of offers)
+      await action(b.api, offer.id, {
+        action: "accept",
+        revision: offer.revision,
+      });
+    for (const offer of offers.slice(1)) {
+      await action(b.api, offer.id, {
+        action: "start",
+        lessonId: offer.lessons[0].id,
+      });
+      await action(b.api, offer.id, {
+        action: "teach_complete",
+        lessonId: offer.lessons[0].id,
+      });
+    }
+    await student.goto("/demo?view=sessions");
+    const main = student.getByRole("main");
+    const rows = main.locator('a[href*="view=room"]');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toHaveAttribute(
+      "href",
+      new RegExp(offers[1].lessons[0].id),
+    );
+    await expect(rows.nth(1)).toHaveAttribute(
+      "href",
+      new RegExp(offers[2].lessons[0].id),
+    );
+    await expect(
+      main.getByText("Confirm this lesson", { exact: true }),
+    ).toHaveCount(2);
+    const peer = await b.ctx.newPage();
+    await peer.goto("/demo?view=sessions");
+    await expect(
+      peer.locator('main a[href*="view=room"]').first(),
+    ).toHaveAttribute("href", new RegExp(offers[0].lessons[0].id));
+    await expect(
+      peer.getByText("Confirm this lesson", { exact: true }),
+    ).toHaveCount(0);
+    const frames = process.env.SKILLSWAP_D4_SESSION_FRAMES;
+    if (frames)
+      for (const width of [360, 390, 768, 1440]) {
+        await student.setViewportSize({ width, height: 900 });
+        expect(
+          await student.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await student.screenshot({
+          path: frames + "/s11-student-" + width + ".png",
+        });
+      }
+    await action(a.api, offers[1].id, {
+      action: "confirm",
+      lessonId: offers[1].lessons[0].id,
+    });
+    const past = student.getByRole("link", { name: "Past", exact: true });
+    await past.focus();
+    await student.keyboard.press("Enter");
+    await expect(past).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("href", /&scope=past/);
+    await student.goto(
+      "/demo?view=sessions&scope=past&focusLesson=" + offers[1].lessons[0].id,
+    );
+    await expect(rows.first()).toBeFocused();
+    if (frames)
+      await student.screenshot({ path: frames + "/s11-history-1440.png" });
+    await action(b.api, offers[0].id, {
+      action: "reschedule",
+      revision: 1,
+      slots: [new Date(Date.now() + 40 * 3600000).toISOString()],
+    });
+    await student.goto("/demo?view=sessions");
+    await expect(
+      main.getByText("Review new times", { exact: true }),
+    ).toBeVisible();
+    await expect(rows).toHaveCount(1);
+    await student.route("**/api/demo/exchanges", (route) =>
+      route.fulfill({ status: 503, json: {} }),
+    );
+    await student.reload();
+    await expect(main.getByRole("alert")).toBeVisible();
+    await student.unroute("**/api/demo/exchanges");
+    await main.getByRole("button", { name: "Try again" }).click();
+    await expect(rows).toHaveCount(1);
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
   }
 });

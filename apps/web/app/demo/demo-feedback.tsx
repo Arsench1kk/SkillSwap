@@ -1,7 +1,7 @@
 "use client";
 
 import { Avatar, PearlButton } from "@/components/pearl/primitives";
-import { ArrowLeft, Check, ChevronDown, Plus } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { intlLocale } from "@/src/i18n/config";
@@ -283,7 +283,6 @@ function FeedbackPageContent({
             </div>
             <details className={styles.comment}>
               <summary>
-                <Plus size={16} aria-hidden="true" />
                 {copy.add[locale]}
                 <ChevronDown
                   className={styles.chevron}

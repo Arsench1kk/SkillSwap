@@ -17,7 +17,7 @@
   justify-content: space-between;
 }
 .nav a {
-  min-height: 44px;
+  min-height: var(--pearl-target);
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
@@ -30,11 +30,13 @@
   border-bottom: 1px solid var(--pearl-line);
   align-items: end;
 }
-.title h1 {
-  font-size: var(--type-page-title-size, 2rem);
+.room h1 {
+  font-size: var(--type-page-title-size);
   font-weight: var(--type-semibold);
-  line-height: 1.1;
-  margin-bottom: var(--space-2);
+  line-height: var(--type-page-title-line);
+}
+.title h1 {
+  margin-block-end: var(--space-2);
 }
 .phase {
   font-size: var(--type-meta-size);

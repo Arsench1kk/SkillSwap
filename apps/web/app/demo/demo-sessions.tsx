@@ -298,7 +298,9 @@ export function DemoSessions({
       )}
       {others.length > 0 && (
         <section aria-label={labels.later[index]}>
-          {featured && <h2>{labels.later[index]}</h2>}
+          {featured && (
+            <h2 className={styles.sectionHeading}>{labels.later[index]}</h2>
+          )}
           <ul className={styles.lessonRows}>
             {others.map((item) => {
               const date = sessionDate(

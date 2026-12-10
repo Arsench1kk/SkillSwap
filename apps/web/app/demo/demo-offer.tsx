@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, BookOpen } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, BookOpen } from "lucide-react";
 import { Avatar, PearlButton } from "@/components/pearl/primitives";
 import { DemoScheduleEditor } from "./demo-offer-schedule";
 import Link from "next/link";
@@ -89,11 +89,14 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
 
   return (
     <section className={fields.screen} aria-labelledby="demo-exchange-offer">
-      <header className={`${workspace.lead} ${styles.offerHeader}`}>
-        <h1 id="demo-exchange-offer">{t("demoOfferTitle")}</h1>
-        <Link className={styles.backToMatch} href="/demo?view=match">
+      <header className={styles.offerHeader}>
+        <Link className={styles.backLink} href="/demo?view=match">
+          <ArrowLeft size={17} aria-hidden="true" />
           {t("demoOfferBack")}
         </Link>
+        <h1 className={styles.pageTitle} id="demo-exchange-offer">
+          {t("demoOfferTitle")}
+        </h1>
       </header>
       {(!hasSelection || current?.status === "unavailable") && (
         <div className={workspace.panel}>

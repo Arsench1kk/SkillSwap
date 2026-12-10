@@ -1,7 +1,7 @@
 "use client";
 
 import { Avatar, PearlButton } from "@/components/pearl/primitives";
-import { ArrowRight, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, MessageCircle, RefreshCw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import {
   agreementDecision,
@@ -132,34 +132,33 @@ export function DemoExchanges({ id }: { id?: string }) {
 
   return (
     <section className={fields.screen} aria-labelledby="demo-exchanges-title">
-      <header className={styles.screenHeader}>
-        <div className={styles.headingText}>
+      <header className={id ? styles.offerHeader : styles.screenHeader}>
+        {id && (
+          <Link className={styles.backLink} href={returnTo}>
+            <ArrowLeft size={17} aria-hidden="true" />
+            {t("demoExchangeBack")}
+          </Link>
+        )}
+        {(!id || !current?.[0]) && (
           <h1
-            className={id && current?.[0] ? styles.sr : undefined}
+            className={styles.pageTitle}
             id="demo-exchanges-title"
             tabIndex={-1}
           >
             {t(id ? "demoExchangeDetail" : "demoExchangeList")}
           </h1>
-        </div>
-        <div className={fields.actions}>
-          {id && (
-            <Link className={workspace.secondary} href={returnTo}>
-              {t("demoExchangeBack")}
-            </Link>
-          )}
-          {!id && current && (
-            <PearlButton
-              variant="quiet"
-              className={styles.listRefresh}
-              onClick={refresh}
-              aria-label={t("demoExchangeRefresh")}
-              title={t("demoExchangeRefresh")}
-            >
-              <RefreshCw size={18} aria-hidden="true" />
-            </PearlButton>
-          )}
-        </div>
+        )}
+        {!id && current && (
+          <PearlButton
+            variant="quiet"
+            className={styles.listRefresh}
+            onClick={refresh}
+            aria-label={t("demoExchangeRefresh")}
+            title={t("demoExchangeRefresh")}
+          >
+            <RefreshCw size={18} aria-hidden="true" />
+          </PearlButton>
+        )}
       </header>
 
       {current === undefined && (
@@ -485,7 +484,9 @@ function ExchangeDetail({
         <header className={styles.identity}>
           <Avatar name={exchange.partner} />
           <div>
-            <h2 className={styles.partnerName}>{exchange.partner}</h2>
+            <h1 className={styles.pageTitle} id="demo-exchanges-title">
+              {exchange.partner}
+            </h1>
             <ExchangeState exchange={exchange} />
             <small className={styles.agreementKind}>
               {t(
@@ -500,7 +501,7 @@ function ExchangeDetail({
               "/demo?view=messages&exchange=" + encodeURIComponent(exchange.id)
             }
           >
-            <MessageCircle size={20} />
+            <MessageCircle size={20} aria-hidden="true" />
           </Link>
         </header>
         <div className={styles.columns}>

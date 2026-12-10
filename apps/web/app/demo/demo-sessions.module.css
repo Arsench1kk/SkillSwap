@@ -80,6 +80,11 @@
   line-height: var(--type-section-title-line);
 }
 
+.sectionHeading {
+  color: var(--pearl-ink);
+  font-weight: var(--type-semibold);
+}
+
 .meta,
 .facts dt {
   color: var(--ink-muted);

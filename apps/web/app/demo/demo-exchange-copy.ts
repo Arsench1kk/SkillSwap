@@ -12,6 +12,29 @@ const copy = {
     "Выберите общее окно",
     "Ортақ бос уақытты таңдаңыз",
   ],
+
+  offerEditTime: ["Edit time", "Выбрать время", "Уақытты таңдау"],
+  offerApply: ["Apply", "Применить", "Қолдану"],
+  offerSummary: ["Agreement summary", "Условия соглашения", "Келісім шарттары"],
+  demoScheduleDay: ["Choose a day", "Выберите день", "Күнді таңдаңыз"],
+  demoScheduleTime: [
+    "Suggested times",
+    "Предложенное время",
+    "Ұсынылған уақыт",
+  ],
+  demoSchedulePreviousMonth: [
+    "Previous month",
+    "Предыдущий месяц",
+    "Алдыңғы ай",
+  ],
+  demoScheduleNextMonth: ["Next month", "Следующий месяц", "Келесі ай"],
+  demoScheduleHour: ["Hour", "Часы", "Сағат"],
+  demoScheduleMinute: ["Minute", "Минуты", "Минут"],
+  demoScheduleEmptyDay: [
+    "No suggested times on this day.",
+    "На этот день нет предложенных слотов.",
+    "Бұл күнге ұсынылған уақыт жоқ.",
+  ],
   demoScheduleNoOverlap: [
     "No shared opening is listed in the next two weeks. You can propose an exception for your partner to review.",
     "На ближайшие две недели нет общих окон. Можно предложить партнёру исключение.",

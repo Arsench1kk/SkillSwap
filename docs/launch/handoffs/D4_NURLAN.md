@@ -385,3 +385,20 @@ lifecycle по собственным предположениям.
 
 Продуктовые решения и принятие передачи за коллег не отмечались. Чужие schema,
 config, message catalogs, shell и operator/learner implementation D4 не менял.
+# D4-H011 — мобильная панель Pearl Shell при вводе
+
+10 декабря 2026, Алматы. Локальный черновик передачи от D4 Нурлана для D1 Арсена, с D6 Андреем для проверки устройств. Связанный экран — S08 Create Offer, задача #77. Проверенная база codex/product-demo, коммит 2e9483c3c7ee1884fcb49d3eaddd486bdb0107c6. Локальная ветка codex/d4-redesign/s08-offer, feature SHA 799155fc6795d7934a02140442aeeb44c3e09ec5, от указанной базы. Публикация и PR ожидают разрешения.
+
+## Наблюдение
+
+В рабочем S08 под синтетическим аккаунтом ученика нижняя навигация осталась с вычисленным `display: grid`, когда PearlShell установил `data-keyboard="true"`. Воспроизведение в Chromium использовало уменьшение сообщаемой высоты visualViewport на 300 px при фокусе на учебной цели, 390 × 850. То же происходит в изолированном high-fidelity макете с PearlShell и его CSS из той же базы. Физическая клавиатура и фактическое перекрытие CTA на устройстве в этот сценарий не входили.
+
+## Ожидание и причина
+
+В принятом описании Pearl Flow нижняя панель скрывается на мобильном при уменьшении визуального viewport во время ввода. Состояние клавиатуры в PearlShell меняется. Правило CSS для подписанного студента с двумя атрибутами задаёт `display: grid` и имеет более высокую специфичность, чем правило скрытия с одним атрибутом. [Договорённость о Shell](https://github.com/Arsench1kk/SkillSwap/blob/2e9483c/docs/product-demo/DESIGN_SYSTEM.md) · [Детектор клавиатуры](https://github.com/Arsench1kk/SkillSwap/blob/2e9483c/apps/web/app/demo/pearl-shell.tsx#L135) · [Правило студента](https://github.com/Arsench1kk/SkillSwap/blob/2e9483c/apps/web/app/demo/pearl-shell.module.css#L374) · [Правило скрытия](https://github.com/Arsench1kk/SkillSwap/blob/2e9483c/apps/web/app/demo/pearl-shell.module.css#L392)
+
+## Действие владельца
+
+D1 проверяет каскад навигации в Pearl Shell. Для принятия проверить скрытие при вводе и возврат при закрытии клавиатуры, доступность CTA, safe area и порядок фокуса на 360/390 px. D6 проверяет подписанного студента в Safari на iPhone и по возможности Chrome на Android. Потребитель S08 сохраняет отправку в потоке страницы и использует существующий Shell.
+
+Измерения: visualViewport.height 850 → 550, data-keyboard false → true, вычисленный display grid → grid. Селекторы: .shell[data-signed="true"][data-reviewer="false"] .bottom и .shell[data-keyboard="true"] .bottom.

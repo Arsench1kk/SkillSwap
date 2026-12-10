@@ -1,5 +1,8 @@
 "use client";
 
+import { ArrowLeftRight, BookOpen, GraduationCap } from "lucide-react";
+import { Avatar, SkillCoinMark } from "@/components/pearl/primitives";
+import { OfferSchedule } from "./demo-offer-schedule";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -11,9 +14,12 @@ import {
 } from "@/src/contracts/demo-exchanges";
 import { economy } from "@/src/contracts/demo-economy";
 import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
-import { useTranslations } from "@/src/i18n/provider";
 import {
-  ExchangeSlots,
+  formatKazakhstanTime,
+  kazakhstanLocalTimeToUtc,
+} from "@/src/domain/time";
+import { useLanguage, useTranslations } from "@/src/i18n/provider";
+import {
   exchangeError,
   exchangeHref,
   parseExchangeSlots,
@@ -139,6 +145,7 @@ function OfferForm({
   const t = useTranslations();
   const copy = useExchangeCopy();
   const router = useRouter();
+  const { language } = useLanguage();
   const [kind, setKind] = useState(candidate.kind);
   const [goal, setGoal] = useState(candidate.learn);
   const [slots, setSlots] = useState(["", ""]);
@@ -208,112 +215,173 @@ function OfferForm({
 
   return (
     <form
-      className={workspace.panel}
+      className={styles.offer}
       onSubmit={(event) => void submit(event)}
       aria-busy={pending}
     >
-      <h2>{candidate.name}</h2>
-      <fieldset className={fields.fields} disabled={pending}>
-        <fieldset className={fields.optionGroup}>
-          <legend>{t("demoMatchFilter")}</legend>
-          {canSwap ? (
-            <div className={fields.options}>
-              <label className={fields.checkbox}>
+      <div className={styles.offerGrid}>
+        <fieldset className={fields.fields} disabled={pending}>
+          <div className={styles.partner}>
+            <Avatar name={candidate.name} />
+            <div>
+              <h2>{candidate.name}</h2>
+              <span>
+                {copy("demoExchangePartnerSide")} ·{" "}
+                {t(
+                  candidate.city === "almaty"
+                    ? "prototypeAlmaty"
+                    : "prototypeAstana",
+                )}
+              </span>
+            </div>
+          </div>{" "}
+          <div className={styles.spread}>
+            <dl className={styles.pages}>
+              {lessons.map(({ skill, role }) => (
+                <div key={role}>
+                  <dt>
+                    {t(
+                      role === "teach"
+                        ? "demoWorkspaceYouTeach"
+                        : "demoWorkspaceYouLearn",
+                    )}
+                  </dt>
+                  <dd>{skill}</dd>
+                  <dd className={styles.byline}>
+                    {role === "learn"
+                      ? candidate.name
+                      : copy("demoExchangeYourSide")}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {swapping && (
+              <ArrowLeftRight
+                className={styles.connection}
+                aria-hidden="true"
+              />
+            )}
+          </div>
+          <fieldset className={fields.optionGroup}>
+            <legend>{t("demoMatchFilter")}</legend>
+            <div className={styles.formats}>
+              <label className={styles.format}>
                 <input
                   type="radio"
                   name="demo-exchange-kind"
+                  disabled={!canSwap}
                   checked={swapping}
                   onChange={() => setKind("SWAP")}
                 />
+                <ArrowLeftRight aria-hidden="true" />
                 {t("demoMatchSwap")}
+                <small>{t("demoOfferSwapDetails")}</small>
               </label>
-              <label className={fields.checkbox}>
+              <label className={styles.format}>
                 <input
                   type="radio"
                   name="demo-exchange-kind"
                   checked={!swapping}
                   onChange={() => setKind("LESSON")}
                 />
+                <BookOpen aria-hidden="true" />
                 {t("demoMatchLesson")}
+                <small>{t("demoOfferLessonDetails")}</small>
               </label>
             </div>
-          ) : (
-            <p>{t("demoMatchLesson")}</p>
-          )}
-        </fieldset>
-        <dl className={workspace.commitments}>
-          {lessons.map(({ skill, role }) => (
-            <div key={role}>
-              <dt>
-                {t(
-                  role === "teach"
-                    ? "demoWorkspaceYouTeach"
-                    : "demoWorkspaceYouLearn",
-                )}
-              </dt>
-              <dd>{skill}</dd>
-            </div>
-          ))}
-        </dl>
-        <label className={fields.field}>
-          {t("demoMatchGoal")}
-          <textarea
-            rows={2}
-            required
-            maxLength={280}
-            value={goal}
-            onChange={(event) => setGoal(event.currentTarget.value)}
+          </fieldset>
+          <label className={fields.field}>
+            {t("demoMatchGoal")}
+            <textarea
+              rows={2}
+              required
+              maxLength={280}
+              value={goal}
+              onChange={(event) => setGoal(event.currentTarget.value)}
+            />
+          </label>
+          <OfferSchedule
+            lessons={lessons}
+            values={slots}
+            suggestedSlots={suggestedSlots}
+            allowOutsideAvailability={exception}
+            onException={setException}
+            onChange={(index, value) => {
+              setException(false);
+              setSlots((current) =>
+                current.map((slot, slotIndex) =>
+                  slotIndex === index ? value : slot,
+                ),
+              );
+            }}
           />
-        </label>
-        <ExchangeSlots
-          lessons={lessons}
-          values={slots}
-          suggestedSlots={suggestedSlots}
-          allowOutsideAvailability={exception}
-          onException={setException}
-          onChange={(index, value) => {
-            setException(false);
-            setSlots((current) =>
-              current.map((slot, slotIndex) =>
-                slotIndex === index ? value : slot,
-              ),
-            );
-          }}
-        />
-        <div className={styles.terms}>
-          <p>
-            <strong>
-              {swapping ? economy.swapGuarantee : economy.lessonPrice} SC
-            </strong>{" "}
-            ·{" "}
-            {t(swapping ? "demoExchangePerStudent" : "demoExchangeLessonCost")}
-          </p>
-          <p>
-            {t(swapping ? "demoExchangeSwapTerms" : "demoExchangeLessonTerms")}
-          </p>
-          <p>{t("demoExchangeSendTerms")}</p>
-          <p>
-            {t("demoExchangeOfferWindow").replace(
-              "{hours}",
-              String(exchangeRules.offerHours),
-            )}
-          </p>
-        </div>
-        {error && (
-          <p className={fields.error} role="alert">
-            {copy(error)}
-          </p>
-        )}
-        <div className={fields.actions}>
-          {candidate.bookable ? (
-            <button className={workspace.primary} type="submit">
-              {t(pending ? "demoProfileSaving" : "demoExchangeSend")}
-            </button>
-          ) : (
-            <p role="status">{t("demoMatchCatalogOnly")}</p>
+        </fieldset>
+        <aside className={styles.summary}>
+          <h2>{copy("offerSummary")}</h2>
+          <strong>{t(swapping ? "demoMatchSwap" : "demoMatchLesson")}</strong>
+          {lessons.map(({ skill, role }, i) => (
+            <p key={role}>
+              <GraduationCap size={16} aria-hidden="true" />{" "}
+              {t(
+                role === "learn"
+                  ? "demoWorkspaceYouLearn"
+                  : "demoWorkspaceYouTeach",
+              )}{" "}
+              · {skill}
+              <br />
+              {slots[i]
+                ? formatKazakhstanTime(
+                    kazakhstanLocalTimeToUtc(slots[i])!,
+                    language,
+                  )
+                : copy("demoScheduleDay")}{" "}
+              · {t("demoSessionDuration")}
+            </p>
+          ))}
+          <div className={styles.terms}>
+            <p>
+              <strong>
+                <SkillCoinMark size={24} />{" "}
+                {swapping ? economy.swapGuarantee : economy.lessonPrice} SC
+              </strong>{" "}
+              ·{" "}
+              {t(
+                swapping ? "demoExchangePerStudent" : "demoExchangeLessonCost",
+              )}
+            </p>
+            <p>
+              {t(
+                swapping ? "demoExchangeSwapTerms" : "demoExchangeLessonTerms",
+              )}
+            </p>
+            <p>{t("demoExchangeSendTerms")}</p>
+            <p>
+              {t("demoExchangeOfferWindow").replace(
+                "{hours}",
+                String(exchangeRules.offerHours),
+              )}
+            </p>
+          </div>
+          {error && (
+            <p className={fields.error} role="alert">
+              {copy(error)}
+            </p>
           )}
-        </div>
-      </fieldset>
+          <div className={fields.actions}>
+            {candidate.bookable ? (
+              <button
+                className={workspace.primary}
+                type="submit"
+                disabled={pending}
+              >
+                {t(pending ? "demoProfileSaving" : "demoExchangeSend")}
+              </button>
+            ) : (
+              <p role="status">{t("demoMatchCatalogOnly")}</p>
+            )}
+          </div>
+        </aside>
+      </div>
     </form>
   );
 }

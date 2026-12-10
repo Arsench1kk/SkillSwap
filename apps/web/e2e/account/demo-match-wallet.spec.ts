@@ -266,6 +266,26 @@ test("wallet issuance and simulated orders are idempotent and failures preserve 
   await expect(page.getByTestId("demo-wallet-available")).toContainText(
     "420 SC",
   );
+  const activity = page.getByRole("region", { name: "Wallet activity" });
+  const filter = page.getByLabel("Filter activity");
+  await filter.selectOption("rewards");
+  await expect(
+    activity.getByText("Welcome balance", { exact: true }),
+  ).toBeVisible();
+  await expect(activity.getByText(/Simulated top-up complete/)).toHaveCount(0);
+  await filter.selectOption("topups");
+  await expect(
+    activity.getByText("Welcome balance", { exact: true }),
+  ).toHaveCount(0);
+  await filter.selectOption("all");
+  const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
+  if (evidence) {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 860 });
+      await page.screenshot({ path: `${evidence}/p05-wallet-${width}.png` });
+    }
+    await page.setViewportSize({ width: 360, height: 850 });
+  }
   await page.getByRole("button", { name: "Top up SkillCoins" }).click();
   await page.getByRole("radio", { name: /100 SC/ }).check();
   await page.getByRole("button", { name: "Continue to review" }).click();

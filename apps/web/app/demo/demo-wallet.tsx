@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { SkillCoinMark } from "@/components/pearl/primitives";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatKazakhstanTime } from "@/src/domain/time";
 import { intlLocale } from "@/src/i18n/config";
@@ -43,7 +45,7 @@ type Checkout =
   | { step: "submitting" | "retry"; order: Order }
   | { step: "receipt"; order: Order; outcome: Outcome };
 
-type HistoryFilter = "all" | "topups" | "other";
+type HistoryFilter = "all" | "topups" | "exchanges" | "rewards";
 
 const walletUrl = "/api/demo/wallet";
 
@@ -70,8 +72,17 @@ const outcomeLabels = {
   cancelled: "demoWalletTopupCancelled",
 } as const;
 
-function isTopup(kind: string) {
-  return kind === "topup" || kind.startsWith("topup_");
+const rewardKinds = new Set([
+  "welcome",
+  "profile_reward",
+  "swap_bonus",
+  "referral_reward",
+  "challenge_reward",
+]);
+
+function historyGroup(kind: string): Exclude<HistoryFilter, "all"> {
+  if (kind === "topup" || kind.startsWith("topup_")) return "topups";
+  return rewardKinds.has(kind) ? "rewards" : "exchanges";
 }
 
 export function DemoWallet({
@@ -205,7 +216,7 @@ export function DemoWallet({
 
   const history = wallet?.history.filter((entry) => {
     if (filter === "all") return true;
-    return isTopup(entry.kind) === (filter === "topups");
+    return historyGroup(entry.kind) === filter;
   });
 
   return (
@@ -250,30 +261,37 @@ export function DemoWallet({
           >
             <div className={styles.panelHeader}>
               <h2 id="demo-wallet-balances">{t("demoWalletBalances")}</h2>
-              <span className={workspace.coinStamp} aria-hidden="true">
-                SC
-              </span>
             </div>
-            <dl className={styles.balances}>
-              <div>
-                <dt>{t("demoWorkspaceAvailable")}</dt>
-                <dd data-testid="demo-wallet-available">
-                  {numbers.format(wallet.available)} <small>SC</small>
-                </dd>
-              </div>
-              <div>
-                <dt>{t("demoWorkspaceReserved")}</dt>
-                <dd data-testid="demo-wallet-reserved">
-                  {numbers.format(wallet.reserved)} <small>SC</small>
-                </dd>
-              </div>
-              <div>
-                <dt>{t("demoWalletTotal")}</dt>
-                <dd data-testid="demo-wallet-total">
-                  {numbers.format(wallet.total)} <small>SC</small>
-                </dd>
-              </div>
-            </dl>
+            <div className={styles.balanceOverview}>
+              <dl className={styles.balances}>
+                <div>
+                  <dt>{t("demoWorkspaceAvailable")}</dt>
+                  <dd data-testid="demo-wallet-available">
+                    {numbers.format(wallet.available)} <small>SC</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("demoWorkspaceReserved")}</dt>
+                  <dd data-testid="demo-wallet-reserved">
+                    {numbers.format(wallet.reserved)} <small>SC</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("demoWalletTotal")}</dt>
+                  <dd data-testid="demo-wallet-total">
+                    {numbers.format(wallet.total)} <small>SC</small>
+                  </dd>
+                </div>
+              </dl>
+              <Image
+                className={styles.pearl}
+                src="/pearl/satin-pearl.webp"
+                alt=""
+                width={240}
+                height={240}
+                unoptimized
+              />
+            </div>
             <p className={styles.explanation}>{t("demoWalletGuarantee")}</p>
             <div className={styles.actions}>
               <button
@@ -479,7 +497,12 @@ export function DemoWallet({
                   <option value="topups">
                     {t("demoWalletActivityTopups")}
                   </option>
-                  <option value="other">{t("demoWalletActivityOther")}</option>
+                  <option value="exchanges">
+                    {t("demoWalletActivityExchanges")}
+                  </option>
+                  <option value="rewards">
+                    {t("demoWalletActivityRewards")}
+                  </option>
                 </select>
               </div>
             </div>
@@ -513,7 +536,9 @@ export function DemoWallet({
                   return (
                     <li className={styles.historyEntry} key={entry.id}>
                       <div className={styles.historySummary}>
-                        <strong>{t(label)}</strong>
+                        <strong className={styles.activityLabel}>
+                          <SkillCoinMark size={16} /> {t(label)}
+                        </strong>
                         <time dateTime={entry.createdAt}>
                           {formatKazakhstanTime(
                             new Date(entry.createdAt),

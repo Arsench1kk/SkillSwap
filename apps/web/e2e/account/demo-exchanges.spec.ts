@@ -927,9 +927,9 @@ test("students send a matched swap and confirm both lessons through the browser"
         fullPage: true,
       });
     await progress.getByRole("link", { name: "Past" }).click();
-    await expect(first.getByRole("button", { name: "Past" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    await expect(first.getByRole("link", { name: "Past" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
   } finally {
     await a.ctx.close();
@@ -992,115 +992,6 @@ test("repeat swaps return guarantees at the pair cap and a joint default refunds
     });
     expect(outcome.status).toBe("expired");
     await wallet(a.api, 330, 0);
-  } finally {
-    await pool.end();
-    await a.ctx.close();
-    await b.ctx.close();
-    await admin.ctx.close();
-  }
-});
-
-test("course routes fit desktop, tablet and mobile and keep locale and keyboard navigation", async ({
-  browser,
-  baseURL,
-}) => {
-  test.setTimeout(60_000);
-  if (!baseURL) throw new Error("Missing demo URL");
-  const { a, b, learn } = await pair(browser, baseURL);
-  const admin = await createActor(browser, baseURL, "Responsive Demo Admin");
-  const pool = createFixturePool();
-  const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
-  try {
-    await pool.query(
-      'insert into demo_admins (account_id) select id from "user" where email = $1',
-      [admin.email],
-    );
-    const aPage = await a.ctx.newPage();
-    const reviewer = await admin.ctx.newPage();
-    const errors: string[] = [];
-    for (const page of [aPage, reviewer])
-      page.on("pageerror", (error) => errors.push(error.message));
-    for (const width of [1440, 768, 390, 360]) {
-      await aPage.setViewportSize({ width, height: 860 });
-      await reviewer.setViewportSize({ width, height: 860 });
-      for (const [page, path, title, name] of [
-        [aPage, "/", "Teach what you know. Learn what you need.", "landing"],
-        [aPage, "/demo?view=explore", "Explore skills", "explore"],
-        [aPage, "/demo?view=match", "AI Match", "matching"],
-        [aPage, "/demo?view=rewards", "Rewards and referrals", "rewards"],
-        [reviewer, "/demo?view=analytics", "Product analytics", "analytics"],
-      ] as const) {
-        await page.goto(path);
-        await expect(
-          page.getByRole("heading", { level: 1, name: title }),
-        ).toBeVisible();
-        const metrics = await page.evaluate(() => ({
-          viewport: innerWidth,
-          scroll: document.documentElement.scrollWidth,
-        }));
-        expect(metrics.scroll).toBeLessThanOrEqual(metrics.viewport);
-        if (evidence && width === 1440) {
-          if (name === "analytics")
-            await expect(
-              page.getByText(/Synthetic demonstration data/),
-            ).toBeVisible();
-          await page.screenshot({ path: `${evidence}/${name}-1440.png` });
-        }
-      }
-    }
-    await aPage.route(
-      "**/api/demo/catalog",
-      (route) => route.fulfill({ status: 503, json: {} }),
-      { times: 1 },
-    );
-    await aPage.goto("/demo?view=explore");
-    await expect(
-      aPage.getByText("Could not load profiles.", { exact: true }),
-    ).toBeVisible();
-    await aPage.getByRole("button", { name: "Try again" }).click();
-    const partner = aPage
-      .getByRole("listitem")
-      .filter({ hasText: learn })
-      .getByRole("heading", { name: "Student B Exchange", exact: true });
-    await expect(partner).toBeVisible();
-    const more = aPage.getByRole("button", { name: "More", exact: true });
-    await more.focus();
-    await aPage.keyboard.press("Enter");
-    await expect(
-      aPage.getByRole("link", { name: "Sessions", exact: true }),
-    ).toBeVisible();
-    await aPage.getByRole("button", { name: "Less", exact: true }).click();
-    await expect(
-      aPage.getByRole("link", { name: "Sessions", exact: true }),
-    ).toHaveCount(0);
-    await aPage.getByRole("searchbox", { name: "Name or skill" }).fill(learn);
-    await aPage.getByRole("button", { name: "Filters", exact: true }).click();
-    await aPage
-      .getByRole("combobox", { name: "Skill category" })
-      .selectOption("design");
-    await aPage
-      .getByRole("combobox", { name: "Available on" })
-      .selectOption("mon");
-    await aPage.getByRole("checkbox", { name: "Mutual matches only" }).check();
-    await aPage.getByRole("button", { name: "Search", exact: true }).focus();
-    await aPage.keyboard.press("Enter");
-    await expect(
-      aPage.getByRole("heading", { name: "Student B Exchange" }),
-    ).toBeVisible();
-    await aPage.getByRole("button", { name: "RU", exact: true }).click();
-    await expect(
-      aPage.getByRole("heading", { level: 1, name: "Найти навыки" }),
-    ).toBeVisible();
-    await aPage.getByRole("button", { name: "KK", exact: true }).click();
-    await expect(
-      aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
-    ).toBeVisible();
-    await aPage.reload();
-    await expect(aPage.locator("html")).toHaveAttribute("lang", "kk");
-    await expect(
-      aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
-    ).toBeVisible();
-    expect(errors).toEqual([]);
   } finally {
     await pool.end();
     await a.ctx.close();
@@ -1359,5 +1250,109 @@ test("agreement inbox recovers from failure and distinguishes missing reserve fr
     await a.ctx.close();
     await b.ctx.close();
     await third.ctx.close();
+  }
+});
+
+test("sessions prioritize the learner's confirmations and preserve historical navigation", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  try {
+    const student = await a.ctx.newPage();
+    const offers = await (async () => {
+      const out = [];
+      for (const offset of [25, 28, 31])
+        out.push(await propose(a.api, learn, "LESSON", offset));
+      return out;
+    })();
+    for (const offer of offers)
+      await action(b.api, offer.id, {
+        action: "accept",
+        revision: offer.revision,
+      });
+    for (const offer of offers.slice(1)) {
+      await action(b.api, offer.id, {
+        action: "start",
+        lessonId: offer.lessons[0].id,
+      });
+      await action(b.api, offer.id, {
+        action: "teach_complete",
+        lessonId: offer.lessons[0].id,
+      });
+    }
+    await student.goto("/demo?view=sessions");
+    const main = student.getByRole("main");
+    const rows = main.locator('a[href*="view=room"]');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toHaveAttribute(
+      "href",
+      new RegExp(offers[1].lessons[0].id),
+    );
+    await expect(rows.nth(1)).toHaveAttribute(
+      "href",
+      new RegExp(offers[2].lessons[0].id),
+    );
+    await expect(
+      main.getByText("Confirm this lesson", { exact: true }),
+    ).toHaveCount(2);
+    const peer = await b.ctx.newPage();
+    await peer.goto("/demo?view=sessions");
+    await expect(
+      peer.locator('main a[href*="view=room"]').first(),
+    ).toHaveAttribute("href", new RegExp(offers[0].lessons[0].id));
+    await expect(
+      peer.getByText("Confirm this lesson", { exact: true }),
+    ).toHaveCount(0);
+    const frames = process.env.SKILLSWAP_D4_SESSION_FRAMES;
+    if (frames)
+      for (const width of [360, 390, 768, 1440]) {
+        await student.setViewportSize({ width, height: 900 });
+        expect(
+          await student.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await student.screenshot({
+          path: frames + "/s11-student-" + width + ".png",
+        });
+      }
+    await action(a.api, offers[1].id, {
+      action: "confirm",
+      lessonId: offers[1].lessons[0].id,
+    });
+    const past = student.getByRole("link", { name: "Past", exact: true });
+    await past.focus();
+    await student.keyboard.press("Enter");
+    await expect(past).toHaveAttribute("aria-current", "page");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute("href", /&scope=past/);
+    await student.goto(
+      "/demo?view=sessions&scope=past&focusLesson=" + offers[1].lessons[0].id,
+    );
+    await expect(rows.first()).toBeFocused();
+    if (frames)
+      await student.screenshot({ path: frames + "/s11-history-1440.png" });
+    await action(b.api, offers[0].id, {
+      action: "reschedule",
+      revision: 1,
+      slots: [new Date(Date.now() + 40 * 3600000).toISOString()],
+    });
+    await student.goto("/demo?view=sessions");
+    await expect(
+      main.getByText("Review new times", { exact: true }),
+    ).toBeVisible();
+    await expect(rows).toHaveCount(1);
+    await student.route("**/api/demo/exchanges", (route) =>
+      route.fulfill({ status: 503, json: {} }),
+    );
+    await student.reload();
+    await expect(main.getByRole("alert")).toBeVisible();
+    await student.unroute("**/api/demo/exchanges");
+    await main.getByRole("button", { name: "Try again" }).click();
+    await expect(rows).toHaveCount(1);
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
   }
 });

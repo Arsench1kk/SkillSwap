@@ -52,6 +52,7 @@ export function DemoLearning({
   const [savedState, setSavedState] = useState<"loading" | "loaded" | "error">(
     "loading",
   );
+  const [savedAttempt, retrySaved] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<"invalid" | "unavailable" | null>(null);
   const [result, setResult] = useState<DemoLearningResult | null>(null);
@@ -83,7 +84,7 @@ export function DemoLearning({
         if (!controller.signal.aborted) setSavedState("error");
       });
     return () => controller.abort();
-  }, [context.kind, exchangeId, expanded, lessonId]);
+  }, [context.kind, exchangeId, expanded, lessonId, savedAttempt]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,7 +93,7 @@ export function DemoLearning({
     active.current = controller;
     setPending(true);
     setError(null);
-    setResult(null);
+
     try {
       const response = await fetch("/api/demo/learning", {
         method: "POST",
@@ -122,6 +123,7 @@ export function DemoLearning({
   return (
     <details
       className={`${workspace.panel} ${styles.learning}`}
+      open={expanded}
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
       <summary>{t(copy.title)}</summary>
@@ -156,7 +158,13 @@ export function DemoLearning({
             />
             <div className={fields.actions}>
               <button type="submit" className={workspace.primary}>
-                {t(copy.submit)}
+                {result && context.kind === "plan"
+                  ? language === "ru"
+                    ? "Составить заново"
+                    : language === "kk"
+                      ? "Қайта құру"
+                      : "Create again"
+                  : t(copy.submit)}
               </button>
             </div>
           </fieldset>
@@ -197,6 +205,23 @@ export function DemoLearning({
                   : "demoLearningNoSaved",
             )}
           </p>
+        )}
+      {expanded &&
+        context.kind !== "assistant" &&
+        savedState === "error" &&
+        !result &&
+        !pending &&
+        !error && (
+          <button
+            type="button"
+            className={workspace.secondary}
+            onClick={() => {
+              setSavedState("loading");
+              retrySaved((n) => n + 1);
+            }}
+          >
+            {t("prototypeRetry")}
+          </button>
         )}
       {result && (
         <div className={styles.learningContent}>

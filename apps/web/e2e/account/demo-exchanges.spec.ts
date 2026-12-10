@@ -795,11 +795,52 @@ test("students send a matched swap and confirm both lessons through the browser"
     const agreement = (
       await (await a.api.get(`/api/demo/exchanges/${agreementId}`)).json()
     ).exchange as DemoExchange;
+    const frames = process.env.SKILLSWAP_D4_SESSION_FRAMES;
+    const outsider = await createActor(browser, baseURL, "Unrelated student");
+    try {
+      const foreign = await outsider.ctx.newPage();
+      await foreign.goto(
+        "/demo?view=room&exchange=" +
+          agreementId +
+          "&lesson=" +
+          agreement.lessons[0].id,
+      );
+      await expect(foreign.locator("main [role=alert]")).toBeVisible();
+      await expect(
+        foreign.getByRole("heading", {
+          name: agreement.lessons[0].skill,
+          exact: true,
+        }),
+      ).toHaveCount(0);
+    } finally {
+      await outsider.ctx.close();
+    }
     for (const [index, lesson] of agreement.lessons.entries()) {
       const teacher = lesson.role === "teach" ? first : second;
       const learner = lesson.role === "teach" ? second : first;
       const room = `/demo?view=room&exchange=${agreementId}&lesson=${lesson.id}`;
-      await teacher.goto(room);
+      await teacher.goto(room + "&scope=past");
+      await expect(
+        teacher.getByRole("link", { name: "All sessions" }),
+      ).toHaveAttribute(
+        "href",
+        new RegExp("scope=past&focusLesson=" + lesson.id),
+      );
+      if (frames && index === 0) {
+        await teacher
+          .getByRole("button", { name: "Start demo lesson" })
+          .waitFor();
+        for (const width of [360, 390, 768, 1440]) {
+          await teacher.setViewportSize({ width, height: 900 });
+          expect(
+            await teacher.evaluate(() => document.documentElement.scrollWidth),
+          ).toBe(width);
+          await teacher.screenshot({
+            path: frames + "/s12-preparation-" + width + ".png",
+          });
+        }
+        await teacher.setViewportSize({ width: 390, height: 900 });
+      }
       if (index === 0) {
         const plan = {
           kind: "plan",
@@ -814,9 +855,33 @@ test("students send a matched swap and confirm both lessons through the browser"
             })
           ).status(),
         ).toBe(409);
+        await teacher.route("**/api/demo/learning*", (route) =>
+          route.request().method() === "GET"
+            ? route.fulfill({ status: 503, json: {} })
+            : route.continue(),
+        );
         await teacher
           .getByText("45-minute lesson plan", { exact: true })
           .click();
+        await expect(
+          teacher.getByRole("button", { name: "Try again", exact: true }),
+        ).toBeVisible();
+        await teacher.unroute("**/api/demo/learning*");
+        await teacher
+          .getByRole("button", { name: "Try again", exact: true })
+          .click();
+        const learning = teacher
+          .locator("details")
+          .filter({ hasText: "45-minute lesson plan" });
+        await teacher.route(
+          "**/api/demo/learning",
+          (route) => route.fulfill({ status: 503, json: {} }),
+          { times: 1 },
+        );
+        await learning
+          .getByRole("button", { name: "Build a lesson plan" })
+          .click();
+        await expect(learning.getByRole("alert")).toBeVisible();
         await teacher
           .getByRole("button", { name: "Build a lesson plan" })
           .click();
@@ -826,6 +891,14 @@ test("students send a matched swap and confirm both lessons through the browser"
         await expect(
           teacher.getByText(/30 min · Walk through one example/),
         ).toBeVisible();
+        const stillPrivate = await learner.request.get("/api/demo/learning", {
+          params: { kind: "plan", exchange: agreementId!, lesson: lesson.id },
+        });
+        expect((await stillPrivate.json()).material).toBeNull();
+        if (frames)
+          await teacher.screenshot({
+            path: frames + "/s12-plan-expanded-390.png",
+          });
         if (evidence)
           await teacher.screenshot({
             path: `${evidence}/lesson-plan-360.png`,
@@ -833,6 +906,12 @@ test("students send a matched swap and confirm both lessons through the browser"
           });
       }
       await teacher.getByRole("button", { name: "Start demo lesson" }).click();
+      if (frames && index === 0) {
+        await teacher
+          .getByRole("button", { name: "Mark lesson delivered" })
+          .waitFor();
+        await teacher.screenshot({ path: frames + "/s12-started-390.png" });
+      }
       await teacher
         .getByRole("button", { name: "Mark lesson delivered" })
         .click();
@@ -840,12 +919,42 @@ test("students send a matched swap and confirm both lessons through the browser"
         teacher.getByRole("button", { name: "Mark lesson delivered" }),
       ).toHaveCount(0);
       await learner.goto(room);
+      if (frames) {
+        await learner
+          .getByRole("button", { name: "Confirm lesson", exact: true })
+          .waitFor();
+        await learner.screenshot({
+          path: frames + "/s12-awaiting-" + index + ".png",
+        });
+      }
+      if (index === 0)
+        await expect(learner.getByText(/stay reserved/)).toBeVisible();
+      else
+        await expect(
+          learner.getByText(/returns 100 SC to each participant/),
+        ).toBeVisible();
       await learner.getByRole("button", { name: "Confirm lesson" }).click();
       await expect(
         learner.getByRole("link", { name: "Leave feedback" }),
       ).toBeVisible();
       if (index === 0) {
         await wallet(a.api, 220, 100);
+        await wallet(b.api, 220, 100);
+        await teacher.getByRole("button", { name: "Refresh lesson" }).click();
+        await expect(
+          teacher.getByRole("link", { name: "Leave feedback" }),
+        ).toBeVisible();
+        await expect(
+          teacher
+            .locator("details")
+            .filter({ hasText: "45-minute lesson plan" }),
+        ).toHaveAttribute("open", "");
+        await expect(
+          teacher.getByText(/30 min · Walk through one example/),
+        ).toBeVisible();
+        await expect(
+          teacher.getByRole("button", { name: "Create again" }),
+        ).toHaveCount(0);
         await learner
           .getByText("What to practise next", { exact: true })
           .click();
@@ -856,6 +965,8 @@ test("students send a matched swap and confirm both lessons through the browser"
           learner.getByText(/Recreate your session exercise/),
         ).toBeVisible();
       }
+      if (frames && index === 1)
+        await learner.screenshot({ path: frames + "/s12-confirmed-360.png" });
       if (evidence && index === 1)
         await learner.screenshot({
           path: `${evidence}/lesson-confirmed-360.png`,
@@ -1055,6 +1166,128 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
       aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
     ).toBeVisible();
     expect(errors).toEqual([]);
+  } finally {
+    await pool.end();
+    await a.ctx.close();
+    await b.ctx.close();
+    await admin.ctx.close();
+  }
+});
+
+test("room respects feedback expiry and only shows a verified no-show for its lesson", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60000);
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const admin = await createActor(browser, baseURL, "Demo reviewer");
+  const pool = createFixturePool();
+  const page = await a.ctx.newPage();
+  const frames = process.env.SKILLSWAP_D4_SESSION_FRAMES;
+  try {
+    const offer = await propose(a.api, learn, "LESSON");
+    await action(b.api, offer.id, {
+      action: "accept",
+      revision: offer.revision,
+    });
+    const lesson = offer.lessons[0];
+    const href =
+      "/demo?view=room&exchange=" + offer.id + "&lesson=" + lesson.id;
+    await action(b.api, offer.id, { action: "start", lessonId: lesson.id });
+    await action(b.api, offer.id, {
+      action: "teach_complete",
+      lessonId: lesson.id,
+    });
+    await page.goto(href);
+    const confirm = page.getByRole("button", {
+      name: "Confirm lesson",
+      exact: true,
+    });
+    await expect(
+      page.getByText(/pays your teacher 100 reserved SC/),
+    ).toBeVisible();
+    if (frames)
+      await page.screenshot({ path: frames + "/s12-lesson-payment-360.png" });
+    await confirm.click();
+    await expect(
+      page.getByRole("link", { name: "Leave feedback" }),
+    ).toBeVisible();
+    await wallet(a.api, 220, 0);
+    await wallet(b.api, 420, 0);
+    const endpoint =
+      "/api/demo/feedback?exchange=" + offer.id + "&lesson=" + lesson.id;
+    await expect(
+      await a.api.post(endpoint, {
+        data: {
+          useful: 5,
+          trust: 5,
+          outcome: "Practice completed.",
+          publicReview: false,
+        },
+      }),
+    ).toBeOK();
+    await page.reload();
+    await expect(
+      page.getByRole("link", { name: "View your feedback" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Leave feedback" }),
+    ).toHaveCount(0);
+    await pool.query(
+      `update demo_agreements set lessons = jsonb_set(lessons,'{0,confirmedAt}',to_jsonb($2::text)) where id=$1`,
+      [offer.id, new Date(Date.now() - 49 * 3600000).toISOString()],
+    );
+    const teacher = await b.ctx.newPage();
+    const read = teacher.waitForResponse((r) => r.url().includes(endpoint));
+    await teacher.goto(href);
+    expect((await (await read).json()).canReview).toBe(false);
+    await expect(teacher.getByText("Confirmed", { exact: true })).toBeVisible();
+    await expect(
+      teacher.getByRole("link", { name: "Leave feedback" }),
+    ).toHaveCount(0);
+
+    const missed = await propose(a.api, learn, "LESSON", 45);
+    await action(b.api, missed.id, { action: "accept", revision: 1 });
+    await action(a.api, missed.id, {
+      action: "dispute",
+      reason: "My partner missed the assigned lesson.",
+    });
+    await teacher.goto(
+      "/demo?view=room&exchange=" +
+        missed.id +
+        "&lesson=" +
+        missed.lessons[0].id,
+    );
+    await expect(
+      teacher.getByText("A reviewer is looking at this agreement."),
+    ).toBeVisible();
+    await expect(
+      teacher.getByText("No-show verified", { exact: true }),
+    ).toHaveCount(0);
+    await pool.query(
+      `update demo_agreements set lessons = jsonb_set(lessons,'{0,startsAt}',to_jsonb($2::text)) where id=$1`,
+      [missed.id, new Date(Date.now() - 3600000).toISOString()],
+    );
+    await pool.query(
+      'insert into demo_admins (account_id) select id from "user" where email = $1',
+      [admin.email],
+    );
+    await expect(
+      await admin.api.patch("/api/demo/disputes/" + missed.id, {
+        data: {
+          decision: "refund_all",
+          note: "Verified missed meeting.",
+          noShowLessonId: missed.lessons[0].id,
+        },
+      }),
+    ).toBeOK();
+    await teacher.reload();
+    await expect(
+      teacher.getByText("No-show verified", { exact: true }),
+    ).toBeVisible();
+    if (frames)
+      await teacher.screenshot({ path: frames + "/s12-no-show-360.png" });
   } finally {
     await pool.end();
     await a.ctx.close();

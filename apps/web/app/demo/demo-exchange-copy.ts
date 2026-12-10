@@ -2,6 +2,65 @@ import type { MessageKey } from "@/messages/en";
 import { useLanguage } from "@/src/i18n/provider";
 
 const copy = {
+  inboxAll: ["All", "Все", "Барлығы"],
+  inboxReply: ["Your turn", "Мой ответ", "Менің кезегім"],
+  inboxWait: ["Waiting", "Жду партнёра", "Серіктесті күтемін"],
+  inboxPartner: [
+    "Waiting for partner",
+    "Ответит партнёр",
+    "Серіктес жауап береді",
+  ],
+  inboxMine: ["Your response needed", "Нужен ваш ответ", "Жауабыңыз қажет"],
+  inboxCancel: [
+    "Confirm cancellation",
+    "Партнёр просит отмену",
+    "Серіктес бас тартуды сұрады",
+  ],
+  inboxCancelWait: [
+    "Cancellation requested",
+    "Ждём подтверждения отмены",
+    "Бас тартуды растау күтілуде",
+  ],
+  agreeNew: [
+    "Accept new times",
+    "Принять новое время",
+    "Жаңа уақытты қабылдау",
+  ],
+  agreeSchedule: [
+    "New lesson times",
+    "Новое время занятий",
+    "Сабақтың жаңа уақыты",
+  ],
+  agreeHeld: [
+    "The existing reserve stays in place. Accepting adds no new hold.",
+    "При принятии нового времени дополнительного резерва нет.",
+    "Жаңа уақытты қабылдағанда қосымша резерв қажет емес.",
+  ],
+  agreeReturn: [
+    "Both guarantees return after both lessons are confirmed.",
+    "Гарантии вернутся после подтверждения обоих занятий.",
+    "Екі сабақ расталған соң кепілдіктер қайтарылады.",
+  ],
+  agreeBoth: [
+    "Guarantee held per participant",
+    "Гарантия каждого в резерве",
+    "Әр қатысушының кепілдігі резервте",
+  ],
+  agreeMissing: ["Unavailable", "Нет данных", "Дерек жоқ"],
+  agreeTerms: [
+    "More about the terms",
+    "Подробнее об условиях",
+    "Шарттар туралы толығырақ",
+  ],
+  agreeHistory: ["Exchange history", "История обмена", "Алмасу тарихы"],
+  agreeEmpty: [
+    "No activity recorded yet.",
+    "Событий пока нет.",
+    "Оқиғалар әлі тіркелмеген.",
+  ],
+  agreeOther: ["Other actions", "Другие действия", "Басқа әрекеттер"],
+  agreeMessage: ["Message partner", "Написать партнёру", "Серіктеске жазу"],
+
   demoScheduleOverlap: [
     "Usually available together",
     "Общая доступность",

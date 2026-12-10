@@ -355,6 +355,12 @@ test("only a separate authorized admin can compensate a confirmed performer", as
     await wallet(a.api, 420, 0);
     await wallet(b.api, 220, 0);
 
+    const studentDetails = await b.ctx.newPage();
+    await studentDetails.goto("/demo?view=exchanges&id=" + offer.id);
+    await expect(
+      studentDetails.getByText("Resolved", { exact: true }).first(),
+    ).toBeVisible();
+    await studentDetails.close();
     const symmetric = await propose(a.api, learn, "SWAP", 28);
     await action(b.api, symmetric.id, {
       action: "accept",
@@ -482,6 +488,24 @@ test("an outdated offer revision or one insufficient wallet never leaves a parti
     });
     expect(rejected.status()).toBe(409);
     expect(await rejected.json()).toEqual({ error: "insufficient_coins" });
+    const studentDetails = await b.ctx.newPage();
+    await studentDetails.goto("/demo?view=exchanges&id=" + fourth.id);
+    const accept = studentDetails.getByRole("button", {
+      name: "Accept offer",
+      exact: true,
+    });
+    await accept.waitFor();
+    const consent = studentDetails.getByRole("checkbox", {
+      name: /I agree to the lesson time/,
+    });
+    if (await consent.count()) await consent.check();
+    await accept.click();
+    await expect(
+      studentDetails
+        .getByRole("alert")
+        .filter({ hasText: /too few available SkillCoins/ }),
+    ).toBeVisible();
+    await studentDetails.close();
     await wallet(a.api, 120, 300);
     await wallet(b.api, 20, 300);
   } finally {
@@ -1060,5 +1084,257 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
     await a.ctx.close();
     await b.ctx.close();
     await admin.ctx.close();
+  }
+});
+
+test("revised swap requires fresh consent and retains both original ledger holds", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120000);
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const screenshots = process.env.SKILLSWAP_AGREEMENT_FRAMES;
+  const offer = await propose(a.api, learn, "SWAP");
+  const href = "/demo?view=exchanges&id=" + offer.id;
+  const path = "/api/demo/exchanges/" + offer.id;
+  const student = await a.ctx.newPage();
+  const partner = await b.ctx.newPage();
+  const consent = partner.getByRole("checkbox", {
+    name: /I agree to the lesson time/,
+  });
+  async function readHolds(api: APIRequestContext) {
+    const snapshot = await (await api.get("/api/demo/wallet")).json();
+    return {
+      reserved: snapshot.reserved,
+      entries: snapshot.history.filter(
+        (entry: { kind: string; referenceId: string }) =>
+          entry.referenceId === offer.id && entry.kind === "reserve",
+      ),
+    };
+  }
+  const times = (offset: number) =>
+    offer.lessons.map((l) =>
+      new Date(Date.parse(l.startsAt) + offset * 3600000).toISOString(),
+    );
+  try {
+    await partner.goto("/demo?view=exchanges");
+    await partner
+      .getByRole("button", { name: "Your turn", exact: true })
+      .click();
+    await partner.locator('li a[href*="id="]').first().click();
+    await expect(consent).toBeVisible();
+    await partner.getByRole("link", { name: "Back to exchanges" }).click();
+    await expect(partner.locator("li a[href*='id=']").first()).toBeFocused();
+    await expect(
+      partner.getByRole("button", { name: "Your turn", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await partner.locator('li a[href*="id="]').first().click();
+    await consent.check();
+    const tab = await b.ctx.newPage();
+    await tab.goto(href);
+    await tab.getByRole("button", { name: "Suggest different times" }).click();
+    await tab
+      .getByLabel(/Learning lesson time/)
+      .fill(localInput(Date.parse(times(2)[0])));
+    await tab
+      .getByLabel(/Teaching lesson time/)
+      .fill(localInput(Date.parse(times(2)[1])));
+    await tab.getByRole("checkbox", { name: /Propose these times/ }).check();
+    await tab.getByRole("button", { name: "Send proposed times" }).click();
+    await expect(
+      tab.getByText("Waiting for partner", { exact: true }),
+    ).toBeVisible();
+    await partner
+      .getByRole("button", { name: "Accept offer", exact: true })
+      .click();
+    await expect(
+      partner.getByRole("alert").filter({ hasText: /terms have changed/ }),
+    ).toBeVisible();
+    await expect(consent).not.toBeChecked();
+    await partner.getByRole("button", { name: "Refresh", exact: true }).click();
+    await expect(
+      partner.getByText("Waiting for partner", { exact: true }),
+    ).toBeVisible();
+    await student.goto(href);
+    await student
+      .getByRole("checkbox", { name: /I agree to the lesson time/ })
+      .check();
+    await student.getByRole("button", { name: "Accept new times" }).click();
+    await expect(
+      student.getByRole("link", { name: "Open lesson room" }),
+    ).toHaveCount(2);
+    const initial = await Promise.all([readHolds(a.api), readHolds(b.api)]);
+    for (const ledger of initial) {
+      expect(ledger.reserved).toBe(100);
+      expect(ledger.entries).toHaveLength(1);
+    }
+    const revision = await action(b.api, offer.id, {
+      action: "reschedule",
+      slots: times(6),
+      revision: 2,
+    });
+    await student.reload();
+    await expect(student.getByText(/Accepting adds no new hold/)).toBeVisible();
+    if (screenshots) {
+      for (const width of [360, 390, 768, 1440]) {
+        await student.setViewportSize({ width, height: 900 });
+        await expect(
+          student.getByRole("button", { name: "Accept new times" }),
+        ).toBeVisible();
+        expect(
+          await student.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await student.screenshot({
+          path: screenshots + "/s10-" + width + ".png",
+        });
+      }
+      await tab.goto("/demo?view=exchanges");
+      for (const width of [360, 390, 768, 1440]) {
+        await tab.setViewportSize({ width, height: 900 });
+        await expect(tab.locator('li a[href*="id="]').first()).toBeVisible();
+        await tab.screenshot({ path: screenshots + "/s09-" + width + ".png" });
+      }
+    }
+    await student
+      .getByRole("checkbox", { name: /I agree to the lesson time/ })
+      .check();
+    // Lose the response after the server commits, then repeat the same revision.
+    await student.route(
+      "**" + path,
+      async (route) => {
+        await route.fetch();
+        await route.abort("failed");
+      },
+      { times: 1 },
+    );
+    await student.getByRole("button", { name: "Accept new times" }).click();
+    await expect(
+      student.getByRole("alert").filter({ hasText: /Could not save/ }),
+    ).toBeVisible();
+    await student.getByRole("button", { name: "Accept new times" }).click();
+    await expect(
+      student.getByRole("link", { name: "Open lesson room" }),
+    ).toHaveCount(2);
+    expect(await Promise.all([readHolds(a.api), readHolds(b.api)])).toEqual(
+      initial,
+    );
+    expect((await (await a.api.get(path)).json()).exchange.revision).toBe(
+      revision.revision,
+    );
+    await student.getByRole("link", { name: "Message partner" }).click();
+    await expect(student).toHaveURL(/view=messages/);
+    await action(a.api, offer.id, { action: "cancel" });
+    await partner.reload();
+    await expect(
+      partner.getByRole("button", { name: "Confirm cancellation" }),
+    ).toBeVisible();
+    partner.once("dialog", (d) => d.accept());
+    await partner.getByRole("button", { name: "Confirm cancellation" }).click();
+    await expect(
+      partner.getByText("Cancelled", { exact: true }).first(),
+    ).toBeVisible();
+    await wallet(a.api, 320, 0);
+    await wallet(b.api, 320, 0);
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
+test("agreement inbox recovers from failure and distinguishes missing reserve from zero", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const third = await createActor(browser, baseURL, "Unrelated student");
+  const page = await b.ctx.newPage();
+  try {
+    const list = "/api/demo/exchanges";
+    let resume!: () => void;
+    const delayed = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    await page.route("**" + list, async (route) => {
+      await delayed;
+      await route.fulfill({ status: 503, json: {} });
+    });
+    await page.goto("/demo?view=exchanges");
+    await expect(page.locator("main p[role=status]")).toBeVisible();
+    resume();
+    await expect(
+      page.getByText("Could not load your exchanges."),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Find a skill partner to send your first offer."),
+    ).toHaveCount(0);
+    await page.unroute("**" + list);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(
+      page.getByText("Find a skill partner to send your first offer."),
+    ).toBeVisible();
+    const lesson = await propose(a.api, learn, "LESSON");
+    const path = list + "/" + lesson.id;
+    expect((await third.api.get(path)).status()).toBe(404);
+    await page.goto("/demo?view=exchanges&filter=history");
+    await expect(page.getByText("No exchanges in this view.")).toBeVisible();
+    await action(b.api, lesson.id, { action: "accept", revision: 1 });
+    const own = await (await b.api.get(path)).json(),
+      other = await (await a.api.get(path)).json();
+    expect([
+      own.exchange.held,
+      own.exchange.partnerHeld,
+      other.exchange.held,
+      other.exchange.partnerHeld,
+    ]).toEqual([0, 100, 100, 0]);
+    await page.route("**" + path, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      delete body.exchange.partnerHeld;
+      delete body.exchange.history;
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto("/demo?view=exchanges&id=" + lesson.id);
+    await expect(
+      page.getByText(/Student A Exchange · Unavailable/),
+    ).toBeVisible();
+    await page.getByText("Exchange history", { exact: true }).click();
+    await expect(page.getByText("No activity recorded yet.")).toBeVisible();
+    await page.unroute("**" + path);
+    await action(b.api, lesson.id, { action: "cancel" });
+    await page.reload();
+    await expect(
+      page.getByText("Cancellation requested", { exact: true }),
+    ).toBeVisible();
+    await action(a.api, lesson.id, { action: "cancel" });
+    await page.reload();
+    await expect(
+      page.getByText("Cancelled", { exact: true }).first(),
+    ).toBeVisible();
+    const declined = await propose(a.api, learn, "LESSON", 36);
+    await action(b.api, declined.id, { action: "decline", revision: 1 });
+    await page.goto("/demo?view=exchanges&id=" + declined.id);
+    await expect(
+      page.getByText("Declined", { exact: true }).first(),
+    ).toBeVisible();
+    const expired = await propose(a.api, learn, "SWAP", 50);
+    const pool = createFixturePool();
+    try {
+      await pool.query(
+        "update demo_agreements set expires_at=now()-interval '1 minute' where id=$1",
+        [expired.id],
+      );
+    } finally {
+      await pool.end();
+    }
+    await page.goto("/demo?view=exchanges&id=" + expired.id);
+    await expect(
+      page.getByText("Expired", { exact: true }).first(),
+    ).toBeVisible();
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+    await third.ctx.close();
   }
 });

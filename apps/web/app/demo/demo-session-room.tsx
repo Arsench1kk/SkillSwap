@@ -1,5 +1,8 @@
 "use client";
 
+import { Avatar } from "@/components/pearl/primitives";
+import { ArrowLeft, Clock3 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { DemoExchange } from "@/src/contracts/demo-exchanges";
@@ -7,7 +10,7 @@ import { formatKazakhstanTime } from "@/src/domain/time";
 import { useLanguage } from "@/src/i18n/provider";
 import { demoSessionExchangeHref, demoSessionStatusKey } from "./demo-sessions";
 import { DemoLearning } from "./demo-learning";
-import styles from "./demo-sessions.module.css";
+import styles from "./demo-session-room.module.css";
 import workspace from "./demo-workspace.module.css";
 
 type LessonAction = "start" | "teach_complete" | "confirm";
@@ -65,12 +68,24 @@ function SessionRoom({
   lessonId: string;
 }) {
   const { language, translate: t } = useLanguage();
+  const index = language === "ru" ? 1 : language === "kk" ? 2 : 0;
+  const params = useSearchParams();
+  const scope = params.get("scope");
+  const returnHref =
+    "/demo?view=sessions" +
+    (scope === "past" ? "&scope=past" : "") +
+    (scope === "past" || scope === "upcoming"
+      ? "&focusLesson=" + encodeURIComponent(lessonId)
+      : "");
+  const [feedback, setFeedback] = useState<
+    { canReview: boolean; feedback: unknown } | "error"
+  >();
+  const [feedbackAttempt, retryFeedback] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const step = useRef<HTMLElement>(null);
   const [result, setResult] = useState<LoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [reason, setReason] = useState("");
-  const [notice, setNotice] = useState<
-    "delivered" | "confirmed" | "disputed" | null
-  >(null);
   const [error, setError] = useState<"changed" | "unavailable" | null>(null);
   const [sending, setSending] = useState(false);
   const inFlight = useRef<AbortController | null>(null);
@@ -109,26 +124,51 @@ function SessionRoom({
       }
     }
 
-    void load();
+    void load().finally(() => {
+      if (!controller.signal.aborted) setRefreshing(false);
+    });
     return () => controller.abort();
   }, [attempt, endpoint]);
 
   useEffect(() => () => inFlight.current?.abort(), []);
 
+  useEffect(() => {
+    if (lesson?.status !== "confirmed") return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({
+      exchange: exchangeId,
+      lesson: lessonId,
+    });
+    void fetch("/api/demo/feedback?" + query, {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const data = (await response.json()) as {
+          canReview: boolean;
+          feedback: unknown;
+        };
+        if (!controller.signal.aborted) setFeedback(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFeedback("error");
+      });
+    return () => controller.abort();
+  }, [exchangeId, lessonId, lesson?.status, feedbackAttempt, attempt]);
+
   function refresh() {
-    setResult(null);
-    setNotice(null);
+    setRefreshing(true);
     setError(null);
     setAttempt((current) => current + 1);
   }
 
   async function send(action: RoomAction) {
-    if (inFlight.current) return;
+    if (inFlight.current || refreshing || error) return;
     const controller = new AbortController();
     inFlight.current = controller;
     setSending(true);
     setError(null);
-    setNotice(null);
 
     try {
       const response = await fetch(endpoint, {
@@ -150,12 +190,10 @@ function SessionRoom({
       const updated: { exchange: DemoExchange } = await response.json();
       if (!controller.signal.aborted) {
         setResult(updated);
-        if (action.action === "teach_complete") setNotice("delivered");
-        if (action.action === "confirm") setNotice("confirmed");
-        if (action.action === "dispute") {
-          setReason("");
-          setNotice("disputed");
-        }
+        if (action.action === "dispute") setReason("");
+        requestAnimationFrame(() =>
+          step.current?.focus({ preventScroll: true }),
+        );
       }
     } catch {
       if (!controller.signal.aborted) setError("unavailable");
@@ -174,262 +212,312 @@ function SessionRoom({
 
   const lessonAction =
     exchange && lesson ? nextLessonAction(exchange, lesson) : null;
+  const unavailable = result && "error" in result ? result.error : null;
   const disputed = exchange?.status === "disputed";
-
+  const missed = exchange?.dispute?.noShowLessonId === lessonId;
+  const waiting = canReport && lesson && !lessonAction;
+  const complete = lesson?.status === "confirmed";
+  const secondPending =
+    complete &&
+    canReport &&
+    exchange?.kind === "SWAP" &&
+    exchange.lessons.some((item) => item.status !== "confirmed");
+  let money: string | undefined;
+  if (lessonAction === "confirm" && exchange) {
+    if (exchange.kind === "LESSON" && exchange.held === exchange.cost)
+      money = [
+        "Confirming pays your teacher " + exchange.cost + " reserved SC.",
+        "После подтверждения преподаватель получит " +
+          exchange.cost +
+          " SC из резерва.",
+        "Растаған соң оқытушы резервтен " + exchange.cost + " SC алады.",
+      ][index];
+    if (exchange.kind === "SWAP" && exchange.held > 0) {
+      money =
+        exchange.lessons.every(
+          (item) => item.id === lessonId || item.status === "confirmed",
+        ) && exchange.partnerHeld === exchange.held
+          ? [
+              "Confirming returns " +
+                exchange.held +
+                " SC to each participant.",
+              "После подтверждения каждому вернётся гарантия " +
+                exchange.held +
+                " SC.",
+              "Растаған соң әр қатысушыға " +
+                exchange.held +
+                " SC қайтарылады.",
+            ][index]
+          : exchange.lessons.some(
+                (item) => item.id !== lessonId && item.status !== "confirmed",
+              )
+            ? [
+                "Both guarantees stay reserved until the other lesson is confirmed.",
+                "Гарантии останутся в резерве до подтверждения второго занятия.",
+                "Екінші сабақ расталғанша кепілдіктер резервте қалады.",
+              ][index]
+            : undefined;
+    }
+  }
+  const feedbackHref =
+    "/demo?view=feedback&" +
+    new URLSearchParams({ exchange: exchangeId, lesson: lessonId });
+  const feedbackAvailable =
+    feedback &&
+    feedback !== "error" &&
+    (feedback.canReview || Boolean(feedback.feedback));
   return (
-    <div className={styles.flow}>
-      <section
-        className={`${workspace.lead} ${styles.roomLead}`}
-        aria-labelledby="demo-session-room-title"
-      >
-        <div className={styles.actions}>
-          <Link className={styles.link} href="/demo?view=sessions">
-            {t("demoSessionBackList")}
+    <article className={styles.room} aria-labelledby="demo-session-room-title">
+      <nav className={styles.nav}>
+        <Link href={returnHref}>
+          <ArrowLeft size={17} aria-hidden="true" />
+          {t("demoSessionBackList")}
+        </Link>
+        {exchange && lesson && (
+          <Link href={demoSessionExchangeHref(exchange.id)}>
+            {t("demoSessionOpenExchange")}
           </Link>
-          {exchange && (
-            <Link
-              className={styles.link}
-              href={demoSessionExchangeHref(exchange.id)}
-            >
-              {t("demoSessionOpenExchange")}
-            </Link>
-          )}
-        </div>
-        <p className={styles.mode}>{t("demoSessionSimulation")}</p>
-        <h1 id="demo-session-room-title">
-          {lesson?.skill ?? t("demoSessionRoomTitle")}
-        </h1>
-        <p>{t("demoSessionRoomIntro")}</p>
-      </section>
-
-      {result === null && (
-        <div className={workspace.panel} role="status">
-          {t("demoSessionRoomLoading")}
-        </div>
+        )}
+      </nav>
+      {(!exchange || !lesson) && (
+        <h1 id="demo-session-room-title">{t("demoSessionRoomTitle")}</h1>
       )}
-
-      {result && "error" in result && (
-        <section className={workspace.panel}>
-          <p role="alert">
-            {t(
-              result.error === "forbidden"
-                ? "demoSessionRoomUnavailable"
-                : "demoSessionConnection",
-            )}
-          </p>
-          {result.error === "unavailable" && (
-            <button
-              type="button"
-              className={workspace.secondary}
-              onClick={refresh}
-            >
-              {t("prototypeRetry")}
-            </button>
-          )}
-        </section>
+      {!result && <p role="status">{t("demoSessionRoomLoading")}</p>}
+      {(unavailable === "forbidden" || (exchange && !lesson)) && (
+        <p role="alert">{t("demoSessionRoomUnavailable")}</p>
       )}
-
-      {exchange && !lesson && (
-        <section className={workspace.panel}>
-          <p role="alert">{t("demoSessionRoomUnavailable")}</p>
-        </section>
-      )}
-
-      {exchange && lesson?.status === "confirmed" && (
-        <div className={styles.actions}>
-          <Link
+      {unavailable === "unavailable" && (
+        <div role="alert">
+          <p>{t("demoSessionConnection")}</p>
+          <button
+            type="button"
             className={workspace.secondary}
-            href={`/demo?view=feedback&exchange=${exchange.id}&lesson=${lesson.id}`}
+            onClick={refresh}
+            disabled={refreshing}
           >
-            {t("demoRoomFeedback")}
-          </Link>
-          <Link
-            className={workspace.secondary}
-            href="/demo?view=wallet#demo-wallet-activity"
-          >
-            {t("demoLearningWallet")}
-          </Link>
+            {t("prototypeRetry")}
+          </button>
         </div>
       )}
-
       {exchange && lesson && (
         <>
-          <section
-            className={workspace.panel}
-            aria-labelledby="demo-session-details"
-          >
-            <div className={styles.row}>
-              <h2 id="demo-session-details">{t("demoSessionDetails")}</h2>
-              <span
-                className={styles.status}
-                data-tone={
-                  disputed
-                    ? "warning"
-                    : lesson.status === "confirmed"
-                      ? "success"
-                      : "neutral"
-                }
-              >
-                {t(demoSessionStatusKey(exchange, lesson))}
-              </span>
-            </div>
-            <dl className={styles.facts}>
-              <div>
-                <dt>{t("demoSessionYourRole")}</dt>
-                <dd>
-                  {t(
-                    lesson.role === "teach"
-                      ? "demoSessionYouTeach"
-                      : "demoSessionYouLearn",
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>{t("demoSessionPartner")}</dt>
-                <dd>{exchange.partner}</dd>
-              </div>
-              <div>
-                <dt>{t("demoSessionStartsAt")}</dt>
-                <dd>
-                  <time dateTime={lesson.startsAt}>
-                    {formatKazakhstanTime(new Date(lesson.startsAt), language)}
-                  </time>
-                </dd>
-              </div>
-            </dl>
-
-            <div className={styles.lessonGoal}>
-              <h3>{t("demoLearningOutcome")}</h3>
-              <p>{exchange.goal}</p>
-            </div>
-            <p className={styles.meta}>{t("demoSessionDuration")}</p>
-
-            {disputed && (
-              <p role="status" className={styles.hold}>
-                {t("demoSessionGuaranteeHeld")}
+          <header className={styles.title}>
+            <div>
+              <p className={styles.phase}>
+                {missed
+                  ? [
+                      "No-show verified",
+                      "Неявка подтверждена",
+                      "Келмегені расталды",
+                    ][index]
+                  : t(demoSessionStatusKey(exchange, lesson))}
               </p>
-            )}
-
-            {canReport &&
-              lesson.role === "learn" &&
-              lesson.status === "scheduled" && (
-                <p className={styles.meta}>{t("demoSessionWaitingTeacher")}</p>
-              )}
-            {canReport &&
-              lesson.role === "teach" &&
-              lesson.status === "awaiting" && (
-                <p className={styles.meta}>{t("demoSessionWaitingLearner")}</p>
-              )}
-
-            <div className={styles.actions}>
-              {lessonAction && (
+              <h1 id="demo-session-room-title">{lesson.skill}</h1>
+              <div className={styles.person}>
+                <Avatar name={exchange.partner} />
+                <div>
+                  <strong>{exchange.partner}</strong>
+                  <small>
+                    {t(
+                      lesson.role === "teach"
+                        ? "demoSessionYouTeach"
+                        : "demoSessionYouLearn",
+                    )}
+                  </small>
+                </div>
+              </div>
+            </div>
+            <div className={styles.time}>
+              <Clock3 size={20} aria-hidden="true" />
+              <div>
+                <time dateTime={lesson.startsAt}>
+                  {formatKazakhstanTime(new Date(lesson.startsAt), language)}
+                </time>
+                <small>{t("demoSessionDuration")}</small>
+              </div>
+            </div>
+          </header>
+          <div className={styles.columns}>
+            <section className={styles.goal}>
+              <h2>{t("demoMatchGoal")}</h2>
+              <p>{exchange.goal}</p>
+            </section>
+            <section
+              ref={step}
+              tabIndex={-1}
+              className={styles.step}
+              aria-label={t("demoSessionDetails")}
+              aria-busy={sending || refreshing}
+            >
+              {money && <p className={styles.effect}>{money}</p>}
+              {lessonAction && !error && (
                 <button
-                  className={`${workspace.primary} ${styles.action}`}
+                  className={workspace.primary}
                   type="button"
-                  disabled={sending}
+                  disabled={sending || refreshing}
                   onClick={() => void send({ action: lessonAction, lessonId })}
                 >
                   {t(actionLabels[lessonAction])}
                 </button>
               )}
-              {canReport && !lessonAction && (
+              {waiting && (
+                <p>
+                  {lesson.status === "scheduled"
+                    ? t("demoSessionWaitingTeacher")
+                    : lesson.status === "awaiting"
+                      ? t("demoSessionWaitingLearner")
+                      : [
+                          "Your teacher will mark the lesson as delivered.",
+                          "Преподаватель отметит, что занятие прошло.",
+                          "Оқытушы сабақтың өткенін белгілейді.",
+                        ][index]}
+                </p>
+              )}
+              {(waiting || error) && (
                 <button
                   className={workspace.secondary}
                   type="button"
-                  disabled={sending}
+                  disabled={refreshing || sending}
                   onClick={refresh}
                 >
                   {t("demoSessionRefresh")}
                 </button>
               )}
-            </div>
-
-            {sending && <p role="status">{t("demoSessionSaving")}</p>}
-            {notice && (
-              <p role="status">
-                {t(
-                  notice === "delivered"
-                    ? "demoSessionDeliverySaved"
-                    : notice === "confirmed"
-                      ? "demoSessionConfirmationSaved"
-                      : "demoSessionReportSaved",
-                )}
-              </p>
-            )}
-            {error && (
-              <>
-                <p role="alert" className={styles.error}>
+              {(sending || refreshing) && (
+                <p role="status">
+                  {t(sending ? "demoSessionSaving" : "demoSessionRoomLoading")}
+                </p>
+              )}
+              {error && (
+                <p role="alert">
                   {t(
                     error === "changed"
                       ? "demoSessionActionChanged"
                       : "demoSessionActionError",
                   )}
                 </p>
-                <button
-                  className={workspace.secondary}
-                  type="button"
-                  onClick={refresh}
-                >
-                  {t("demoSessionRefresh")}
-                </button>
-              </>
-            )}
-          </section>
-
-          {lesson.role === "learn" && lesson.status === "confirmed" && (
-            <DemoLearning
-              key="next"
-              configured={liveAi}
-              context={{ kind: "next", exchange: exchangeId, lesson: lessonId }}
-            />
-          )}
-          {(lesson.status === "confirmed" ||
-            (canReport &&
-              ["scheduled", "started", "awaiting"].includes(
-                lesson.status,
-              ))) && (
-            <DemoLearning
-              key="plan"
-              configured={liveAi}
-              readOnly={lesson.status === "confirmed"}
-              context={{
-                kind: "plan",
-                exchange: exchangeId,
-                lesson: lessonId,
-              }}
-            />
-          )}
-
-          {canReport && (
-            <details className={`${workspace.panel} ${styles.report}`}>
-              <summary>{t("demoSessionReport")}</summary>
-              <form className={styles.flow} onSubmit={report}>
-                <p>{t("demoSessionReportEffect")}</p>
-                <label
-                  className={styles.field}
-                  htmlFor="demo-session-report-reason"
-                >
-                  {t("demoSessionReportReason")}
-                  <textarea
-                    id="demo-session-report-reason"
-                    value={reason}
-                    onChange={(event) => setReason(event.currentTarget.value)}
-                    disabled={sending}
-                    required
-                  />
-                </label>
-                <button
-                  className={workspace.secondary}
-                  type="submit"
-                  disabled={sending || reason.trim().length === 0}
-                >
-                  {t("demoSessionSendReport")}
-                </button>
-              </form>
-            </details>
-          )}
+              )}
+              {secondPending && (
+                <p>
+                  {
+                    [
+                      "The other lesson still needs confirmation.",
+                      "Второе занятие обмена ещё предстоит подтвердить.",
+                      "Екінші сабақты әлі растау керек.",
+                    ][index]
+                  }
+                </p>
+              )}
+              {disputed && (
+                <p>
+                  {
+                    [
+                      "A reviewer is looking at this agreement.",
+                      "Договорённость рассматривает проверяющий.",
+                      "Келісімді тексеруші қарап жатыр.",
+                    ][index]
+                  }
+                </p>
+              )}
+              {feedbackAvailable && (
+                <Link className={workspace.primary} href={feedbackHref}>
+                  {feedback.canReview
+                    ? t("demoRoomFeedback")
+                    : [
+                        "View your feedback",
+                        "Посмотреть свой отзыв",
+                        "Пікіріңізді қарау",
+                      ][index]}
+                </Link>
+              )}
+              {complete && feedback === "error" && (
+                <div role="status">
+                  {
+                    [
+                      "Could not check feedback availability.",
+                      "Не удалось проверить доступность отзыва.",
+                      "Пікірдің қолжетімділігін тексеру мүмкін болмады.",
+                    ][index]
+                  }{" "}
+                  <button
+                    type="button"
+                    className={workspace.secondary}
+                    onClick={() => {
+                      setFeedback(undefined);
+                      retryFeedback((n) => n + 1);
+                    }}
+                  >
+                    {t("prototypeRetry")}
+                  </button>
+                </div>
+              )}
+            </section>
+            <div className={styles.learning}>
+              {(complete ||
+                (canReport &&
+                  ["scheduled", "started", "awaiting"].includes(
+                    lesson.status,
+                  ))) && (
+                <DemoLearning
+                  key="plan"
+                  configured={liveAi}
+                  readOnly={complete}
+                  context={{
+                    kind: "plan",
+                    exchange: exchangeId,
+                    lesson: lessonId,
+                  }}
+                />
+              )}
+              {complete && lesson.role === "learn" && (
+                <DemoLearning
+                  key="next"
+                  configured={liveAi}
+                  context={{
+                    kind: "next",
+                    exchange: exchangeId,
+                    lesson: lessonId,
+                  }}
+                />
+              )}
+              {canReport && (
+                <details className={styles.report}>
+                  <summary>{t("demoSessionReport")}</summary>
+                  <form onSubmit={report}>
+                    <p>{t("demoSessionReportEffect")}</p>
+                    <label>
+                      {t("demoSessionReportReason")}
+                      <textarea
+                        value={reason}
+                        onChange={(event) =>
+                          setReason(event.currentTarget.value)
+                        }
+                        required
+                        minLength={5}
+                        maxLength={280}
+                        rows={2}
+                        disabled={sending || refreshing}
+                      />
+                    </label>
+                    <button
+                      className={workspace.secondary}
+                      type="submit"
+                      disabled={
+                        sending ||
+                        refreshing ||
+                        Boolean(error) ||
+                        reason.trim().length < 5
+                      }
+                    >
+                      {t("demoSessionSendReport")}
+                    </button>
+                  </form>
+                </details>
+              )}
+            </div>
+          </div>
         </>
       )}
-    </div>
+    </article>
   );
 }

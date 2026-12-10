@@ -62,7 +62,29 @@ test("local matching grounds reciprocal and one-way drafts in the catalog", asyn
     await partnerContext.close();
   }
   await page.setViewportSize({ width: 360, height: 850 });
-  await page.goto("/demo?view=match");
+  await page.goto("/demo");
+  await page
+    .getByRole("navigation", { name: "Workspace navigation" })
+    .getByRole("link", { name: "Explore", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Explore skills" }),
+  ).toBeVisible();
+  const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
+  if (evidence) {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 860 });
+      await expect(
+        page.getByRole("heading", { name: "Aisha Demo", exact: true }),
+      ).toBeVisible();
+      await page.screenshot({ path: `${evidence}/p03-explore-${width}.png` });
+    }
+    await page.setViewportSize({ width: 360, height: 850 });
+  }
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "AI Match", exact: true })
+    .click();
   await expect(page.getByRole("heading", { name: "AI Match" })).toBeVisible();
   await page
     .getByLabel("Learning goal", { exact: true })

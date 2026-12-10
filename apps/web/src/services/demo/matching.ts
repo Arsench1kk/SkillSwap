@@ -135,9 +135,9 @@ export function rankDemoMatches(
   return candidates
     .sort(
       (a, b) =>
+        Number(b.bookable) - Number(a.bookable) ||
         Number(b.kind === "SWAP") - Number(a.kind === "SWAP") ||
         b.score - a.score ||
-        Number(b.bookable) - Number(a.bookable) ||
         a.name.localeCompare(b.name),
     )
     .slice(0, 20);

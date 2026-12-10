@@ -3,13 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  ArrowRight,
-  ArrowRightLeft,
-  LockKeyhole,
-  Search,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, ArrowRightLeft, LockKeyhole, Wallet } from "lucide-react";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import { useTranslations } from "@/src/i18n/provider";
 import { authClient } from "@/src/lib/auth-client";
@@ -361,30 +355,13 @@ export function DemoWorkspace({
         />
       ) : exploring ? (
         persistedProfiles ? (
-          <>
-            {accountId && !partnerId && (
-              <div className={styles.discoveryAction}>
-                <Link
-                  className={styles.secondary}
-                  href={
-                    initialQuery
-                      ? `/demo?${new URLSearchParams({ view: "match", q: initialQuery })}`
-                      : "/demo?view=match"
-                  }
-                >
-                  <Search size={18} aria-hidden="true" /> {t("demoMatchTitle")}
-                </Link>
-              </div>
-            )}
-            <DemoCatalog
-              key={`${accountId ?? "guest"}:${initialQuery}:${partnerId}`}
-              signedIn={Boolean(accountId)}
-              initialQuery={initialQuery}
-              profileId={partnerId}
-              matchId={params.get("match") ?? ""}
-              matchedSkill={params.get("skill") ?? ""}
-            />
-          </>
+          <DemoCatalog
+            key={`${accountId ?? "guest"}:${params.toString()}`}
+            signedIn={Boolean(accountId)}
+            profileId={partnerId}
+            matchId={params.get("match") ?? ""}
+            matchedSkill={params.get("skill") ?? ""}
+          />
         ) : (
           <Explore />
         )

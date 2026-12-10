@@ -1,7 +1,13 @@
 "use client";
 
-import { BadgeCheck, CalendarDays, SlidersHorizontal } from "lucide-react";
+import {
+  BadgeCheck,
+  CalendarDays,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { MessageKey } from "@/messages/en";
 import type {
@@ -41,6 +47,16 @@ const emptyFilters: Filters = {
   sort: "name",
 };
 
+function exploreHref(filters: Filters, profile?: string) {
+  const query = new URLSearchParams({ view: "explore" });
+  if (profile) query.set("profile", profile);
+  for (const [key, value] of Object.entries(filters)) {
+    if (value && !(key === "sort" && value === "name"))
+      query.set(key, value === true ? "1" : value);
+  }
+  return `/demo?${query}`;
+}
+
 type SearchResult = {
   filters: Filters;
   signedIn: boolean;
@@ -61,25 +77,51 @@ const levelLabels = Object.fromEntries<MessageKey>(levels);
 
 export function DemoCatalog({
   signedIn,
-  initialQuery = "",
   profileId = "",
   matchId = "",
   matchedSkill = "",
 }: {
   signedIn: boolean;
-  initialQuery?: string;
   profileId?: string;
   matchId?: string;
   matchedSkill?: string;
 }) {
   const t = useTranslations();
-  const [draft, setDraft] = useState(() => ({
-    ...emptyFilters,
-    q: initialQuery.trim().slice(0, 100),
+  const query = useSearchParams();
+  const [draft, setDraft] = useState<Filters>(() => ({
+    q: (query.get("q") ?? "").trim().slice(0, 100),
+    city: cities.find(([city]) => city === query.get("city"))?.[0] ?? "",
+    language:
+      languages.find(([language]) => language === query.get("language"))?.[0] ??
+      "",
+    side:
+      query.get("side") === "teach"
+        ? "teach"
+        : query.get("side") === "learn"
+          ? "learn"
+          : "",
+    saved: signedIn && query.get("saved") === "1",
+    mutual: signedIn && query.get("mutual") === "1",
+    day: days.find(([day]) => day === query.get("day"))?.[0] ?? "",
+    category:
+      categories.find(
+        ([category]) => category === query.get("category"),
+      )?.[0] ?? (query.get("category") === "other" ? "other" : ""),
+    sort: query.get("sort") === "reviews" ? "reviews" : "name",
   }));
   const [filters, setFilters] = useState(draft);
   const [response, setResponse] = useState<SearchResult>();
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(() =>
+    Boolean(
+      draft.city ||
+      draft.language ||
+      draft.side ||
+      draft.saved ||
+      draft.mutual ||
+      draft.day ||
+      draft.sort === "reviews",
+    ),
+  );
   const [saving, setSaving] = useState<string | null>(null);
   const [saveError, setSaveError] = useState(false);
   const mutationInFlight = useRef(false);
@@ -91,17 +133,10 @@ export function DemoCatalog({
 
   useEffect(() => {
     const controller = new AbortController();
-    const params = new URLSearchParams();
-    if (profileId) params.set("profile", profileId);
-    if (filters.q) params.set("q", filters.q);
-    if (filters.city) params.set("city", filters.city);
-    if (filters.language) params.set("language", filters.language);
-    if (filters.side) params.set("side", filters.side);
-    if (signedIn && filters.saved) params.set("saved", "1");
-    if (signedIn && filters.mutual) params.set("mutual", "1");
-    if (filters.day) params.set("day", filters.day);
-    if (filters.category) params.set("category", filters.category);
-    if (filters.sort !== "name") params.set("sort", filters.sort);
+    const params = profileId
+      ? new URLSearchParams({ profile: profileId })
+      : new URL(exploreHref(filters), window.location.origin).searchParams;
+    params.delete("view");
 
     async function load() {
       try {
@@ -128,16 +163,22 @@ export function DemoCatalog({
     return () => controller.abort();
   }, [filters, signedIn, profileId]);
 
+  function applyFilters(next: Filters) {
+    setSaveError(false);
+    setDraft(next);
+    setFilters(next);
+    const href = exploreHref(next);
+    if (`${window.location.pathname}${window.location.search}` !== href)
+      window.history.pushState(null, "", href);
+  }
+
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaveError(false);
-    setFilters({ ...draft, q: draft.q.trim() });
+    applyFilters({ ...draft, q: draft.q.trim() });
   }
 
   function clear() {
-    setSaveError(false);
-    setDraft(emptyFilters);
-    setFilters({ ...emptyFilters });
+    applyFilters({ ...emptyFilters });
   }
 
   async function toggleSaved(profile: DemoPublicProfile) {
@@ -176,8 +217,8 @@ export function DemoCatalog({
     <section className={styles.screen} aria-labelledby="demo-catalog-title">
       <header className={workspace.lead}>
         {profileId && (
-          <Link className={workspace.secondary} href="/demo?view=explore">
-            {t("demoWorkspaceExplore")}
+          <Link className={workspace.secondary} href={exploreHref(filters)}>
+            {t("demoCatalogBack")}
           </Link>
         )}
         <h1 id="demo-catalog-title">
@@ -185,7 +226,19 @@ export function DemoCatalog({
             ? (profiles?.[0]?.displayName ?? t("demoProfilePartnerTitle"))
             : t("demoWorkspaceExplore")}
         </h1>
-        {!profileId && <p>{t("demoCatalogIntro")}</p>}
+        {!profileId && (
+          <div className={styles.catalogIntro}>
+            <p>{t("demoCatalogIntro")}</p>
+            {signedIn && (
+              <Link
+                className={workspace.secondary}
+                href={`/demo?${new URLSearchParams({ view: "match", ...(filters.q && { q: filters.q }) })}`}
+              >
+                <Search size={18} aria-hidden="true" /> {t("demoMatchTitle")}
+              </Link>
+            )}
+          </div>
+        )}
       </header>
 
       <form
@@ -233,8 +286,7 @@ export function DemoCatalog({
                 aria-pressed={filters.category === category}
                 onClick={() => {
                   const next = { ...draft, category, q: draft.q.trim() };
-                  setDraft(next);
-                  setFilters(next);
+                  applyFilters(next);
                 }}
               >
                 {t(key)}
@@ -422,7 +474,7 @@ export function DemoCatalog({
           {profiles?.map((profile) => (
             <li
               key={profile.id}
-              className={`${workspace.panel} ${styles.personRow}`}
+              className={`${workspace.panel} ${profileId ? styles.publicProfile : styles.personRow}`}
             >
               <ProfileCard
                 profile={profile}
@@ -432,6 +484,26 @@ export function DemoCatalog({
                 saving={saving === profile.id}
                 onToggleSaved={() => void toggleSaved(profile)}
               />
+              {!profileId && (
+                <Link
+                  className={workspace.secondary}
+                  href={exploreHref(filters, profile.id)}
+                >
+                  {t("demoWorkspaceProfile")}
+                </Link>
+              )}
+              {profileId &&
+                profile.bookable &&
+                profile.canSave &&
+                signedIn &&
+                !matchId && (
+                  <Link
+                    className={workspace.primary}
+                    href={`/demo?${new URLSearchParams({ view: "match", q: profile.teachSkills[0]?.name ?? "" })}`}
+                  >
+                    {t("demoCatalogMatchSkill")}
+                  </Link>
+                )}
               {profileId &&
                 signedIn &&
                 profile.bookable &&
@@ -513,6 +585,12 @@ function ProfileCard({
           <dd>{profile.learnSkills.map(({ name }) => name).join(", ")}</dd>
         </div>
       </dl>
+      {!expanded && profile.reputation && (
+        <p className={styles.hint}>
+          {t("demoFeedbackUseful")} {profile.reputation.usefulness}/5 ·{" "}
+          {t("demoProfileReviewCount")} {profile.reputation.count}
+        </p>
+      )}
       {!expanded && profile.availability.length > 0 && (
         <p className={styles.availability}>
           <CalendarDays size={18} aria-hidden="true" />
@@ -523,71 +601,72 @@ function ProfileCard({
             .join(" · ")}
         </p>
       )}
-      <details
-        className={`${workspace.profileDetails} ${styles.personDetails}`}
-        open={expanded || undefined}
-      >
-        <summary>{t("demoWorkspaceProfile")}</summary>
-        {profile.bio && <p>{profile.bio}</p>}
-        <dl className={styles.facts}>
-          {profile.university && (
+      {expanded && (
+        <section
+          className={styles.publicProfileDetails}
+          aria-label={t("demoCatalogAbout")}
+        >
+          {profile.bio && <p>{profile.bio}</p>}
+          <dl className={styles.facts}>
+            {profile.university && (
+              <div>
+                <dt>{t("demoProfileUniversityLabel")}</dt>
+                <dd>{profile.university}</dd>
+              </div>
+            )}
+            {profile.reputation && (
+              <div>
+                <dt>{t("demoProfileReputation")}</dt>
+                <dd>
+                  {t("demoFeedbackUseful")} {profile.reputation.usefulness}/5 ·{" "}
+                  {t("demoFeedbackTrust")} {profile.reputation.trust}/5 ·{" "}
+                  {t("demoProfileReviewCount")} {profile.reputation.count}
+                </dd>
+              </div>
+            )}
             <div>
-              <dt>{t("demoProfileUniversityLabel")}</dt>
-              <dd>{profile.university}</dd>
-            </div>
-          )}
-          {profile.reputation && (
-            <div>
-              <dt>{t("demoProfileReputation")}</dt>
+              <dt>{t("demoProfileLanguages")}</dt>
               <dd>
-                {t("demoFeedbackUseful")} {profile.reputation.usefulness}/5 ·{" "}
-                {t("demoFeedbackTrust")} {profile.reputation.trust}/5 ·{" "}
-                {t("demoProfileReviewCount")} {profile.reputation.count}
+                {profile.languages
+                  .map((language) => t(languageLabels[language]))
+                  .join(", ")}
               </dd>
             </div>
-          )}
-          <div>
-            <dt>{t("demoProfileLanguages")}</dt>
-            <dd>
-              {profile.languages
-                .map((language) => t(languageLabels[language]))
-                .join(", ")}
-            </dd>
-          </div>
-          {(
-            [
-              ["demoLandingTeaches", profile.teachSkills],
-              ["demoLandingLearns", profile.learnSkills],
-            ] as const
-          ).map(([label, skills]) => (
-            <div key={label}>
-              <dt>{t(label)}</dt>
+            {(
+              [
+                ["demoLandingTeaches", profile.teachSkills],
+                ["demoLandingLearns", profile.learnSkills],
+              ] as const
+            ).map(([label, skills]) => (
+              <div key={label}>
+                <dt>{t(label)}</dt>
+                <dd>
+                  <ul>
+                    {skills.map(({ name, level }) => (
+                      <li key={name}>
+                        {name} · {t(levelLabels[level])}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            ))}
+            <div>
+              <dt>{t("demoProfileAvailability")}</dt>
               <dd>
                 <ul>
-                  {skills.map(({ name, level }) => (
-                    <li key={name}>
-                      {name} · {t(levelLabels[level])}
+                  {profile.availability.map(({ day, start, end }) => (
+                    <li key={`${day}-${start}-${end}`}>
+                      {t(dayLabels[day])} · {start}–{end}
                     </li>
                   ))}
                 </ul>
+                <p className={styles.hint}>{t("demoProfileTimeZone")}</p>
               </dd>
             </div>
-          ))}
-          <div>
-            <dt>{t("demoProfileAvailability")}</dt>
-            <dd>
-              <ul>
-                {profile.availability.map(({ day, start, end }) => (
-                  <li key={`${day}-${start}-${end}`}>
-                    {t(dayLabels[day])} · {start}–{end}
-                  </li>
-                ))}
-              </ul>
-              <p className={styles.hint}>{t("demoProfileTimeZone")}</p>
-            </dd>
-          </div>
-        </dl>
-      </details>
+          </dl>
+        </section>
+      )}
       {expanded && signedIn && profile.canSave && (
         <DemoTrustForm profileId={profile.id} />
       )}

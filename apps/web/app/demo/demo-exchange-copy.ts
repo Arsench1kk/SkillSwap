@@ -2,6 +2,11 @@ import type { MessageKey } from "@/messages/en";
 import { useLanguage } from "@/src/i18n/provider";
 
 const copy = {
+  agreeCancelEffect: [
+    "Confirming cancels the lessons and releases the reserved SkillCoins.",
+    "После подтверждения занятия отменятся, а внесённые монеты вернутся.",
+    "Растағаннан кейін сабақтар тоқтатылып, резервтегі монеталар қайтарылады.",
+  ],
   inboxAll: ["All", "Все", "Барлығы"],
   inboxReply: ["Your turn", "Мой ответ", "Менің кезегім"],
   inboxWait: ["Waiting", "Жду партнёра", "Серіктесті күтемін"],

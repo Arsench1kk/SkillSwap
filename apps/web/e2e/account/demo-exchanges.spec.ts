@@ -1296,6 +1296,7 @@ test("agreement inbox recovers from failure and distinguishes missing reserve fr
       await route.fulfill({ response, json: body });
     });
     await page.goto("/demo?view=exchanges&id=" + lesson.id);
+    await page.getByText("More about the terms", { exact: true }).click();
     await expect(
       page.getByText(/Student A Exchange · Unavailable/),
     ).toBeVisible();

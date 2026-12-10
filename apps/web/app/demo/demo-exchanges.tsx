@@ -412,6 +412,44 @@ function ExchangeDetail({
       ? resolutionLabels[exchange.resolution as keyof typeof resolutionLabels]
       : undefined;
 
+  const financialDecision =
+    proposed ||
+    cancelRequested ||
+    exchange.status === "disputed" ||
+    form === "dispute" ||
+    form === "reschedule";
+  const financialTerms = (
+    <>
+      {" "}
+      <strong className={styles.money}>
+        <SkillCoinMark />
+        {t(
+          exchange.kind === "LESSON"
+            ? "demoExchangeLessonCost"
+            : exchange.held === exchange.cost &&
+                exchange.partnerHeld === exchange.cost
+              ? "agreeBoth"
+              : "demoExchangePerStudent",
+        )}{" "}
+        · {exchange.cost} SC
+      </strong>
+      {!(
+        exchange.kind === "SWAP" &&
+        exchange.held === exchange.cost &&
+        exchange.partnerHeld === exchange.cost
+      ) && (
+        <p>
+          {t("demoExchangeYourReserve")} · {exchange.held} SC
+          <br />
+          {exchange.partner} ·{" "}
+          {exchange.partnerHeld === undefined
+            ? t("agreeMissing")
+            : exchange.partnerHeld + " SC"}
+        </p>
+      )}
+    </>
+  );
+
   async function act(body: ExchangeAction) {
     if (inFlight.current || error === "demoExchangeChangedError") return;
     inFlight.current = true;
@@ -530,34 +568,14 @@ function ExchangeDetail({
             </ol>
             <small>{t("demoSessionDuration")}</small>
           </section>
-          <section ref={panel} aria-busy={pending} className={styles.decision}>
+          <section
+            ref={panel}
+            aria-busy={pending}
+            className={styles.decision}
+            hidden={!financialDecision && !form && !canChangeTimes && !error}
+          >
             <h2 className={styles.sr}>{t("demoExchangeActions")}</h2>
-            <strong className={styles.money}>
-              <SkillCoinMark />
-              {t(
-                exchange.kind === "LESSON"
-                  ? "demoExchangeLessonCost"
-                  : exchange.held === exchange.cost &&
-                      exchange.partnerHeld === exchange.cost
-                    ? "agreeBoth"
-                    : "demoExchangePerStudent",
-              )}{" "}
-              · {exchange.cost} SC
-            </strong>
-            {!(
-              exchange.kind === "SWAP" &&
-              exchange.held === exchange.cost &&
-              exchange.partnerHeld === exchange.cost
-            ) && (
-              <p>
-                {t("demoExchangeYourReserve")} · {exchange.held} SC
-                <br />
-                {exchange.partner} ·{" "}
-                {exchange.partnerHeld === undefined
-                  ? t("agreeMissing")
-                  : exchange.partnerHeld + " SC"}
-              </p>
-            )}
+            {financialDecision && financialTerms}
             {proposed && (
               <>
                 <p>
@@ -579,46 +597,9 @@ function ExchangeDetail({
             {exchange.status === "disputed" && (
               <p>{t("demoExchangeDisputeHeld")}</p>
             )}
-            {result &&
-              (result.returned || result.bonus || result.transfer) !== 0 && (
-                <section
-                  className={styles.result}
-                  aria-labelledby="demo-exchange-financial-result"
-                >
-                  <h3 id="demo-exchange-financial-result">
-                    {t("demoExchangeResult")}
-                  </h3>
-                  <dl>
-                    {result.returned > 0 && (
-                      <div>
-                        <dt>{t("demoExchangeReturned")}</dt>
-                        <dd>+{result.returned} SC</dd>
-                      </div>
-                    )}
-                    {result.bonus > 0 && (
-                      <div>
-                        <dt>{t("demoExchangeBonus")}</dt>
-                        <dd>+{result.bonus} SC</dd>
-                      </div>
-                    )}
-                    {result.transfer !== 0 && (
-                      <div>
-                        <dt>
-                          {t(
-                            result.transfer > 0
-                              ? "demoExchangeTransferIn"
-                              : "demoExchangeTransferOut",
-                          )}
-                        </dt>
-                        <dd>
-                          {result.transfer > 0 ? "+" : "−"}
-                          {Math.abs(result.transfer)} SC
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                </section>
-              )}
+            {exchange.cancellation === "requested_by_partner" && (
+              <p>{t("agreeCancelEffect")}</p>
+            )}
             {canDecide && !form && proposedException && (
               <label className={styles.exception}>
                 <input
@@ -730,13 +711,54 @@ function ExchangeDetail({
         </div>
         <details>
           <summary>{t("agreeTerms")}</summary>
+          {!financialDecision && financialTerms}
+          {result &&
+            (result.returned || result.bonus || result.transfer) !== 0 && (
+              <section
+                className={styles.result}
+                aria-labelledby="demo-exchange-financial-result"
+              >
+                <h3 id="demo-exchange-financial-result">
+                  {t("demoExchangeResult")}
+                </h3>
+                <dl>
+                  {result.returned > 0 && (
+                    <div>
+                      <dt>{t("demoExchangeReturned")}</dt>
+                      <dd>+{result.returned} SC</dd>
+                    </div>
+                  )}
+                  {result.bonus > 0 && (
+                    <div>
+                      <dt>{t("demoExchangeBonus")}</dt>
+                      <dd>+{result.bonus} SC</dd>
+                    </div>
+                  )}
+                  {result.transfer !== 0 && (
+                    <div>
+                      <dt>
+                        {t(
+                          result.transfer > 0
+                            ? "demoExchangeTransferIn"
+                            : "demoExchangeTransferOut",
+                        )}
+                      </dt>
+                      <dd>
+                        {result.transfer > 0 ? "+" : "−"}
+                        {Math.abs(result.transfer)} SC
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
+            )}
+
           <p>
             {t(
               exchange.isInitiator
                 ? "demoExchangeOutgoing"
                 : "demoExchangeIncoming",
             )}{" "}
-            · № {exchange.revision}
           </p>
           {(!proposed || decision.revised) && (
             <p>
@@ -832,9 +854,7 @@ function ExchangeDetail({
             aria-labelledby="demo-exchange-dispute"
           >
             <h2 id="demo-exchange-dispute">{t("demoExchangeDispute")}</h2>
-            {exchange.status === "disputed" && (
-              <p>{t("demoExchangeDisputeHeld")}</p>
-            )}
+
             <h3 className={styles.factHeading}>{t("demoExchangeReason")}</h3>
             <p>{exchange.dispute.reason || t("demoExchangeDeadlinePassed")}</p>
             {resolution && (

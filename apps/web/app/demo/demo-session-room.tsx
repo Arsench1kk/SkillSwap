@@ -462,6 +462,7 @@ function SessionRoom({
                   key="plan"
                   configured={liveAi}
                   readOnly={complete}
+                  rememberRoomPlanFor={lesson.role}
                   context={{
                     kind: "plan",
                     exchange: exchangeId,

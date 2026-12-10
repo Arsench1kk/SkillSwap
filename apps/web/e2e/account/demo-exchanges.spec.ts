@@ -1074,6 +1074,49 @@ test("students send a matched swap and confirm both lessons through the browser"
   }
 });
 
+test("the private room plan remembers opening and closing through reloads", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const page = await b.ctx.newPage();
+  try {
+    const offer = await propose(a.api, learn, "LESSON");
+    await action(b.api, offer.id, { action: "accept", revision: 1 });
+    const lesson = offer.lessons[0];
+    await page.goto(`/demo?view=room&exchange=${offer.id}&lesson=${lesson.id}`);
+    const plan = page
+      .locator("details")
+      .filter({ hasText: "45-minute lesson plan" });
+    const summary = plan.locator("summary");
+    await expect(plan).not.toHaveAttribute("open", "");
+    await summary.click();
+    await plan.getByRole("button", { name: "Build a lesson plan" }).click();
+    await expect(
+      plan.getByText(/30 min · Walk through one example/),
+    ).toBeVisible();
+    await page.reload();
+    await expect(plan).toHaveAttribute("open", "");
+    await expect(
+      plan.getByText(/30 min · Walk through one example/),
+    ).toBeVisible();
+    const learnerPlan = await a.api.get("/api/demo/learning", {
+      params: { kind: "plan", exchange: offer.id, lesson: lesson.id },
+    });
+    await expect(learnerPlan).toBeOK();
+    expect((await learnerPlan.json()).material).toBeNull();
+    await summary.click();
+    await expect(plan).not.toHaveAttribute("open", "");
+    await page.reload();
+    await expect(plan).toBeVisible();
+    await expect(plan).not.toHaveAttribute("open", "");
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
 test("repeat swaps return guarantees at the pair cap and a joint default refunds both", async ({
   browser,
   baseURL,

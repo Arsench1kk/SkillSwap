@@ -36,19 +36,32 @@ export function DemoLearning({
   context,
   initialGoal = "",
   readOnly = false,
+  rememberRoomPlanFor,
 }: {
   configured: boolean;
   context: LearningContext;
   initialGoal?: string;
   readOnly?: boolean;
+  rememberRoomPlanFor?: "teach" | "learn";
 }) {
   const { language, translate: t } = useLanguage();
   const goalId = useId();
   const [goal, setGoal] = useState(initialGoal.slice(0, 240));
   const [mode, setMode] = useState<DemoAiMode>(configured ? "live" : "local");
-  const [expanded, setExpanded] = useState(false);
   const exchangeId = context.kind === "assistant" ? null : context.exchange;
   const lessonId = context.kind === "assistant" ? null : context.lesson;
+  const disclosureKey =
+    context.kind === "plan" && rememberRoomPlanFor
+      ? `skillswap:room-plan:${exchangeId}:${lessonId}:${rememberRoomPlanFor}`
+      : null;
+  const [expanded, setExpanded] = useState(() => {
+    if (!disclosureKey || typeof window === "undefined") return false;
+    try {
+      return sessionStorage.getItem(disclosureKey) === "open";
+    } catch {
+      return false;
+    }
+  });
   const [savedState, setSavedState] = useState<"loading" | "loaded" | "error">(
     "loading",
   );
@@ -128,7 +141,16 @@ export function DemoLearning({
       <summary
         onClick={(event) => {
           event.preventDefault();
-          setExpanded((open) => !open);
+          const next = !expanded;
+          setExpanded(next);
+          if (!disclosureKey) return;
+          // Store only presentation state. The plan is still fetched for this user.
+          try {
+            if (next) sessionStorage.setItem(disclosureKey, "open");
+            else sessionStorage.removeItem(disclosureKey);
+          } catch {
+            // The disclosure remains usable when storage is unavailable.
+          }
         }}
       >
         {t(copy.title)}

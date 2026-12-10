@@ -598,6 +598,20 @@ export const translations = {
     demoAiNextPractice: "Примените тот же приём к новому примеру.",
     demoAiNextCheck:
       "Запишите, с каким шагом ещё нужна помощь, перед следующим подбором.",
+    demoHomeWorkspaceTitle: "Ваше пространство для учёбы",
+    demoHomeWelcomeTitle: "Начните со своих навыков",
+    demoHomeWelcomeText:
+      "Добавьте то, чему можете научить и чему хотите научиться. AI-подбор учтёт оба направления.",
+    demoHomeDiscoveryTitle: "Найдите партнёра для обмена навыками",
+    demoHomeDiscoveryText:
+      "Выберите цель ниже или посмотрите, чему могут научить другие участники.",
+    demoHomePrepareLesson: "Подготовиться к занятию",
+    demoHomeReviewProposal: "Посмотреть предложение",
+    demoHomeActiveTitle: "Ваш обмен в процессе",
+    demoHomeConfirmedLessons: "подтверждено занятий",
+    demoHomeReviewLesson: "Проверить занятие",
+    demoHomeCompletedTitle: "Обучение завершено",
+    demoHomeNextGoal: "Выбрать следующий навык",
     demoHomeNextSession: "Следующее занятие",
     demoHomeNoSession: "Здесь появится следующее согласованное занятие.",
     demoHomeActive: "Открытые договорённости",
@@ -2112,6 +2126,20 @@ export const translations = {
     demoAiNextPractice: "Сол тәсілді бір жаңа мысалға қолданып көріңіз.",
     demoAiNextCheck:
       "Келесі серіктес іздеуге дейін қай қадамда әлі көмек керек екенін жазып алыңыз.",
+    demoHomeWorkspaceTitle: "Оқу кеңістігіңіз",
+    demoHomeWelcomeTitle: "Өз дағдыларыңыздан бастаңыз",
+    demoHomeWelcomeText:
+      "Үйрете алатын және үйренгіңіз келетін дағдыларды қосыңыз. AI сәйкестендіру екі бағытты да ескереді.",
+    demoHomeDiscoveryTitle: "Дағды алмасатын серіктес табыңыз",
+    demoHomeDiscoveryText:
+      "Төменнен мақсат таңдаңыз немесе басқа қатысушылар не үйрете алатынын қараңыз.",
+    demoHomePrepareLesson: "Сабаққа дайындалу",
+    demoHomeReviewProposal: "Ұсынысты қарау",
+    demoHomeActiveTitle: "Алмасу жүріп жатыр",
+    demoHomeConfirmedLessons: "сабақ расталды",
+    demoHomeReviewLesson: "Сабақты тексеру",
+    demoHomeCompletedTitle: "Оқу аяқталды",
+    demoHomeNextGoal: "Келесі дағдыны таңдау",
     demoHomeNextSession: "Келесі сабақ",
     demoHomeNoSession: "Мұнда келесі келісілген сабақ көрсетіледі.",
     demoHomeActive: "Ашық келісімдер",

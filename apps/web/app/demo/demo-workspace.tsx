@@ -38,7 +38,7 @@ import {
 } from "./demo-account-details";
 import { DemoDisputes } from "./demo-disputes";
 import { DemoWallet, type DemoWalletSnapshot } from "./demo-wallet";
-import { demoPortrait } from "./demo-person";
+import { DemoAvatar, demoPortrait } from "./demo-person";
 import { PearlShell } from "./pearl-shell";
 import styles from "./demo-workspace.module.css";
 
@@ -453,54 +453,51 @@ function PersonalizedHome({
   const match = goals[0]
     ? `/demo?${new URLSearchParams({ view: "match", q: goals[0].name })}`
     : "/demo?view=match";
+  const displayName = profile?.displayName ?? name;
 
   return (
     <>
-      <section
+      <header
         className={`${styles.lead} ${styles.dashboardHero}`}
         aria-labelledby="demo-home-heading"
       >
-        {name && (
-          <p className={styles.eyebrow}>{profile?.displayName ?? name}</p>
+        {displayName && (
+          <div className={styles.homeIdentity}>
+            <DemoAvatar name={displayName} synthetic={profile?.synthetic} />
+            <p className={styles.eyebrow}>{displayName}</p>
+          </div>
         )}
-        <h1 id="demo-home-heading">{t("demoWorkspaceHomeTitle")}</h1>
-        <p>{t(profile ? "demoWorkspaceHomeText" : "demoProfileFirstStep")}</p>
-        <div className={styles.discoveryAction}>
-          <Link className={styles.primary} href={profile ? match : profileUrl}>
-            {t(profile ? "demoMatchTitle" : "demoWorkspaceStartProfile")}
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-          {!profile && (
+        <h1 id="demo-home-heading">{t("demoHomeWorkspaceTitle")}</h1>
+      </header>
+      {profile ? (
+        <DemoHomeActivity
+          key={profile.id}
+          matchHref={match}
+          recommendations={<DemoRecommendations />}
+        />
+      ) : (
+        <section
+          className={styles.homeStage}
+          data-home-state="new"
+          aria-labelledby="demo-home-welcome"
+        >
+          <div className={styles.homeStageCopy}>
+            <h2 id="demo-home-welcome">{t("demoHomeWelcomeTitle")}</h2>
+            <p>{t("demoHomeWelcomeText")}</p>
+          </div>
+          <div className={styles.homeActions}>
+            <Link className={styles.primary} href={profileUrl}>
+              {t("demoWorkspaceStartProfile")}{" "}
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
             <Link className={styles.secondary} href={match}>
               {t("demoMatchTitle")}
             </Link>
-          )}
-        </div>
-      </section>
-      {profile && <DemoHomeActivity key={profile.id} />}
+          </div>
+        </section>
+      )}
       {(wallet || goals.length > 0) && (
         <div className={styles.dashboardStrip}>
-          {wallet && (
-            <section
-              className={styles.dashboardBalance}
-              aria-labelledby="demo-home-wallet"
-            >
-              <h2 id="demo-home-wallet">{t("demoWalletTitle")}</h2>
-              <dl className={styles.balances}>
-                <div>
-                  <dt>{t("demoWorkspaceAvailable")}</dt>
-                  <dd>{wallet.available} SC</dd>
-                </div>
-                <div>
-                  <dt>{t("demoWorkspaceReserved")}</dt>
-                  <dd>{wallet.reserved} SC</dd>
-                </div>
-              </dl>
-              <Link className={styles.secondary} href="/demo?view=wallet">
-                {t("demoWalletTitle")}
-              </Link>
-            </section>
-          )}
           {goals.length > 0 && (
             <section
               className={styles.dashboardGoals}
@@ -519,19 +516,47 @@ function PersonalizedHome({
                   </li>
                 ))}
               </ul>
+              {profile && (
+                <p className={styles.homeTeaching}>
+                  <span>{t("demoWorkspaceYouTeach")}</span>
+                  <strong>
+                    {profile.teachSkills.map(({ name }) => name).join(" · ")}
+                  </strong>
+                </p>
+              )}
+            </section>
+          )}
+          {wallet && (
+            <section
+              className={styles.dashboardBalance}
+              aria-labelledby="demo-home-wallet"
+            >
+              <Link className={styles.textAction} href="/demo?view=wallet">
+                <h2 id="demo-home-wallet">{t("demoWalletTitle")}</h2>
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <dl className={styles.balances}>
+                <div>
+                  <dt>{t("demoWorkspaceAvailable")}</dt>
+                  <dd>{wallet.available} SC</dd>
+                </div>
+                <div>
+                  <dt>{t("demoWorkspaceReserved")}</dt>
+                  <dd>{wallet.reserved} SC</dd>
+                </div>
+              </dl>
             </section>
           )}
         </div>
       )}
       {profile && (
         <>
-          <DemoRecommendations />
-          <DemoRewardShortcut />
           <DemoLearning
             configured={liveAi}
             context={{ kind: "assistant" }}
             initialGoal={goals[0]?.name}
           />
+          <DemoRewardShortcut />
         </>
       )}
     </>

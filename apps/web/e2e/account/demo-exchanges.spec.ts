@@ -4,6 +4,7 @@ import {
   test,
   type APIRequestContext,
   type Browser,
+  type Page,
 } from "@playwright/test";
 import type {
   DemoExchange,
@@ -930,6 +931,70 @@ test("students send a matched swap and confirm both lessons through the browser"
       "true",
     );
   } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
+test("Home follows a student's real exchange from first visit to completion", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const newcomer = await createActor(browser, baseURL, "New Demo Student");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const output = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
+
+  async function shows(page: Page, state: string) {
+    await page.goto("/demo");
+    await expect(page.locator(`[data-home-state="${state}"]`)).toBeVisible();
+    if (output) {
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({
+          width,
+          height: width === 1440 ? 960 : 844,
+        });
+        await page.screenshot({
+          path: `${output}/p02-home-${state}-${width}.png`,
+        });
+      }
+    }
+  }
+
+  try {
+    const newHome = await newcomer.ctx.newPage();
+    await shows(newHome, "new");
+    await expect(
+      newHome.getByRole("link", { name: "Set up your profile" }),
+    ).toBeVisible();
+
+    const home = await a.ctx.newPage();
+    await shows(home, "idle");
+    await expect(
+      home.getByRole("main").getByRole("link", { name: "AI Match" }),
+    ).toBeVisible();
+
+    const proposed = await propose(a.api, learn, "SWAP");
+    await action(b.api, proposed.id, {
+      action: "accept",
+      revision: proposed.revision,
+    });
+    await shows(home, "upcoming");
+    await wallet(a.api, 220, 100);
+
+    const [learning, teaching] = proposed.lessons;
+    await deliver(b.api, a.api, proposed.id, learning.id);
+    await shows(home, "active");
+    await wallet(a.api, 220, 100);
+
+    await deliver(a.api, b.api, proposed.id, teaching.id);
+    await shows(home, "completed");
+    await wallet(a.api, 330, 0);
+    await expect(
+      home.getByRole("region", { name: "Learning progress" }),
+    ).toBeVisible();
+  } finally {
+    await newcomer.ctx.close();
     await a.ctx.close();
     await b.ctx.close();
   }

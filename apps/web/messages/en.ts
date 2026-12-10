@@ -582,6 +582,20 @@ export const messages = {
   demoAiNextPractice: "Try the same technique on one new example.",
   demoAiNextCheck:
     "Note the step you still need help with before your next match.",
+  demoHomeWorkspaceTitle: "Your learning workspace",
+  demoHomeWelcomeTitle: "Start with your skills",
+  demoHomeWelcomeText:
+    "Add what you can teach and what you want to learn. AI Match uses both to suggest partners.",
+  demoHomeDiscoveryTitle: "Find your next skill partner",
+  demoHomeDiscoveryText:
+    "Choose a goal below or explore what other learners can teach.",
+  demoHomePrepareLesson: "Prepare for the lesson",
+  demoHomeReviewProposal: "Review the offer",
+  demoHomeActiveTitle: "Your exchange is underway",
+  demoHomeConfirmedLessons: "lessons confirmed",
+  demoHomeReviewLesson: "Review the lesson",
+  demoHomeCompletedTitle: "Learning complete",
+  demoHomeNextGoal: "Find your next skill",
   demoHomeNextSession: "Next session",
   demoHomeNoSession: "Your next agreed lesson will appear here.",
   demoHomeActive: "Open agreements",

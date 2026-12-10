@@ -41,16 +41,6 @@ const copy = {
     "При принятии нового времени дополнительного резерва нет.",
     "Жаңа уақытты қабылдағанда қосымша резерв қажет емес.",
   ],
-  agreeReturn: [
-    "Both guarantees return after both lessons are confirmed.",
-    "Гарантии вернутся после подтверждения обоих занятий.",
-    "Екі сабақ расталған соң кепілдіктер қайтарылады.",
-  ],
-  agreeBoth: [
-    "Guarantee held per participant",
-    "Гарантия каждого в резерве",
-    "Әр қатысушының кепілдігі резервте",
-  ],
   agreeMissing: ["Unavailable", "Нет данных", "Дерек жоқ"],
   agreeTerms: [
     "More about the terms",
@@ -80,6 +70,38 @@ const copy = {
   offerEditTime: ["Edit time", "Выбрать время", "Уақытты таңдау"],
   offerApply: ["Apply", "Применить", "Қолдану"],
   offerSummary: ["Agreement summary", "Условия соглашения", "Келісім шарттары"],
+  offerSwapFormat: ["2 × 45 min", "2 × 45 мин", "2 × 45 мин"],
+  offerLessonFormat: ["45 min", "45 мин", "45 мин"],
+  offerNoReserve: [
+    "Sending keeps your balance unchanged.",
+    "При отправке монеты остаются на балансе.",
+    "Ұсынысты жібергенде теңгерім өзгермейді.",
+  ],
+  swapAcceptance: [
+    "On acceptance, each student sets aside {amount} SC as a guarantee. Both guarantees return after both lessons are confirmed.",
+    "При принятии каждый вносит гарантию {amount} SC. Обе гарантии вернутся после подтверждения двух занятий.",
+    "Ұсыныс қабылданғанда әр студент {amount} SC кепілге қояды. Екі сабақ расталған соң екі кепіл де қайтарылады.",
+  ],
+  lessonAcceptance: [
+    "On acceptance, the learner sets aside {amount} SC. The teacher receives it once the learner confirms the lesson.",
+    "При принятии ученик резервирует {amount} SC. Преподаватель получит их после подтверждения занятия учеником.",
+    "Ұсыныс қабылданғанда оқушы {amount} SC резервке қояды. Оқушы сабақты растаған соң монеталар оқытушыға аударылады.",
+  ],
+  heldSwapReschedule: [
+    "Both {amount} SC guarantees stay reserved. Accepting adds no new hold.",
+    "Обе гарантии по {amount} SC уже в резерве. Принятие нового времени не требует дополнительных монет.",
+    "{amount} SC сомасындағы екі кепіл де резервте қалады. Жаңа уақытты қабылдау үшін қосымша монета қажет емес.",
+  ],
+  heldLessonReschedule: [
+    "The {amount} SC lesson payment stays reserved. Accepting adds no new hold.",
+    "Оплата занятия в {amount} SC остаётся в резерве. Принятие нового времени не требует дополнительных монет.",
+    "Сабақтың {amount} SC төлемі резервте қалады. Жаңа уақытты қабылдау үшін қосымша монета қажет емес.",
+  ],
+  waitingForOfferReply: [
+    "Coins are reserved only if your partner accepts the offer.",
+    "Монеты перейдут в резерв, только если партнёр примет предложение.",
+    "Серіктес ұсынысты қабылдаса ғана монеталар резервке қойылады.",
+  ],
   demoScheduleDay: ["Choose a day", "Выберите день", "Күнді таңдаңыз"],
   demoScheduleTime: [
     "Suggested times",

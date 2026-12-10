@@ -197,7 +197,7 @@ export function DemoScheduleEditor({
     <fieldset className={fields.optionGroup} aria-describedby={id}>
       <legend>{t("demoExchangeLessonTimes")}</legend>
       <p id={id} className={fields.hint}>
-        {t("demoProfileTimeZone")}{" "}
+        {t("demoSessionDuration")} · {t("demoProfileTimeZone")}{" "}
         {t("demoExchangeTimeWindow").replace(
           "{days}",
           String(exchangeRules.fulfillmentHours / 24),
@@ -242,11 +242,11 @@ export function DemoScheduleEditor({
               <span>
                 {valuesAsDates[index]
                   ? formatKazakhstanTime(valuesAsDates[index]!, language)
-                  : copy("demoScheduleDay")}{" "}
-                · {t("demoSessionDuration")}
+                  : copy("demoScheduleDay")}
               </span>
               <button
                 type="button"
+                className={styles.editSlot}
                 onClick={(event) => {
                   opener.current = event.currentTarget;
                   setDraft(values[index] || "");

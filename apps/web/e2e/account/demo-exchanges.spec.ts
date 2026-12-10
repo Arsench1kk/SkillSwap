@@ -1347,6 +1347,11 @@ test("agreement inbox recovers from failure and distinguishes missing reserve fr
     expect((await third.api.get(path)).status()).toBe(404);
     await page.goto("/demo?view=exchanges&filter=history");
     await expect(page.getByText("No exchanges in this view.")).toBeVisible();
+    await page.goto("/demo?view=exchanges&id=" + lesson.id);
+    await expect(page.getByText(/learner sets aside 100 SC/)).toBeVisible();
+    await expect(page.locator("main article").getByText(/· 0 SC/)).toHaveCount(
+      0,
+    );
     await action(b.api, lesson.id, { action: "accept", revision: 1 });
     const own = await (await b.api.get(path)).json(),
       other = await (await a.api.get(path)).json();

@@ -1,7 +1,7 @@
 "use client";
 
-import { Avatar, SkillCoinMark } from "@/components/pearl/primitives";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { Avatar, PearlButton } from "@/components/pearl/primitives";
+import { ArrowRight, MessageCircle, RefreshCw } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import {
   agreementDecision,
@@ -149,13 +149,15 @@ export function DemoExchanges({ id }: { id?: string }) {
             </Link>
           )}
           {!id && current && (
-            <button
-              className={workspace.secondary}
-              type="button"
+            <PearlButton
+              variant="quiet"
+              className={styles.listRefresh}
               onClick={refresh}
+              aria-label={t("demoExchangeRefresh")}
+              title={t("demoExchangeRefresh")}
             >
-              {t("demoExchangeRefresh")}
-            </button>
+              <RefreshCw size={18} aria-hidden="true" />
+            </PearlButton>
           )}
         </div>
       </header>
@@ -248,7 +250,6 @@ function ExchangeList({
           {filters.map(([value, label]) => (
             <button
               key={value}
-              className={workspace.secondary}
               type="button"
               aria-pressed={value === filter}
               onFocus={(e) =>
@@ -302,6 +303,7 @@ function ExchangeList({
               <Link
                 id={"exchange-row-" + exchange.id}
                 className={styles.inboxRow}
+                data-reply={agreementQueue(exchange).needsReply}
                 href={
                   exchangeHref(exchange.id) +
                   (filter === "all" ? "" : "&filter=" + filter)
@@ -418,37 +420,22 @@ function ExchangeDetail({
     exchange.status === "disputed" ||
     form === "dispute" ||
     form === "reschedule";
-  const financialTerms = (
-    <>
-      {" "}
-      <strong className={styles.money}>
-        <SkillCoinMark />
-        {t(
-          exchange.kind === "LESSON"
-            ? "demoExchangeLessonCost"
-            : exchange.held === exchange.cost &&
-                exchange.partnerHeld === exchange.cost
-              ? "agreeBoth"
-              : "demoExchangePerStudent",
-        )}{" "}
-        · {exchange.cost} SC
-      </strong>
-      {!(
-        exchange.kind === "SWAP" &&
-        exchange.held === exchange.cost &&
+  const fullyHeld =
+    exchange.kind === "SWAP"
+      ? exchange.held === exchange.cost &&
         exchange.partnerHeld === exchange.cost
-      ) && (
-        <p>
-          {t("demoExchangeYourReserve")} · {exchange.held} SC
-          <br />
-          {exchange.partner} ·{" "}
-          {exchange.partnerHeld === undefined
-            ? t("agreeMissing")
-            : exchange.partnerHeld + " SC"}
-        </p>
-      )}
-    </>
-  );
+      : exchange.held === exchange.cost ||
+        exchange.partnerHeld === exchange.cost;
+  const showReserveFacts = exchange.held > 0 || exchange.partnerHeld !== 0;
+  const scheduleEditorOpen = form === "counter" || form === "reschedule";
+  const showInlineReserves =
+    showReserveFacts &&
+    ((!fullyHeld && (renegotiating || form === "reschedule")) ||
+      cancelRequested ||
+      exchange.status === "disputed" ||
+      form === "dispute");
+  const initialLessonTerms =
+    exchange.kind === "SWAP" ? "swapAcceptance" : "lessonAcceptance";
 
   async function act(body: ExchangeAction) {
     if (inFlight.current || error === "demoExchangeChangedError") return;
@@ -498,13 +485,13 @@ function ExchangeDetail({
         <header className={styles.identity}>
           <Avatar name={exchange.partner} />
           <div>
-            <small>
+            <h2 className={styles.partnerName}>{exchange.partner}</h2>
+            <ExchangeState exchange={exchange} />
+            <small className={styles.agreementKind}>
               {t(
                 exchange.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson",
               )}
             </small>
-            <h2 className={styles.partnerName}>{exchange.partner}</h2>
-            <ExchangeState exchange={exchange} />
           </div>
           <Link
             className={styles.message}
@@ -518,17 +505,16 @@ function ExchangeDetail({
         </header>
         <div className={styles.columns}>
           <section>
-            <h2>
-              {t(
-                decision.revised ? "agreeSchedule" : "demoExchangeLessonTimes",
-              )}
-            </h2>
-            {proposed && !decision.revised && (
-              <p>
-                {t("demoMatchGoal")} · {exchange.goal}
-              </p>
+            {!scheduleEditorOpen && (
+              <h2 className={styles.scheduleTitle}>
+                {t(
+                  decision.revised
+                    ? "agreeSchedule"
+                    : "demoExchangeLessonTimes",
+                )}
+              </h2>
             )}
-            <ol className={styles.agreementPages}>
+            <ol className={styles.agreementPages} hidden={scheduleEditorOpen}>
               {byScheduledTime(exchange.lessons).map((lesson) => (
                 <li key={lesson.id}>
                   <div>
@@ -566,7 +552,10 @@ function ExchangeDetail({
                 </li>
               ))}
             </ol>
-            <small>{t("demoSessionDuration")}</small>
+            {!scheduleEditorOpen && <small>{t("demoSessionDuration")}</small>}
+            <p className={styles.agreementGoal}>
+              <strong>{t("demoMatchGoal")}</strong> · {exchange.goal}
+            </p>
           </section>
           <section
             ref={panel}
@@ -575,24 +564,33 @@ function ExchangeDetail({
             hidden={!financialDecision && !form && !canChangeTimes && !error}
           >
             <h2 className={styles.sr}>{t("demoExchangeActions")}</h2>
-            {financialDecision && financialTerms}
-            {proposed && (
-              <>
-                <p>
-                  {t(renegotiating ? "agreeHeld" : "demoExchangeSendTerms")}
-                </p>
-                <p>
+            {renegotiating || form === "reschedule" ? (
+              <p className={styles.commitment}>
+                {t(
+                  fullyHeld
+                    ? exchange.kind === "SWAP"
+                      ? "heldSwapReschedule"
+                      : "heldLessonReschedule"
+                    : "agreeHeld",
+                ).replace("{amount}", String(exchange.cost))}
+              </p>
+            ) : (
+              proposed && (
+                <p className={styles.commitment}>
                   {t(
-                    exchange.kind === "SWAP"
-                      ? "agreeReturn"
-                      : "demoExchangeLessonTerms",
-                  )}
+                    canDecide ? initialLessonTerms : "waitingForOfferReply",
+                  ).replace("{amount}", String(exchange.cost))}
                 </p>
-                <small>
-                  {t("demoExchangeOfferExpires")} ·{" "}
+              )
+            )}
+            {showInlineReserves && <ReserveFacts exchange={exchange} />}
+            {proposed && (
+              <small className={styles.agreementKind}>
+                {t("demoExchangeOfferExpires")} ·{" "}
+                <time dateTime={exchange.expiresAt}>
                   {formatKazakhstanTime(new Date(exchange.expiresAt), language)}
-                </small>
-              </>
+                </time>
+              </small>
             )}
             {exchange.status === "disputed" && (
               <p>{t("demoExchangeDisputeHeld")}</p>
@@ -619,13 +617,12 @@ function ExchangeDetail({
               {canDecide && (
                 <>
                   {!form && (
-                    <button
-                      className={
+                    <PearlButton
+                      variant={
                         exchange.cancellation === "requested_by_partner"
-                          ? workspace.secondary
-                          : workspace.primary
+                          ? "secondary"
+                          : "primary"
                       }
-                      type="button"
                       disabled={
                         pending ||
                         error === "demoExchangeChangedError" ||
@@ -640,7 +637,7 @@ function ExchangeDetail({
                       }
                     >
                       {t(decision.revised ? "agreeNew" : "demoExchangeAccept")}
-                    </button>
+                    </PearlButton>
                   )}
                   <button
                     className={workspace.secondary}
@@ -655,7 +652,11 @@ function ExchangeDetail({
               )}
               {canChangeTimes && (
                 <button
-                  className={workspace.secondary}
+                  className={
+                    form || cancelRequested
+                      ? workspace.secondary
+                      : workspace.primary
+                  }
                   type="button"
                   disabled={pending}
                   aria-expanded={form === "reschedule"}
@@ -711,7 +712,14 @@ function ExchangeDetail({
         </div>
         <details>
           <summary>{t("agreeTerms")}</summary>
-          {!financialDecision && financialTerms}
+          {proposed && !canDecide && !renegotiating && (
+            <p>
+              {t(initialLessonTerms).replace("{amount}", String(exchange.cost))}
+            </p>
+          )}
+          {showReserveFacts && !showInlineReserves && (
+            <ReserveFacts exchange={exchange} />
+          )}
           {result &&
             (result.returned || result.bonus || result.transfer) !== 0 && (
               <section
@@ -760,11 +768,6 @@ function ExchangeDetail({
                 : "demoExchangeIncoming",
             )}{" "}
           </p>
-          {(!proposed || decision.revised) && (
-            <p>
-              {t("demoMatchGoal")} · {exchange.goal}
-            </p>
-          )}
           {exchange.deadlineAt && (
             <p>
               {t("demoExchangeDeadline")} ·{" "}
@@ -870,6 +873,27 @@ function ExchangeDetail({
         )}
       </article>
     </>
+  );
+}
+
+function ReserveFacts({ exchange }: { exchange: DemoExchange }) {
+  const t = useExchangeCopy();
+  return (
+    <ul className={styles.reserveFacts}>
+      {exchange.held > 0 && (
+        <li>
+          {t("demoExchangeYourReserve")} · {exchange.held} SC
+        </li>
+      )}
+      {exchange.partnerHeld !== 0 && (
+        <li>
+          {exchange.partner} ·{" "}
+          {exchange.partnerHeld === undefined
+            ? t("agreeMissing")
+            : exchange.partnerHeld + " SC"}
+        </li>
+      )}
+    </ul>
   );
 }
 

@@ -1062,3 +1062,162 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
     await admin.ctx.close();
   }
 });
+
+test("message retry survives a switched conversation and uses one server message and notification", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const third = await createActor(browser, baseURL, "Unrelated learner");
+  const frames = process.env.SKILLSWAP_D4_COMMS_FRAMES;
+  const pool = createFixturePool();
+  try {
+    const first = await propose(a.api, learn, "LESSON");
+    const other = await propose(a.api, learn, "LESSON", 32);
+    const page = await a.ctx.newPage();
+    await page.goto("/demo?view=messages");
+    const firstLink = page.locator("#thread-" + first.id),
+      otherLink = page.locator("#thread-" + other.id);
+    await expect(firstLink).toBeVisible();
+    if (frames)
+      for (const width of [360, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.screenshot({ path: frames + "/s14-list-" + width + ".png" });
+      }
+    await page.setViewportSize({ width: 390, height: 900 });
+    await firstLink.click();
+    const composer = page.getByRole("textbox", {
+      name: "Message",
+      exact: true,
+    });
+    const back = page.getByRole("link", {
+      name: "Back to messages",
+      exact: true,
+    });
+    const content =
+      "<b>Practice exercise</b>\n" + "A new line. ".repeat(60) + "End.";
+    await composer.fill(content);
+    const ids: string[] = [];
+    let allow!: () => void, applied!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      allow = resolve;
+    });
+    const committed = new Promise<void>((resolve) => {
+      applied = resolve;
+    });
+    await page.route("**/api/demo/messages", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      ids.push(route.request().postDataJSON().id);
+      if (ids.length > 1) return route.continue();
+      const answer = await route.fetch();
+      expect(answer.ok()).toBe(true);
+      applied();
+      await pending;
+      await route.abort("failed");
+    });
+    await page.getByRole("button", { name: "Send message" }).click();
+    await committed;
+    await back.click();
+    await expect(firstLink).toBeFocused();
+    await otherLink.click();
+    await expect(composer).toHaveValue("");
+    await composer.fill("Only for the second agreement");
+    allow();
+    await expect(composer).toHaveValue("Only for the second agreement");
+    await expect(page.getByText(/Practice exercise/)).toHaveCount(0);
+    await back.click();
+    await otherLink.click();
+    await expect(composer).toHaveValue("Only for the second agreement");
+    await back.click();
+    await firstLink.click();
+    await expect(composer).toHaveValue(content);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(composer).toHaveValue("");
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+    const messages = (
+      await (await a.api.get("/api/demo/messages?exchange=" + first.id)).json()
+    ).thread.messages;
+    expect(messages).toHaveLength(1);
+    const notices = await pool.query(
+      "select count(*)::int as total from demo_notifications where agreement_id=$1 and kind='message'",
+      [first.id],
+    );
+    expect(notices.rows[0].total).toBe(1);
+    await expect(page.locator("ol p b")).toHaveCount(0);
+    const recipient = await b.ctx.newPage();
+    // Exercise the nonzero badge even on baselines where the unread projection returns zero.
+    await recipient.route("**/api/demo/messages", async (route) => {
+      const response = await route.fetch();
+      const payload = (await response.json()) as {
+        threads: { id: string; unread: number }[];
+      };
+      await route.fulfill({
+        response,
+        json: {
+          ...payload,
+          threads: payload.threads.map((item) =>
+            item.id === first.id ? { ...item, unread: 1 } : item,
+          ),
+        },
+      });
+    });
+    await recipient.goto("/demo?view=messages");
+    await expect(
+      recipient
+        .locator("#thread-" + first.id)
+        .getByRole("img", { name: /Unread/ }),
+    ).toBeVisible();
+    expect(
+      (
+        await (
+          await a.api.get("/api/demo/messages?exchange=" + first.id)
+        ).json()
+      ).thread.messages[0].readAt,
+    ).toBeNull();
+    await recipient.unroute("**/api/demo/messages");
+    await recipient.locator("#thread-" + first.id).click();
+    await expect(recipient.locator("ol p").first()).toHaveText(content);
+    await page.getByRole("button", { name: "Refresh messages" }).click();
+    await expect(page.getByRole("img", { name: "Read" })).toBeVisible();
+    await expect(
+      (await third.api.get("/api/demo/messages?exchange=" + first.id)).status(),
+    ).toBe(404);
+    if (frames)
+      for (const width of [360, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        await page.screenshot({ path: frames + "/s14-chat-" + width + ".png" });
+      }
+    const threadUrl = "**/api/demo/messages?exchange=" + first.id;
+    const refresh = page.getByRole("button", { name: "Refresh messages" });
+    await page.route(
+      threadUrl,
+      (route) => route.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    await refresh.click();
+    await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+    await expect(page.locator("ol p").first()).toHaveText(content);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(refresh).toBeEnabled();
+    await page.route(
+      threadUrl,
+      (route) => route.fulfill({ status: 403, json: {} }),
+      { times: 1 },
+    );
+    await refresh.click();
+    await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+    await expect(page.locator("ol p")).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Message" })).toHaveCount(0);
+  } finally {
+    await pool.end();
+    await a.ctx.close();
+    await b.ctx.close();
+    await third.ctx.close();
+  }
+});

@@ -153,3 +153,197 @@
 .notification + .notification {
   border-top: 1px solid var(--line);
 }
+
+.comms {
+  container-type: inline-size;
+  min-width: 0;
+}
+.inbox {
+  display: grid;
+  min-width: 0;
+  background: var(--pearl-paper);
+  border: 1px solid var(--pearl-line);
+  border-radius: var(--pearl-panel-radius);
+  overflow: clip;
+}
+.sidebar h1 {
+  padding: var(--space-3);
+  font-size: var(--type-page-title-size);
+  line-height: 1.1;
+  font-weight: var(--type-semibold);
+}
+.sidebar > p,
+.choose,
+.loadError {
+  padding: var(--space-3);
+  color: var(--pearl-muted);
+}
+.inbox .threadList {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  gap: 0;
+}
+.inbox .threadList li + li {
+  border-top: 1px solid var(--pearl-line);
+}
+.inbox .threadLink {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  min-height: 44px;
+  align-items: center;
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--pearl-ink);
+}
+.inbox .threadLink[aria-current="page"],
+.inbox .threadLink:hover {
+  background: var(--pearl-selected);
+}
+.threadLink small {
+  display: block;
+  color: var(--pearl-muted);
+}
+.inbox [data-avatar] {
+  border-radius: 50%;
+}
+.chat {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  height: var(
+    --chat-keyboard-height,
+    clamp(25rem, calc(100dvh - 10rem), 45rem)
+  );
+}
+.inbox .conversationHead {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--pearl-line);
+  border-inline-start: 0;
+  background: var(--pearl-paper);
+}
+.conversationHead h2 {
+  font-size: var(--type-section-title-size);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--type-semibold);
+}
+.mobileBack,
+.agreement,
+.refresh {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--pearl-action);
+}
+.refresh {
+  margin-inline-start: auto;
+}
+.chat .history {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--pearl-canvas);
+  align-content: end;
+  max-height: none;
+}
+.chat .history li + li {
+  margin-top: var(--space-2);
+}
+.day {
+  text-align: center;
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+  padding: var(--space-2);
+}
+.chat .message {
+  width: fit-content;
+  max-width: 88%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--pearl-paper);
+  border-radius: var(--pearl-panel-radius);
+  border: 0;
+  padding: var(--space-2) var(--space-3);
+}
+.chat .message[data-own="true"] {
+  margin-inline-start: auto;
+  background: var(--pearl-selected);
+}
+.chat .metadata {
+  justify-content: flex-end;
+  color: var(--pearl-muted);
+  gap: var(--space-1);
+}
+.chat .composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: end;
+  padding: var(--space-2) var(--space-2)
+    max(var(--space-2), env(safe-area-inset-bottom));
+  background: var(--pearl-paper);
+  border-top: 1px solid var(--pearl-line);
+}
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  max-height: 8rem;
+  padding: var(--space-2);
+  border: 1px solid var(--pearl-control);
+  border-radius: var(--pearl-control-radius);
+  color: var(--pearl-ink);
+  background: var(--pearl-paper);
+  resize: vertical;
+}
+.composer button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.sendError {
+  grid-column: 1/-1;
+  color: var(--pearl-danger);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.inbox :focus-visible {
+  outline: 2px solid var(--pearl-action);
+  outline-offset: -2px;
+}
+@container (max-width:43rem) {
+  .inbox[data-thread="true"] .sidebar,
+  .inbox > .choose {
+    display: none;
+  }
+}
+@container (min-width:43.01rem) {
+  .inbox {
+    grid-template-columns: minmax(13rem, 0.85fr) minmax(0, 2fr);
+  }
+  .sidebar {
+    border-inline-end: 1px solid var(--pearl-line);
+  }
+  .mobileBack {
+    display: none;
+  }
+  .chat .message {
+    max-width: 74%;
+  }
+}

@@ -3,9 +3,12 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { z } from "zod";
 import { db } from "@/db/client";
-import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import {
+  isProductDemoDatabase,
+  isRehearsalDemoDatabase,
+} from "@/src/services/demo/environment";
 import { recordDemoSignup } from "@/src/services/demo/rewards";
-import { authEmailContent } from "../i18n/auth-email";
+import { authEmailContent, authLinkLifetimeSeconds } from "../i18n/auth-email";
 import { localeFromHeaders } from "../i18n/resolve";
 import {
   authAccounts,
@@ -31,6 +34,7 @@ async function sendResendEmail(input: {
   to: string;
   subject: string;
   html: string;
+  text: string;
 }) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.AUTH_EMAIL_FROM;
@@ -104,6 +108,8 @@ export const auth = betterAuth({
     requireEmailVerification,
     minPasswordLength: 8,
     maxPasswordLength: 128,
+    resetPasswordTokenExpiresIn: authLinkLifetimeSeconds,
+    revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }, request) => {
       const content = authEmailContent(
         "reset-password",
@@ -115,7 +121,8 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: requireEmailVerification,
-    sendOnSignIn: requireEmailVerification,
+    sendOnSignIn: false,
+    expiresIn: authLinkLifetimeSeconds,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }, request) => {
       const content = authEmailContent(
@@ -126,16 +133,22 @@ export const auth = betterAuth({
       await sendResendEmail({ to: user.email, ...content });
     },
   },
-  rateLimit:
-    isProductDemoDatabase() &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(new URL(authBaseUrl).hostname)
-      ? {
-          enabled: true,
-          customRules: {
+  rateLimit: {
+    // The local course rehearsal also exercises the hosted throttles.
+    enabled: process.env.NODE_ENV === "production" || isRehearsalDemoDatabase(),
+    customRules: {
+      "/send-verification-email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 5 },
+      ...(isRehearsalDemoDatabase() &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(
+        new URL(authBaseUrl).hostname,
+      )
+        ? {
             "/sign-up/email": { window: 10, max: 60 },
             "/sign-in/email": { window: 10, max: 60 },
-          },
-        }
-      : undefined,
+          }
+        : {}),
+    },
+  },
   trustedOrigins: [authBaseUrl],
 });

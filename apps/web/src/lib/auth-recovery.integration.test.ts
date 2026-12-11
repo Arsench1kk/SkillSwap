@@ -17,7 +17,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
   "Better Auth verification and recovery",
   () => {
     const accountIds: string[] = [];
-    const mail: { to: string[]; html: string }[] = [];
+    const mail: { to: string[]; html: string; text: string }[] = [];
     const fetchMail = vi.fn(async (_url: unknown, init?: RequestInit) => {
       mail.push(JSON.parse(String(init?.body)));
       return new Response(JSON.stringify({ id: "synthetic-mail" }), {
@@ -28,6 +28,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     beforeAll(async () => {
       vi.stubEnv("NODE_ENV", "production");
+      // This auth-only suite can clean up its own accounts without touching
+      // the append-only course wallet ledger.
+      vi.stubEnv("SKILLSWAP_PRODUCT_DEMO", "false");
       vi.stubEnv("AUTH_REQUIRE_EMAIL_VERIFICATION", "true");
       vi.stubEnv("AUTH_DEV_SKIP_EMAIL_VERIFICATION", "false");
       vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
@@ -80,6 +83,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(result.token).toBeNull();
       expect(mail.at(-1)?.to).toEqual([email]);
       expect(mail.at(-1)?.html).toContain("&lt;ACCOUNT&gt;");
+      expect(mail.at(-1)?.text).toContain("SYNTHETIC <ACCOUNT>");
+      expect(mail.at(-1)?.text).toContain("This link expires in 1 hour.");
       return { id: result.user.id as string, email };
     }
 
@@ -135,6 +140,45 @@ describe.skipIf(!process.env.DATABASE_URL)(
         emailVerified: true,
         activeRole: "mentor",
       });
+    });
+
+    it("does not create a second session when a verified link is reused", async () => {
+      await signUp();
+      const token = mailUrl().searchParams.get("token")!;
+      const first = await auth.api.verifyEmail({
+        query: { token },
+        asResponse: true,
+      });
+      expect(first.status).toBe(200);
+      expect(first.headers.getSetCookie()).not.toHaveLength(0);
+      const replay = await auth.api.verifyEmail({
+        query: { token },
+        asResponse: true,
+      });
+      expect(replay.status).toBe(200);
+      expect(replay.headers.getSetCookie()).toHaveLength(0);
+    });
+
+    it("throttles repeated verification requests at the HTTP boundary", async () => {
+      const responses: number[] = [];
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        const response = await auth.handler(
+          new Request(
+            "http://localhost:3000/api/auth/send-verification-email",
+            {
+              method: "POST",
+              headers: {
+                origin: "http://localhost:3000",
+                "content-type": "application/json",
+              },
+              body: JSON.stringify({ email: `${randomUUID()}@example.test` }),
+            },
+          ),
+        );
+        responses.push(response.status);
+      }
+      expect(responses).toEqual([200, 200, 200, 200, 200, 429]);
+      expect(fetchMail).not.toHaveBeenCalled();
     });
 
     it("rejects a tampered verification token without verifying the account", async () => {
@@ -203,12 +247,41 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await verify();
       const other = await signUp();
       await verify();
+
+      async function sessionCookie(email: string) {
+        const signed = await auth.api.signInEmail({
+          body: { email, password },
+          asResponse: true,
+        });
+        expect(signed.status).toBe(200);
+        return signed.headers
+          .getSetCookie()
+          .map((value) => value.split(";")[0])
+          .join("; ");
+      }
+
+      const sessions = [
+        { cookie: await sessionCookie(account.email) },
+        { cookie: await sessionCookie(account.email) },
+      ];
+      const retainedSession = await sessionCookie(other.email);
       const token = await resetToken(account.email);
+      expect(mail.at(-1)?.text).toContain("can be used once");
       const reset = await auth.api.resetPassword({
         body: { token, newPassword },
         asResponse: true,
       });
       expect(reset.status).toBe(200);
+      for (const { cookie } of sessions) {
+        const inactive = await auth.api.getSession({
+          headers: new Headers({ cookie }),
+        });
+        expect(inactive).toBeNull();
+      }
+      const unaffected = await auth.api.getSession({
+        headers: new Headers({ cookie: retainedSession }),
+      });
+      expect(unaffected?.user.id).toBe(other.id);
       const replay = await auth.api.resetPassword({
         body: { token, newPassword: password },
         asResponse: true,

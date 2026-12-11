@@ -28,7 +28,12 @@ export {
   authVerifications,
 } from "./auth-schema";
 
-export { demoEvents, demoProfiles, demoSavedProfiles } from "./demo-schema";
+export {
+  demoEvents,
+  demoOnboardingDrafts,
+  demoProfiles,
+  demoSavedProfiles,
+} from "./demo-schema";
 
 export {
   demoWalletKind,

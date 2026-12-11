@@ -49,20 +49,47 @@ test("an opted-in profile, search and saves persist across two browser contexts"
 
     const a = await first.newPage();
     await a.goto("/demo");
-    await a.getByRole("link", { name: "Set up your profile" }).click();
     await expect(
-      a.getByRole("heading", { name: "Set up your profile" }),
+      a.getByRole("heading", { name: "Let’s make it yours" }),
     ).toBeVisible();
-    await a.getByLabel("Display name", { exact: true }).fill(name);
+    await expect(a.getByLabel("Your name", { exact: true })).toHaveValue(name);
     await a
       .getByRole("combobox", { name: "City", exact: true })
       .selectOption("astana");
-    await a.getByRole("checkbox", { name: "English", exact: true }).check();
     await a.getByRole("button", { name: "Continue", exact: true }).click();
-    await a.getByLabel("Skill to teach 1").fill(skill);
-    await a.getByLabel("Skill to learn 1").fill("Figma");
-    await a.getByRole("button", { name: "Back", exact: true }).click();
-    await a.getByText("Profile banner and projects", { exact: true }).click();
+    await a.getByRole("button", { name: "Add a skill to teach" }).click();
+    const skillPicker = a.getByRole("dialog", { name: "Add a skill to teach" });
+    await skillPicker.getByRole("searchbox").fill(skill);
+    await skillPicker.getByRole("button", { name: skill, exact: true }).click();
+    await skillPicker.getByRole("button", { name: "Done" }).click();
+    await a.getByRole("button", { name: "Add a learning goal" }).click();
+    const learningPicker = a.getByRole("dialog", {
+      name: "Add a learning goal",
+    });
+    await learningPicker
+      .getByRole("button", { name: "Figma", exact: true })
+      .click();
+    await learningPicker.getByRole("button", { name: "Done" }).click();
+    await a.getByRole("button", { name: "Continue", exact: true }).click();
+    await a
+      .getByRole("button", { name: "Add available time", exact: true })
+      .click();
+    const time = a.getByRole("dialog", { name: "Add available time" });
+    await time.getByLabel("Start time").fill("17:00");
+    await time.getByLabel("End time").fill("18:00");
+    await time.getByRole("button", { name: "Done" }).click();
+    await a
+      .getByRole("checkbox", {
+        name: "Show my profile in the catalog and matching",
+      })
+      .check();
+    await a.getByRole("button", { name: "Finish my profile" }).click();
+    await expect(
+      a.getByRole("heading", { name: "Your journey begins" }),
+    ).toBeVisible();
+    await a.getByRole("button", { name: "Explore SkillSwap" }).click();
+
+    await a.goto("/demo?view=profile&section=portfolio");
     await a.getByRole("button", { name: "Add project" }).click();
     await a.getByLabel("Project name").fill("Chart study");
     await a
@@ -72,14 +99,24 @@ test("an opted-in profile, search and saves persist across two browser contexts"
     await a
       .getByLabel("HTTPS project link")
       .fill("https://example.test/chart-study");
-    await a.getByRole("button", { name: "Continue", exact: true }).click();
-    await a.getByRole("button", { name: "Continue", exact: true }).click();
-    await a.getByLabel("Start time 1").fill("17:00");
-    await a.getByLabel("End time 1").fill("18:00");
-    await a
-      .getByRole("checkbox", { name: "Show my profile in search" })
-      .check();
     await a.getByRole("button", { name: "Save profile", exact: true }).click();
+    await expect(a.getByRole("heading", { name, exact: true })).toBeVisible();
+    await a.goto("/demo");
+
+    const readerProfile: DemoProfileInput = {
+      displayName: "Second Demo Student",
+      city: "almaty",
+      university: "",
+      bio: "",
+      languages: ["en"],
+      teachSkills: [{ name: "SQL", level: "intermediate" }],
+      learnSkills: [{ name: "Figma", level: "beginner" }],
+      availability: [{ day: "mon", start: "19:00", end: "20:00" }],
+      visible: false,
+    };
+    await expect(
+      await second.request.put("/api/demo/profile", { data: readerProfile }),
+    ).toBeOK();
     await expect(
       a.getByRole("heading", { name: "Your learning goals" }),
     ).toBeVisible();

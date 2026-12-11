@@ -17,6 +17,7 @@ import { SkillCoinMark } from "@/components/pearl/primitives";
 import { authClient } from "@/src/lib/auth-client";
 import type { DemoProfile } from "@/src/contracts/demo-profile";
 import { DemoProfileEditor } from "./profile-editor";
+import { DemoFirstChapter } from "./demo-first-chapter";
 import { DemoCatalog } from "./demo-catalog";
 import { DemoMatch } from "./demo-match";
 import { DemoOffer } from "./demo-offer";
@@ -91,11 +92,13 @@ export function DemoWorkspace({
   persistedProfiles,
   rehearsalTools,
   liveAi,
+  reviewerAccountId,
 }: {
   hasSessionCookie: boolean;
   persistedProfiles: boolean;
   rehearsalTools: boolean;
   liveAi: boolean;
+  reviewerAccountId?: string;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -111,7 +114,8 @@ export function DemoWorkspace({
   const ownProfile = persistedProfiles && Boolean(accountId) && view === "me";
   const settings =
     persistedProfiles && Boolean(accountId) && view === "settings";
-  const trust = persistedProfiles && Boolean(accountId) && view === "trust";
+  const reviewRoute =
+    view === "trust" || view === "disputes" || view === "analytics";
   const initialQuery = params.get("q") ?? "";
   const partnerId = params.get("profile") ?? "";
   const matching = persistedProfiles && Boolean(accountId) && view === "match";
@@ -123,9 +127,12 @@ export function DemoWorkspace({
     persistedProfiles && Boolean(accountId) && view === "sessions";
   const room = persistedProfiles && Boolean(accountId) && view === "room";
   const library = persistedProfiles && Boolean(accountId) && view === "library";
-  const disputes =
-    persistedProfiles && Boolean(accountId) && view === "disputes";
   const [adminOwner, setAdminOwner] = useState<string>();
+  const canReview = Boolean(
+    accountId && (adminOwner === accountId || reviewerAccountId === accountId),
+  );
+  const trust = canReview && view === "trust";
+  const disputes = canReview && view === "disputes";
   useEffect(() => {
     if (!persistedProfiles || !accountId) return;
     const controller = new AbortController();
@@ -158,8 +165,7 @@ export function DemoWorkspace({
     [accountId],
   );
 
-  const analytics =
-    rehearsalTools && Boolean(accountId) && view === "analytics";
+  const analytics = rehearsalTools && canReview && view === "analytics";
   const rewards = persistedProfiles && Boolean(accountId) && view === "rewards";
   const walletView =
     persistedProfiles && Boolean(accountId) && view === "wallet";
@@ -260,6 +266,29 @@ export function DemoWorkspace({
   if (isPending && (hasSessionCookie || data?.user))
     return <PublicPageLoading />;
 
+  if (persistedProfiles && accountId && !canReview && !reviewRoute) {
+    if (!profile) return <PublicPageLoading />;
+    if (!profile.failed && !profile.profile)
+      return (
+        <DemoPreferenceProvider account={accountId}>
+          <DemoFirstChapter
+            key={accountId}
+            accountName={signedInName ?? ""}
+            signingOut={signOutState === "pending"}
+            onSignOut={() => void signOut()}
+            onComplete={(saved) =>
+              setProfileResult({ accountId, profile: saved })
+            }
+          />
+          {signOutState === "error" && (
+            <p className={styles.notice} role="alert">
+              {t("prototypeSignOutFailed")}
+            </p>
+          )}
+        </DemoPreferenceProvider>
+      );
+  }
+
   return (
     <DemoPreferenceProvider account={accountId}>
       <DemoCompanionProvider key={accountId ?? "guest"}>
@@ -280,7 +309,7 @@ export function DemoWorkspace({
           available={wallet?.available}
           unread={unread}
           onNotificationsRead={updateUnread}
-          canReview={Boolean(accountId && adminOwner === accountId)}
+          canReview={canReview}
           studentWorkspace={persistedProfiles}
           rehearsalTools={rehearsalTools}
           mainClassName={styles.content}
@@ -320,13 +349,18 @@ export function DemoWorkspace({
           ) : (
             <p className={styles.notice}>{t("demoWorkspaceNotice")}</p>
           )}
-          {launch ? (
+          {persistedProfiles && reviewRoute && !canReview ? (
+            <section className={styles.panel}>
+              <p role="alert">{t("demoDisputeForbidden")}</p>
+              <Link href="/demo" className={styles.secondary}>
+                {t("prototypeNavHome")}
+              </Link>
+            </section>
+          ) : launch ? (
             <DemoLaunch
               signedIn={Boolean(accountId)}
               liveAi={liveAi}
-              canRehearse={
-                adminOwner === accountId || Boolean(profile?.profile?.synthetic)
-              }
+              canRehearse={canReview || Boolean(profile?.profile?.synthetic)}
             />
           ) : matching ? (
             <DemoMatch
@@ -391,8 +425,7 @@ export function DemoWorkspace({
               simulateFailure={
                 rehearsalTools &&
                 params.get("scenario") === "topup-failure" &&
-                (adminOwner === accountId ||
-                  Boolean(profile?.profile?.synthetic))
+                (canReview || Boolean(profile?.profile?.synthetic))
               }
               getReferenceHref={(reference, kind) =>
                 [

@@ -49,6 +49,12 @@ export const demoTrustReviews = pgTable(
       .$type<"pending" | "approved" | "dismissed">()
       .notNull()
       .default("pending"),
+    source: text().$type<"profile" | "message">(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    reviewerId: text("reviewer_id").references(() => authUsers.id, {
+      onDelete: "set null",
+    }),
+    note: text(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

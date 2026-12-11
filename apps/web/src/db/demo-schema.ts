@@ -10,6 +10,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { DemoOnboardingDraft } from "../contracts/demo-onboarding";
 import type { DemoProfileInput } from "../contracts/demo-profile";
 import { authUsers } from "./auth-schema";
 
@@ -140,3 +141,13 @@ export const demoEvents = pgTable(
     index("demo_events_dataset_time").on(table.dataset, table.occurredAt),
   ],
 );
+
+export const demoOnboardingDrafts = pgTable("demo_onboarding_drafts", {
+  accountId: text("account_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  details: jsonb("details").$type<DemoOnboardingDraft>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});

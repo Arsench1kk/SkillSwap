@@ -157,11 +157,15 @@ export function StudioSkills({
   rows,
   onChange,
   addRowKey,
+  heading,
+  emptyLabel,
 }: {
   kind: "teach" | "learn";
   rows: Row<Skill>[];
   onChange: (rows: Row<Skill>[]) => void;
   addRowKey: () => string;
+  heading?: string;
+  emptyLabel?: string;
 }) {
   const { language, translate: t } = useLanguage();
   const copy = studioCopy[language];
@@ -254,7 +258,7 @@ export function StudioSkills({
     <section className={styles.editGroup} aria-labelledby={title}>
       <div className={styles.sectionTop}>
         <h3 id={title}>
-          {t(teaching ? "demoLandingTeaches" : "demoLandingLearns")}
+          {heading ?? t(teaching ? "demoLandingTeaches" : "demoLandingLearns")}
         </h3>
         {rows.length < 5 && (
           <button
@@ -268,6 +272,7 @@ export function StudioSkills({
           </button>
         )}
       </div>
+      {!rows.length && emptyLabel && <p>{emptyLabel}</p>}
       <ul className={styles.skillList}>
         {rows.map((row) => (
           <li key={row.rowKey} className={styles.skillEntry}>

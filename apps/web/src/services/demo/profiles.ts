@@ -8,6 +8,7 @@ import {
   type DemoPublicProfile,
 } from "@/src/contracts/demo-profile";
 import { db } from "@/src/db/client";
+import { containsContactData } from "@/src/domain/events";
 import { demoReviews } from "@/src/db/demo-communications-schema";
 import { demoTrustReviews } from "@/src/db/demo-polish-schema";
 import { classifyDemoDiscipline } from "./categories";
@@ -64,27 +65,61 @@ export async function getDemoProfile(accountId: string) {
   return row ? toProfile(row) : null;
 }
 
+export function demoProfileHasContactData(profile: DemoProfileInput): boolean {
+  return [
+    profile.displayName,
+    profile.university,
+    profile.bio,
+    ...profile.teachSkills.map(({ name }) => name),
+    ...profile.learnSkills.map(({ name }) => name),
+    ...(profile.portfolio ?? []).flatMap(({ title, description, skill }) => [
+      title,
+      description ?? "",
+      skill ?? "",
+    ]),
+  ].some(containsContactData);
+}
+
 export function writeDemoProfile(accountId: string, input: DemoProfileInput) {
+  return db.transaction((tx) => persistDemoProfile(tx, accountId, input));
+}
+
+export async function persistDemoProfile(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  accountId: string,
+  input: DemoProfileInput,
+  mode: "upsert" | "create" = "upsert",
+) {
   const { visible, ...details } = input;
-  return db.transaction(async (tx) => {
-    const updatedAt = new Date();
-    const [profile] = await tx
-      .insert(demoProfiles)
-      .values({ accountId, details, visible, updatedAt })
-      .onConflictDoUpdate({
-        target: demoProfiles.accountId,
-        set: { details, visible, updatedAt },
-      })
-      .returning(profileColumns);
+  const updatedAt = new Date();
+  const insert = tx
+    .insert(demoProfiles)
+    .values({ accountId, details, visible, updatedAt });
+  const [created] = await (
+    mode === "create"
+      ? insert.onConflictDoNothing({ target: demoProfiles.accountId })
+      : insert.onConflictDoUpdate({
+          target: demoProfiles.accountId,
+          set: { details, visible, updatedAt },
+        })
+  ).returning(profileColumns);
+  if (created) {
     await recordDemoEvent(
       tx,
       "onboarding_completed",
-      profile.id,
+      created.id,
       {},
-      `onboarding:${profile.id}`,
+      `onboarding:${created.id}`,
     );
-    return toProfile(profile);
-  });
+    return toProfile(created);
+  }
+
+  const [existing] = await tx
+    .select(profileColumns)
+    .from(demoProfiles)
+    .where(eq(demoProfiles.accountId, accountId));
+  if (!existing) throw new Error("Profile was not persisted");
+  return toProfile(existing);
 }
 
 export async function listDemoProfiles(

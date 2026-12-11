@@ -197,6 +197,13 @@
       "when": 1797008919078,
       "tag": "0027_product_demo_notification_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797014375362,
+      "tag": "0028_product_demo_first_connection_and_trust",
+      "breakpoints": true
     }
   ]
 }

@@ -220,7 +220,10 @@ export function DemoBoard({
     object: BoardObject;
     text: string;
   }>();
-  const [failedEdit, setFailedEdit] = useState<BoardChange[]>();
+  const [failedEdit, setFailedEdit] = useState<{
+    changes: BoardChange[];
+    direction?: "undo" | "redo";
+  }>();
   const contacts = useRef(new Map<number, Point>());
   const pinch = useRef<{ fingers: Point[]; view: View } | undefined>(undefined);
   const panPointer = useRef<number | undefined>(undefined);
@@ -256,8 +259,9 @@ export function DemoBoard({
         ) {
           current.current = value;
           setSnapshot(value);
+          if (!value.editable) setFailedEdit(undefined);
           setStatus((previous) =>
-            previous === "conflict" ? previous : "saved",
+            value.editable && previous === "conflict" ? previous : "saved",
           );
         }
       } catch {
@@ -283,7 +287,7 @@ export function DemoBoard({
     };
   }, [read]);
 
-  async function write(changes: BoardChange[]) {
+  async function write(changes: BoardChange[], direction?: "undo" | "redo") {
     if (!current.current?.editable || request.current) return;
     request.current = true;
     generation.current++;
@@ -302,7 +306,7 @@ export function DemoBoard({
       setStatus(response.ok ? "saved" : "conflict");
       return response.ok ? value : undefined;
     } catch {
-      setFailedEdit(changes);
+      setFailedEdit({ changes, direction });
       setStatus("failed");
     } finally {
       request.current = false;
@@ -334,6 +338,7 @@ export function DemoBoard({
           ?.version !== change.version,
     );
     if (changed) {
+      setFailedEdit(undefined);
       setStatus("conflict");
       return;
     }
@@ -343,6 +348,7 @@ export function DemoBoard({
         version: row.version,
         object: direction === "undo" ? row.before : row.after,
       })),
+      direction,
     );
     if (!updated) return;
     const reroute = last.map((row) => ({
@@ -371,6 +377,12 @@ export function DemoBoard({
       return remaining;
     });
     target((previous) => [...previous, reroute]);
+  }
+
+  function retry() {
+    if (!failedEdit) return void read();
+    if (failedEdit.direction) return void history(failedEdit.direction);
+    void edit(failedEdit.changes);
   }
 
   async function remove(entry: BoardEntry) {
@@ -1062,11 +1074,7 @@ export function DemoBoard({
               : copy[status === "loading" ? "connecting" : status]}
           </p>
           {(failedEdit || status === "failed") && (
-            <BoardControl
-              label={copy.retry}
-              icon={Redo2}
-              onClick={() => (failedEdit ? void edit(failedEdit) : void read())}
-            />
+            <BoardControl label={copy.retry} icon={Redo2} onClick={retry} />
           )}
         </div>
       </header>
@@ -1460,7 +1468,7 @@ export function DemoBoard({
                 type="button"
                 className={workspace.primary}
                 onClick={() =>
-                  void edit(failedEdit).then((saved) => {
+                  void edit(failedEdit.changes).then((saved) => {
                     if (saved) textDialog.current?.close();
                   })
                 }

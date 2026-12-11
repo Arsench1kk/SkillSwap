@@ -1,5 +1,6 @@
 .layout {
-  --study-canvas-height: max(22rem, calc(100dvh - 18rem));
+  --room-board-chrome: 18rem;
+  --study-canvas-height: max(22rem, calc(100dvh - var(--room-board-chrome)));
   display: grid;
   gap: var(--space-3);
   min-width: 0;
@@ -426,7 +427,7 @@
 }
 
 .layout[data-study-focus="true"] {
-  --study-canvas-height: max(21rem, calc(100dvh - 12rem));
+  --room-board-chrome: 12rem;
 }
 
 .guide {
@@ -766,25 +767,24 @@
 
 @media (width < 768px) {
   .layout {
+    --room-board-chrome: calc(29rem + var(--space-2));
     --study-canvas-height: max(
-      16rem,
-      calc(100dvh - 18rem - env(safe-area-inset-bottom))
+      15rem,
+      calc(100dvh - var(--room-board-chrome) - env(safe-area-inset-bottom))
     );
     gap: var(--space-2);
   }
 
+  .layout:not(:has(.primaryAction)) {
+    --room-board-chrome: calc(26rem + var(--space-2));
+  }
+
   .layout[data-study-focus="true"] {
-    --study-canvas-height: max(
-      18rem,
-      calc(100dvh - 13rem - env(safe-area-inset-bottom))
-    );
+    --room-board-chrome: calc(21rem + var(--space-2));
   }
 
   .layout[data-study-focus="true"]:not(:has(.primaryAction)) {
-    --study-canvas-height: max(
-      18rem,
-      calc(100dvh - 10rem - env(safe-area-inset-bottom))
-    );
+    --room-board-chrome: calc(18rem + var(--space-2));
   }
 }
 

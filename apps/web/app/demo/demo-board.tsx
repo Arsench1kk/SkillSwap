@@ -164,6 +164,31 @@ function resizeObject(
   };
 }
 
+function BoardControl({
+  label,
+  icon: Icon,
+  onClick,
+  disabled = false,
+}: {
+  label: string;
+  icon: typeof Plus;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      className={style.icon}
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      <Icon size={18} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function DemoBoard({
   reference,
   proposal,
@@ -187,6 +212,7 @@ export function DemoBoard({
   const [selected, setSelected] = useState<string>();
   const [view, setView] = useState(base);
   const [draft, setDraft] = useState<BoardObject>();
+  const [draftId, setDraftId] = useState<string>();
   const [inspecting, setInspecting] = useState(false);
   const [editing, setEditing] = useState<{
     id: string;
@@ -243,12 +269,16 @@ export function DemoBoard({
 
   useEffect(() => {
     const controller = new AbortController();
-    void read(controller.signal);
+    const initialRead = window.setTimeout(
+      () => void read(controller.signal),
+      0,
+    );
     const timer = window.setInterval(() => {
       if (!document.hidden && !drag.current) void read(controller.signal);
     }, 1000);
     return () => {
       controller.abort();
+      window.clearTimeout(initialRead);
       window.clearInterval(timer);
     };
   }, [read]);
@@ -465,6 +495,7 @@ export function DemoBoard({
           pinch.current = { fingers: [...contacts.current.values()], view };
         drag.current = null;
         setDraft(undefined);
+        setDraftId(undefined);
         panPointer.current = undefined;
         return;
       }
@@ -587,6 +618,7 @@ export function DemoBoard({
         height: dimension(Math.abs(dy)),
       };
     }
+    setDraftId(moving.original?.id);
     setDraft(moving.draft);
   }
 
@@ -601,6 +633,7 @@ export function DemoBoard({
     const moving = drag.current;
     drag.current = null;
     setDraft(undefined);
+    setDraftId(undefined);
     if (cancel || !moving?.draft) return;
     const object = moving.draft;
     if (moving.original) {
@@ -999,26 +1032,6 @@ export function DemoBoard({
     if (await edit([{ id, version: 0, object }])) setSelected(id);
   }
 
-  function renderControl(
-    label: string,
-    Icon: typeof Plus,
-    run: () => void,
-    disabled = false,
-  ) {
-    return (
-      <button
-        className={style.icon}
-        type="button"
-        aria-label={label}
-        title={label}
-        onClick={run}
-        disabled={disabled}
-      >
-        <Icon size={18} aria-hidden="true" />
-      </button>
-    );
-  }
-
   const templateShapes =
     tool === "ellipse" || tool === "rectangle" || tool === "arrow";
   const shapeIcon = templateShapes ? icons[tools.indexOf(tool)] : Shapes;
@@ -1048,10 +1061,13 @@ export function DemoBoard({
               ? copy.queued
               : copy[status === "loading" ? "connecting" : status]}
           </p>
-          {(failedEdit || status === "failed") &&
-            renderControl(copy.retry, Redo2, () =>
-              failedEdit ? void edit(failedEdit) : void read(),
-            )}
+          {(failedEdit || status === "failed") && (
+            <BoardControl
+              label={copy.retry}
+              icon={Redo2}
+              onClick={() => (failedEdit ? void edit(failedEdit) : void read())}
+            />
+          )}
         </div>
       </header>
 
@@ -1151,18 +1167,18 @@ export function DemoBoard({
           </details>
           <span className={style.separator} />
           <div className={`${style.history} ${style.desktopOnly}`}>
-            {renderControl(
-              copy.undo,
-              Undo2,
-              () => void history("undo"),
-              !past.length || !ready,
-            )}
-            {renderControl(
-              copy.redo,
-              Redo2,
-              () => void history("redo"),
-              !future.length || !ready,
-            )}
+            <BoardControl
+              label={copy.undo}
+              icon={Undo2}
+              onClick={() => void history("undo")}
+              disabled={!past.length || !ready}
+            />
+            <BoardControl
+              label={copy.redo}
+              icon={Redo2}
+              onClick={() => void history("redo")}
+              disabled={!future.length || !ready}
+            />
           </div>
           <button
             type="button"
@@ -1237,17 +1253,28 @@ export function DemoBoard({
             <>
               <b>{copy.tools[tools.indexOf(active!.object!.kind)]}</b>
               {active!.object!.kind !== "pen" &&
-                active!.object!.kind !== "arrow" &&
-                renderControl(copy.changeText, Type, () => beginText(active!))}
-              {renderControl(
-                copy.duplicate,
-                CopyPlus,
-                () => void duplicate(active!),
-              )}
-              {renderControl(copy.locate, Crosshair, () =>
-                centerSelection(active!.object!),
-              )}
-              {renderControl(copy.delete, Trash2, () => void remove(active!))}
+                active!.object!.kind !== "arrow" && (
+                  <BoardControl
+                    label={copy.changeText}
+                    icon={Type}
+                    onClick={() => beginText(active!)}
+                  />
+                )}
+              <BoardControl
+                label={copy.duplicate}
+                icon={CopyPlus}
+                onClick={() => void duplicate(active!)}
+              />
+              <BoardControl
+                label={copy.locate}
+                icon={Crosshair}
+                onClick={() => centerSelection(active!.object!)}
+              />
+              <BoardControl
+                label={copy.delete}
+                icon={Trash2}
+                onClick={() => void remove(active!)}
+              />
             </>
           ) : null}
           {inspecting && (
@@ -1318,20 +1345,26 @@ export function DemoBoard({
             >
               {objects.map((row) =>
                 paint(
-                  drag.current?.original?.id === row.id && draft
-                    ? draft
-                    : row.object!,
+                  draftId === row.id && draft ? draft : row.object!,
                   row.id,
                 ),
               )}
-              {draft && !drag.current?.original && paint(draft)}
+              {draft && !draftId && paint(draft)}
             </g>
           </svg>
           <div className={style.zoom}>
-            {renderControl(copy.minus, Minus, () => panZoom(0.8))}
+            <BoardControl
+              label={copy.minus}
+              icon={Minus}
+              onClick={() => panZoom(0.8)}
+            />
             <span>{Math.round(view.scale * 100)}%</span>
-            {renderControl(copy.plus, Plus, () => panZoom(1.25))}
-            {renderControl(copy.fit, Expand, fit)}
+            <BoardControl
+              label={copy.plus}
+              icon={Plus}
+              onClick={() => panZoom(1.25)}
+            />
+            <BoardControl label={copy.fit} icon={Expand} onClick={fit} />
           </div>
         </div>
       </div>
@@ -1344,7 +1377,11 @@ export function DemoBoard({
       >
         <div className={style.dialogHeader}>
           <h3>{copy.more}</h3>
-          {renderControl(copy.dismiss, X, () => gallery.current?.close())}
+          <BoardControl
+            label={copy.dismiss}
+            icon={X}
+            onClick={() => gallery.current?.close()}
+          />
         </div>
         <p>{copy.templateHelp}</p>
         <div className={style.gallery}>
@@ -1398,7 +1435,11 @@ export function DemoBoard({
       >
         <div className={style.dialogHeader}>
           <h3>{copy.changeText}</h3>
-          {renderControl(copy.dismiss, X, () => textDialog.current?.close())}
+          <BoardControl
+            label={copy.dismiss}
+            icon={X}
+            onClick={() => textDialog.current?.close()}
+          />
         </div>
         {editing && (
           <form className={style.textForm} onSubmit={updateText}>
@@ -1446,7 +1487,11 @@ export function DemoBoard({
       >
         <div className={style.dialogHeader}>
           <h3>{copy.precision}</h3>
-          {renderControl(copy.dismiss, X, () => precision.current?.close())}
+          <BoardControl
+            label={copy.dismiss}
+            icon={X}
+            onClick={() => precision.current?.close()}
+          />
         </div>
         {active?.object && (
           <form

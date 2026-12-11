@@ -793,3 +793,20 @@
     animation: none;
   }
 }
+
+@media (width < 768px) {
+  .layout[data-study-tool="board"] {
+    --study-canvas-height: max(
+      11rem,
+      calc(
+        100dvh - var(--room-board-chrome) - 2rem - env(safe-area-inset-bottom)
+      )
+    );
+  }
+  .layout[data-study-tool="board"]:has(
+      dialog:modal input:focus,
+      dialog:modal textarea:focus
+    ) {
+    --study-canvas-height: 11rem;
+  }
+}

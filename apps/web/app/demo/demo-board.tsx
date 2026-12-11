@@ -1,5 +1,6 @@
 "use client";
 
+import { UnsavedGuard } from "./use-unsaved-guard";
 import {
   useCallback,
   useEffect,
@@ -224,6 +225,13 @@ export function DemoBoard({
     changes: BoardChange[];
     direction?: "undo" | "redo";
   }>();
+  const unsaved = status === "saving" || Boolean(failedEdit);
+  const leaveCopy = {
+    en: "A board change has not been saved. Leave without saving?",
+    ru: "Изменение на доске не сохранено. Выйти без сохранения?",
+    kk: "Тақтадағы өзгеріс сақталмады. Сақтамай шығу керек пе?",
+  }[language];
+
   const contacts = useRef(new Map<number, Point>());
   const pinch = useRef<{ fingers: Point[]; view: View } | undefined>(undefined);
   const panPointer = useRef<number | undefined>(undefined);
@@ -1056,6 +1064,7 @@ export function DemoBoard({
       data-skill-board=""
       data-read-only={snapshot && !snapshot.editable ? "true" : undefined}
     >
+      <UnsavedGuard dirty={unsaved} warning={leaveCopy} />
       <header className={style.heading}>
         <div className={style.boardTitle}>
           <h2 id="demo-board-title">{copy.title}</h2>

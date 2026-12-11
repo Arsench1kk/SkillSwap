@@ -180,6 +180,33 @@ test("offline semantic matching and the assistant work on mobile without a provi
   );
   await page.getByRole("button", { name: "Find matches", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Aisha Demo" })).toBeVisible();
+  const refine = page.getByLabel("Refine your search", { exact: true });
+  const update = page.getByRole("button", {
+    name: "Update matches",
+    exact: true,
+  });
+  const aisha = page.getByRole("heading", { name: "Aisha Demo", exact: true });
+  await refine.fill("I can only meet in the morning.");
+  await update.click();
+  await expect(aisha).toHaveCount(0);
+  await refine.fill("I prefer a swap.");
+  await update.click();
+  await expect(
+    page.getByText("I prefer a swap.", { exact: true }),
+  ).toBeVisible();
+  await expect(aisha).toHaveCount(0);
+  await refine.fill("Evenings work for me now.");
+  await update.click();
+  await expect(aisha).toBeVisible();
+  const invalidHistory = await page.request.post("/api/demo/match", {
+    data: {
+      goal: "Learn Figma",
+      mode: "local",
+      clarification: "I prefer a swap.",
+      clarifications: ["Contact demo@example.test"],
+    },
+  });
+  expect(invalidHistory.status()).toBe(400);
   await page.getByRole("button", { name: "Edit skill" }).click();
   await expect(page.getByLabel("Skill to look for (optional)")).toBeFocused();
   const failure = await page.request.post("/api/demo/match", {

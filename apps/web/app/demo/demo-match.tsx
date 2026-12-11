@@ -5,14 +5,16 @@ import {
   ArrowUp,
   Bookmark,
   CalendarDays,
+  Pencil,
   Check,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type {
-  DemoMatchCandidate,
-  DemoMatchResult,
+import {
+  maxPriorMatchClarifications,
+  type DemoMatchCandidate,
+  type DemoMatchResult,
 } from "@/src/contracts/demo-match";
 import type { Locale } from "@/src/i18n/config";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
@@ -21,6 +23,7 @@ import {
   ArtPortrait,
   ExchangeDirection,
   KoiMotion,
+  OpenPages,
   SkillChip,
 } from "./demo-art";
 import { aiArt, type AiArtKey } from "./demo-match-art-copy";
@@ -29,16 +32,15 @@ import workspace from "./demo-workspace.module.css";
 import styles from "./demo-match.module.css";
 
 type Format = "all" | DemoMatchCandidate["kind"];
-type State =
-  | { status: "idle" | "loading" | "profile" | "auth" | "invalid" | "error" }
-  | { status: "ready"; result: DemoMatchResult };
+type SearchStatus =
+  "idle" | "loading" | "profile" | "auth" | "invalid" | "error";
 type Viewer = { id: string; name: string; synthetic?: boolean };
 type SavedMatch = {
   viewer: string;
   entry: string;
   goal: string;
   skill: string;
-  clarification: string;
+  turns: string[];
   result: DemoMatchResult;
 };
 let lastMatch: SavedMatch | undefined;
@@ -82,20 +84,19 @@ export function DemoMatch({
   const [skill, setSkill] = useState(
     previous?.skill ?? initialSkill.slice(0, 50),
   );
-  const [clarification, setClarification] = useState(
-    previous?.clarification ?? "",
-  );
+  const [clarification, setClarification] = useState("");
+  const [turns, setTurns] = useState(previous?.turns ?? []);
   const [format, setFormat] = useState<Format>("all");
-  const [state, setState] = useState<State>(
-    previous
-      ? { status: "ready", result: previous.result }
-      : { status: "idle" },
-  );
+  const [result, setResult] = useState(previous?.result);
+  const [status, setStatus] = useState<SearchStatus>("idle");
+  const [editing, setEditing] = useState(!previous);
   const [showSkill, setShowSkill] = useState(Boolean(initialSkill));
   const request = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const skillInput = useRef<HTMLInputElement>(null);
-  const pending = state.status === "loading";
+  const refineInput = useRef<HTMLInputElement>(null);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const pending = status === "loading";
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -105,13 +106,12 @@ export function DemoMatch({
     const cleanSkill = skill.trim();
     const clause = nextClarification?.trim() || undefined;
     if (cleanGoal.length < 2 || (clause !== undefined && clause.length < 2)) {
-      setState({ status: "invalid" });
+      setStatus("invalid");
       return;
     }
     const controller = new AbortController();
     request.current = controller;
-    setState({ status: "loading" });
-    setFormat("all");
+    setStatus("loading");
     try {
       const response = await fetch("/api/demo/match", {
         method: "POST",
@@ -122,11 +122,16 @@ export function DemoMatch({
           mode: configured ? "live" : "local",
           locale: language,
           ...(cleanSkill && { skill: cleanSkill }),
-          ...(clause && { clarification: clause }),
+          ...(clause && {
+            clarification: clause,
+            ...(turns.length > 0 && {
+              clarifications: turns.slice(-maxPriorMatchClarifications),
+            }),
+          }),
         }),
       });
       if (!response.ok) {
-        const status =
+        const failure =
           response.status === 409
             ? "profile"
             : response.status === 401
@@ -134,32 +139,63 @@ export function DemoMatch({
               : response.status === 400
                 ? "invalid"
                 : "error";
-        if (!controller.signal.aborted) setState({ status });
+        if (!controller.signal.aborted) setStatus(failure);
         return;
       }
-      const result: DemoMatchResult = await response.json();
+      const nextResult: DemoMatchResult = await response.json();
       if (controller.signal.aborted) return;
+      const nextTurns = clause
+        ? [...turns.slice(-maxPriorMatchClarifications), clause]
+        : [];
       if (viewer) {
         lastMatch = {
           viewer: viewer.id,
           entry: initialSkill,
           goal: cleanGoal,
           skill: cleanSkill,
-          clarification: clause ?? "",
-          result,
+          turns: nextTurns,
+          result: nextResult,
         };
       }
-      setState({ status: "ready", result });
+      setFormat("all");
+      setGoal(cleanGoal);
+      setTurns(nextTurns);
+      setResult(nextResult);
+      setClarification("");
+      setEditing(false);
+      setStatus("idle");
+      requestAnimationFrame(() => resultsHeading.current?.focus());
     } catch {
-      if (!controller.signal.aborted) setState({ status: "error" });
+      if (!controller.signal.aborted) setStatus("error");
     } finally {
       if (request.current === controller) request.current = null;
     }
   }
 
+  function cancelSearch() {
+    request.current?.abort();
+    request.current = null;
+    setStatus("idle");
+    requestAnimationFrame(() =>
+      (editing ? input : refineInput).current?.focus(),
+    );
+  }
+
+  function editGoal(selectedSkill?: string) {
+    if (selectedSkill) {
+      setSkill(selectedSkill);
+      setShowSkill(true);
+    }
+    setEditing(true);
+    setStatus("idle");
+    requestAnimationFrame(() =>
+      (selectedSkill ? skillInput : input).current?.focus(),
+    );
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void search(clarification);
+    void search();
   }
 
   const examples = [
@@ -169,107 +205,180 @@ export function DemoMatch({
   ] as const;
 
   return (
-    <section className={styles.studio} aria-labelledby="demo-match-title">
+    <section
+      className={styles.studio}
+      aria-labelledby="demo-match-title"
+      data-compact={!editing}
+    >
       <header className={styles.artHeader}>
-        <KoiMotion pending={pending} />
-        <div>
+        <div className={styles.intro}>
           <h1 id="demo-match-title">{a("title")}</h1>
-          <p>{a("subtitle")}</p>
+          {editing && <p>{a("subtitle")}</p>}
+        </div>
+        <div className={styles.water}>
+          <KoiMotion
+            pending={pending}
+            found={Boolean(result?.candidates.length)}
+          />
         </div>
       </header>
-      <form className={styles.studioForm} onSubmit={submit} aria-busy={pending}>
-        <div className={styles.composer}>
-          <label htmlFor="demo-match-goal">{t("demoMatchGoal")}</label>
-          <textarea
-            id="demo-match-goal"
-            ref={input}
-            rows={2}
-            minLength={2}
-            maxLength={240}
-            required
-            disabled={pending}
-            placeholder={a("prompt")}
-            value={goal}
-            onChange={(event) => {
-              setGoal(event.target.value);
-              setClarification("");
-            }}
-          />
-          <button
-            type="submit"
-            className={styles.send}
-            disabled={pending}
-            aria-label={t("demoMatchSubmit")}
-          >
-            <ArrowUp aria-hidden="true" size={22} />
-          </button>
-        </div>
-        {showSkill && (
-          <label className={styles.manualSkill}>
-            {t("demoMatchSkill")}
-            <input
-              ref={skillInput}
-              value={skill}
-              maxLength={50}
+      {editing ? (
+        <form
+          className={styles.studioForm}
+          onSubmit={submit}
+          aria-busy={pending}
+        >
+          <div className={styles.composer}>
+            <label htmlFor="demo-match-goal">{t("demoMatchGoal")}</label>
+            <textarea
+              id="demo-match-goal"
+              ref={input}
+              rows={2}
+              minLength={2}
+              maxLength={240}
+              required
               disabled={pending}
-              onChange={(event) => setSkill(event.target.value)}
+              placeholder={a("prompt")}
+              value={goal}
+              onChange={(event) => setGoal(event.target.value)}
             />
-          </label>
-        )}
-        <div className={styles.exampleRow}>
-          {examples.map(([label, prompt]) => (
             <button
-              type="button"
+              type="submit"
+              className={styles.send}
               disabled={pending}
-              key={label}
-              onClick={() => {
-                setGoal(a(prompt));
-                setSkill("");
-                setClarification("");
-                input.current?.focus();
-              }}
+              aria-label={t("demoMatchSubmit")}
             >
-              <Sparkles aria-hidden="true" size={16} /> {a(label)}
-            </button>
-          ))}
-        </div>
-        <p className={styles.provider}>
-          {configured ? a("provider") : t("demoAiDemo")}
-        </p>
-        {pending && (
-          <div className={styles.loadingRow}>
-            <p role="status">{t("demoMatchPending")}</p>
-            <button
-              type="button"
-              className={workspace.secondary}
-              onClick={() => {
-                request.current?.abort();
-                request.current = null;
-                setState({ status: "idle" });
-                requestAnimationFrame(() => input.current?.focus());
-              }}
-            >
-              {t("demoAiCancel")}
+              <ArrowUp aria-hidden="true" size={22} />
             </button>
           </div>
-        )}
-      </form>
+          {showSkill && (
+            <label className={styles.manualSkill}>
+              {t("demoMatchSkill")}
+              <input
+                ref={skillInput}
+                value={skill}
+                maxLength={50}
+                disabled={pending}
+                onChange={(event) => setSkill(event.target.value)}
+              />
+            </label>
+          )}
+          <div className={styles.exampleRow}>
+            {examples.map(([label, prompt]) => (
+              <button
+                type="button"
+                disabled={pending}
+                key={label}
+                onClick={() => {
+                  setGoal(a(prompt));
+                  setSkill("");
+                  input.current?.focus();
+                }}
+              >
+                <Sparkles aria-hidden="true" size={16} /> {a(label)}
+              </button>
+            ))}
+          </div>
+          <p className={styles.provider}>
+            {configured ? a("provider") : t("demoAiDemo")}
+          </p>
+        </form>
+      ) : (
+        <section className={styles.conversation} aria-label={a("conversation")}>
+          <div className={styles.goalLine}>
+            <div>
+              <span>{t("demoMatchGoal")}</span>
+              <p>{goal}</p>
+            </div>
+            <button
+              type="button"
+              className={styles.quiet}
+              onClick={() => editGoal()}
+              disabled={pending}
+              aria-label={a("editGoal")}
+              title={a("editGoal")}
+            >
+              <Pencil size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {turns.length > 1 && (
+            <details className={styles.previousTurns}>
+              <summary>{a("earlierRefinements")}</summary>
+              <ol>
+                {turns.slice(0, -1).map((turn, index) => (
+                  <li key={index}>{turn}</li>
+                ))}
+              </ol>
+            </details>
+          )}
+          {turns.length > 0 && (
+            <div className={styles.latestTurn}>
+              <span>{a("latestRefinement")}</span>
+              <p>{turns.at(-1)}</p>
+            </div>
+          )}
+          <form
+            className={styles.refinement}
+            aria-busy={pending}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void search(clarification);
+            }}
+          >
+            <label htmlFor="match-refinement">{a("refine")}</label>
+            <div>
+              <input
+                id="match-refinement"
+                ref={refineInput}
+                value={clarification}
+                maxLength={160}
+                minLength={2}
+                required
+                disabled={pending}
+                placeholder={a("refinePrompt")}
+                onChange={(event) => setClarification(event.target.value)}
+              />
+              <button
+                className={workspace.secondary}
+                type="submit"
+                disabled={pending}
+              >
+                <ArrowUp size={18} aria-hidden="true" />
+                {a("apply")}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
-      {state.status === "invalid" && (
+      {pending && (
+        <div className={styles.loadingRow}>
+          <p role="status">{t("demoMatchPending")}</p>
+          <button
+            type="button"
+            className={workspace.secondary}
+            onClick={cancelSearch}
+          >
+            {t("demoAiCancel")}
+          </button>
+        </div>
+      )}
+
+      {status === "invalid" && (
         <p className={styles.error} role="alert">
           {t("demoMatchInvalid")}
         </p>
       )}
-      {state.status === "error" && (
+      {status === "error" && (
         <p className={styles.error} role="alert">
-          {t("demoMatchError")}
+          {editing ? t("demoMatchError") : a("refinementError")}
         </p>
       )}
-      {(state.status === "profile" || state.status === "auth") && (
+      {(status === "profile" || status === "auth") && (
         <div className={styles.empty}>
           <p role="alert">
             {t(
-              state.status === "profile"
+              status === "profile"
                 ? "demoMatchProfileRequired"
                 : "demoMatchSignInRequired",
             )}
@@ -277,13 +386,11 @@ export function DemoMatch({
           <Link
             className={workspace.primary}
             href={
-              state.status === "profile"
-                ? "/demo?view=profile"
-                : "/login?entry=demo"
+              status === "profile" ? "/demo?view=profile" : "/login?entry=demo"
             }
           >
             {t(
-              state.status === "profile"
+              status === "profile"
                 ? "demoWorkspaceStartProfile"
                 : "onboardingLogIn",
             )}
@@ -291,58 +398,49 @@ export function DemoMatch({
         </div>
       )}
 
-      {state.status === "ready" && (
-        <MatchResults
-          result={state.result}
-          format={format}
-          onFormat={setFormat}
-          viewer={viewer}
-          entry={initialSkill}
-          language={language}
-          clarification={clarification}
-          onClarification={setClarification}
-          onRefine={() => void search(clarification)}
-          onEdit={(selected) => {
-            setSkill(selected);
-            setShowSkill(true);
-            requestAnimationFrame(() => skillInput.current?.focus());
-          }}
-        />
-      )}
+      {!editing &&
+        result &&
+        !pending &&
+        status !== "profile" &&
+        status !== "auth" && (
+          <MatchResults
+            result={result}
+            heading={resultsHeading}
+            format={format}
+            onFormat={setFormat}
+            viewer={viewer}
+            entry={initialSkill}
+            language={language}
+            onEdit={editGoal}
+          />
+        )}
     </section>
   );
 }
 
 function MatchResults({
   result,
+  heading,
   format,
   onFormat,
   onEdit,
-  onRefine,
-  clarification,
-  onClarification,
   viewer,
   entry,
   language,
 }: {
   result: DemoMatchResult;
+  heading: React.RefObject<HTMLHeadingElement | null>;
   format: Format;
   onFormat: (format: Format) => void;
   onEdit: (skill: string) => void;
-  onRefine: () => void;
-  clarification: string;
-  onClarification: (text: string) => void;
   viewer?: Viewer;
   entry: string;
   language: Locale;
 }) {
   const t = useTranslations();
-  const a = getArt(language);
   const shown = result.candidates.filter(
     (candidate) => format === "all" || candidate.kind === format,
   );
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
 
   return (
     <section className={styles.results} aria-labelledby="demo-match-results">
@@ -370,29 +468,6 @@ function MatchResults({
         )}
         {result.intent && <p>{result.intent.focus}</p>}
       </header>
-      <form
-        className={styles.refinement}
-        onSubmit={(event) => {
-          event.preventDefault();
-          onRefine();
-        }}
-      >
-        <label htmlFor="match-refinement">{a("refine")}</label>
-        <div>
-          <input
-            id="match-refinement"
-            value={clarification}
-            maxLength={160}
-            minLength={2}
-            required
-            placeholder={a("refinePrompt")}
-            onChange={(event) => onClarification(event.target.value)}
-          />
-          <button className={workspace.secondary} type="submit">
-            {a("apply")}
-          </button>
-        </div>
-      </form>
       {result.candidates.length > 0 && (
         <div
           className={styles.filterRow}
@@ -444,7 +519,7 @@ function MatchResults({
             <li
               className={styles.matchCard}
               data-featured={index === 0}
-              key={candidate.id}
+              key={`${result.id}-${candidate.id}`}
             >
               <MatchCard
                 candidate={candidate}
@@ -549,41 +624,53 @@ function MatchCard({
           </button>
         )}
       </header>
-      <div className={styles.pages}>
-        <div className={styles.pagePerson}>
-          <ArtPortrait
-            name={candidate.name}
-            synthetic={candidate.synthetic && candidate.bookable}
-            size={featured ? "lg" : "sm"}
-          />
-          <h3>{candidate.name}</h3>
-          <span>{t("demoWorkspaceYouLearn")}</span>
-          <SkillChip skill={candidate.learn} tone="offer" />
-        </div>
-        {viewer && (
-          <>
-            <ExchangeDirection className={styles.swap} />
+      {featured && viewer ? (
+        <OpenPages className={styles.pairStage}>
+          <div className={styles.pages}>
             <div className={styles.pagePerson}>
               <ArtPortrait
                 name={viewer.name}
                 synthetic={viewer.synthetic}
-                size={featured ? "lg" : "sm"}
+                size="lg"
               />
               <strong>{viewer.name}</strong>
               {candidate.teach ? (
                 <>
                   <span>{t("demoWorkspaceYouTeach")}</span>
-                  <SkillChip skill={candidate.teach} tone="learn" />
+                  <SkillChip skill={candidate.teach} tone="offer" />
                 </>
               ) : (
                 <span>{t("demoSessionYouLearn")}</span>
               )}
             </div>
-          </>
-        )}
-      </div>
+            <ExchangeDirection className={styles.swap} />
+            <div className={styles.pagePerson}>
+              <ArtPortrait
+                name={candidate.name}
+                synthetic={candidate.synthetic && candidate.bookable}
+                size="lg"
+              />
+              <h3>{candidate.name}</h3>
+              <span>{t("demoWorkspaceYouLearn")}</span>
+              <SkillChip skill={candidate.learn} tone="learn" />
+            </div>
+          </div>
+        </OpenPages>
+      ) : (
+        <div className={styles.candidateProfile}>
+          <ArtPortrait
+            name={candidate.name}
+            synthetic={candidate.synthetic && candidate.bookable}
+            size="sm"
+          />
+          <div>
+            <h3>{candidate.name}</h3>
+            <MatchDirections candidate={candidate} />
+          </div>
+        </div>
+      )}
       <div className={styles.reasons}>
-        <h4>{t("demoMatchWhy")}</h4>
+        {featured && <h4>{t("demoMatchWhy")}</h4>}
         <p>
           {t(
             candidate.teach ? "demoMatchExplainSwap" : "demoMatchExplainLesson",

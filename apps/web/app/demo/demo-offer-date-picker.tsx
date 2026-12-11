@@ -10,6 +10,7 @@ import {
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -18,11 +19,11 @@ import {
 } from "react";
 import { exchangeRules } from "@/src/contracts/demo-exchanges";
 import {
-  formatKazakhstanTime,
   kazakhstanLocalTimeToUtc,
   toKazakhstanDateInput,
 } from "@/src/domain/time";
 import { useLanguage } from "@/src/i18n/provider";
+import { formatOfferTime, offerCalendarLabels } from "./demo-offer-calendar";
 import { useExchangeCopy } from "./demo-exchange-copy";
 import { useOfferCopy } from "./demo-offer-copy";
 import styles from "./demo-offer.module.css";
@@ -33,6 +34,7 @@ const rangeMs = exchangeRules.fulfillmentHours * 3_600_000 - durationMs;
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 const dayAt = (key: string) => new Date(key + "T12:00:00Z");
 const dayKey = (time: number) => isoDay(new Date(time));
+const calendarNow = () => Date.now();
 
 export type DatePickerSlot = {
   local: string;
@@ -76,7 +78,7 @@ export function DemoDatePicker({
   const dialog = useRef<HTMLDialogElement>(null);
   const pendingFocus = useRef<string>(null);
   const [opened, setOpened] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(calendarNow);
   const { first, last } = calendarBounds(now);
   const lastMonth = last.slice(0, 7);
   const firstMonth = first.slice(0, 7);
@@ -86,25 +88,11 @@ export function DemoDatePicker({
   const [anchor, setAnchor] = useState<Position>();
   useEffect(() => {
     if (!opened) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    const timer = window.setInterval(() => setNow(calendarNow()), 30_000);
     return () => window.clearInterval(timer);
   }, [opened]);
   const valueTime = kazakhstanLocalTimeToUtc(value);
-  const dayFormat = new Intl.DateTimeFormat(language, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
-  const monthFormat = new Intl.DateTimeFormat(language, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-  const weekdayFormat = new Intl.DateTimeFormat(language, {
-    weekday: "narrow",
-    timeZone: "UTC",
-  });
+  const labels = useMemo(() => offerCalendarLabels(language), [language]);
   function available(date: string) {
     return (slots.get(date) ?? []).filter(
       ({ startsAt, exception }) =>
@@ -116,11 +104,8 @@ export function DemoDatePicker({
     );
   }
 
-  function showCalendar(event: MouseEvent<HTMLButtonElement>) {
-    const current =
-      event.timeStamp > 1e12
-        ? event.timeStamp
-        : performance.timeOrigin + event.timeStamp;
+  function showCalendar() {
+    const current = calendarNow();
     const bounds = calendarBounds(current);
     const saved = value.slice(0, 10);
     const next =
@@ -222,7 +207,7 @@ export function DemoDatePicker({
           <strong>{label}</strong>
           {valueTime ? (
             <time id={id + "-value"} dateTime={valueTime.toISOString()}>
-              {formatKazakhstanTime(valueTime, language)}
+              {formatOfferTime(valueTime, language)}
             </time>
           ) : (
             <span id={id + "-value"}>
@@ -265,7 +250,7 @@ export function DemoDatePicker({
           >
             <ChevronLeft size={18} aria-hidden />
           </button>
-          <strong aria-live="polite">{monthFormat.format(monthStart)}</strong>
+          <strong aria-live="polite">{labels.month(monthStart)}</strong>
           <button
             type="button"
             className={styles.iconButton}
@@ -283,7 +268,7 @@ export function DemoDatePicker({
         >
           {Array.from({ length: 7 }, (_, index) => (
             <span key={index} aria-hidden className={styles.weekday}>
-              {weekdayFormat.format(new Date(Date.UTC(2024, 0, index + 1, 12)))}
+              {labels.weekday(new Date(Date.UTC(2024, 0, index + 1, 12)))}
             </span>
           ))}
           {Array.from({ length: days }, (_, index) => {
@@ -309,8 +294,7 @@ export function DemoDatePicker({
                 aria-pressed={selectedDay === key}
                 aria-current={key === first ? "date" : undefined}
                 aria-label={
-                  dayFormat.format(date) +
-                  (key === first ? ", " + t("today") : "")
+                  labels.day(date) + (key === first ? ", " + t("today") : "")
                 }
                 style={
                   index === 0 ? { gridColumnStart: offset + 1 } : undefined
@@ -368,6 +352,12 @@ export function DemoDatePicker({
             </>
           )}
         </section>
+        <p className={styles.calendarLimit}>
+          {t("dateRange").replace(
+            "{days}",
+            String(exchangeRules.fulfillmentHours / 24),
+          )}
+        </p>
       </dialog>
     </div>
   );

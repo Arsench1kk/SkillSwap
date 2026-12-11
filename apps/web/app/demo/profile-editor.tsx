@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   demoDisciplines,
   demoProfileInput,
+  profileSkillKey,
   type DemoProfile,
   type DemoProfileInput,
 } from "@/src/contracts/demo-profile";
@@ -86,6 +87,12 @@ export function DemoProfileEditor({
       )
     : undefined;
   const [draft, setDraft] = useState(() => initialDraft(initialProfile));
+  const projectSkills = new Map(
+    [...draft.teachSkills, ...draft.learnSkills]
+      .map(({ name }) => name.trim())
+      .filter(Boolean)
+      .map((name) => [profileSkillKey(name), name]),
+  );
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [stepError, setStepError] = useState<
@@ -113,6 +120,18 @@ export function DemoProfileEditor({
     setStatus("idle");
   }
 
+  function updateProject(
+    rowKey: string,
+    changes: Partial<Omit<PortfolioDraft, "rowKey">>,
+  ) {
+    update(
+      "portfolio",
+      draft.portfolio.map((project) =>
+        project.rowKey === rowKey ? { ...project, ...changes } : project,
+      ),
+    );
+  }
+
   function addRowKey() {
     rowCount.current += 1;
     return `added-${rowCount.current}`;
@@ -137,8 +156,15 @@ export function DemoProfileEditor({
       return;
     }
     const portfolio = draft.portfolio
-      .map(({ title, url }) => ({ title: title.trim(), url: url.trim() }))
-      .filter(({ title, url }) => title || url);
+      .map(({ title, url, description, skill }) => ({
+        title: title.trim(),
+        url: url.trim(),
+        description: description?.trim() || undefined,
+        skill: skill ? projectSkills.get(profileSkillKey(skill)) : undefined,
+      }))
+      .filter(({ title, url, description, skill }) =>
+        Boolean(title || url || description || skill),
+      );
     if (
       step === 0 &&
       !demoProfileInput.shape.portfolio.safeParse(portfolio).success
@@ -399,16 +425,47 @@ export function DemoProfileEditor({
                           value={project.title}
                           maxLength={80}
                           onChange={(event) =>
-                            update(
-                              "portfolio",
-                              draft.portfolio.map((row) =>
-                                row.rowKey === project.rowKey
-                                  ? { ...row, title: event.target.value }
-                                  : row,
-                              ),
-                            )
+                            updateProject(project.rowKey, {
+                              title: event.target.value,
+                            })
                           }
                         />
+                      </label>
+                      <label className={styles.field}>
+                        {profileCopy.description}
+                        <textarea
+                          rows={2}
+                          value={project.description ?? ""}
+                          maxLength={200}
+                          onChange={(event) =>
+                            updateProject(project.rowKey, {
+                              description: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        {profileCopy.relatedSkill}
+                        <select
+                          value={
+                            project.skill &&
+                            projectSkills.has(profileSkillKey(project.skill))
+                              ? profileSkillKey(project.skill)
+                              : ""
+                          }
+                          onChange={(event) =>
+                            updateProject(project.rowKey, {
+                              skill: projectSkills.get(event.target.value),
+                            })
+                          }
+                        >
+                          <option value="">{profileCopy.noRelatedSkill}</option>
+                          {[...projectSkills].map(([key, skill]) => (
+                            <option key={key} value={key}>
+                              {skill}
+                            </option>
+                          ))}
+                        </select>
                       </label>
                       <label className={styles.field}>
                         {profileCopy.url}
@@ -418,14 +475,9 @@ export function DemoProfileEditor({
                           maxLength={240}
                           spellCheck={false}
                           onChange={(event) =>
-                            update(
-                              "portfolio",
-                              draft.portfolio.map((row) =>
-                                row.rowKey === project.rowKey
-                                  ? { ...row, url: event.target.value }
-                                  : row,
-                              ),
-                            )
+                            updateProject(project.rowKey, {
+                              url: event.target.value,
+                            })
                           }
                         />
                       </label>

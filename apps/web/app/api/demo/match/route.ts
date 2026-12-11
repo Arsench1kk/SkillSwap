@@ -27,7 +27,8 @@ export async function POST(request: Request) {
       !input.success ||
       !isSafeLearningText(input.data.goal) ||
       !isSafeLearningText(input.data.skill ?? "") ||
-      !isSafeLearningText(input.data.clarification ?? "")
+      !isSafeLearningText(input.data.clarification ?? "") ||
+      input.data.clarifications?.some((text) => !isSafeLearningText(text))
     )
       return demoJson({ error: "invalid_goal" }, 400);
     const profile = await getDemoProfile(session.authUserId);

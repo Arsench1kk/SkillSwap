@@ -28,8 +28,14 @@ export const demoDisciplines = [
 
 export type DemoDiscipline = (typeof demoDisciplines)[number];
 
+export function profileSkillKey(name: string) {
+  return name.trim().normalize("NFKC").toLowerCase();
+}
+
 const portfolioItem = z.strictObject({
   title: z.string().trim().min(1).max(80),
+  description: z.string().trim().min(1).max(200).optional(),
+  skill: z.string().trim().min(1).max(50).optional(),
   url: z
     .url({ protocol: /^https$/ })
     .max(240)
@@ -66,36 +72,50 @@ const window = z
   })
   .refine(({ start, end }) => start < end);
 
-export const demoProfileInput = z.strictObject({
-  displayName: z.string().trim().min(1).max(80),
-  city: z.enum(demoCities),
-  university: z.string().trim().max(120),
-  bio: z.string().trim().max(320),
-  languages: z
-    .array(z.enum(demoLanguages))
-    .min(1)
-    .max(3)
-    .refine((languages) => new Set(languages).size === languages.length),
-  teachSkills: skills,
-  learnSkills: skills,
-  availability: z
-    .array(window)
-    .min(1)
-    .max(3)
-    .refine((values) =>
-      values.every(({ day, start, end }, index) =>
-        values
-          .slice(0, index)
-          .every(
-            (other) =>
-              other.day !== day || other.end <= start || end <= other.start,
-          ),
+export const demoProfileInput = z
+  .strictObject({
+    displayName: z.string().trim().min(1).max(80),
+    city: z.enum(demoCities),
+    university: z.string().trim().max(120),
+    bio: z.string().trim().max(320),
+    languages: z
+      .array(z.enum(demoLanguages))
+      .min(1)
+      .max(3)
+      .refine((languages) => new Set(languages).size === languages.length),
+    teachSkills: skills,
+    learnSkills: skills,
+    availability: z
+      .array(window)
+      .min(1)
+      .max(3)
+      .refine((values) =>
+        values.every(({ day, start, end }, index) =>
+          values
+            .slice(0, index)
+            .every(
+              (other) =>
+                other.day !== day || other.end <= start || end <= other.start,
+            ),
+        ),
       ),
-    ),
-  visible: z.boolean(),
-  banner: z.enum(demoDisciplines).optional(),
-  portfolio: z.array(portfolioItem).max(3).optional(),
-});
+    visible: z.boolean(),
+    banner: z.enum(demoDisciplines).optional(),
+    portfolio: z.array(portfolioItem).max(3).optional(),
+  })
+  .refine(
+    ({ portfolio, teachSkills, learnSkills }) => {
+      const skills = new Set(
+        [...teachSkills, ...learnSkills].map(({ name }) =>
+          profileSkillKey(name),
+        ),
+      );
+      return !portfolio?.some(
+        ({ skill }) => skill && !skills.has(profileSkillKey(skill)),
+      );
+    },
+    { path: ["portfolio"] },
+  );
 
 export const demoCatalogInput = z.strictObject({
   profileId: z.uuid().optional(),
@@ -120,6 +140,11 @@ export type DemoPublicProfile = Omit<DemoProfile, "visible"> & {
   compatibility?: { learn: string[]; teach: string[] };
   messageExchangeId?: string;
   completedExchanges?: number;
+  achievements?: {
+    completedSwap: boolean;
+    taughtSession: boolean;
+    firstLearningSession: boolean;
+  };
   reputation: { count: number; usefulness: number; trust: number } | null;
 };
 export type DemoCatalogInput = z.infer<typeof demoCatalogInput>;

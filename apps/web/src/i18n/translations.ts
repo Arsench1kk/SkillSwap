@@ -690,6 +690,7 @@ export const translations = {
     demoOfferDraftNotice:
       "Проверьте условия перед отправкой предложения или резервированием SkillCoins.",
     demoPersistedNotice: "Учебное демо · Примеры профилей помечены",
+    demoModeShort: "Демо",
     demoProfileLoadError: "Не удалось загрузить профиль. Попробуйте ещё раз.",
     demoProfileFirstStep:
       "Добавьте навык, которым можете поделиться, и навык, который хотите освоить.",
@@ -2222,6 +2223,7 @@ export const translations = {
     demoOfferDraftNotice:
       "Ұсыныс жіберер немесе SkillCoins монеталарын резервке қояр алдында шарттарды қарап шығыңыз.",
     demoPersistedNotice: "Оқшауланған оқу демосы · Үлгі профильдер белгіленген",
+    demoModeShort: "Демо режимі",
     demoProfileLoadError: "Профиль жүктелмеді. Қайталап көріңіз.",
     demoProfileFirstStep:
       "Үйрете алатын бір дағды мен үйренгіңіз келетін бір дағдыны қосыңыз.",

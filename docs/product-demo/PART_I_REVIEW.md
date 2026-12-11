@@ -20,3 +20,12 @@ Baseline [Draft PR #98](https://github.com/Arsench1kk/SkillSwap/pull/98), `6be4b
 ## Verification and limits
 
 Run the course suite in Demo Mode on an isolated PostgreSQL database. Live AI uses the existing DeepSeek adapter and previously saved Live AI evidence. No additional provider calls for this iteration. Portfolio accepts up to three public HTTPS links, without query or fragment. Only established approved skill/reputation data appears as evidence of achievement. Contacts, credentials and private reviews are outside that public view. Unknown natural-language refinements have no new inferred effect. Checkout and the meeting room are still simulations. Legacy counteroffer controls, the landing, and Product Analytics are outside this visual phase.
+
+## Part I.1
+
+- Home uses five persisted learning contexts, a two-participant Open Pages stage for an active exchange, and actual lesson confirmations for Circle of Trust.
+- Explore uses eight distinct discipline illustrations. Recognisable Devicon marks have their original MIT notice in `public/pearl/skills`. Excel uses the spreadsheet pictogram.
+- Public profiles show optional descriptions and related skills on project links, and milestones reflect qualifying sessions or exchanges. No credential or external project verification is implied.
+- SkillSwap AI layers the approved landing koi atlas and pond in a smaller desktop and mobile scene. It keeps recent clarifications through profile back navigation. Only supported local constraints affect local ranking. Results label their actual source.
+- Offer steps share the same active chapter as their panel. Animations respect reduced motion. One or two Satin Pearl assets identify the real SkillCoin agreement. Date and time display preserve Almaty time; Kazakh labels are deterministic across runtimes.
+- The 14-day rule, wallet calculations, landing and reviewer access remain in the existing flows. Part II and E11 stay open.

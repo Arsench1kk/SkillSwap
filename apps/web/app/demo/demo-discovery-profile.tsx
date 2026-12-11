@@ -1,25 +1,33 @@
 "use client";
 
 import {
+  ArrowDownLeft,
   ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
   Bookmark,
+  BookOpenCheck,
   CalendarDays,
   MapPin,
   MessageCircle,
   MoreHorizontal,
+  PanelsTopLeft,
+  Presentation,
   Star,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import type { DemoPublicProfile } from "@/src/contracts/demo-profile";
+import {
+  profileSkillKey,
+  type DemoPublicProfile,
+} from "@/src/contracts/demo-profile";
 import { intlLocale } from "@/src/i18n/config";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import {
   ArtPortrait,
   DisciplineBanner,
+  OpenPages,
   SkillChip,
   classifyDemoDiscipline,
 } from "./demo-art";
@@ -82,6 +90,12 @@ function RehearsalLabel({ profile }: { profile: DemoPublicProfile }) {
   );
 }
 
+function hasMutualFit(profile: DemoPublicProfile) {
+  return Boolean(
+    profile.compatibility?.learn.length && profile.compatibility?.teach.length,
+  );
+}
+
 function SkillGroups({
   profile,
   detailed = false,
@@ -91,67 +105,106 @@ function SkillGroups({
 }) {
   const { language, translate: t } = useLanguage();
   const copy = discoveryCopy[language];
+  const fit = hasMutualFit(profile) ? profile.compatibility : undefined;
   const groups = [
-    { label: copy.teaches, tone: "offer", items: profile.teachSkills },
-    { label: copy.goals, tone: "learn", items: profile.learnSkills },
+    {
+      label: copy.teaches,
+      tone: "offer",
+      items: profile.teachSkills,
+      matches: fit?.learn,
+      direction: t("demoSessionYouLearn"),
+      Arrow: ArrowDownLeft,
+    },
+    {
+      label: copy.goals,
+      tone: "learn",
+      items: profile.learnSkills,
+      matches: fit?.teach,
+      direction: t("demoSessionYouTeach"),
+      Arrow: ArrowUpRight,
+    },
   ] as const;
   return (
     <dl className={detailed ? styles.profileSkills : styles.cardSkills}>
-      {groups.map(({ label, tone, items }) => (
-        <div key={tone}>
-          <dt>{label}</dt>
-          <dd>
-            <ul>
-              {items.map(({ name, level }) => (
-                <li key={name}>
-                  <SkillChip skill={name} tone={tone} />
-                  {detailed && <span>{t(levelLabels[level])}</span>}
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-      ))}
+      {groups.map(({ label, tone, items, matches, direction, Arrow }) => {
+        const matched = new Set(matches?.map(profileSkillKey));
+        const ordered = [
+          ...items.filter(({ name }) => matched.has(profileSkillKey(name))),
+          ...items.filter(({ name }) => !matched.has(profileSkillKey(name))),
+        ];
+        return (
+          <div key={tone} data-group={tone}>
+            <dt>{label}</dt>
+            <dd>
+              <ul>
+                {ordered.map(({ name, level }) => {
+                  const isMatch = matched.has(profileSkillKey(name));
+                  const verified =
+                    detailed &&
+                    tone === "offer" &&
+                    profile.verifiedSkills?.includes(name);
+                  return (
+                    <li key={name} data-match={isMatch || undefined}>
+                      <SkillChip skill={name} tone={tone} />
+                      {detailed && (
+                        <span className={styles.skillLevel}>
+                          {t(levelLabels[level])}
+                        </span>
+                      )}
+                      {verified && (
+                        <span
+                          className={styles.skillVerified}
+                          title={copy.verified}
+                        >
+                          <BadgeCheck size={17} aria-hidden="true" />
+                          <span className={styles.visuallyHidden}>
+                            {copy.verified}
+                          </span>
+                        </span>
+                      )}
+                      {isMatch && (
+                        <span
+                          className={styles.skillDirection}
+                          title={direction}
+                        >
+                          <Arrow size={16} aria-hidden="true" />
+                          <span
+                            className={
+                              detailed ? undefined : styles.visuallyHidden
+                            }
+                          >
+                            {direction}
+                          </span>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
 
-function MatchFit({
-  profile,
-  compact = false,
-}: {
-  profile: DemoPublicProfile;
-  compact?: boolean;
-}) {
-  const { language, translate: t } = useLanguage();
-  const fit = profile.compatibility;
-  if (!fit || !fit.learn.length || !fit.teach.length) return null;
+function MatchFit({ profile }: { profile: DemoPublicProfile }) {
+  const { language } = useLanguage();
+  const copy = discoveryCopy[language];
   return (
-    <div className={styles.fit} data-compact={compact || undefined}>
-      {compact ? (
-        <p>
-          <ArrowLeftRight aria-hidden="true" size={16} /> {fit.learn[0]}{" "}
-          <span aria-hidden="true">↔</span> {fit.teach[0]}
-        </p>
-      ) : (
-        <>
-          <h2>
-            <ArrowLeftRight aria-hidden="true" size={20} />{" "}
-            {discoveryCopy[language].exchange}
+    <section className={styles.fit} aria-labelledby="discovery-fit">
+      <OpenPages className={styles.fitPages}>
+        <div className={styles.fitHead}>
+          <h2 id="discovery-fit">
+            <ArrowLeftRight aria-hidden="true" size={22} />
+            {copy.exchange}
           </h2>
-          <dl>
-            <div>
-              <dt>{t("demoSessionYouLearn")}</dt>
-              <dd>{fit.learn.join(", ")}</dd>
-            </div>
-            <div>
-              <dt>{t("demoSessionYouTeach")}</dt>
-              <dd>{fit.teach.join(", ")}</dd>
-            </div>
-          </dl>
-        </>
-      )}
-    </div>
+          <p>{copy.fitHint}</p>
+        </div>
+        <SkillGroups profile={profile} detailed />
+      </OpenPages>
+    </section>
   );
 }
 
@@ -193,15 +246,22 @@ export function CatalogPerson({
           <div>
             <h2>{profile.displayName}</h2>
             <p>
-              {disciplineNames[language][discipline]}{" "}
-              <span aria-hidden="true">·</span> {t(cityLabels[profile.city])}
+              <MapPin size={15} aria-hidden="true" />
+              {t(cityLabels[profile.city])}
             </p>
           </div>
         </div>
         <RehearsalLabel profile={profile} />
         {profile.bio && <p className={styles.cardBio}>{profile.bio}</p>}
-        <SkillGroups profile={profile} />
-        <MatchFit profile={profile} compact />
+        <div>
+          {hasMutualFit(profile) && (
+            <p className={styles.fitLabel}>
+              <ArrowLeftRight size={17} aria-hidden="true" />
+              {discoveryCopy[language].mutualFit}
+            </p>
+          )}
+          <SkillGroups profile={profile} />
+        </div>
         <div className={styles.cardSignals}>
           {firstWindow && (
             <span>
@@ -383,13 +443,88 @@ function Reputation({ profile }: { profile: DemoPublicProfile }) {
           ))}
         </dl>
       )}
-      {!!profile.verifiedSkills?.length && (
-        <div className={styles.verified}>
-          <BadgeCheck size={20} aria-hidden="true" />
-          <p>
-            <strong>{copy.verified}</strong> {profile.verifiedSkills.join(", ")}
-          </p>
-        </div>
+    </section>
+  );
+}
+
+const achievementMarks = [
+  { key: "completedSwap", Icon: ArrowLeftRight },
+  { key: "taughtSession", Icon: Presentation },
+  { key: "firstLearningSession", Icon: BookOpenCheck },
+] as const;
+
+function Achievements({ profile }: { profile: DemoPublicProfile }) {
+  const { language } = useLanguage();
+  const copy = discoveryCopy[language];
+  const earned = achievementMarks.filter(
+    ({ key }) => profile.achievements?.[key],
+  );
+
+  return (
+    <section
+      className={styles.profileSection}
+      aria-labelledby="discovery-achievements"
+    >
+      <h2 id="discovery-achievements">{copy.achievements}</h2>
+      {earned.length ? (
+        <ul className={styles.achievements}>
+          {earned.map(({ key, Icon }) => (
+            <li key={key} data-achievement={key}>
+              <span aria-hidden="true">
+                <Icon size={21} strokeWidth={1.7} />
+              </span>
+              {copy[key]}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.meta}>{copy.achievementsEmpty}</p>
+      )}
+    </section>
+  );
+}
+
+function Projects({ profile }: { profile: DemoPublicProfile }) {
+  const { language } = useLanguage();
+  const copy = discoveryCopy[language];
+  return (
+    <section
+      className={styles.profileSection}
+      aria-labelledby="discovery-projects"
+    >
+      <h2 id="discovery-projects">{copy.portfolio}</h2>
+      {profile.portfolio?.length ? (
+        <ul className={styles.projects}>
+          {profile.portfolio.map(
+            ({ title, url, description, skill }, index) => (
+              <li key={url + ":" + index}>
+                <article className={styles.projectCard}>
+                  <div className={styles.projectCover} aria-hidden="true">
+                    <OpenPages className={styles.projectPages}>
+                      <PanelsTopLeft size={28} strokeWidth={1.4} />
+                    </OpenPages>
+                  </div>
+                  <div className={styles.projectInfo}>
+                    <h3>{title}</h3>
+                    {description && <p>{description}</p>}
+                    {skill && <SkillChip skill={skill} tone="learn" />}
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={copy.openProject + " · " + title}
+                    >
+                      {copy.openProject}
+                      <ArrowUpRight aria-hidden="true" size={17} />
+                    </a>
+                  </div>
+                </article>
+              </li>
+            ),
+          )}
+        </ul>
+      ) : (
+        <p className={styles.meta}>{copy.portfolioEmpty}</p>
       )}
     </section>
   );
@@ -458,7 +593,7 @@ export function CatalogPublicProfile({
         </div>
       </header>
 
-      <MatchFit profile={profile} />
+      {hasMutualFit(profile) && <MatchFit profile={profile} />}
       <div className={styles.profileColumns}>
         <div>
           <section
@@ -474,36 +609,20 @@ export function CatalogPublicProfile({
                 .join(", ")}
             </p>
           </section>
-          <section
-            className={styles.profileSection}
-            aria-labelledby="discovery-skills"
-          >
-            <h2 id="discovery-skills">{copy.skills}</h2>
-            <SkillGroups profile={profile} detailed />
-          </section>
-          <section
-            className={styles.profileSection}
-            aria-labelledby="discovery-projects"
-          >
-            <h2 id="discovery-projects">{copy.portfolio}</h2>
-            {profile.portfolio?.length ? (
-              <ul className={styles.projects}>
-                {profile.portfolio.map(({ title, url }, index) => (
-                  <li key={url + ":" + index}>
-                    <a href={url} target="_blank" rel="noreferrer">
-                      {title}
-                      <ArrowUpRight aria-hidden="true" size={18} />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={styles.meta}>{copy.portfolioEmpty}</p>
-            )}
-          </section>
+          {!hasMutualFit(profile) && (
+            <section
+              className={styles.profileSection}
+              aria-labelledby="discovery-skills"
+            >
+              <h2 id="discovery-skills">{copy.skills}</h2>
+              <SkillGroups profile={profile} detailed />
+            </section>
+          )}
+          <Projects profile={profile} />
         </div>
         <div>
           <Availability availability={profile.availability} />
+          <Achievements profile={profile} />
           <Reputation profile={profile} />
         </div>
       </div>

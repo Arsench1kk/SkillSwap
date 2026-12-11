@@ -325,6 +325,17 @@ export function PearlShell({
               <>
                 {studentTools && !reviewer && (
                   <Link
+                    className={css.quickMatch}
+                    href={navHref("match")}
+                    aria-label={match.label}
+                    aria-current={current === "match" ? "page" : undefined}
+                  >
+                    <Sparkles size={18} aria-hidden="true" />
+                    <span aria-hidden="true">AI</span>
+                  </Link>
+                )}
+                {studentTools && !reviewer && (
+                  <Link
                     className={css.balance}
                     href={navHref("wallet")}
                     aria-current={view === "wallet" ? "page" : undefined}

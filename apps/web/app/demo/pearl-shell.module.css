@@ -203,6 +203,7 @@
 .headerActions :global(.language-switcher) {
   flex-wrap: nowrap;
 }
+.quickMatch,
 .balance,
 .notification {
   display: inline-flex;
@@ -219,9 +220,13 @@
   white-space: nowrap;
   text-decoration: none;
 }
+.quickMatch:is(:hover, [aria-current]),
 .balance:is(:hover, [aria-current]),
 .notification:is(:hover, [aria-current]) {
   background-color: var(--pearl-nav-selected, var(--pearl-selected));
+}
+.quickMatch {
+  display: none;
 }
 .notification {
   position: relative;
@@ -355,8 +360,19 @@
     font-size: 14px;
     padding-inline: 4px;
   }
+  .quickMatch {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+    color: var(--pearl-action-hover);
+    font-size: var(--type-meta-size);
+  }
   .content {
     padding-top: 16px;
+  }
+  .content :is(a, button, input, select, textarea, [tabindex]) {
+    scroll-margin-block: calc(var(--header) + env(safe-area-inset-top) + 8px)
+      calc(var(--mobile-strip) + env(safe-area-inset-bottom) + 8px);
   }
   .bottom {
     position: fixed;

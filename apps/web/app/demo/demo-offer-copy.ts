@@ -78,7 +78,11 @@ const offerCopy = {
     "Ортақ кестеден тыс",
   ],
   goalValue: ["Learning goal", "Цель обучения", "Оқу мақсаты"],
-  guaranteeTitle: ["Your guarantee", "Ваша гарантия", "Кепілдігіңіз"],
+  guaranteeTitle: [
+    "Mutual guarantees",
+    "Взаимные гарантии",
+    "Өзара кепілдіктер",
+  ],
   lessonTitle: ["Lesson reservation", "Резерв занятия", "Сабаққа резерв"],
   balance: ["Available now", "Доступно сейчас", "Қазір қолжетімді"],
   reservation: [
@@ -86,15 +90,45 @@ const offerCopy = {
     "Резерв при согласии",
     "Қабылдағанда резервтеледі",
   ],
+  pairReserve: [
+    "Both guarantees are reserved when your partner accepts.",
+    "Обе гарантии резервируются, когда партнёр принимает предложение.",
+    "Серіктесіңіз ұсынысты қабылдағанда екі кепілдік те резервтеледі.",
+  ],
+  reviewGuarantee: [
+    "{amount} guarantee from each participant",
+    "Гарантия каждого участника — {amount}",
+    "Әр қатысушының кепілдігі — {amount}",
+  ],
+  reviewPrice: [
+    "{amount} for the lesson",
+    "{amount} за занятие",
+    "Сабақ құны — {amount}",
+  ],
+  reviewSwapTerms: [
+    "Reserved on acceptance and returned after both lessons are confirmed.",
+    "Резервируется при согласии и возвращается после подтверждения обоих занятий.",
+    "Ұсыныс қабылданғанда резервтеліп, екі сабақ та расталғаннан кейін қайтарылады.",
+  ],
+  reviewLessonTerms: [
+    "Reserved on acceptance and paid to the teacher after you confirm the lesson.",
+    "Резервируется при согласии. Преподаватель получит оплату после подтверждения занятия.",
+    "Ұсыныс қабылданғанда резервтеліп, сабақты растағаннан кейін оқытушыға төленеді.",
+  ],
+  dateRange: [
+    "Later dates fall outside the {days}-day booking window.",
+    "Более поздние даты выходят за пределы срока бронирования ({days} дней).",
+    "Кейінгі күндер {days} күндік брондау мерзімінен тыс.",
+  ],
   afterReserve: [
     "Available after acceptance",
     "Доступно после согласия",
     "Қабылдағаннан кейін қолжетімді",
   ],
   return: [
-    "Your guarantee returns when both lessons are confirmed.",
-    "Гарантия вернётся после подтверждения обоих занятий.",
-    "Кепілдік екі сабақ та расталғанда қайтарылады.",
+    "Both guarantees return when both lessons are confirmed.",
+    "Обе гарантии вернутся после подтверждения обоих занятий.",
+    "Екі сабақ та расталғанда екі кепілдік те қайтарылады.",
   ],
   transfer: [
     "The teacher receives the reserve after you confirm the lesson.",

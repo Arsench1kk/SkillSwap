@@ -673,6 +673,7 @@ export const messages = {
   demoOfferDraftNotice:
     "Review the terms before sending an offer or reserving SkillCoins.",
   demoPersistedNotice: "Isolated course demo · Sample profiles are labeled",
+  demoModeShort: "Demo Mode",
   demoProfileLoadError: "Could not load your profile. Try again.",
   demoProfileFirstStep:
     "Add one skill you can teach and one you want to learn.",

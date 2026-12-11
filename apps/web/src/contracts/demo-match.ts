@@ -7,12 +7,20 @@ import {
 } from "./demo-ai";
 import type { DemoProfileInput } from "./demo-profile";
 
+export const maxPriorMatchClarifications = 8;
+
+const clarification = z.string().trim().min(2).max(160);
+
 export const demoMatchInput = z.strictObject({
   ...demoAiInput,
   goal: z.string().trim().min(2).max(240),
   skill: z.string().trim().min(1).max(50).optional(),
   partner: z.uuid().optional(),
-  clarification: z.string().trim().min(2).max(160).optional(),
+  clarification: clarification.optional(),
+  clarifications: z
+    .array(clarification)
+    .max(maxPriorMatchClarifications)
+    .optional(),
 });
 
 export const demoOfferPreviewInput = z.strictObject({

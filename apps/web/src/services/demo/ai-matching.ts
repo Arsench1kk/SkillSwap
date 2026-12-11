@@ -94,19 +94,23 @@ export async function findDemoMatches(
   input: z.infer<typeof demoMatchInput>,
 ) {
   const skills = catalogLearningSkills(catalog, profile.id);
+  const turns = [...(input.clarifications ?? [])];
+  if (input.clarification) turns.push(input.clarification);
   const localSkill =
     input.skill ??
-    (input.clarification &&
-      interpretLearningGoal(input.clarification, skills)) ??
-    interpretLearningGoal(input.goal, skills);
-  const selection = refinement(input.goal);
-  const clarified = refinement(input.clarification ?? "");
-  const filters = {
-    format: clarified.format ?? selection.format,
-    time: clarified.time ?? selection.time,
-    level: clarified.level ?? selection.level,
-    mobile: clarified.mobile || selection.mobile,
-  };
+    turns.reduce(
+      (skill, turn) => interpretLearningGoal(turn, skills) ?? skill,
+      interpretLearningGoal(input.goal, skills),
+    );
+  const filters = turns.reduce((selection, turn) => {
+    const clarified = refinement(turn);
+    return {
+      format: clarified.format ?? selection.format,
+      time: clarified.time ?? selection.time,
+      level: clarified.level ?? selection.level,
+      mobile: clarified.mobile || selection.mobile,
+    };
+  }, refinement(input.goal));
   const offered = skills.slice(0, 100);
   // Keep explicitly recognized skills even if the demo catalog grows.
   if (
@@ -127,10 +131,10 @@ export async function findDemoMatches(
           mode: input.mode,
           locale: input.locale,
           instruction:
-            'Extract the learning intent. Choose one exact catalog skill, or null if unrelated or unclear. If a selected skill exists, keep it. Use the learner’s existing skills and stated interests only to personalize the exercise. Match the requested goal before the stored interests. Never recommend or invent people. JSON example: {"skill":"Figma","focus":"Make a reusable layout for one screen.","level":"beginner"}. Choose level beginner, intermediate, advanced, or null if unknown.',
+            'Extract the learning intent. Choose one exact catalog skill, or null if unrelated or unclear. If a selected skill exists, keep it. Use the learner’s existing skills and stated interests only to personalize the exercise. Match the requested goal before the stored interests. Refinements are oldest first. When they conflict, use the newer refinement. Never recommend or invent people. JSON example: {"skill":"Figma","focus":"Make a reusable layout for one screen.","level":"beginner"}. Choose level beginner, intermediate, advanced, or null if unknown.',
           data: {
             goal: input.goal,
-            clarification: input.clarification,
+            clarifications: turns,
             skills: offered,
             selectedSkill: fixedSkill,
             canTeach: profile.teachSkills.filter(({ name }) =>

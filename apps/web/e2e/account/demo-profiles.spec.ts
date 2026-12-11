@@ -61,6 +61,18 @@ test("an opted-in profile, search and saves persist across two browser contexts"
     await a.getByRole("button", { name: "Continue", exact: true }).click();
     await a.getByLabel("Skill to teach 1").fill(skill);
     await a.getByLabel("Skill to learn 1").fill("Figma");
+    await a.getByRole("button", { name: "Back", exact: true }).click();
+    await a.getByText("Profile banner and projects", { exact: true }).click();
+    await a.getByRole("button", { name: "Add project" }).click();
+    await a.getByLabel("Project name").fill("Chart study");
+    await a
+      .getByLabel("Short description (optional)")
+      .fill("A comparison of chart layouts.");
+    await a.getByLabel("Related profile skill").selectOption({ label: skill });
+    await a
+      .getByLabel("HTTPS project link")
+      .fill("https://example.test/chart-study");
+    await a.getByRole("button", { name: "Continue", exact: true }).click();
     await a.getByRole("button", { name: "Continue", exact: true }).click();
     await a.getByLabel("Start time 1").fill("17:00");
     await a.getByLabel("End time 1").fill("18:00");
@@ -95,6 +107,18 @@ test("an opted-in profile, search and saves persist across two browser contexts"
       .click();
     await expect(b.getByRole("heading", { name, level: 1 })).toBeVisible();
     await expect(b.getByText(/Kazakhstan local time/)).toBeVisible();
+    const projects = b.getByRole("region", { name: "Projects" });
+    await expect(
+      projects.getByRole("heading", { name: "Chart study" }),
+    ).toBeVisible();
+    await expect(
+      projects.getByText("A comparison of chart layouts."),
+    ).toBeVisible();
+    await expect(projects.getByText(skill, { exact: true })).toBeVisible();
+    await expect(
+      projects.getByRole("link", { name: "Open project · Chart study" }),
+    ).toHaveAttribute("href", "https://example.test/chart-study");
+    await expect(b.getByText("No confirmed milestones yet.")).toBeVisible();
     const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
     if (evidence) {
       for (const width of [1440, 390]) {
@@ -135,7 +159,18 @@ test("an opted-in profile, search and saves persist across two browser contexts"
     const { profile } = await (
       await first.request.get("/api/demo/profile")
     ).json();
-    expect(profile).toMatchObject({ id: visible.id, visible: true });
+    expect(profile).toMatchObject({
+      id: visible.id,
+      visible: true,
+      portfolio: [
+        {
+          title: "Chart study",
+          description: "A comparison of chart layouts.",
+          skill,
+          url: "https://example.test/chart-study",
+        },
+      ],
+    });
     const { id, synthetic, ...details } = profile;
     expect(synthetic).toBe(false);
     const hidden = await first.request.put("/api/demo/profile", {
@@ -207,6 +242,18 @@ test("profile endpoints deny guests and reject foreign fields and contact detail
       data: { ...profile, portfolio: [{ title: "Project", url: "not a URL" }] },
     });
     expect(invalidPortfolio.status()).toBe(400);
+    const project = { title: "Project", url: "https://example.test/project" };
+    const unrelatedSkill = await context.request.put("/api/demo/profile", {
+      data: { ...profile, portfolio: [{ ...project, skill: "Swift" }] },
+    });
+    expect(unrelatedSkill.status()).toBe(400);
+    const privateProject = await context.request.put("/api/demo/profile", {
+      data: {
+        ...profile,
+        portfolio: [{ ...project, description: "Email name@example.test" }],
+      },
+    });
+    expect(privateProject.status()).toBe(400);
     const saved = await context.request.get("/api/demo/profile");
     expect((await saved.json()).profile).toBeNull();
   } finally {

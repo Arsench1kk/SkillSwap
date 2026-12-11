@@ -15,7 +15,11 @@ function hasContactData(profile: DemoProfileInput): boolean {
     profile.bio,
     ...profile.teachSkills.map(({ name }) => name),
     ...profile.learnSkills.map(({ name }) => name),
-    ...(profile.portfolio ?? []).map(({ title }) => title),
+    ...(profile.portfolio ?? []).flatMap(({ title, description, skill }) => [
+      title,
+      description ?? "",
+      skill ?? "",
+    ]),
   ].some(containsContactData);
 }
 

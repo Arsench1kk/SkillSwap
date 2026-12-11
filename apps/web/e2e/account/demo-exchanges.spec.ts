@@ -254,11 +254,42 @@ test("availability and exceptions are checked for the accepted revision", async 
 test("two reciprocal confirmations reserve, release and award once", async ({
   browser,
   baseURL,
+  request,
 }) => {
   if (!baseURL) throw new Error("Missing demo URL");
   const { a, b, learn } = await pair(browser, baseURL);
   try {
     const offer = await propose(a.api, learn, "SWAP");
+    async function publicId(owner: APIRequestContext) {
+      const ownProfile = await owner.get("/api/demo/profile");
+      await expect(ownProfile).toBeOK();
+      const {
+        profile: { id },
+      } = await ownProfile.json();
+      return id as string;
+    }
+    async function publicAchievements(id: string) {
+      const publicProfile = await request.get("/api/demo/catalog", {
+        params: { profile: id },
+      });
+      await expect(publicProfile).toBeOK();
+      const {
+        profiles: [profile],
+      } = await publicProfile.json();
+      expect(profile).not.toHaveProperty("messageExchangeId");
+      expect(profile).not.toHaveProperty("accountId");
+      expect(profile).not.toHaveProperty("lessons");
+      return profile.achievements;
+    }
+    const aId = await publicId(a.api);
+    const bId = await publicId(b.api);
+    const initial = {
+      completedSwap: false,
+      taughtSession: false,
+      firstLearningSession: false,
+    };
+    expect(await publicAchievements(aId)).toEqual(initial);
+    expect(await publicAchievements(bId)).toEqual(initial);
     await wallet(a.api, 320, 0);
     await wallet(b.api, 320, 0);
     const acceptances = await Promise.all([
@@ -274,10 +305,25 @@ test("two reciprocal confirmations reserve, release and award once", async ({
     await wallet(b.api, 220, 100);
     const first = await deliver(a.api, b.api, offer.id, offer.lessons[1].id);
     expect(first.status).toBe("in_progress");
+    expect(await publicAchievements(aId)).toEqual({
+      ...initial,
+      taughtSession: true,
+    });
+    expect(await publicAchievements(bId)).toEqual({
+      ...initial,
+      firstLearningSession: true,
+    });
     await wallet(a.api, 220, 100);
     await wallet(b.api, 220, 100);
     const last = await deliver(b.api, a.api, offer.id, offer.lessons[0].id);
     expect(last.status).toBe("completed");
+    const earned = {
+      completedSwap: true,
+      taughtSession: true,
+      firstLearningSession: true,
+    };
+    expect(await publicAchievements(aId)).toEqual(earned);
+    expect(await publicAchievements(bId)).toEqual(earned);
     await wallet(a.api, 330, 0);
     await wallet(b.api, 330, 0);
     expect(
@@ -299,6 +345,20 @@ test("two reciprocal confirmations reserve, release and award once", async ({
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(360);
+    await page.goto(`/demo?view=explore&profile=${aId}`);
+    const milestones = page.getByRole("region", {
+      name: "Learning milestones",
+    });
+    await expect(milestones.getByText("Completed an exchange")).toBeVisible();
+    await expect(
+      milestones.getByText("Taught a confirmed session"),
+    ).toBeVisible();
+    await expect(
+      milestones.getByText("First learning session confirmed"),
+    ).toBeVisible();
+    const fit = page.getByRole("region", { name: "What you could exchange" });
+    await expect(fit.getByText("You teach", { exact: true })).toBeVisible();
+    await expect(fit.getByText("You learn", { exact: true })).toBeVisible();
   } finally {
     await a.ctx.close();
     await b.ctx.close();

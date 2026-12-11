@@ -339,7 +339,8 @@
 .cardSkills ul,
 .profileSkills ul,
 .schedule,
-.projects {
+.projects,
+.achievements {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -375,7 +376,7 @@
 }
 
 .cardBanner {
-  height: clamp(5.5rem, 9vw, 8rem);
+  height: clamp(6.75rem, 11vw, 9rem);
 }
 
 .cardBanner > :first-child,
@@ -394,7 +395,7 @@
 
 .cardBody {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: 0 var(--space-4) var(--space-4);
   flex: 1;
 }
@@ -404,12 +405,12 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  margin-block-start: calc(-1 * var(--space-6));
+  margin-block-start: calc(-1 * var(--space-8));
   min-width: 0;
 }
 
 .cardIdentity > div {
-  padding-block-start: var(--space-8);
+  padding-block-start: calc(var(--space-8) + var(--space-2));
 }
 
 .cardIdentity .cardAvatar,
@@ -421,15 +422,15 @@
 }
 
 .cardIdentity .cardAvatar {
-  width: 72px;
-  height: 72px;
+  width: clamp(5rem, 7vw, 6.25rem);
+  height: clamp(5rem, 7vw, 6.25rem);
 }
 
 .cardIdentity h2 {
   margin: 0;
   font-size: var(--type-section-title-size);
   line-height: var(--type-section-title-line);
-  font-weight: 700;
+  font-weight: var(--type-semibold);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -446,7 +447,16 @@
 }
 
 .cardIdentity p {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
   text-wrap: pretty;
+}
+
+.cardIdentity p svg {
+  flex: none;
+  align-self: center;
+  color: var(--accent-tint-ink);
 }
 
 .cardBio {
@@ -465,7 +475,6 @@
 
 .cardSkills,
 .profileSkills,
-.fit dl,
 .metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -475,7 +484,6 @@
 
 .cardSkills dt,
 .profileSkills dt,
-.fit dt,
 .metrics dt {
   margin-block-end: var(--space-1);
   color: var(--ink-muted);
@@ -486,7 +494,6 @@
 
 .cardSkills dd,
 .profileSkills dd,
-.fit dd,
 .metrics dd {
   margin: 0;
   overflow-wrap: anywhere;
@@ -498,13 +505,66 @@
   gap: var(--space-1) var(--space-2);
 }
 
+.cardSkills > div + div,
+.profileSkills > div + div {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--line);
+}
+
+.cardSkills li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cardSkills li[data-match] {
+  border-block-end: 1px solid var(--accent-border);
+}
+
+.skillDirection,
+.skillVerified {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent-tint-ink);
+}
+
+.skillDirection {
+  overflow-wrap: anywhere;
+}
+
+.skillDirection svg,
+.skillVerified svg {
+  flex: none;
+}
+
+.skillDirection,
+.skillLevel {
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.fitLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  color: var(--accent-tint-ink);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+}
+
+.fitLabel svg {
+  flex: none;
+}
+
 .cardSignals,
 .cardSignals > span,
 .cardActions,
 .backRow,
 .profileActions,
-.verified,
-.fit p,
 .fit h2,
 .profileSection h2,
 .place {
@@ -527,8 +587,7 @@
 .cardSignals > span svg,
 .profileSection h2 svg,
 .place svg,
-.fit svg,
-.verified svg {
+.fit svg {
   flex: none;
   color: var(--accent-hover);
 }
@@ -599,7 +658,6 @@
 .byline p,
 .profileSection p,
 .fit p,
-.verified p,
 .state p {
   margin: 0;
   overflow-wrap: anywhere;
@@ -651,10 +709,27 @@
 }
 
 .fit {
-  padding: var(--space-4) var(--space-6);
-  border-radius: var(--radius-card);
-  background: var(--accent-tint);
-  color: var(--accent-tint-ink);
+  color: var(--ink);
+}
+
+.fitPages {
+  padding: var(--space-6);
+}
+
+.fitHead {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-end: var(--space-4);
+}
+
+.fitHead p {
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.fitPages .profileSkills > div + div {
+  border: 0;
 }
 
 .fit h2,
@@ -663,13 +738,6 @@
   font-size: var(--type-section-title-size);
   line-height: var(--type-section-title-line);
   font-weight: var(--type-semibold);
-}
-
-.fit[data-compact] {
-  padding: var(--space-2);
-  border-radius: var(--radius-control);
-  font-size: var(--type-meta-size);
-  line-height: var(--type-meta-line);
 }
 
 .profileColumns {
@@ -707,10 +775,8 @@
   gap: var(--space-1) var(--space-2);
 }
 
-.profileSkills li > span:last-child {
+.profileSkills .skillLevel {
   color: var(--ink-muted);
-  font-size: var(--type-meta-size);
-  line-height: var(--type-meta-line);
 }
 
 .schedule li {
@@ -758,10 +824,64 @@
   font-weight: var(--type-semibold);
 }
 
-.projects a {
-  display: flex;
+.projects {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.projectCard {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 0.48fr) minmax(0, 1fr);
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  overflow: clip;
+}
+
+.projectCover {
+  min-height: 6rem;
+  display: grid;
   align-items: center;
-  gap: var(--space-2);
+  justify-items: center;
+  background: var(--accent-soft);
+}
+
+.projectPages {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  max-width: 7.25rem;
+  aspect-ratio: 1.55;
+  color: var(--accent-tint-ink);
+}
+
+.projectInfo {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.projectInfo h3 {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-semibold);
+  overflow-wrap: anywhere;
+}
+
+.projectInfo p {
+  color: var(--ink-muted);
+}
+
+.projects a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   min-height: 44px;
   color: var(--accent-tint-ink);
   text-decoration: none;
@@ -770,10 +890,51 @@
 
 .projects a:hover {
   color: var(--accent-hover);
+  text-decoration: underline;
 }
 
 .projects a svg {
   flex: none;
+}
+
+.achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(6.3rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.achievements li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+  text-wrap: pretty;
+}
+
+.achievements li > span {
+  display: grid;
+  width: var(--space-12);
+  height: var(--space-12);
+  place-items: center;
+  border: 1px solid var(--accent-border);
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+  box-shadow: inset 0 0 0 var(--space-1) var(--surface);
+}
+
+.achievements li[data-achievement="taughtSession"] > span {
+  background: var(--warn-tint);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+
+.achievements li[data-achievement="firstLearningSession"] > span {
+  background: var(--surface-subtle);
+  border-color: var(--line);
 }
 
 .state,
@@ -835,10 +996,10 @@
   }
 }
 
-@media (width < 760px) {
-  .intro {
-    display: grid;
-    align-items: start;
+@container (max-width: 42rem) {
+  .profileColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
   }
 
   .profileIdentity {
@@ -864,8 +1025,7 @@
 }
 
 @media (width < 650px) {
-  .catalogGrid,
-  .profileColumns {
+  .catalogGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -886,10 +1046,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .profileColumns {
-    gap: var(--space-4);
-  }
-
   .screen {
     gap: var(--space-4);
   }
@@ -905,11 +1061,6 @@
     gap: var(--space-2);
   }
 
-  .cardIdentity .cardAvatar {
-    width: 64px;
-    height: 64px;
-  }
-
   .profileIdentity {
     padding-inline: var(--space-3);
     gap: var(--space-3);
@@ -919,8 +1070,16 @@
     gap: var(--space-1);
   }
 
-  .fit {
-    padding-inline: var(--space-4);
+  .fitPages {
+    padding: var(--space-4);
+  }
+
+  .projectCard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .projectPages {
+    max-width: 6rem;
   }
 }
 

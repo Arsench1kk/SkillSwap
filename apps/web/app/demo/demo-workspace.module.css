@@ -719,3 +719,28 @@
 .accountHero [data-avatar] {
   --pearl-avatar-size: 64px;
 }
+
+.modeLine {
+  margin-block-end: var(--space-3);
+}
+
+.modeTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+}
+
+.modeTag::before {
+  width: 6px;
+  height: 6px;
+  content: "";
+  border-radius: 50%;
+  background: var(--accent);
+}

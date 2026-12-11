@@ -297,9 +297,15 @@ export function DemoWorkspace({
           {t("prototypeSignOutFailed")}
         </p>
       )}
-      <p className={styles.notice}>
-        {t(persistedProfiles ? "demoPersistedNotice" : "demoWorkspaceNotice")}
-      </p>
+      {persistedProfiles ? (
+        <div className={styles.modeLine}>
+          <span className={styles.modeTag} title={t("demoPersistedNotice")}>
+            {t("demoModeShort")}
+          </span>
+        </div>
+      ) : (
+        <p className={styles.notice}>{t("demoWorkspaceNotice")}</p>
+      )}
       {launch ? (
         <DemoLaunch signedIn={Boolean(accountId)} liveAi={liveAi} />
       ) : matching ? (
@@ -527,7 +533,10 @@ function PersonalizedHome({
                   <li key={name}>
                     <Link
                       className={home.goalLink}
-                      href={exploreUrl + "&q=" + encodeURIComponent(name)}
+                      href={
+                        "/demo?" +
+                        new URLSearchParams({ view: "match", q: name })
+                      }
                     >
                       <SkillChip skill={name} tone="learn" />
                     </Link>

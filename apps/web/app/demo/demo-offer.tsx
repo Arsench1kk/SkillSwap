@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { preload } from "react-dom";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -10,11 +10,20 @@ import {
   Check,
   Clock3,
   GraduationCap,
-  Info,
+  CornerDownRight,
+  ShieldCheck,
   Send,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import type { DemoLearningResult } from "@/src/contracts/demo-ai";
 import type { DemoMatchCandidate } from "@/src/contracts/demo-match";
 import {
@@ -24,11 +33,14 @@ import {
 } from "@/src/contracts/demo-exchanges";
 import { economy } from "@/src/contracts/demo-economy";
 import { useLanguage } from "@/src/i18n/provider";
+import { kazakhstanLocalTimeToUtc } from "@/src/domain/time";
 import {
-  formatKazakhstanTime,
-  kazakhstanLocalTimeToUtc,
-} from "@/src/domain/time";
-import { ArtPortrait, classifyDemoDiscipline, SkillChip } from "./demo-art";
+  ArtPortrait,
+  classifyDemoDiscipline,
+  OpenPages,
+  PearlPair,
+  SkillChip,
+} from "./demo-art";
 import { disciplineNames } from "./demo-discovery-copy";
 import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
 import {
@@ -42,6 +54,7 @@ import {
   type DatePickerSlot,
   type DatePickerSlots,
 } from "./demo-offer-date-picker";
+import { formatOfferTime } from "./demo-offer-calendar";
 import styles from "./demo-offer.module.css";
 import workspace from "./demo-workspace.module.css";
 
@@ -235,7 +248,11 @@ function OfferForm({
   const [goal, setGoal] = useState(candidate.learn);
   const [slots, setSlots] = useState(["", ""]);
   const [exception, setException] = useState(false);
-  const [step, setStep] = useState<Step>("terms");
+  const [{ step, turn }, setChapter] = useState<{
+    step: Step;
+    turn?: "forward" | "backward";
+  }>({ step: "terms" });
+  const chapterId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ExchangeMessageKey>();
   const [suggestion, setSuggestion] = useState<GoalSuggestion>();
@@ -246,6 +263,10 @@ function OfferForm({
   const focusStep = useRef(false);
   const canSwap = candidate.kind === "SWAP" && Boolean(candidate.teach);
   const swapping = kind === "SWAP";
+  if (candidate.bookable) {
+    preload("/pearl/satin-pearl.webp", { as: "image" });
+    if (canSwap) preload("/landing/assets/coins/a-back.webp", { as: "image" });
+  }
   const current = steps.indexOf(step);
   const lessons = [
     { skill: candidate.learn, role: "learn" },
@@ -274,7 +295,7 @@ function OfferForm({
     skill;
 
   useEffect(() => () => goalRequest.current?.abort(), []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focusStep.current) {
       focusStep.current = false;
       sectionHeading.current?.focus();
@@ -284,7 +305,10 @@ function OfferForm({
   function navigate(next: Step) {
     focusStep.current = true;
     setError(undefined);
-    setStep(next);
+    setChapter({
+      step: next,
+      turn: steps.indexOf(next) > current ? "forward" : "backward",
+    });
   }
 
   function changeGoal(value: string) {
@@ -414,7 +438,6 @@ function OfferForm({
   const reserve = money(amount);
   const balanceRows = [
     { label: art("balance"), value: viewer ? money(viewer.available) : "—" },
-    { label: art("reservation"), value: reserve },
     {
       label: art("afterReserve"),
       value: viewer && enough ? money(viewer.available - amount) : "—",
@@ -423,62 +446,72 @@ function OfferForm({
 
   return (
     <>
-      <section className={styles.openPages} aria-label={art("participants")}>
-        <div className={styles.participant}>
-          <ArtPortrait name={name} synthetic={viewer?.synthetic} size="lg" />
-          <div>
-            <h2>{name}</h2>
-            {viewer?.specialization && (
-              <p>
-                {
-                  disciplineNames[language][
-                    classifyDemoDiscipline(viewer.specialization)
-                  ]
-                }
-              </p>
-            )}
-            <span className={styles.skillLabel}>
-              {t(swapping ? "demoWorkspaceTeaches" : "demoWorkspaceLearns")}
+      {step !== "review" && (
+        <section aria-label={art("participants")}>
+          <OpenPages className={styles.participantPages}>
+            <div className={styles.participant}>
+              <ArtPortrait
+                name={name}
+                synthetic={viewer?.synthetic}
+                size="lg"
+              />
+              <div>
+                <h2>{name}</h2>
+                {viewer?.specialization && (
+                  <p>
+                    {
+                      disciplineNames[language][
+                        classifyDemoDiscipline(viewer.specialization)
+                      ]
+                    }
+                  </p>
+                )}
+                <span className={styles.skillLabel}>
+                  {t(swapping ? "demoWorkspaceTeaches" : "demoWorkspaceLearns")}
+                </span>
+                <SkillChip
+                  skill={
+                    swapping && candidate.teach
+                      ? candidate.teach
+                      : candidate.learn
+                  }
+                  tone={swapping ? "offer" : "learn"}
+                />
+              </div>
+            </div>
+            <span aria-hidden className={styles.exchangeMark}>
+              {swapping ? (
+                <ArrowLeftRight size={24} />
+              ) : (
+                <GraduationCap size={24} />
+              )}
             </span>
-            <SkillChip
-              skill={
-                swapping && candidate.teach ? candidate.teach : candidate.learn
-              }
-              tone={swapping ? "offer" : "learn"}
-            />
-          </div>
-        </div>
-        <span aria-hidden className={styles.exchangeMark}>
-          {swapping ? (
-            <ArrowLeftRight size={24} />
-          ) : (
-            <GraduationCap size={24} />
-          )}
-        </span>
-        <div className={styles.participant}>
-          <ArtPortrait
-            name={candidate.name}
-            synthetic={candidate.synthetic}
-            size="lg"
-          />
-          <div>
-            <h2>{candidate.name}</h2>
-            {preview.specialization && (
-              <p>
-                {
-                  disciplineNames[language][
-                    classifyDemoDiscipline(preview.specialization)
-                  ]
-                }
-              </p>
-            )}
-            <span className={styles.skillLabel}>
-              {t("demoWorkspaceTeaches")}
-            </span>
-            <SkillChip skill={candidate.learn} tone="offer" />
-          </div>
-        </div>
-      </section>
+            <div className={styles.participant}>
+              <ArtPortrait
+                name={candidate.name}
+                synthetic={candidate.synthetic}
+                size="lg"
+              />
+              <div>
+                <h2>{candidate.name}</h2>
+                {preview.specialization && (
+                  <p>
+                    {
+                      disciplineNames[language][
+                        classifyDemoDiscipline(preview.specialization)
+                      ]
+                    }
+                  </p>
+                )}
+                <span className={styles.skillLabel}>
+                  {t("demoWorkspaceTeaches")}
+                </span>
+                <SkillChip skill={candidate.learn} tone="offer" />
+              </div>
+            </div>
+          </OpenPages>
+        </section>
+      )}
       {!candidate.bookable ? (
         <p className={styles.notice} role="status">
           {t("demoMatchCatalogOnly")}
@@ -492,15 +525,20 @@ function OfferForm({
           <nav aria-label={art("steps")} className={styles.navigation}>
             <ol>
               {steps.map((item, position) => (
-                <li
-                  key={item}
-                  data-active={step === item}
-                  data-complete={position < current}
-                >
+                <li key={item}>
                   <button
                     type="button"
                     disabled={position >= current || pending}
                     aria-current={step === item ? "step" : undefined}
+                    aria-controls={chapterId}
+                    data-step={item}
+                    className={
+                      step === item
+                        ? styles.currentStep
+                        : position < current
+                          ? styles.completeStep
+                          : undefined
+                    }
                     onClick={() => navigate(item)}
                   >
                     <span aria-hidden>
@@ -513,8 +551,25 @@ function OfferForm({
             </ol>
           </nav>
           <fieldset disabled={pending} className={styles.builder}>
-            <div className={styles.chapter} key={step}>
-              <h2 ref={sectionHeading} tabIndex={-1}>
+            <section
+              className={styles.chapter}
+              id={chapterId}
+              aria-labelledby={chapterId + "-heading"}
+              data-chapter={step}
+            >
+              {turn && (
+                <span
+                  key={step}
+                  className={styles.fold}
+                  data-turn={turn}
+                  aria-hidden
+                />
+              )}
+              <h2
+                id={chapterId + "-heading"}
+                ref={sectionHeading}
+                tabIndex={-1}
+              >
                 {art(step)}
               </h2>
               {step === "terms" && (
@@ -680,41 +735,52 @@ function OfferForm({
                   className={styles.balance}
                   aria-label={art(swapping ? "guaranteeTitle" : "lessonTitle")}
                 >
-                  <div className={styles.balanceArt}>
-                    <Image
-                      src="/pearl/satin-pearl.webp"
-                      alt=""
-                      width={112}
-                      height={112}
-                      loading="eager"
-                      unoptimized
+                  <div className={styles.reserveVisual} data-format={kind}>
+                    <PearlPair
+                      single={!swapping}
+                      className={styles.reservePearls}
                     />
-                    <div>
-                      <h3>
-                        {art(swapping ? "guaranteeTitle" : "lessonTitle")}
-                      </h3>
-                      <strong>{reserve}</strong>
-                    </div>
-                  </div>
-                  <dl className={styles.balanceRows}>
-                    {balanceRows.map(({ label, value }) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{value}</dd>
+                    {swapping ? (
+                      <div className={styles.guaranteePair}>
+                        {[name, candidate.name].map((participant, index) => (
+                          <div key={index}>
+                            <span>{participant}</span>
+                            <strong>{reserve}</strong>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </dl>
-                  <div className={styles.coinNotes}>
-                    <p>{art(swapping ? "return" : "transfer")}</p>
-                    {swapping && (
-                      <p>
-                        {art("reward").replace(
-                          "{bonus}",
-                          String(economy.swapBonus),
-                        )}
-                      </p>
+                    ) : (
+                      <div>
+                        <h3>{art("lessonTitle")}</h3>
+                        <strong>{reserve}</strong>
+                      </div>
                     )}
-                    {!enough && (
+                    <p>{art(swapping ? "pairReserve" : "reservation")}</p>
+                  </div>
+                  <div className={styles.balanceDetails}>
+                    <dl className={styles.balanceRows}>
+                      {balanceRows.map(({ label, value }) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className={styles.coinNotes}>
+                      <p>
+                        <ShieldCheck size={17} aria-hidden />
+                        {art(swapping ? "return" : "transfer")}
+                      </p>
+                      {swapping && (
+                        <p>
+                          {art("reward").replace(
+                            "{bonus}",
+                            String(economy.swapBonus),
+                          )}
+                        </p>
+                      )}
+                    </div>
+                    {!enough && !error && (
                       <p className={styles.error} role="alert">
                         {t("demoExchangeFundsError")}
                       </p>
@@ -733,52 +799,77 @@ function OfferForm({
                       {t("demoSessionDuration")}
                     </span>
                   </p>
-                  <dl className={styles.reviewFacts}>
-                    <div>
-                      <dt>{art("goalValue")}</dt>
-                      <dd>{goal}</dd>
-                    </div>
-                    {lessons.map(({ role, skill }, index) => {
-                      const date = kazakhstanLocalTimeToUtc(slots[index]);
-                      return (
-                        <div key={role}>
-                          <dt>{lessonName(role, skill)}</dt>
-                          <dd>
-                            {date ? (
-                              <time dateTime={date.toISOString()}>
-                                {formatKazakhstanTime(date, language)}
-                              </time>
-                            ) : (
-                              "—"
-                            )}
-                          </dd>
+                  <OpenPages className={styles.agreementPages}>
+                    <div className={styles.agreementLeaf}>
+                      <div className={styles.signatory}>
+                        <ArtPortrait
+                          name={name}
+                          synthetic={viewer?.synthetic}
+                          size="md"
+                        />
+                        <h3>{name}</h3>
+                      </div>
+                      {swapping && candidate.teach && (
+                        <div className={styles.agreementEntry}>
+                          <p>{t("demoWorkspaceTeaches")}</p>
+                          <SkillChip skill={candidate.teach} tone="offer" />
+                          <AgreementTime value={slots[1]} language={language} />
                         </div>
-                      );
-                    })}
-                    <div>
-                      <dt>{art("reservation")}</dt>
-                      <dd>{reserve}</dd>
+                      )}
+                      <div className={styles.agreementGoal}>
+                        <h4>{art("goalValue")}</h4>
+                        <p>{goal}</p>
+                      </div>
                     </div>
-                  </dl>
+                    <div className={styles.agreementLeaf}>
+                      <div className={styles.signatory}>
+                        <ArtPortrait
+                          name={candidate.name}
+                          synthetic={candidate.synthetic}
+                          size="md"
+                        />
+                        <h3>{candidate.name}</h3>
+                      </div>
+                      <div className={styles.agreementEntry}>
+                        <p>{t("demoWorkspaceTeaches")}</p>
+                        <SkillChip skill={candidate.learn} tone="offer" />
+                        <AgreementTime value={slots[0]} language={language} />
+                      </div>
+                    </div>
+                  </OpenPages>
                   <div className={styles.reviewNote}>
-                    <Info size={18} aria-hidden />
+                    <PearlPair
+                      single={!swapping}
+                      className={styles.agreementPearls}
+                    />
                     <div>
-                      <p>{t("demoExchangeSendTerms")}</p>
+                      <strong>
+                        {art(
+                          swapping ? "reviewGuarantee" : "reviewPrice",
+                        ).replace("{amount}", reserve)}
+                      </strong>
                       <p>
-                        {art("waiting")}{" "}
-                        {t("demoExchangeOfferWindow").replace(
-                          "{hours}",
-                          String(exchangeRules.offerHours),
+                        {art(
+                          swapping ? "reviewSwapTerms" : "reviewLessonTerms",
                         )}
                       </p>
-                      {usingException && (
-                        <p>{copy("demoScheduleExceptionHint")}</p>
-                      )}
                     </div>
                   </div>
+                  <p className={styles.nextNote}>
+                    <CornerDownRight size={18} aria-hidden />
+                    <span>
+                      {art("waiting")}{" "}
+                      {t("demoExchangeOfferWindow").replace(
+                        "{hours}",
+                        String(exchangeRules.offerHours),
+                      )}
+                      {usingException &&
+                        " " + copy("demoScheduleExceptionHint")}
+                    </span>
+                  </p>
                 </div>
               )}
-            </div>
+            </section>
             {error && (
               <p className={styles.error} role="alert">
                 {copy(error)}
@@ -813,5 +904,22 @@ function OfferForm({
         </form>
       )}
     </>
+  );
+}
+
+function AgreementTime({
+  value,
+  language,
+}: {
+  value: string;
+  language: Parameters<typeof formatOfferTime>[1];
+}) {
+  const date = kazakhstanLocalTimeToUtc(value);
+  return (
+    date && (
+      <time dateTime={date.toISOString()}>
+        {formatOfferTime(date, language)}
+      </time>
+    )
   );
 }

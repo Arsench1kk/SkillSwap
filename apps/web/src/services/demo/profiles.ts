@@ -1,9 +1,10 @@
 import { and, asc, eq, inArray, isNotNull, or, desc, sql } from "drizzle-orm";
-import type {
-  DemoCatalogInput,
-  DemoProfile,
-  DemoProfileInput,
-  DemoPublicProfile,
+import {
+  profileSkillKey,
+  type DemoCatalogInput,
+  type DemoProfile,
+  type DemoProfileInput,
+  type DemoPublicProfile,
 } from "@/src/contracts/demo-profile";
 import { db } from "@/src/db/client";
 import { demoReviews } from "@/src/db/demo-communications-schema";
@@ -186,14 +187,9 @@ export async function listDemoProfiles(
     a: T[],
     b: { name: string }[],
   ) {
+    const targets = new Set(b.map(({ name }) => profileSkillKey(name)));
     return a
-      .filter(({ name }) =>
-        b.some(
-          (other) =>
-            other.name.normalize("NFKC").toLowerCase() ===
-            name.normalize("NFKC").toLowerCase(),
-        ),
-      )
+      .filter(({ name }) => targets.has(profileSkillKey(name)))
       .map(({ name }) => name);
   }
   function rehearsalKey(details: Omit<DemoProfileInput, "visible">) {
@@ -266,12 +262,32 @@ export async function listDemoProfiles(
         eq(demoAgreements.partnerId, owner),
       )
     : undefined;
-  const [completed, threads] = await Promise.all([
+  function confirmedSession(taughtByOwner: boolean) {
+    const teacherId = sql`CASE lesson.value->>'teacher'
+      WHEN 'initiator' THEN ${demoAgreements.initiatorId}
+      WHEN 'partner' THEN ${demoAgreements.partnerId}
+    END`;
+    const match = taughtByOwner
+      ? sql`${teacherId} = ${owner}`
+      : sql`${teacherId} <> ${owner}`;
+    return sql<boolean>`coalesce(bool_or(EXISTS (
+      SELECT 1 FROM jsonb_array_elements(${demoAgreements.lessons}) AS lesson
+      WHERE lesson.value->>'status' = 'confirmed' AND ${match}
+    )), false)`;
+  }
+  const [[progress], threads] = await Promise.all([
     ownerAgreements
       ? db
-          .select({ count: sql<number>`count(*)::int` })
+          .select({
+            count: sql<number>`count(*) FILTER (WHERE ${demoAgreements.status} = 'completed')::int`,
+            completedSwap: sql<boolean>`coalesce(bool_or(
+              ${demoAgreements.status} = 'completed' AND ${demoAgreements.kind} = 'SWAP'
+            ), false)`,
+            taughtSession: confirmedSession(true),
+            firstLearningSession: confirmedSession(false),
+          })
           .from(demoAgreements)
-          .where(and(ownerAgreements, eq(demoAgreements.status, "completed")))
+          .where(ownerAgreements)
       : [],
     ownerAgreements && accountId && owner !== accountId
       ? db
@@ -314,7 +330,12 @@ export async function listDemoProfiles(
             }
           : undefined,
       messageExchangeId: threads[0]?.id,
-      completedExchanges: completed[0]?.count,
+      completedExchanges: progress?.count,
+      achievements: progress && {
+        completedSwap: progress.completedSwap,
+        taughtSession: progress.taughtSession,
+        firstLearningSession: progress.firstLearningSession,
+      },
       verifiedSkills: verification
         .filter(
           (proof) =>

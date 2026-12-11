@@ -8,11 +8,12 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
-  MoveRight,
+  WandSparkles,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { SkillCoinMark } from "@/components/pearl/primitives";
 import type { DemoExchange } from "@/src/contracts/demo-exchanges";
+import type { DemoPublicProfile } from "@/src/contracts/demo-profile";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import { formatKazakhstanTime } from "@/src/domain/time";
 import {
@@ -20,7 +21,14 @@ import {
   demoSessionRoomHref,
   demoSessionStatusKey,
 } from "./demo-sessions";
-import { ArtPortrait, SkillChip, TrustCircle } from "./demo-art";
+import {
+  ArtPortrait,
+  ExchangeDirection,
+  KoiMotion,
+  OpenPages,
+  SkillChip,
+  TrustCircle,
+} from "./demo-art";
 import { demoHomeCopy } from "./demo-home-art-copy";
 import styles from "./demo-workspace.module.css";
 import home from "./demo-home.module.css";
@@ -118,7 +126,7 @@ export function DemoHomeActivity({
   rewards?: ReactNode;
   student?: { name: string; synthetic?: boolean };
 } = {}) {
-  const t = useTranslations();
+  const { language, translate: t } = useLanguage();
   const [state, setState] = useState<HomeData | "error" | null>(null);
   const [attempt, setAttempt] = useState(0);
   const isHome = Boolean(matchHref);
@@ -171,9 +179,10 @@ export function DemoHomeActivity({
 
   if (state === null) {
     return (
-      <p className={home.notice} role="status">
-        {t("demoSessionListLoading")}
-      </p>
+      <div className={home.loading} role="status">
+        <p>{t("demoSessionListLoading")}</p>
+        <span aria-hidden="true" />
+      </div>
     );
   }
 
@@ -209,7 +218,10 @@ export function DemoHomeActivity({
             <p>{t("demoHomeNoSession")}</p>
           )}
         </section>
-        <LearningProgress confirmed={state.confirmed} />
+        <LearningProgress
+          confirmed={state.confirmed}
+          upcoming={state.upcoming}
+        />
       </div>
     );
   }
@@ -221,30 +233,23 @@ export function DemoHomeActivity({
         matchHref={matchHref}
         student={student}
       />
-      {state.context.kind === "active" &&
-        state.upcoming &&
-        state.context.next?.id !== state.upcoming.lesson.id && (
-          <section
-            className={home.nextRow}
-            aria-labelledby="demo-home-following"
-          >
-            <h2 id="demo-home-following">{t("demoHomeNextSession")}</h2>
-            <Link
-              className={home.textAction}
-              href={demoSessionRoomHref(
-                state.upcoming.exchange.id,
-                state.upcoming.lesson.id,
-              )}
-            >
-              {state.upcoming.lesson.skill}
-              <MoveRight size={18} aria-hidden="true" />
-            </Link>
-            <UpcomingTime lesson={state.upcoming.lesson} />
-          </section>
-        )}
       {state.context.kind === "idle" && recommendations}
       {(state.confirmed.length > 0 || state.context.kind !== "idle") && (
-        <LearningProgress confirmed={state.confirmed} />
+        <LearningProgress
+          confirmed={state.confirmed}
+          upcoming={
+            state.context.kind === "active" &&
+            state.context.next?.id !== state.upcoming?.lesson.id
+              ? state.upcoming
+              : undefined
+          }
+        />
+      )}
+      {state.context.kind !== "idle" && (
+        <AiShortcut
+          matchHref={matchHref}
+          label={demoHomeCopy(language).improveMatch}
+        />
       )}
       {state.context.kind === "completed" && rewards}
     </>
@@ -263,39 +268,116 @@ export function HomePrompt({
   const { language, translate: t } = useLanguage();
   const copy = demoHomeCopy(language);
   return (
+    <>
+      <section
+        className={home.prompt}
+        data-home-state={setupHref ? "new" : "idle"}
+        aria-labelledby="demo-home-focus"
+      >
+        <div className={home.promptCopy}>
+          <h2 id="demo-home-focus">
+            {t(setupHref ? "demoHomeWelcomeTitle" : "demoHomeDiscoveryTitle")}
+          </h2>
+          <p>
+            {t(setupHref ? "demoHomeWelcomeText" : "demoHomeDiscoveryText")}
+          </p>
+          <Link
+            className={styles.primary}
+            href={setupHref ?? "/demo?view=explore"}
+          >
+            {t(
+              setupHref ? "demoWorkspaceStartProfile" : "demoWorkspaceExplore",
+            )}
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className={home.promptArt}>
+          <KoiMotion pending={false} />
+          <AiShortcut matchHref={matchHref} label={copy.improveMatch} />
+        </div>
+      </section>
+      {setupHref && <CatalogStarter />}
+    </>
+  );
+}
+
+export function AiShortcut({
+  matchHref,
+  label,
+}: {
+  matchHref: string;
+  label: string;
+}) {
+  const t = useTranslations();
+  return (
+    <Link className={home.aiEntry} href={matchHref}>
+      <WandSparkles size={20} aria-hidden="true" />
+      <span className={home.aiCopy}>
+        <strong>{t("demoMatchTitle")}</strong>
+        <span>{label}</span>
+      </span>
+      <ArrowRight size={20} aria-hidden="true" />
+    </Link>
+  );
+}
+
+function CatalogStarter() {
+  const { language, translate: t } = useLanguage();
+  const copy = demoHomeCopy(language);
+  const [profiles, setProfiles] = useState<DemoPublicProfile[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/demo/catalog", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data: { profiles: DemoPublicProfile[] } = await response.json();
+        if (controller.signal.aborted) return;
+        const skills = new Set<string>();
+        const starters = data.profiles.filter((profile) => {
+          const skill = profile.teachSkills[0]?.name;
+          if (!skill || skills.has(skill)) return false;
+          skills.add(skill);
+          return true;
+        });
+        setProfiles(starters.slice(0, 3));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  if (!profiles.length) return null;
+  return (
     <section
-      className={home.prompt}
-      data-home-state={setupHref ? "new" : "idle"}
-      aria-labelledby="demo-home-focus"
+      className={home.recommendationSection}
+      aria-labelledby="home-starters"
     >
-      <div className={home.promptCopy}>
-        <h2 id="demo-home-focus">
-          {t(setupHref ? "demoHomeWelcomeTitle" : "demoHomeDiscoveryTitle")}
-        </h2>
-        <p>{t(setupHref ? "demoHomeWelcomeText" : "demoHomeDiscoveryText")}</p>
-        <Link
-          className={setupHref ? styles.primary : home.textAction}
-          href={setupHref ?? "/demo?view=explore"}
-        >
-          {t(setupHref ? "demoWorkspaceStartProfile" : "demoWorkspaceExplore")}
+      <header className={home.sectionHeading}>
+        <h2 id="home-starters">{copy.starters}</h2>
+        <Link className={home.textAction} href="/demo?view=explore">
+          {t("demoWorkspaceExplore")}{" "}
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
-      </div>
-      <Link className={home.aiEntry} href={matchHref}>
-        <Image
-          className={home.aiMark}
-          src="/pearl/koi-reverse.svg"
-          width={128}
-          height={128}
-          alt=""
-        />
-        <div className={home.aiCopy}>
-          <span>{copy.improveMatch}</span>
-          <strong>
-            {t("demoMatchTitle")} <ArrowRight size={20} aria-hidden="true" />
-          </strong>
-        </div>
-      </Link>
+      </header>
+      <ul className={home.starters}>
+        {profiles.map((profile) => (
+          <li key={profile.id}>
+            <Link
+              href={`/demo?view=explore&profile=${encodeURIComponent(profile.id)}`}
+            >
+              <ArtPortrait
+                name={profile.displayName}
+                synthetic={profile.synthetic}
+                size="sm"
+              />
+              <div>
+                <strong>{profile.displayName}</strong>
+                <SkillChip skill={profile.teachSkills[0].name} tone="learn" />
+              </div>
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -343,6 +425,10 @@ function HomeStage({
             size="lg"
           />
           <strong>{exchange.partner}</strong>
+          <SkillChip
+            skill={lesson.skill}
+            tone={lesson.role === "learn" ? "learn" : "offer"}
+          />
         </div>
       </section>
     );
@@ -438,7 +524,6 @@ function ActiveExchange({
           {t(exchange.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson")}
         </p>
         <h2 id="demo-home-focus">{t(title)}</h2>
-        {exchange.kind === "LESSON" && <p>{exchange.partner}</p>}
         {status && <p>{t(status)}</p>}
         {next && (
           <p className={home.nextLesson}>
@@ -481,9 +566,12 @@ function ActiveExchange({
           )}
         </div>
       </div>
-      {exchange.kind === "SWAP" && (
+      {exchange.kind === "SWAP" ? (
         <div className={home.exchangeBook}>
-          <OpenPages exchange={exchange} student={student} />
+          <OpenPages className={home.bookStage}>
+            <ExchangePages exchange={exchange} student={student} />
+            <ExchangeDirection className={home.bookDirection} />
+          </OpenPages>
           {exchange.status !== "proposed" && (
             <div className={home.trust}>
               <TrustCircle
@@ -501,12 +589,24 @@ function ActiveExchange({
             </div>
           )}
         </div>
+      ) : (
+        <div className={home.sessionPartner}>
+          <ArtPortrait
+            name={exchange.partner}
+            synthetic={exchange.partnerSynthetic}
+            size="lg"
+          />
+          <strong>{exchange.partner}</strong>
+          {exchange.lessons[0] && (
+            <SkillChip skill={exchange.lessons[0].skill} />
+          )}
+        </div>
       )}
     </section>
   );
 }
 
-function OpenPages({
+function ExchangePages({
   exchange,
   student,
 }: {
@@ -517,7 +617,7 @@ function OpenPages({
   return (
     <ul className={home.pages} aria-label={t("demoExchangeLessons")}>
       {[...exchange.lessons]
-        .sort((first, second) => first.role.localeCompare(second.role))
+        .sort((first, second) => second.role.localeCompare(first.role))
         .map((lesson) => {
           const isMine = lesson.role === "teach";
           const name = isMine
@@ -529,7 +629,7 @@ function OpenPages({
           return (
             <li key={lesson.id}>
               <div className={home.bookIdentity}>
-                <ArtPortrait name={name} synthetic={synthetic} />
+                <ArtPortrait name={name} synthetic={synthetic} size="lg" />
                 <strong>{name}</strong>
               </div>
               <span>
@@ -616,6 +716,7 @@ function CompletedExchange({
           src="/pearl/satin-pearl.webp"
           width={96}
           height={96}
+          loading="eager"
           alt=""
         />
         {coinRows.some(([, value]) => Boolean(value)) && (
@@ -642,8 +743,15 @@ function CompletedExchange({
   );
 }
 
-function LearningProgress({ confirmed }: { confirmed: Lesson[] }) {
-  const t = useTranslations();
+function LearningProgress({
+  confirmed,
+  upcoming,
+}: {
+  confirmed: Lesson[];
+  upcoming?: LessonContext;
+}) {
+  const { language, translate: t } = useLanguage();
+  const copy = demoHomeCopy(language);
   const taken = confirmed.filter(({ role }) => role === "learn");
   const taught = confirmed.length - taken.length;
   const learned = [...new Set(taken.map(({ skill }) => skill))];
@@ -652,30 +760,60 @@ function LearningProgress({ confirmed }: { confirmed: Lesson[] }) {
       className={home.learningProgress}
       aria-labelledby="demo-home-progress"
     >
-      <h2 id="demo-home-progress">{t("demoHomeProgress")}</h2>
-      {confirmed.length ? (
-        <>
-          <dl className={home.progressStats}>
-            <div>
-              <dt>{t("demoHomeLearned")}</dt>
-              <dd>{taken.length}</dd>
-            </div>
-            <div>
-              <dt>{t("demoHomeTaught")}</dt>
-              <dd>{taught}</dd>
-            </div>
-          </dl>
-          {learned.length > 0 && <p>{learned.join(" · ")}</p>}
+      <header className={home.sectionHeading}>
+        <h2 id="demo-home-progress">{t("demoHomeProgress")}</h2>
+        {confirmed.length > 0 && (
           <Link
             className={home.textAction}
             href="/demo?view=sessions&scope=past"
           >
             {t("demoSessionPast")} <ArrowRight size={18} aria-hidden="true" />
           </Link>
-        </>
-      ) : (
-        <p>{t("demoHomeNoProgress")}</p>
-      )}
+        )}
+      </header>
+      <div className={home.progressBody}>
+        {confirmed.length > 0 ? (
+          <div className={home.progressHistory}>
+            <dl className={home.progressStats}>
+              <div>
+                <dt>{t("demoHomeLearned")}</dt>
+                <dd>{taken.length}</dd>
+              </div>
+              <div>
+                <dt>{t("demoHomeTaught")}</dt>
+                <dd>{taught}</dd>
+              </div>
+            </dl>
+            {learned.length > 0 && (
+              <ul
+                aria-label={copy.completedSkills}
+                className={home.progressSkills}
+              >
+                {learned.map((skill) => (
+                  <li key={skill}>
+                    <SkillChip skill={skill} tone="learn" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p>{t("demoHomeNoProgress")}</p>
+        )}
+        {upcoming && (
+          <Link
+            className={home.progressNext}
+            href={demoSessionRoomHref(upcoming.exchange.id, upcoming.lesson.id)}
+          >
+            <CalendarDays size={20} aria-hidden="true" />
+            <span>
+              <small>{copy.supportedNext}</small>
+              <strong>{upcoming.lesson.skill}</strong>
+            </span>
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
     </section>
   );
 }

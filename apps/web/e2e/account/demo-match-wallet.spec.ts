@@ -187,7 +187,7 @@ test("offline semantic matching and the assistant work on mobile without a provi
   await page
     .getByLabel("Learning goal", { exact: true })
     .fill("Design an app screen in Figma");
-  await page.getByLabel("Skill to look for (optional)").fill("Figma");
+  await expect(panel).toBeHidden();
   await page.getByRole("button", { name: "Find matches", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Aisha Demo" })).toBeVisible();
   const refine = page.getByLabel("Refine your search", { exact: true });

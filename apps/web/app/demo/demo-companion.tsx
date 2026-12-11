@@ -38,6 +38,7 @@ type Props = {
   skill?: string;
   phase?: Phase;
   onBoard?: (proposal: BoardProposal) => void;
+  onMatch?: () => void;
 };
 type Turn = { prompt: string; result: CompanionReply; context: string };
 const packReply = (answer: CompanionReply) =>
@@ -79,6 +80,7 @@ export function DemoCompanion({
   skill,
   phase,
   onBoard,
+  onMatch,
 }: Props) {
   const { language } = useLanguage();
   const copy = companionCopy[language];
@@ -391,7 +393,7 @@ export function DemoCompanion({
         </div>
       </form>
       {!reference && (
-        <Link className={css.match} href="/demo?view=match">
+        <Link className={css.match} href="/demo?view=match" onClick={onMatch}>
           {copy.match} <ArrowRight size={16} aria-hidden="true" />
         </Link>
       )}
@@ -478,6 +480,7 @@ export function DemoCompanionLauncher({
             reference={reference}
             skill={skill}
             phase={phase}
+            onMatch={() => dialog.current?.close()}
             onBoard={
               onBoard &&
               ((proposal) => {

@@ -594,14 +594,22 @@
   }
 
   .lessonEntry {
-    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
   .lessonEntry > .status {
-    grid-column: 2;
+    grid-column: 3;
+    grid-row: 1;
+    max-width: 7rem;
+  }
+
+  .lessonEntry .lessonTime {
+    grid-column: 2 / -1;
+    grid-row: 2;
   }
 
   .lessonEntry .lessonTools {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
   }
 }

@@ -4,6 +4,7 @@ const en = {
   title: "SkillSwap Companion",
   intro:
     "Work through a learning question or prepare something for the next lesson.",
+  accuracy: "AI can make mistakes. Check important details.",
   chat: "Learning conversation",
   goal: "Ask about your learning",
   example: "How should I prepare for this lesson?",
@@ -40,6 +41,7 @@ type Copy = {
 const ru: Copy = {
   title: "SkillSwap Companion",
   intro: "Разберите учебный вопрос или подготовьтесь к следующему занятию.",
+  accuracy: "ИИ может ошибаться. Проверяйте важные детали.",
   chat: "Учебный диалог",
   goal: "Задайте учебный вопрос",
   example: "Как подготовиться к этому занятию?",
@@ -78,6 +80,7 @@ const ru: Copy = {
 const kk: Copy = {
   title: "SkillSwap Companion",
   intro: "Оқу сұрағын талқылаңыз немесе келесі сабаққа дайындалыңыз.",
+  accuracy: "ЖИ қателесуі мүмкін. Маңызды мәліметтерді тексеріңіз.",
   chat: "Оқу диалогы",
   goal: "Оқу туралы сұраңыз",
   example: "Бұл сабаққа қалай дайындаламын?",

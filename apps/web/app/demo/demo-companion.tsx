@@ -213,6 +213,7 @@ export function DemoCompanion({
         <div>
           <h2 id={`${id}-title`}>{copy.title}</h2>
           <p>{copy.intro}</p>
+          {liveAi && <p>{copy.accuracy}</p>}
         </div>
       </header>
       {reference ? (

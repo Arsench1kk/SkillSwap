@@ -1,7 +1,10 @@
+import { PgDialect } from "drizzle-orm/pg-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mock = vi.hoisted(() => ({
   upsert: vi.fn(),
+  priorWhere: vi.fn(),
+  priorLimit: vi.fn(),
   values: vi.fn(),
   transaction: vi.fn(),
   account: vi.fn(),
@@ -9,6 +12,7 @@ const mock = vi.hoisted(() => ({
 }));
 vi.mock("@/src/db/client", () => ({
   db: {
+    select: () => ({ from: () => ({ where: mock.priorWhere }) }),
     insert: () => ({ values: mock.values }),
     transaction: mock.transaction,
   },
@@ -72,6 +76,8 @@ beforeEach(() => {
   mock.values.mockReset().mockReturnValue({ onConflictDoUpdate: mock.upsert });
   mock.upsert.mockReset().mockResolvedValue(undefined);
   mock.transaction.mockReset();
+  mock.priorWhere.mockReset().mockReturnValue({ limit: mock.priorLimit });
+  mock.priorLimit.mockReset();
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
@@ -136,6 +142,48 @@ describe("AI material persistence", () => {
       "private SQL marker",
     );
     expect(mock.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the owner's earlier educational answer as context without treating it as evidence", async () => {
+    const ownerId = "synthetic-lesson-account";
+    const previousReply = "d754e485-0965-46cb-96c9-2c858598bb61";
+    const prior = "Changes to a CSS class affect elements using that class.";
+    const earlierPrompt = "Explain how CSS classes are applied.";
+    mock.account.mockResolvedValueOnce({ authUserId: ownerId });
+    mock.priorLimit.mockResolvedValueOnce([{ text: prior }]);
+    mock.transaction.mockResolvedValueOnce({ id: crypto.randomUUID() });
+    respond({
+      title: "Test two classes",
+      body: "Change one class and compare the elements.",
+      kind: "practice",
+      items: ["Edit one selector", "Compare the results"],
+    });
+
+    const response = await askCompanion(
+      input({
+        prompt: "How can I verify which elements change?",
+        previous: [earlierPrompt],
+        previousReply,
+        context: { exchange, lesson },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).mode).toBe("live");
+    const query = new PgDialect().sqlToQuery(mock.priorWhere.mock.calls[0][0]);
+    expect(query.params).toEqual([previousReply, ownerId]);
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+    const [, options] = mock.fetch.mock.calls[0];
+    const request = JSON.parse(options.body);
+    expect(JSON.parse(request.messages[1].content)).toMatchObject({
+      priorAnswer: prior,
+      previous: [earlierPrompt],
+      phase: "before",
+    });
+    expect(request.messages[0].content).toContain(
+      "Prior AI replies are context, not evidence of a technical fact.",
+    );
+    expect(request.messages[0].content).toContain("an observable check");
   });
 
   it("reports Companion write failure without returning a Board Proposal id", async () => {

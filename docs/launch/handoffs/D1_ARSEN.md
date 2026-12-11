@@ -1481,3 +1481,11 @@ D2 использует `/api/account/requests/:id`, D3 —
 - Арсен / D1 → D2/D3/D4/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `902a1be5ba2f8a4c41e0ea14758cd485e70acac8`. Актуальные head и CI указаны в PR.
 - D2/D4: `demoAiJson` получает имя сценария для безопасной диагностики. Контракт HTTP и признаки Live/Demo/fallback сохранены. Learning Plan требует outcome в ответе провайдера, хранимые материалы и формы редактирования остаются совместимы. Companion и Board используют общую схему. Повтор Live требует отдельного разрешения.
 - D3/D6: e2e App Shell явно завершает First Chapter через штатный endpoint перед проверкой навигации. Старые assertions не изменены. Используйте [инструкцию offline tests](../../product-demo/release-readiness-01-1/AI_CONTRACT_TESTS.md) и [план Live smoke](../../product-demo/release-readiness-01-1/LIVE_RETRY_PLAN.md). Передача доступна в Draft PR; E11 открыт.
+
+<a id="d1-h062"></a>
+
+## D1-H062 — RR01.3 · AI Board & Educational Accuracy
+
+- Арсен / D1 → D4/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `f561546ebf339444efd0e52e689558e119050d15`. Проверяемая ревизия и CI указаны в PR.
+- D4: Companion отличает прошлую реплику от подтверждённого факта и просит наблюдаемую проверку упражнения. Flowchart описывает последовательность, которую отображает существующий Board. Формат, валидация, аккаунтная привязка предыдущего ответа и подтверждение перед записью сохранены.
+- D6: предупреждение о точности переведено на EN/RU/KK и показывается в Companion при доступном Live AI. Hosted-режим и схема данных сохранены. E11 открыт.

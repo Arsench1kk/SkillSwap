@@ -9,6 +9,7 @@ export function ResetPasswordContent() {
     <AuthConcept
       mode="reset"
       token={searchParams.get("token") ?? undefined}
+      linkError={searchParams.get("error") === "INVALID_TOKEN"}
       demoEntry={searchParams.get("entry") === "demo"}
     />
   );

@@ -178,6 +178,132 @@ test("forgot-password response is generic and reset validates confirmation", asy
   await expect(page.getByText("These passwords do not match.")).toBeVisible();
 });
 
+test("an expired or missing reset link offers a new link before any typing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  // Better Auth redirects an expired or used token with error=INVALID_TOKEN.
+  await page.goto("/reset-password?entry=demo&error=INVALID_TOKEN");
+  await expect(
+    page.getByRole("heading", { name: "This reset link can’t be used" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/may have expired or already been used/),
+  ).toBeVisible();
+  await expect(page.getByLabel("New password", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Request a new reset link" }),
+  ).toHaveAttribute("href", "/forgot-password?entry=demo");
+  await expect(
+    page.getByRole("link", { name: "Back to sign in" }),
+  ).toHaveAttribute("href", "/login?entry=demo");
+
+  await page.goto("/reset-password");
+  await expect(
+    page.getByRole("heading", { name: "This reset link can’t be used" }),
+  ).toBeVisible();
+  await expect(page.getByText(/missing or invalid/)).toBeVisible();
+});
+
+test("a reset link used elsewhere switches to the new-link step and moves focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route("**/api/auth/reset-password", async (route) => {
+    await route.fulfill({
+      status: 400,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "INVALID_TOKEN", message: "Invalid token" }),
+    });
+  });
+  await page.goto("/reset-password?token=rehearsal-token");
+  await page.getByLabel("New password", { exact: true }).fill("a-new-password");
+  await page.getByLabel("Confirm new password").fill("a-new-password");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  const heading = page.getByRole("heading", {
+    name: "This reset link can’t be used",
+  });
+  await expect(heading).toBeFocused();
+  await expect(
+    page.getByRole("link", { name: "Request a new reset link" }),
+  ).toHaveAttribute("href", "/forgot-password");
+});
+
+test("validation moves focus to the first field that needs attention", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/signup?entry=demo");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("Your name")).toBeFocused();
+  await page.getByLabel("Your name").fill("Rehearsal Learner");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByLabel("Email address")).toBeFocused();
+  await expect(page.getByLabel("Your name")).toHaveValue("Rehearsal Learner");
+});
+
+test("a signed-in visitor can continue to the demo or sign out to switch accounts", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  let signedIn = true;
+  await page.route("**/api/auth/get-session*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        signedIn
+          ? {
+              user: {
+                id: "rehearsal-user",
+                name: "Rehearsal Learner",
+                email: "learner@example.test",
+                emailVerified: true,
+                activeRole: "learner",
+                createdAt: "2026-12-01T00:00:00.000Z",
+                updatedAt: "2026-12-01T00:00:00.000Z",
+              },
+              session: {
+                id: "rehearsal-session",
+                userId: "rehearsal-user",
+                token: "rehearsal",
+                expiresAt: "2027-01-01T00:00:00.000Z",
+                createdAt: "2026-12-01T00:00:00.000Z",
+                updatedAt: "2026-12-01T00:00:00.000Z",
+              },
+            }
+          : null,
+      ),
+    });
+  });
+  await page.route("**/api/auth/sign-out", async (route) => {
+    signedIn = false;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ success: true }),
+    });
+  });
+
+  await page.goto("/login?entry=demo");
+  await expect(
+    page.getByRole("heading", { name: "You’re already signed in" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Signed in as Rehearsal Learner/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Continue to SkillSwap" }),
+  ).toHaveAttribute("href", "/demo");
+  await expect(page.getByLabel("Email address")).toHaveCount(0);
+
+  await page
+    .getByRole("button", { name: "Sign out and use another account" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeFocused();
+  await expect(page.getByLabel("Email address")).toBeVisible();
+});
+
 test("workspace navigation collapses on desktop and opens as a dismissible mobile drawer", async ({
   page,
 }) => {

@@ -1,9 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, MailCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  MailCheck,
+  UserCheck,
+} from "lucide-react";
 import { authClient } from "@/src/lib/auth-client";
 import { useTranslations } from "@/src/i18n/provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -21,6 +28,7 @@ export function AuthConcept({
   demoEntry = false,
   referralCode,
   initialEmail = "",
+  linkError = false,
 }: {
   mode: AuthMode;
   initialRole?: Role;
@@ -28,6 +36,8 @@ export function AuthConcept({
   demoEntry?: boolean;
   referralCode?: string;
   initialEmail?: string;
+  /** Better Auth redirected here with `error=INVALID_TOKEN` (expired or used link). */
+  linkError?: boolean;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -47,6 +57,43 @@ export function AuthConcept({
   const [resendStatus, setResendStatus] = useState("");
   const [pending, setPending] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+  const [signOutPending, setSignOutPending] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
+  // Reset links are checked before the form is shown: Better Auth redirects an
+  // expired or already used token with `error=INVALID_TOKEN`.
+  const [resetLink, setResetLink] = useState<"ok" | "missing" | "expired">(
+    mode !== "reset" ? "ok" : linkError ? "expired" : token ? "ok" : "missing",
+  );
+  const session = authClient.useSession();
+  const signedInName =
+    (mode === "login" || mode === "signup") && !complete && !redirecting
+      ? (session.data?.user.name ?? null)
+      : null;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const view = signedInName
+    ? "signedIn"
+    : resetLink !== "ok"
+      ? "resetUnavailable"
+      : complete
+        ? "complete"
+        : "form";
+  const previousView = useRef(view);
+  const sessionSettled = useRef(false);
+
+  // Move focus to the heading when a user action changes the step, so keyboard
+  // and screen-reader users start from the new next step instead of a removed
+  // form. The first session check on page load does not move focus.
+  useEffect(() => {
+    const changed = view !== previousView.current;
+    previousView.current = view;
+    if (!sessionSettled.current) {
+      sessionSettled.current = !session.isPending;
+      return;
+    }
+    if (changed) headingRef.current?.focus();
+  }, [view, session.isPending]);
 
   const title = {
     signup: t("onboardingSignupTitle"),
@@ -74,6 +121,14 @@ export function AuthConcept({
       next.confirmPassword = t("authPasswordMismatch");
     }
     setErrors(next);
+    const firstInvalid = (
+      ["name", "email", "password", "confirmPassword"] as const
+    ).find((field) => next[field]);
+    if (firstInvalid) {
+      formRef.current
+        ?.querySelector<HTMLInputElement>(`[data-field="${firstInvalid}"]`)
+        ?.focus();
+    }
     return Object.keys(next).length === 0;
   }
 
@@ -85,7 +140,7 @@ export function AuthConcept({
     if (!validate()) return;
 
     if (mode === "reset" && !token) {
-      setRequestError(t("authResetLinkInvalid"));
+      setResetLink("missing");
       return;
     }
 
@@ -139,6 +194,15 @@ export function AuthConcept({
           setVerificationRequired(true);
           return;
         }
+        if (
+          mode === "reset" &&
+          result.error.code?.toUpperCase() === "INVALID_TOKEN"
+        ) {
+          setPassword("");
+          setConfirmPassword("");
+          setResetLink("expired");
+          return;
+        }
         setRequestError(
           /resend|email.*(config|setup)|not configured/.test(message)
             ? t("authEmailSetupError")
@@ -152,6 +216,7 @@ export function AuthConcept({
       }
 
       if (mode === "login" || (mode === "signup" && result.data?.token)) {
+        setRedirecting(true);
         router.push(destination);
         return;
       }
@@ -187,6 +252,20 @@ export function AuthConcept({
     }
   }
 
+  async function signOut() {
+    setSignOutPending(true);
+    setSignOutError(false);
+    try {
+      const result = await authClient.signOut();
+      if (result.error) setSignOutError(true);
+      else await session.refetch();
+    } catch {
+      setSignOutError(true);
+    } finally {
+      setSignOutPending(false);
+    }
+  }
+
   const isConfirmation = complete && mode !== "reset";
 
   return (
@@ -209,8 +288,12 @@ export function AuthConcept({
         aria-labelledby="auth-title"
       >
         <div className={styles.context}>
-          <h1 id="auth-title">
-            {isConfirmation
+          <h1 id="auth-title" ref={headingRef} tabIndex={-1}>
+            {view === "signedIn"
+              ? t("authSignedInTitle")
+              : view === "resetUnavailable"
+                ? t("authResetUnavailableTitle")
+                : isConfirmation
               ? mode === "signup"
                 ? t("authCheckEmailTitle")
                 : t("authRequestSentTitle")
@@ -219,7 +302,15 @@ export function AuthConcept({
                 : title}
           </h1>
           <p>
-            {isConfirmation
+            {view === "signedIn"
+              ? t("authSignedInText").replace("{name}", signedInName ?? "")
+              : view === "resetUnavailable"
+                ? t(
+                    resetLink === "missing"
+                      ? "authResetLinkInvalid"
+                      : "authResetError",
+                  )
+                : isConfirmation
               ? mode === "signup"
                 ? t("authCheckEmailText")
                 : t("authRequestSentText")
@@ -233,7 +324,7 @@ export function AuthConcept({
                       ? t("authForgotText")
                       : t("authResetText")}
           </p>
-          {mode === "signup" && !complete && (
+          {mode === "signup" && view === "form" && (
             <p className={styles.disclosure}>
               {t(demoEntry ? "demoAuthAudience" : "onboardingEligibility")}
             </p>
@@ -241,7 +332,39 @@ export function AuthConcept({
         </div>
 
         <div className={styles.formPanel}>
-          {complete ? (
+          {view === "signedIn" ? (
+            <div className={styles.successState}>
+              <UserCheck aria-hidden="true" />
+              <Link className={styles.primaryAction} href={destination}>
+                {t("authSignedInContinue")} <ArrowRight aria-hidden="true" />
+              </Link>
+              <button
+                className={styles.secondaryAction}
+                type="button"
+                onClick={() => void signOut()}
+                disabled={signOutPending}
+              >
+                {signOutPending ? t("authSubmitting") : t("authSignedInSwitch")}
+              </button>
+              {signOutError && (
+                <p className={styles.formError} role="alert">
+                  {t("authSignOutError")}
+                </p>
+              )}
+            </div>
+          ) : view === "resetUnavailable" ? (
+            <div className={styles.successState}>
+              <Link
+                className={styles.primaryAction}
+                href={`/forgot-password${entryQuery}`}
+              >
+                {t("authRequestNewReset")} <ArrowRight aria-hidden="true" />
+              </Link>
+              <p className={styles.switchLine}>
+                <Link href={`/login${entryQuery}`}>{t("authBackToLogin")}</Link>
+              </p>
+            </div>
+          ) : complete ? (
             <div
               className={styles.successState}
               role="status"
@@ -282,7 +405,7 @@ export function AuthConcept({
               </Link>
             </div>
           ) : (
-            <form noValidate onSubmit={submit}>
+            <form ref={formRef} noValidate onSubmit={submit}>
               {mode === "signup" && (
                 <>
                   {!demoEntry && (
@@ -316,6 +439,7 @@ export function AuthConcept({
                     <label htmlFor="signup-name">{t("onboardingName")}</label>
                     <input
                       id="signup-name"
+                      data-field="name"
                       autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -343,6 +467,7 @@ export function AuthConcept({
                   <span>{t("onboardingEmail")}</span>
                   <input
                     type="email"
+                    data-field="email"
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -360,6 +485,7 @@ export function AuthConcept({
               {mode !== "forgot" && (
                 <PasswordInput
                   id="password"
+                  field="password"
                   label={
                     mode === "reset"
                       ? t("authNewPassword")
@@ -380,6 +506,7 @@ export function AuthConcept({
               {mode === "reset" && (
                 <PasswordInput
                   id="confirm-password"
+                  field="confirmPassword"
                   label={t("authConfirmPassword")}
                   value={confirmPassword}
                   onChange={setConfirmPassword}
@@ -501,6 +628,7 @@ export function AuthConcept({
 
 function PasswordInput({
   id,
+  field,
   label,
   value,
   onChange,
@@ -511,6 +639,7 @@ function PasswordInput({
   hint,
 }: {
   id: string;
+  field: Field;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -527,6 +656,7 @@ function PasswordInput({
       <span className={styles.passwordField}>
         <input
           id={id}
+          data-field={field}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           value={value}

@@ -440,11 +440,6 @@ export function DemoWorkspace({
                 profile={profile.profile}
                 name={signedInName}
                 pending={signOutState === "pending"}
-                canRehearse={
-                  rehearsalTools &&
-                  (adminOwner === accountId ||
-                    Boolean(profile.profile?.synthetic))
-                }
                 onSignOut={() => void signOut()}
               />
             ) : ownProfile && profile.profile ? (

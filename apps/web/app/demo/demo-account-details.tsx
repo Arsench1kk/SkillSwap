@@ -3,6 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import {
   Bell,
+  ChevronLeft,
+  ChevronRight,
   CircleHelp,
   Eye,
   Globe,
@@ -360,18 +362,29 @@ export function DemoSettings({
   profile,
   name,
   pending,
-  canRehearse,
   onSignOut,
 }: {
   profile: DemoProfile | null;
   name?: string;
   pending: boolean;
-  canRehearse: boolean;
   onSignOut: () => void;
 }) {
   const { language, translate: t } = useLanguage();
   const copy = studioCopy[language];
-  const current = useSearchParams().get("section");
+  const section = useSearchParams().get("section");
+  const selected = [
+    "appearance",
+    "language",
+    "notifications",
+    "companion",
+    "messages",
+    "privacy",
+    "security",
+  ].find((name) => name === section);
+  const person = profile?.displayName ?? name;
+  const visibility = profile
+    ? t(profile.visible ? "demoSettingsVisible" : "demoSettingsHidden")
+    : undefined;
   const sections = [
     [
       copy.personal,
@@ -417,11 +430,11 @@ export function DemoSettings({
   return (
     <section
       className={settingsStyles.settings}
-      data-settings-selected={Boolean(current)}
+      data-settings-selected={Boolean(selected)}
+      aria-labelledby="settings-title"
     >
       <header>
-        <h1>{t("demoSettings")}</h1>
-        {name && <p>{name}</p>}
+        <h1 id="settings-title">{t("demoSettings")}</h1>
       </header>
       <div className={settingsStyles.settingsBody}>
         <nav aria-label={t("demoSettings")}>
@@ -432,14 +445,16 @@ export function DemoSettings({
                 {items.map((item) => (
                   <li key={item.key}>
                     <Link
-                      aria-current={current === item.key ? "page" : undefined}
+                      aria-current={selected === item.key ? "page" : undefined}
                       href={
                         "href" in item
                           ? item.href
                           : `/demo?view=settings&section=${item.key}`
                       }
                     >
-                      <item.icon size={19} aria-hidden /> {item.label}
+                      <item.icon size={19} aria-hidden />
+                      <span>{item.label}</span>
+                      <ChevronRight size={16} aria-hidden />
                     </Link>
                   </li>
                 ))}
@@ -447,7 +462,7 @@ export function DemoSettings({
             </section>
           ))}
           <button
-            className={styles.secondary}
+            className={settingsStyles.signOut}
             disabled={pending}
             onClick={onSignOut}
             type="button"
@@ -456,67 +471,87 @@ export function DemoSettings({
           </button>
         </nav>
         <div className={settingsStyles.settingContent}>
-          {current && (
+          {selected && (
             <Link
               className={settingsStyles.settingsBack}
               href="/demo?view=settings"
             >
-              ‹ {t("demoSettings")}
+              <ChevronLeft size={18} aria-hidden /> {t("demoSettings")}
             </Link>
           )}
-          {current === "appearance" && (
+          {!selected && (
+            <section className={settingsStyles.preferences}>
+              <h2>{t("demoSettingsAccount")}</h2>
+              {person && (
+                <div className={settingsStyles.accountIdentity}>
+                  <ArtPortrait
+                    name={person}
+                    image={profile?.avatarImage}
+                    synthetic={profile?.synthetic}
+                    size="lg"
+                  />
+                  <div>
+                    <strong>{person}</strong>
+                    {visibility && <p>{visibility}</p>}
+                  </div>
+                </div>
+              )}
+              <div className={settingsStyles.actions}>
+                <Link
+                  className={styles.secondary}
+                  href={profile ? "/demo?view=me" : "/demo?view=profile"}
+                >
+                  {t(
+                    profile
+                      ? "prototypeNavProfile"
+                      : "demoWorkspaceStartProfile",
+                  )}
+                </Link>
+              </div>
+            </section>
+          )}
+          {selected === "appearance" && (
             <PreferenceFields section="appearance" />
           )}
-          {current === "companion" && <PreferenceFields section="companion" />}
-          {current === "notifications" && <DemoNoticePreferences />}
-          {current === "messages" && <DemoMessageSettings />}
-          {current === "language" && (
+          {selected === "companion" && <PreferenceFields section="companion" />}
+          {selected === "notifications" && <DemoNoticePreferences />}
+          {selected === "messages" && <DemoMessageSettings />}
+          {selected === "language" && (
             <section className={settingsStyles.preferences}>
               <h2>{t("languageLabel")}</h2>
               <LanguageSwitcher />
             </section>
           )}
-          {current === "security" && (
+          {selected === "security" && (
             <section className={settingsStyles.preferences}>
               <h2>{copy.security}</h2>
-              <p>{name}</p>
-              <Link
-                className={styles.secondary}
-                href="/forgot-password?entry=demo"
-              >
-                {t("authForgotTitle")}
-              </Link>
+              <p>{person}</p>
+              <div className={settingsStyles.actions}>
+                <Link
+                  className={styles.secondary}
+                  href="/forgot-password?entry=demo"
+                >
+                  {t("authForgotTitle")}
+                </Link>
+              </div>
             </section>
           )}
-          {current === "privacy" && (
+          {selected === "privacy" && (
             <section className={settingsStyles.preferences}>
               <h2>{t("demoSettingsPrivacy")}</h2>
-              {profile && (
-                <p>
+              {visibility && <p>{visibility}</p>}
+              <div className={settingsStyles.actions}>
+                <Link href="/demo?view=profile" className={styles.secondary}>
                   {t(
-                    profile.visible
-                      ? "demoSettingsVisible"
-                      : "demoSettingsHidden",
+                    profile
+                      ? "demoSettingsSetVisibility"
+                      : "demoWorkspaceStartProfile",
                   )}
-                </p>
-              )}
-              <Link href="/demo?view=profile" className={styles.secondary}>
-                {t(
-                  profile
-                    ? "demoSettingsSetVisibility"
-                    : "demoWorkspaceStartProfile",
-                )}
-              </Link>{" "}
-              <Link href="/privacy" className={styles.textAction}>
-                {t("prototypePrivacy")}
-              </Link>
-            </section>
-          )}
-          {!current && canRehearse && (
-            <section className={settingsStyles.preferences}>
-              <Link href="/demo?view=lab" className={styles.secondary}>
-                Demo Lab
-              </Link>
+                </Link>
+                <Link href="/privacy" className={styles.textAction}>
+                  {t("prototypePrivacy")}
+                </Link>
+              </div>
             </section>
           )}
         </div>

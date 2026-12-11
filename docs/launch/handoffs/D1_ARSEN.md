@@ -1440,3 +1440,12 @@ D2 использует `/api/account/requests/:id`, D3 —
 - Контракты и ограничения описаны в [PART_III_REVIEW.md](../../product-demo/PART_III_REVIEW.md). E11 открыт.
 
 **Дополнение к D1-H056 — D3, D4, D5 и D6.** В том же Draft PR #99 hosted-режим использует отдельную PostgreSQL, TLS и обязательное подтверждение почты. Публичный профиль показывает выбранные медальоны, Demo Lab и Product Analytics закрыты в hosted-режиме. События, авторизация и контракты Messages и Board сохранены. Перед первым размещением проверьте TLS, почту, два независимых браузера и перезапуск одного экземпляра по [DEPLOYMENT_READINESS.md](../../product-demo/DEPLOYMENT_READINESS.md).
+
+<a id="d1-h057"></a>
+
+## D1-H057 — Part III.1 · Community & Identity Refinement
+
+- Арсен / D1 → D2–D6. 11 декабря 2026 г. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), `codex/skillswap-redesign-part-i`. Базовый SHA `dea9e549290d7e81c4174cabcfc04ca54455ba05`. Проверяемый head отражается в PR.
+- D3/D4/D6: интерфейсы Messages, Studio, Settings, Wallet и Journey используют прежние маршруты и разрешения. Изменения read-only: preview диалога отдаёт опубликованные навыки, Wallet показывает данные контрагента и соглашения, Journey отдаёт выбранные видимые медальоны. Для Studio действует прежний лимит интервалов.
+- D2/D4: каталог, AI Match, Exchange и Calendar продолжают читать сохранённый профиль, формат расписания прежний. D5/D6: события сохранены, hosted Lab и Analytics закрыты. Для проверки используйте [PART_III_1_REVIEW.md](../../product-demo/PART_III_1_REVIEW.md) и [DEPLOYMENT_READINESS.md](../../product-demo/DEPLOYMENT_READINESS.md).
+- Передача доступна в Draft PR #99 вместе с изменениями. E11 открыт, CI и независимая визуальная приёмка обязательны.

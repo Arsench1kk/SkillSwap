@@ -22,6 +22,7 @@ import {
 } from "@/src/contracts/demo-notice-settings";
 import { ArtPortrait } from "./demo-art";
 import { DemoMedal } from "./demo-medal";
+import { SettingsSwitch } from "./demo-settings-switch";
 import { medalsCopy } from "./demo-rewards";
 import { exchangeHref } from "./demo-exchange-fields";
 import styles from "./demo-activity.module.css";
@@ -240,11 +241,15 @@ export function DemoNotifications({
   watch?: boolean;
 }) {
   const { language, translate: t } = useLanguage();
-  const copy = labels[language],
-    date = new Intl.DateTimeFormat(intlLocale[language], {
-      timeZone: "Asia/Almaty",
-      dateStyle: "long",
-    });
+  const copy = labels[language];
+  const date = new Intl.DateTimeFormat(intlLocale[language], {
+    timeZone: "Asia/Almaty",
+    dateStyle: "long",
+  });
+  const time = new Intl.DateTimeFormat(intlLocale[language], {
+    timeZone: "Asia/Almaty",
+    timeStyle: "short",
+  });
   const [box, setBox] = useState<Inbox>();
   const [only, setOnly] = useState(false);
   const [error, setError] = useState(false);
@@ -313,6 +318,7 @@ export function DemoNotifications({
     try {
       const res = await fetch(url, {
         method: "PATCH",
+        keepalive: true,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(value),
       });
@@ -403,32 +409,45 @@ export function DemoNotifications({
             : award
               ? medalsCopy[language].names[medalIds.indexOf(award)]
               : n.excerpt || n.partner;
+          const row = (
+            <>
+              <NoticeArt notice={n} />
+              <span className={styles.noticeText}>
+                <strong>{title}</strong>
+                {detail && (
+                  <span className={styles.noticeDetail}>{detail}</span>
+                )}
+              </span>
+              <time dateTime={n.createdAt}>
+                {time.format(new Date(n.createdAt))}
+              </time>
+            </>
+          );
           return (
             <li key={n.id}>
               {newDay && (
                 <h3>{when === date.format(new Date()) ? copy.today : when}</h3>
               )}
               <article data-unread={!n.readAt}>
-                <NoticeArt notice={n} />
-                <div>
-                  <strong>{title}</strong>
-                  {detail && <p>{detail}</p>}
-                  {href && (
-                    <Link
-                      aria-label={
-                        n.kind === "message" || n.kind === "message_request"
-                          ? t("demoInboxOpenMessage")
-                          : undefined
-                      }
-                      href={href}
-                      onClick={() => void mark({ id: n.id })}
-                    >
-                      {n.kind === "message" || n.kind === "message_request"
+                {href ? (
+                  <Link
+                    className={styles.noticeRow}
+                    aria-label={
+                      n.kind === "message" || n.kind === "message_request"
                         ? t("demoInboxOpenMessage")
-                        : t("demoWalletViewRelated")}
-                    </Link>
-                  )}
-                </div>
+                        : undefined
+                    }
+                    title={detail ? `${title} · ${detail}` : title}
+                    href={href}
+                    onClick={() => {
+                      if (!n.readAt) void mark({ id: n.id });
+                    }}
+                  >
+                    {row}
+                  </Link>
+                ) : (
+                  <div className={styles.noticeRow}>{row}</div>
+                )}
                 {!n.readAt && (
                   <button
                     type="button"
@@ -492,7 +511,6 @@ const categories = [
   "reminders",
   "wallet",
   "achievements",
-  "recommendations",
 ] as const;
 export function DemoNoticePreferences() {
   const { language, translate: t } = useLanguage();
@@ -568,51 +586,50 @@ export function DemoNoticePreferences() {
       )}
       {data && (
         <form
+          className={styles.form}
           onSubmit={(event) => {
             event.preventDefault();
             void save();
           }}
         >
           <fieldset disabled={busy}>
-            {categories
-              .filter((key) => key !== "recommendations")
-              .map((key, index) => (
-                <label key={key}>
-                  <input
-                    type="checkbox"
-                    checked={data[key]}
-                    onChange={(e) => update(key, e.target.checked)}
-                  />
-                  {copy.categories[index]}
-                </label>
-              ))}
-            <label>
-              {copy.lead}
-              <select
-                value={data.lead}
-                onChange={(e) =>
-                  update("lead", Number(e.target.value) as 15 | 30 | 60)
-                }
-              >
-                {[15, 30, 60].map((n) => (
-                  <option key={n} value={n}>
-                    {n} {copy.mins}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p>{copy.scope}</p>
-            <label>
-              <input
-                type="checkbox"
-                checked={data.quiet}
-                onChange={(e) => update("quiet", e.target.checked)}
+            {categories.map((key, index) => (
+              <SettingsSwitch
+                key={key}
+                label={copy.categories[index]}
+                checked={data[key]}
+                onChange={(checked) => update(key, checked)}
               />
-              {copy.quiet}
-            </label>
+            ))}
+            {data.reminders && (
+              <label className={styles.field}>
+                {copy.lead}
+                <select
+                  value={data.lead}
+                  onChange={(e) =>
+                    update(
+                      "lead",
+                      Number(e.target.value) as NoticeSettings["lead"],
+                    )
+                  }
+                >
+                  {[15, 30, 60].map((n) => (
+                    <option key={n} value={n}>
+                      {n} {copy.mins}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <p className={styles.hint}>{copy.scope}</p>
+            <SettingsSwitch
+              label={copy.quiet}
+              checked={data.quiet}
+              onChange={(quiet) => update("quiet", quiet)}
+            />
             {data.quiet && (
-              <>
-                <label>
+              <div className={styles.timeFields}>
+                <label className={styles.field}>
                   {copy.from}
                   <input
                     type="time"
@@ -621,7 +638,7 @@ export function DemoNoticePreferences() {
                     onChange={(e) => update("start", e.target.value)}
                   />
                 </label>
-                <label>
+                <label className={styles.field}>
                   {copy.to}
                   <input
                     type="time"
@@ -630,15 +647,17 @@ export function DemoNoticePreferences() {
                     onChange={(e) => update("end", e.target.value)}
                   />
                 </label>
-              </>
+              </div>
             )}
           </fieldset>
-          <button className={workspace.primary} disabled={busy}>
-            {copy.save}
-          </button>
+          <div className={styles.actions}>
+            <button type="submit" className={workspace.primary} disabled={busy}>
+              {copy.save}
+            </button>
+            {saved && <p role="status">{copy.saved}</p>}
+          </div>
         </form>
       )}
-      {saved && <p role="status">{copy.saved}</p>}
     </section>
   );
 }

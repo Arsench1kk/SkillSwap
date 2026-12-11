@@ -1,5 +1,14 @@
 export const studioCopy = {
   en: {
+    gallery: "Choose a banner",
+    close: "Close",
+    done: "Done",
+    edit: "Edit",
+    editSkill: "Edit skill",
+    searchSkill: "Find a skill",
+    cropHint: "Drag, pinch or use the arrow keys to position your image.",
+    editWindow: "Edit available time",
+    noWindows: "No available time on this day.",
     title: "Profile Studio",
     preview: "Live preview",
     view: "View as others",
@@ -30,6 +39,16 @@ export const studioCopy = {
     publicPreview: "Public profile preview",
   },
   ru: {
+    gallery: "Выбрать баннер",
+    close: "Закрыть",
+    done: "Готово",
+    edit: "Изменить",
+    editSkill: "Изменить навык",
+    searchSkill: "Найти навык",
+    cropHint:
+      "Перетащите изображение, сведите пальцы или используйте клавиши со стрелками.",
+    editWindow: "Изменить удобное время",
+    noWindows: "На этот день время не добавлено.",
     title: "Студия профиля",
     preview: "Живой предпросмотр",
     view: "Взгляд со стороны",
@@ -60,6 +79,16 @@ export const studioCopy = {
     publicPreview: "Предпросмотр публичного профиля",
   },
   kk: {
+    gallery: "Баннер таңдау",
+    close: "Жабу",
+    done: "Дайын",
+    edit: "Өңдеу",
+    editSkill: "Дағдыны өңдеу",
+    searchSkill: "Дағдыны табу",
+    cropHint:
+      "Суретті сүйреңіз, екі саусақпен үлкейтіңіз немесе көрсеткі пернелерін пайдаланыңыз.",
+    editWindow: "Ыңғайлы уақытты өңдеу",
+    noWindows: "Бұл күнге уақыт қосылмаған.",
     title: "Профиль студиясы",
     preview: "Тікелей алдын ала көру",
     view: "Басқалар қалай көреді",

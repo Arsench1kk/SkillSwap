@@ -262,3 +262,7 @@ E11 открыт. На заключительном прогоне нужны у
 Владелец принял Part II.1 на `8ae44dd`. Draft PR #99 продолжает Part III. Изменения и границы описаны в [PART_III_REVIEW.md](PART_III_REVIEW.md), передача команде — [D1-H056](../launch/handoffs/D1_ARSEN.md#d1-h056). E11 остаётся открытым.
 
 Подготовлен защищённый профиль будущего размещения. Проверки, стоимость и условия льгот указаны в [DEPLOYMENT_READINESS.md](DEPLOYMENT_READINESS.md). Product Analytics Dashboard исключён из плана, события и логи сохраняются.
+
+## Part III.1 · Community & Identity Refinement
+
+Продолжение Part III от `dea9e54` в Draft PR #99. Границы уточнений и сценарии независимой приёмки описаны в [PART_III_1_REVIEW.md](PART_III_1_REVIEW.md). E11 открыт.

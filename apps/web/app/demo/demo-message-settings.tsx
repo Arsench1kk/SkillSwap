@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import type { MessagePrivacy } from "@/src/contracts/demo-communications";
 import { useLanguage } from "@/src/i18n/provider";
 import styles from "./demo-workspace.module.css";
+import fields from "./demo-activity.module.css";
 
 const labels = {
   en: [
@@ -127,7 +128,7 @@ export function DemoMessageSettings() {
     }
   }
   return (
-    <section className={styles.panel} id="message-privacy">
+    <section className={fields.preferences} id="message-privacy">
       <h2>{title}</h2>
       {!data && status !== "error" && <p role="status">{t("loading")}</p>}
       {status === "error" && (
@@ -148,40 +149,45 @@ export function DemoMessageSettings() {
         </p>
       )}
       {data && (
-        <form onSubmit={change} className={styles.layout}>
-          <fieldset disabled={status === "busy"}>
+        <form onSubmit={change} className={fields.form}>
+          <fieldset className={fields.choices} disabled={status === "busy"}>
             <legend>{label}</legend>
             {(["everyone", "requests", "partners"] as const).map(
               (mode, index) => (
-                <div key={mode}>
-                  <label>
-                    <input
-                      type="radio"
-                      name="message-privacy"
-                      checked={selected === mode}
-                      onChange={() => setSelected(mode)}
-                    />{" "}
-                    {[everyone, requests, partners][index]}
-                  </label>
-                </div>
+                <label key={mode}>
+                  <input
+                    type="radio"
+                    name="message-privacy"
+                    checked={selected === mode}
+                    onChange={() => {
+                      setSelected(mode);
+                      setStatus(undefined);
+                    }}
+                  />
+                  <span>{[everyone, requests, partners][index]}</span>
+                </label>
               ),
             )}
           </fieldset>
-          <button
-            className={styles.primary}
-            disabled={status === "busy" || selected === data.privacy}
-          >
-            {save}
-          </button>
+          <div className={fields.actions}>
+            <button
+              type="submit"
+              className={styles.primary}
+              disabled={status === "busy" || selected === data.privacy}
+            >
+              {save}
+            </button>
+            {status === "saved" && <p role="status">{success}</p>}
+          </div>
         </form>
       )}
       {data && data.blocked.length > 0 && (
         <>
           <h3>{blocks}</h3>
-          <ul>
+          <ul className={fields.blocked}>
             {data.blocked.map((entry) => (
               <li key={entry.id}>
-                {entry.partner}{" "}
+                <span>{entry.partner}</span>
                 <button
                   className={styles.secondary}
                   type="button"
@@ -195,7 +201,6 @@ export function DemoMessageSettings() {
           </ul>
         </>
       )}
-      {status === "saved" && <p role="status">{success}</p>}
     </section>
   );
 }

@@ -6,6 +6,13 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpen,
+  Bookmark,
+  Clock3,
+  Compass,
+  FlaskConical,
+  MessageCircle,
+  NotebookPen,
+  X,
   Check,
   ChevronRight,
   Ellipsis,
@@ -15,6 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import type { DemoLearningResult } from "@/src/contracts/demo-ai";
 import { exchangeRules } from "@/src/contracts/demo-exchanges";
 import {
@@ -25,7 +33,13 @@ import {
 } from "@/src/contracts/learning-workspace";
 import { useLanguage } from "@/src/i18n/provider";
 import { DemoAiSource } from "./demo-ai-controls";
-import { KoiMotion, OpenPages, SkillChip } from "./demo-art";
+import {
+  classifyDemoDiscipline,
+  DisciplineBanner,
+  KoiMotion,
+  OpenPages,
+  SkillChip,
+} from "./demo-art";
 import type { BoardProposal } from "./demo-board-model";
 import { presentedLessonTitle } from "./demo-lesson-title";
 import fields from "./demo-profiles.module.css";
@@ -49,6 +63,13 @@ type PendingChange = { stage: LearningStage; material: DemoLearningResult };
 
 const stageMins = [5, 10, 18, 8, 4];
 const materialIndexes = [0, undefined, 1, 2, undefined] as const;
+const stageIcons = {
+  introduction: Compass,
+  theory: BookOpen,
+  practice: FlaskConical,
+  feedback: MessageCircle,
+  reflection: NotebookPen,
+} as const;
 
 function materialStages(
   copy: Copy,
@@ -110,6 +131,7 @@ export function DemoStudyPlan({
   const copy = studyPlanCopy[language];
   const displaySkill = presentedLessonTitle(skill);
   const { exchange, lesson } = reference;
+  const linkedStage = useSearchParams().get("stage");
 
   const [savedMaterial, setSavedMaterial] =
     useState<DemoLearningResult | null>();
@@ -126,6 +148,13 @@ export function DemoStudyPlan({
   const request = useRef<AbortController | null>(null);
   const saving = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const editor = useRef<HTMLDialogElement>(null);
+  const editorOpener = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (draft && editor.current && !editor.current.open)
+      editor.current.showModal();
+  }, [draft]);
 
   const legacyStages = savedMaterial
     ? materialStages(
@@ -139,10 +168,12 @@ export function DemoStudyPlan({
   const stages = notebook?.stages.length ? notebook.stages : legacyStages;
   const current = Math.max(
     0,
-    stages.findIndex(({ id }) => id === selected),
+    stages.findIndex(({ id }) => id === (selected ?? linkedStage)),
   );
   const stage = stages[current];
   const finished = stages.filter(({ done }) => done).length;
+  const duration = stages.reduce((total, item) => total + item.minutes, 0);
+  const Marker = stage ? stageIcons[stage.type] : BookOpen;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -172,10 +203,9 @@ export function DemoStudyPlan({
   }, [exchange, lesson, attempt]);
 
   function jump(index: number) {
-    if (!stages[index] || index === current || busy) return;
+    if (!stages[index] || index === current || busy || draft) return;
     setSelected(stages[index].id);
     setTurn(index < current ? "previous" : "next");
-    setDraft(undefined);
     setRefining(false);
     setClarification("");
     setPendingChange(undefined);
@@ -274,6 +304,26 @@ export function DemoStudyPlan({
     }
   }
 
+  function openEditor(next: LearningStage) {
+    editorOpener.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setDraft(next);
+    setRefining(false);
+    setPendingChange(undefined);
+    setError(undefined);
+  }
+
+  function closeEditor() {
+    setDraft(undefined);
+    requestAnimationFrame(() => {
+      const opener = editorOpener.current;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      else heading.current?.focus({ preventScroll: true });
+    });
+  }
+
   async function storeDraft(event: FormEvent, candidate: LearningStage) {
     event.preventDefault();
     const exists = stages.some(({ id }) => id === candidate.id);
@@ -282,7 +332,7 @@ export function DemoStudyPlan({
       : [...stages, candidate];
     if (await persist(next)) {
       setSelected(candidate.id);
-      setDraft(undefined);
+      editor.current?.close();
       setTurn(exists ? undefined : "next");
     }
   }
@@ -330,12 +380,43 @@ export function DemoStudyPlan({
       aria-labelledby="study-plan-title"
       aria-busy={!!busy}
     >
-      <header className={styles.header}>
-        <div>
-          <h2 id="study-plan-title">{copy.title}</h2>
-          <p>{copy.private}</p>
+      <header className={styles.cover} aria-labelledby="study-plan-title">
+        <div className={styles.coverCopy}>
+          <span className={styles.category}>
+            <BookOpen size={17} aria-hidden /> {copy.title}
+          </span>
+          <h2 id="study-plan-title">{displaySkill}</h2>
+          {goal && <p className={styles.coverGoal}>{goal}</p>}
+          <div className={styles.coverMeta}>
+            <SkillChip skill={displaySkill} />
+            {duration > 0 && (
+              <span>
+                <Clock3 size={15} aria-hidden />{" "}
+                {copy.minutes.replace("{number}", String(duration))}
+              </span>
+            )}
+            <span>{copy.private}</span>
+          </div>
+          {stages.length > 0 && (
+            <progress
+              className={styles.coverProgress}
+              aria-label={copy.progress
+                .replace("{done}", String(finished))
+                .replace("{total}", String(stages.length))}
+              value={finished}
+              max={stages.length}
+            />
+          )}
         </div>
-        <SkillChip skill={displaySkill} />
+        <div className={styles.coverArt} aria-hidden>
+          <OpenPages className={styles.coverBook}>
+            <DisciplineBanner
+              category={classifyDemoDiscipline(displaySkill)}
+              className={styles.coverPicture}
+            />
+            <Bookmark size={25} className={styles.bookmark} />
+          </OpenPages>
+        </div>
       </header>
 
       {loadFailed && (
@@ -381,7 +462,6 @@ export function DemoStudyPlan({
                   ? copy.missing
                   : copy.noPlan}
             </p>
-            {goal && <strong>{goal}</strong>}
           </div>
           <div className={styles.actions}>
             {canGenerate && (
@@ -399,7 +479,7 @@ export function DemoStudyPlan({
               type="button"
               className={workspace.secondary}
               disabled={locked || initialLoading}
-              onClick={() => setDraft(newStage())}
+              onClick={() => openEditor(newStage())}
             >
               <Plus size={17} aria-hidden /> {copy.add}
             </button>
@@ -460,10 +540,16 @@ export function DemoStudyPlan({
             </button>
           </div>
           <OpenPages className={styles.book}>
-            <div className={styles.stage} key={stage.id} data-turn={turn}>
+            <div
+              className={styles.stage}
+              key={stage.id}
+              data-turn={turn}
+              data-kind={stage.type}
+            >
               <div className={styles.leaf}>
                 <div className={styles.stageHeading}>
                   <span className={styles.category}>
+                    <Marker size={17} aria-hidden />{" "}
                     {copy.labels[stageTypes.indexOf(stage.type)]}
                   </span>
                   <span className={styles.minutes}>
@@ -474,9 +560,14 @@ export function DemoStudyPlan({
                   {stage.title}
                 </h3>
                 <p className={styles.objective}>{stage.objective}</p>
-                <p>{stage.body}</p>
+                {stage.type !== "practice" && stage.type !== "reflection" && (
+                  <p className={styles.explanation}>{stage.body}</p>
+                )}
               </div>
               <div className={styles.leaf}>
+                {(stage.type === "practice" || stage.type === "reflection") && (
+                  <p className={styles.explanation}>{stage.body}</p>
+                )}
                 {stage.task && (
                   <div className={styles.task}>
                     <h4>{copy.exercise}</h4>
@@ -527,11 +618,7 @@ export function DemoStudyPlan({
                     aria-label={copy.edit}
                     title={copy.edit}
                     disabled={locked}
-                    onClick={() => {
-                      setRefining(false);
-                      setPendingChange(undefined);
-                      setDraft(stage);
-                    }}
+                    onClick={() => openEditor(stage)}
                   >
                     <Pencil size={17} aria-hidden />
                   </button>
@@ -605,11 +692,7 @@ export function DemoStudyPlan({
                 type="button"
                 className={workspace.secondary}
                 disabled={locked || stages.length >= 10}
-                onClick={() => {
-                  setRefining(false);
-                  setPendingChange(undefined);
-                  setDraft(newStage());
-                }}
+                onClick={() => openEditor(newStage())}
               >
                 <Plus size={17} aria-hidden /> {copy.add}
               </button>
@@ -618,17 +701,28 @@ export function DemoStudyPlan({
         </>
       )}
 
-      {draft && (
-        <StageEditor
-          key={draft.id}
-          initial={draft}
-          copy={copy}
-          locked={locked}
-          cancelLabel={t("prototypeCancel")}
-          onCancel={() => setDraft(undefined)}
-          onSubmit={storeDraft}
-        />
-      )}
+      <dialog
+        ref={editor}
+        className={styles.stageDialog}
+        aria-label={draft?.title || copy.add}
+        onCancel={(event) => {
+          if (busy) event.preventDefault();
+        }}
+        onClose={closeEditor}
+      >
+        {draft && (
+          <StageEditor
+            key={draft.id}
+            initial={draft}
+            copy={copy}
+            locked={locked}
+            error={error === "save"}
+            cancelLabel={t("prototypeCancel")}
+            onCancel={() => editor.current?.close()}
+            onSubmit={storeDraft}
+          />
+        )}
+      </dialog>
 
       {refining && (
         <form
@@ -683,6 +777,7 @@ function StageEditor({
   initial,
   copy,
   locked,
+  error,
   cancelLabel,
   onSubmit,
   onCancel,
@@ -690,6 +785,7 @@ function StageEditor({
   initial: LearningStage;
   copy: Copy;
   locked: boolean;
+  error: boolean;
   cancelLabel: string;
   onSubmit: (event: FormEvent, stage: LearningStage) => Promise<void>;
   onCancel: () => void;
@@ -726,6 +822,23 @@ function StageEditor({
       className={styles.editor}
       onSubmit={(event) => void onSubmit(event, draft)}
     >
+      <header className={styles.editHeader}>
+        <h3>{initial.title || copy.add}</h3>
+        <button
+          type="button"
+          className={styles.icon}
+          aria-label={cancelLabel}
+          onClick={onCancel}
+          disabled={locked}
+        >
+          <X size={18} aria-hidden />
+        </button>
+      </header>
+      {error && (
+        <p className={styles.notice} role="alert">
+          {copy.saveFailed}
+        </p>
+      )}
       <fieldset disabled={locked} className={styles.editorFields}>
         <div className={styles.editSettings}>
           <label className={fields.field}>
@@ -794,14 +907,6 @@ function StageEditor({
       <div className={styles.actions}>
         <button type="submit" className={workspace.primary} disabled={locked}>
           {copy.save}
-        </button>
-        <button
-          type="button"
-          className={workspace.secondary}
-          disabled={locked}
-          onClick={onCancel}
-        >
-          {cancelLabel}
         </button>
       </div>
     </form>

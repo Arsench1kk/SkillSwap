@@ -2,6 +2,17 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { WalletPearl } from "./demo-wallet-art";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  Coins,
+  Gift,
+  History,
+  LockKeyhole,
+  X,
+} from "lucide-react";
 import { SkillCoinMark } from "@/components/pearl/primitives";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatKazakhstanTime } from "@/src/domain/time";
@@ -29,6 +40,15 @@ export type DemoWalletSnapshot = {
   total: number;
   history: WalletTransaction[];
   packages: CoinPackage[];
+  activeHolds?: {
+    id: string;
+    partner: string;
+    skill: string;
+    kind: "SWAP" | "LESSON";
+    confirmed: number;
+    total: number;
+    amount: number;
+  }[];
 };
 
 type Outcome = "succeeded" | "failed" | "cancelled";
@@ -85,14 +105,53 @@ function historyGroup(kind: string): Exclude<HistoryFilter, "all"> {
   return rewardKinds.has(kind) ? "rewards" : "exchanges";
 }
 
+const walletCopy = {
+  en: {
+    art: "Satin Pearl coin",
+    holds: "Active guarantees",
+    distribution: "Balance distribution",
+    details: "Activity details",
+    recorded: "Recorded",
+    progress: "Confirmed lessons",
+    next: "View agreement",
+  },
+  ru: {
+    art: "Монета Satin Pearl",
+    holds: "Действующие гарантии",
+    distribution: "Распределение баланса",
+    details: "Детали операции",
+    recorded: "Записано",
+    progress: "Подтверждённые занятия",
+    next: "Открыть соглашение",
+  },
+  kk: {
+    art: "Satin Pearl монетасы",
+    holds: "Белсенді кепілдіктер",
+    distribution: "Баланстың бөлінуі",
+    details: "Операция мәліметі",
+    recorded: "Тіркелді",
+    progress: "Расталған сабақтар",
+    next: "Келісімді ашу",
+  },
+} as const;
+
 export function DemoWallet({
   onWalletChange,
+  simulateFailure = false,
   getReferenceHref,
 }: {
+  simulateFailure?: boolean;
   onWalletChange?: (wallet: DemoWalletSnapshot) => void;
   getReferenceHref?: (referenceId: string, kind: string) => string | undefined;
 }) {
   const { language, translate: t } = useLanguage();
+  const copy = walletCopy[language];
+  const [detail, setDetail] = useState<{
+    entry: WalletTransaction;
+    label: string;
+    href?: string;
+  }>();
+  const detailDialog = useRef<HTMLDialogElement>(null);
   const [wallet, setWallet] = useState<DemoWalletSnapshot | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -214,6 +273,10 @@ export function DemoWallet({
     maximumFractionDigits: 0,
   });
 
+  const dates = new Intl.DateTimeFormat(locale, {
+    timeZone: "Asia/Almaty",
+    dateStyle: "long",
+  });
   const history = wallet?.history.filter((entry) => {
     if (filter === "all") return true;
     return historyGroup(entry.kind) === filter;
@@ -224,6 +287,9 @@ export function DemoWallet({
       <section className={workspace.lead} aria-labelledby="demo-wallet-title">
         <h1 id="demo-wallet-title">{t("demoWalletTitle")}</h1>
         <p>{t("demoWalletIntro")}</p>
+        {simulateFailure && (
+          <p className={styles.mode}>{t("demoWalletSimulateFailure")}</p>
+        )}
       </section>
 
       {loadFailed && (
@@ -283,15 +349,21 @@ export function DemoWallet({
                   </dd>
                 </div>
               </dl>
-              <Image
-                className={styles.pearl}
-                src="/pearl/satin-pearl.webp"
-                alt=""
-                width={240}
-                height={240}
-                unoptimized
-              />
+              <WalletPearl title={copy.art} />
             </div>
+            {wallet.total > 0 && (
+              <div
+                className={styles.distribution}
+                role="img"
+                aria-label={`${copy.distribution} · ${t("demoWorkspaceAvailable")} ${wallet.available} SC · ${t("demoWorkspaceReserved")} ${wallet.reserved} SC`}
+              >
+                <span
+                  style={{
+                    width: `${(wallet.available / wallet.total) * 100}%`,
+                  }}
+                />
+              </div>
+            )}
             <p className={styles.explanation}>{t("demoWalletGuarantee")}</p>
             <div className={styles.actions}>
               <button
@@ -303,19 +375,64 @@ export function DemoWallet({
                   setCheckout({ step: "select", selectedCoins: null })
                 }
               >
-                {t("demoWalletTopup")}
+                <Coins size={18} aria-hidden /> {t("demoWalletTopup")}
               </button>
               <Link className={styles.earn} href="/demo?view=rewards">
-                {t("demoHomeEarn")}
+                <Gift size={18} aria-hidden /> {t("demoHomeEarn")}
               </Link>
               <a className={styles.ledger} href="#demo-wallet-activity">
-                {t("demoWalletLedger")}
+                <History size={18} aria-hidden /> {t("demoWalletLedger")}
               </a>
             </div>
             {wallet.packages.length === 0 && (
               <p className={styles.explanation}>{t("demoWalletNoPackages")}</p>
             )}
           </section>
+
+          {Boolean(wallet.activeHolds?.length) && (
+            <section
+              className={styles.holdPanel}
+              aria-labelledby="demo-wallet-holds"
+            >
+              <h2 id="demo-wallet-holds">{copy.holds}</h2>
+              <ul>
+                {wallet.activeHolds?.map((hold) => (
+                  <li key={hold.id}>
+                    <SkillCoinMark size={24} />
+                    <div>
+                      <strong>
+                        {hold.partner} · {hold.skill}
+                      </strong>
+                      <p>
+                        {t(
+                          hold.kind === "SWAP"
+                            ? "demoMatchSwap"
+                            : "demoMatchLesson",
+                        )}{" "}
+                        · {copy.progress} {hold.confirmed}/{hold.total}
+                      </p>
+                      {hold.kind === "SWAP" && (
+                        <progress
+                          aria-label={copy.progress}
+                          value={hold.confirmed}
+                          max={hold.total}
+                        />
+                      )}
+                    </div>
+                    <strong>{numbers.format(hold.amount)} SC</strong>
+                    <Link
+                      href={`/demo?view=exchanges&id=${hold.id}`}
+                      className={styles.iconAction}
+                      title={copy.next}
+                      aria-label={copy.next}
+                    >
+                      <ArrowUpRight size={19} aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {checkout && (
             <section
@@ -343,7 +460,7 @@ export function DemoWallet({
                   <p>{t("demoWalletModeDescription")}</p>
                   <fieldset className={styles.packageList}>
                     <legend>{t("demoWalletPackageLegend")}</legend>
-                    {wallet.packages.map((coinPackage) => (
+                    {wallet.packages.map((coinPackage, index) => (
                       <label key={coinPackage.coins} className={styles.package}>
                         <input
                           type="radio"
@@ -356,6 +473,22 @@ export function DemoWallet({
                             })
                           }
                         />
+                        <span
+                          className={styles.packageArt}
+                          data-stack={index}
+                          aria-hidden="true"
+                        >
+                          {Array.from({ length: index + 1 }, (_, i) => (
+                            <Image
+                              key={i}
+                              src="/pearl/satin-pearl.webp"
+                              alt=""
+                              width={52}
+                              height={52}
+                              unoptimized
+                            />
+                          ))}
+                        </span>
                         <strong>{numbers.format(coinPackage.coins)} SC</strong>
                         <span>{tenges.format(coinPackage.kzt)}</span>
                       </label>
@@ -397,16 +530,11 @@ export function DemoWallet({
                     <button
                       type="button"
                       className={`${workspace.primary} ${styles.action}`}
-                      onClick={() => submitOrder("succeeded")}
+                      onClick={() =>
+                        submitOrder(simulateFailure ? "failed" : "succeeded")
+                      }
                     >
                       {t("demoWalletConfirm")}
-                    </button>
-                    <button
-                      type="button"
-                      className={workspace.secondary}
-                      onClick={() => submitOrder("failed")}
-                    >
-                      {t("demoWalletSimulateFailure")}
                     </button>
                     <button
                       type="button"
@@ -439,7 +567,15 @@ export function DemoWallet({
               )}
 
               {checkout.step === "receipt" && (
-                <>
+                <div
+                  className={styles.receiptStage}
+                  data-outcome={checkout.outcome}
+                >
+                  {checkout.outcome === "succeeded" && (
+                    <span className={styles.receiptPearl} aria-hidden="true">
+                      <SkillCoinMark size={24} />
+                    </span>
+                  )}
                   <p role="status">
                     {checkout.outcome === "succeeded"
                       ? t("demoWalletCoinsAdded").replace(
@@ -457,10 +593,6 @@ export function DemoWallet({
                       <dt>{t("demoWalletDemoAmount")}</dt>
                       <dd>{tenges.format(checkout.order.package.kzt)}</dd>
                     </div>
-                    <div>
-                      <dt>{t("demoWalletOrderReference")}</dt>
-                      <dd className={styles.reference}>{checkout.order.id}</dd>
-                    </div>
                   </dl>
                   <div>
                     <button
@@ -471,7 +603,7 @@ export function DemoWallet({
                       {t("demoWalletBack")}
                     </button>
                   </div>
-                </>
+                </div>
               )}
             </section>
           )}
@@ -519,68 +651,119 @@ export function DemoWallet({
 
             {history && history.length > 0 && (
               <ul className={styles.history}>
-                {history.map((entry) => {
+                {history.map((entry, index) => {
                   const kind = entry.kind as keyof typeof activityLabels;
-                  const label = Object.hasOwn(activityLabels, kind)
-                    ? activityLabels[kind]
-                    : "demoWalletOtherTransaction";
-                  const referenceHref = entry.referenceId
+                  const label = t(
+                    Object.hasOwn(activityLabels, kind)
+                      ? activityLabels[kind]
+                      : "demoWalletOtherTransaction",
+                  );
+                  const date = dates.format(new Date(entry.createdAt));
+                  const dayStarts =
+                    index === 0 ||
+                    dates.format(new Date(history[index - 1].createdAt)) !==
+                      date;
+                  const href = entry.referenceId
                     ? entry.relatedLessonExchange
-                      ? `/demo?${new URLSearchParams({
-                          view: "room",
-                          exchange: entry.relatedLessonExchange,
-                          lesson: entry.referenceId,
-                        })}`
+                      ? `/demo?${new URLSearchParams({ view: "room", exchange: entry.relatedLessonExchange, lesson: entry.referenceId })}`
                       : getReferenceHref?.(entry.referenceId, entry.kind)
                     : undefined;
+                  const Icon =
+                    entry.reservedDelta > 0
+                      ? LockKeyhole
+                      : rewardKinds.has(kind)
+                        ? Gift
+                        : entry.availableDelta < 0
+                          ? ArrowUpRight
+                          : entry.availableDelta > 0
+                            ? ArrowDownLeft
+                            : History;
                   return (
-                    <li className={styles.historyEntry} key={entry.id}>
-                      <div className={styles.historySummary}>
-                        <strong className={styles.activityLabel}>
-                          <SkillCoinMark size={16} /> {t(label)}
+                    <li className={styles.activityRow} key={entry.id}>
+                      {dayStarts && <h3>{date}</h3>}
+                      <button
+                        type="button"
+                        className={styles.activityButton}
+                        onClick={() => {
+                          setDetail({ entry, label, href });
+                          detailDialog.current?.showModal();
+                        }}
+                      >
+                        <span className={styles.activityIcon}>
+                          <Icon size={19} aria-hidden />
+                        </span>
+                        <span>
+                          <strong>{label}</strong>
+                          <small>{copy.recorded}</small>
+                        </span>
+                        <strong>
+                          {signedNumbers.format(entry.availableDelta)} SC
                         </strong>
-                        <time dateTime={entry.createdAt}>
-                          {formatKazakhstanTime(
-                            new Date(entry.createdAt),
-                            language,
-                          )}
-                        </time>
-                        {referenceHref && (
-                          <a className={styles.entryLink} href={referenceHref}>
-                            {t("demoWalletViewRelated")}
-                          </a>
-                        )}
-                      </div>
-                      <div className={styles.delta}>
-                        {entry.availableDelta !== 0 && (
-                          <p>
-                            {t("demoWorkspaceAvailable")}{" "}
-                            <strong>
-                              {signedNumbers.format(entry.availableDelta)} SC
-                            </strong>
-                          </p>
-                        )}
-                        {entry.reservedDelta !== 0 && (
-                          <p>
-                            {t("demoWorkspaceReserved")}{" "}
-                            <strong>
-                              {signedNumbers.format(entry.reservedDelta)} SC
-                            </strong>
-                          </p>
-                        )}
-                        {entry.amountKzt !== null && (
-                          <p>
-                            {t("demoWalletDemoAmount")}{" "}
-                            <strong>{tenges.format(entry.amountKzt)}</strong>
-                          </p>
-                        )}
-                      </div>
+                      </button>
                     </li>
                   );
                 })}
               </ul>
             )}
           </section>
+          <dialog
+            ref={detailDialog}
+            className={styles.activityDialog}
+            aria-labelledby="demo-wallet-transaction-title"
+          >
+            {detail && (
+              <>
+                <header>
+                  <div>
+                    <small>{copy.details}</small>
+                    <h2 id="demo-wallet-transaction-title">{detail.label}</h2>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.iconAction}
+                    aria-label={t("demoWalletBack")}
+                    onClick={() => detailDialog.current?.close()}
+                  >
+                    <X size={20} aria-hidden />
+                  </button>
+                </header>
+                <time dateTime={detail.entry.createdAt}>
+                  {formatKazakhstanTime(
+                    new Date(detail.entry.createdAt),
+                    language,
+                  )}
+                </time>
+                <dl className={styles.receipt}>
+                  <div>
+                    <dt>{t("demoWorkspaceAvailable")}</dt>
+                    <dd>
+                      {signedNumbers.format(detail.entry.availableDelta)} SC
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("demoWorkspaceReserved")}</dt>
+                    <dd>
+                      {signedNumbers.format(detail.entry.reservedDelta)} SC
+                    </dd>
+                  </div>
+                  {detail.entry.amountKzt !== null && (
+                    <div>
+                      <dt>{t("demoWalletDemoAmount")}</dt>
+                      <dd>{tenges.format(detail.entry.amountKzt)}</dd>
+                    </div>
+                  )}
+                </dl>
+                <p className={styles.recorded}>
+                  <Check size={17} aria-hidden /> {copy.recorded}
+                </p>
+                {detail.href && (
+                  <Link href={detail.href} className={workspace.primary}>
+                    {t("demoWalletViewRelated")}
+                  </Link>
+                )}
+              </>
+            )}
+          </dialog>
         </>
       )}
     </div>

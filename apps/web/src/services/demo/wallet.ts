@@ -195,11 +195,51 @@ async function snapshot(tx: DemoTransaction, wallet: LockedWallet) {
       for (const lesson of lessons) relatedLessons.set(lesson.id, id);
     }
   }
+  const holds =
+    wallet.reserved > 0
+      ? await tx
+          .select({
+            id: demoAgreements.id,
+            initiator: demoAgreements.initiatorId,
+            initiatorName: demoAgreements.initiatorName,
+            partnerName: demoAgreements.partnerName,
+            kind: demoAgreements.kind,
+            lessons: demoAgreements.lessons,
+            amount: sql<number>`sum(${demoWalletEntries.reservedDelta})::int`,
+          })
+          .from(demoWalletEntries)
+          .innerJoin(
+            demoAgreements,
+            sql`${demoWalletEntries.referenceId} = ${demoAgreements.id}::text`,
+          )
+          .where(eq(demoWalletEntries.walletId, wallet.id))
+          .groupBy(demoAgreements.id)
+          .having(sql`sum(${demoWalletEntries.reservedDelta}) > 0`)
+      : [];
+  const activeHolds = holds.map(
+    ({ id, initiator, initiatorName, partnerName, kind, lessons, amount }) => {
+      const own = initiator === wallet.ownerId;
+      const learning = lessons.find(
+        ({ teacher }) => teacher === (own ? "partner" : "initiator"),
+      );
+      return {
+        id,
+        partner: own ? partnerName : initiatorName,
+        kind,
+        skill: learning?.skill ?? lessons[0]?.skill ?? "",
+        confirmed: lessons.filter(({ status }) => status === "confirmed")
+          .length,
+        total: lessons.length,
+        amount,
+      };
+    },
+  );
   return {
     available: wallet.available,
     reserved: wallet.reserved,
     total: wallet.available + wallet.reserved,
     packages: economy.topups,
+    activeHolds,
     history: history.map((entry) => ({
       ...entry,
       relatedLessonExchange:

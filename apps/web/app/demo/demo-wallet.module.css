@@ -334,3 +334,307 @@
 .balanceSheet :is(button, a):focus-visible {
   outline-color: var(--course-gold);
 }
+.balanceSheet {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  color: var(--ink);
+  position: relative;
+  overflow: hidden;
+}
+.balanceOverview {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  min-height: clamp(8rem, 23vw, 20rem);
+}
+.balanceSheet .balances {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.balanceSheet .balances > div {
+  padding: 0;
+  border: 0;
+  display: block;
+  grid-column: auto;
+}
+.balanceSheet .balances > div:first-child {
+  grid-column: 1/-1;
+}
+.balanceSheet .balances dt,
+.balanceSheet .explanation {
+  color: var(--ink-muted);
+}
+.balanceSheet .balances dd {
+  color: var(--ink);
+  font-size: var(--type-section-title-size);
+}
+.balanceSheet .balances > div:first-child dd {
+  color: var(--ink);
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  line-height: 1;
+  font-weight: var(--type-semibold);
+  letter-spacing: -0.05em;
+}
+.balanceSheet .balances dd small {
+  letter-spacing: 0;
+}
+.balanceSheet .action:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.earn,
+.ledger {
+  color: var(--accent-tint-ink);
+  gap: var(--space-2);
+}
+.balanceSheet :is(button, a):focus-visible {
+  outline-color: var(--accent);
+}
+.pearlScene {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1.15;
+  justify-self: end;
+  width: min(100%, 23rem);
+  position: relative;
+  isolation: isolate;
+}
+.pearlScene iframe,
+.pearlStill {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border: 0;
+  position: relative;
+  grid-area: 1/1;
+}
+.pearlStill {
+  width: 80%;
+  object-fit: contain;
+}
+.pearlScene iframe {
+  opacity: 0;
+}
+.pearlScene[data-model-ready="true"] iframe {
+  opacity: 1;
+}
+.pearlScene[data-model-ready="true"] .pearlStill {
+  opacity: 0;
+}
+.waterRings,
+.waterRings::before,
+.waterRings::after {
+  content: "";
+  position: absolute;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+.waterRings {
+  inset: 41% 3% 15%;
+  opacity: 0.42;
+  transform: rotate(-13deg);
+  background: var(--surface-subtle);
+}
+.waterRings::before {
+  inset: 10%;
+}
+.waterRings::after {
+  inset: 22%;
+}
+.distribution {
+  max-width: 28rem;
+  height: var(--space-2);
+  overflow: hidden;
+  background: var(--accent-tint);
+  border-radius: 100vh;
+  display: flex;
+}
+.distribution > span {
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.holdPanel {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line);
+  padding: var(--space-4);
+}
+.holdPanel h2,
+.holdPanel p,
+.holdPanel ul,
+.activityRow h3,
+.activityDialog h2 {
+  margin: 0;
+}
+.holdPanel ul {
+  padding: 0;
+  list-style: none;
+}
+.holdPanel li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-3);
+}
+.holdPanel p,
+.activityButton small,
+.activityDialog small,
+.activityDialog time {
+  color: var(--ink-muted);
+}
+.holdPanel progress {
+  max-width: 100%;
+  accent-color: var(--accent);
+}
+.iconAction {
+  color: var(--ink);
+  background: var(--surface-subtle);
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.activityRow h3 {
+  padding-block: var(--space-3) var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+}
+.activityButton {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: start;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  cursor: pointer;
+}
+.activityButton:hover {
+  background: var(--surface-subtle);
+}
+.activityButton small {
+  display: block;
+}
+.activityIcon {
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+}
+.activityDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(30rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100dvh - var(--space-8));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  color: var(--ink);
+  background: var(--surface);
+}
+.activityDialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+}
+.activityDialog header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.activityDialog .receipt {
+  margin-block: var(--space-3);
+}
+.recorded {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.packageArt {
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  padding-inline-end: var(--space-2);
+}
+.packageArt img {
+  width: var(--space-8);
+  height: auto;
+}
+.packageArt img + img {
+  margin-inline-start: calc(-1 * var(--space-6));
+}
+.receiptStage {
+  display: grid;
+  gap: var(--space-3);
+}
+.receiptPearl {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-12);
+  background: var(--accent-tint);
+  border-radius: 50%;
+  animation: wallet-settle 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes wallet-settle {
+  from {
+    transform: scale(0.76);
+    opacity: 0.65;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (max-width: 600px) {
+  .balanceOverview {
+    grid-template-columns: minmax(0, 1fr) minmax(7rem, 0.8fr);
+  }
+  .balanceSheet .panelHeader {
+    padding: 0;
+  }
+  .holdPanel li {
+    gap: var(--space-2);
+  }
+  .activityDialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  }
+  .packageArt img {
+    width: var(--space-8);
+  }
+  .packageArt img + img {
+    margin-inline-start: calc(-1 * var(--space-4));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .distribution > span {
+    transition: none;
+  }
+  .receiptPearl {
+    animation: none;
+  }
+}

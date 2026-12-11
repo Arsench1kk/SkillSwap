@@ -46,3 +46,5 @@
 ## Part III · Community, Identity & SkillCoins
 
 Арсен с Codex реализовал C01–C10 в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Работа затрагивает Messages (D4), Wallet, Journey и Notifications (D6), Profile Studio и Settings (D3), навигацию и Demo Lab (D1). Использованы действующие контракты доверия D5. Авторство исходных изменений сохранено. Зоны сопровождения остаются за их владельцами. Основные контракты и ограничения зафиксированы в [D1-H056](../launch/handoffs/D1_ARSEN.md#d1-h056).
+
+Арсен с Codex дополнительно исправил вывод выбранных медальонов в публичном профиле и подготовил отдельный профиль облачного запуска с проверкой TLS, обязательным подтверждением почты и недоступностью Demo Lab. Условия передачи и проверки собраны в [DEPLOYMENT_READINESS.md](DEPLOYMENT_READINESS.md).

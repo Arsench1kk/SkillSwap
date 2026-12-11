@@ -4,7 +4,7 @@ import { db, pool } from "@/src/db/client";
 import { authUsers } from "@/src/db/auth-schema";
 import { demoAdmins } from "@/src/db/demo-exchange-schema";
 import { demoProfiles } from "@/src/db/demo-schema";
-import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { isRehearsalDemoDatabase } from "@/src/services/demo/environment";
 import { getDemoProfile, writeDemoProfile } from "@/src/services/demo/profiles";
 import type { DemoProfileInput } from "@/src/contracts/demo-profile";
 
@@ -31,7 +31,7 @@ const accounts = [
 
 async function seed() {
   const password = process.env.SKILLSWAP_REHEARSAL_PASSWORD;
-  if (!isProductDemoDatabase() || !password || password.length < 12)
+  if (!isRehearsalDemoDatabase() || !password || password.length < 12)
     throw new Error(
       "Use a dedicated demo database and set a local rehearsal password of at least 12 characters.",
     );

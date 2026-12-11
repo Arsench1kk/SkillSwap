@@ -360,13 +360,13 @@ export function DemoSettings({
   profile,
   name,
   pending,
-  admin,
+  canRehearse,
   onSignOut,
 }: {
   profile: DemoProfile | null;
   name?: string;
   pending: boolean;
-  admin: boolean;
+  canRehearse: boolean;
   onSignOut: () => void;
 }) {
   const { language, translate: t } = useLanguage();
@@ -512,7 +512,7 @@ export function DemoSettings({
               </Link>
             </section>
           )}
-          {!current && (profile?.synthetic || admin) && (
+          {!current && canRehearse && (
             <section className={settingsStyles.preferences}>
               <Link href="/demo?view=lab" className={styles.secondary}>
                 Demo Lab

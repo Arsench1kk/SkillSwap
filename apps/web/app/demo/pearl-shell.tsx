@@ -100,7 +100,8 @@ export function PearlShell({
   children,
   onSignOut,
   signingOut,
-  rehearsalAvailable,
+  studentWorkspace,
+  rehearsalTools,
 }: {
   account?: Account;
   available?: number;
@@ -112,14 +113,15 @@ export function PearlShell({
   children: ReactNode;
   onSignOut: () => void;
   signingOut: boolean;
-  rehearsalAvailable: boolean;
+  studentWorkspace: boolean;
+  rehearsalTools: boolean;
 }) {
   const t = useTranslations();
   const { settings } = useDemoPreferences();
   const { language } = useLanguage();
   const labels = shellLabels(language);
   const reviewer = canReview && isReviewerView(view);
-  const studentTools = Boolean(account && rehearsalAvailable);
+  const studentTools = Boolean(account && studentWorkspace);
   const key = `skillswap:pearl-sidebar:${account?.id ?? "guest"}`;
   const storedMode = useSyncExternalStore(
     subscribeSidebar,
@@ -213,18 +215,22 @@ export function PearlShell({
   const reviewerNav: Nav[] = [
     { id: "trust", label: t("demoTrustTitle"), icon: ShieldCheck },
     { id: "disputes", label: t("demoDisputeTitle"), icon: ShieldAlert },
-    {
-      id: "analytics",
-      label: t("demoAnalyticsTitle"),
-      icon: ChartNoAxesCombined,
-    },
+    ...(rehearsalTools
+      ? [
+          {
+            id: "analytics",
+            label: t("demoAnalyticsTitle"),
+            icon: ChartNoAxesCombined,
+          },
+        ]
+      : []),
   ];
   const labName = {
     en: "Demo Lab",
     ru: "Демонстрационная лаборатория",
     kk: "Демо зертханасы",
   }[language];
-  const launch: Nav[] = rehearsalAvailable
+  const launch: Nav[] = rehearsalTools
     ? [{ id: "launch", label: labName, icon: ShieldCheck }]
     : [];
   const groups = reviewer

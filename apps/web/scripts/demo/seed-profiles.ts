@@ -5,7 +5,7 @@ import {
 } from "@/src/contracts/demo-profile";
 import { db, pool } from "@/src/db/client";
 import { demoProfiles } from "@/src/db/demo-schema";
-import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { isRehearsalDemoDatabase } from "@/src/services/demo/environment";
 
 const fixtures: {
   name: string;
@@ -157,7 +157,7 @@ const fixtures: {
 ];
 
 async function seed() {
-  if (!isProductDemoDatabase())
+  if (!isRehearsalDemoDatabase())
     throw new Error("A local isolated SkillSwap demo database is required.");
 
   const profiles = fixtures.map((fixture, index) => {

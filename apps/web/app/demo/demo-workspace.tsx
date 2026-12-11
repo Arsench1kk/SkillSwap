@@ -89,10 +89,12 @@ type ProfileResult = {
 export function DemoWorkspace({
   hasSessionCookie,
   persistedProfiles,
+  rehearsalTools,
   liveAi,
 }: {
   hasSessionCookie: boolean;
   persistedProfiles: boolean;
+  rehearsalTools: boolean;
   liveAi: boolean;
 }) {
   const t = useTranslations();
@@ -100,7 +102,7 @@ export function DemoWorkspace({
   const params = useSearchParams();
   const view = params.get("view");
   const exploring = view === "explore";
-  const launch = persistedProfiles && (view === "launch" || view === "lab");
+  const launch = rehearsalTools && (view === "launch" || view === "lab");
   const { data, error, isPending, refetch } = authClient.useSession();
   const signedInName = data?.user.name;
   const accountId = data?.user.id;
@@ -157,7 +159,7 @@ export function DemoWorkspace({
   );
 
   const analytics =
-    persistedProfiles && Boolean(accountId) && view === "analytics";
+    rehearsalTools && Boolean(accountId) && view === "analytics";
   const rewards = persistedProfiles && Boolean(accountId) && view === "rewards";
   const walletView =
     persistedProfiles && Boolean(accountId) && view === "wallet";
@@ -279,7 +281,8 @@ export function DemoWorkspace({
           unread={unread}
           onNotificationsRead={updateUnread}
           canReview={Boolean(accountId && adminOwner === accountId)}
-          rehearsalAvailable={persistedProfiles}
+          studentWorkspace={persistedProfiles}
+          rehearsalTools={rehearsalTools}
           mainClassName={styles.content}
           onSignOut={() => void signOut()}
           signingOut={signOutState === "pending"}
@@ -302,9 +305,14 @@ export function DemoWorkspace({
           )}
           {persistedProfiles ? (
             <div className={styles.modeLine} data-demo-mode-line>
-              <span className={styles.modeTag} title={t("demoPersistedNotice")}>
-                {t("demoModeShort")}
-              </span>
+              {rehearsalTools && (
+                <span
+                  className={styles.modeTag}
+                  title={t("demoPersistedNotice")}
+                >
+                  {t("demoModeShort")}
+                </span>
+              )}
               {accountId && !room && !analytics && !trust && !disputes && (
                 <DemoCompanionLauncher liveAi={liveAi} />
               )}
@@ -381,6 +389,7 @@ export function DemoWorkspace({
             <DemoWallet
               key={accountId}
               simulateFailure={
+                rehearsalTools &&
                 params.get("scenario") === "topup-failure" &&
                 (adminOwner === accountId ||
                   Boolean(profile?.profile?.synthetic))
@@ -431,7 +440,11 @@ export function DemoWorkspace({
                 profile={profile.profile}
                 name={signedInName}
                 pending={signOutState === "pending"}
-                admin={adminOwner === accountId}
+                canRehearse={
+                  rehearsalTools &&
+                  (adminOwner === accountId ||
+                    Boolean(profile.profile?.synthetic))
+                }
                 onSignOut={() => void signOut()}
               />
             ) : ownProfile && profile.profile ? (
@@ -453,6 +466,10 @@ export function DemoWorkspace({
                 wallet={wallet}
               />
             )
+          ) : persistedProfiles && !rehearsalTools ? (
+            <Link className={styles.primary} href="/login?entry=demo">
+              {t("prototypeSignIn")}
+            </Link>
           ) : (
             <HomeContent name={signedInName} />
           )}

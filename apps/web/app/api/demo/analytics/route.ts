@@ -3,12 +3,13 @@ import {
   demoAnalyticsFilters,
   loadAnalytics,
 } from "@/src/services/demo/analytics";
-import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { isRehearsalDemoDatabase } from "@/src/services/demo/environment";
 import { isDemoAdmin } from "@/src/services/demo/exchanges";
 import { demoApiError, demoJson } from "@/src/services/demo/http";
 
 export async function GET(request: Request) {
-  if (!isProductDemoDatabase()) return demoJson({ error: "unavailable" }, 404);
+  if (!isRehearsalDemoDatabase())
+    return demoJson({ error: "unavailable" }, 404);
   try {
     const auth = await requireAccountSession(request.headers);
     if (!(await isDemoAdmin(auth.authUserId)))

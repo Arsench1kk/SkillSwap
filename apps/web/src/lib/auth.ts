@@ -23,7 +23,9 @@ const localEmailBypass =
   process.env.AUTH_DEV_SKIP_EMAIL_VERIFICATION === "true" &&
   ["localhost", "127.0.0.1", "[::1]"].includes(new URL(authBaseUrl).hostname);
 const requireEmailVerification =
-  process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== "false" && !localEmailBypass;
+  process.env.SKILLSWAP_HOSTED_COURSE === "true" ||
+  (process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== "false" &&
+    !localEmailBypass);
 
 async function sendResendEmail(input: {
   to: string;

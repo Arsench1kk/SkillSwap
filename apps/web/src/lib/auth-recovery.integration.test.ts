@@ -117,7 +117,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const invited = `${randomUUID()}@example.test`;
       const outsider = `${randomUUID()}@example.test`;
       const previousInvites = process.env.SKILLSWAP_PILOT_INVITE_EMAILS;
-      process.env.SKILLSWAP_PILOT_INVITE_EMAILS = invited.toUpperCase();
+
       const attempt = (email: string) =>
         auth.handler(
           new Request("http://localhost:3000/api/auth/sign-up/email", {
@@ -131,6 +131,17 @@ describe.skipIf(!process.env.DATABASE_URL)(
         );
       try {
         const before = mail.length;
+        process.env.SKILLSWAP_PILOT_INVITE_EMAILS =
+          invited + ", malformed-entry";
+        expect((await (await attempt(invited)).json()).token).toBeNull();
+        expect(
+          await db
+            .select({ id: authUsers.id })
+            .from(authUsers)
+            .where(eq(authUsers.email, invited)),
+        ).toEqual([]);
+        expect(mail).toHaveLength(before);
+        process.env.SKILLSWAP_PILOT_INVITE_EMAILS = invited.toUpperCase();
         const denied = await attempt(outsider);
         // With mandatory verification Better Auth returns a generic
         // signup response even when the creation hook rejects the address.
@@ -292,6 +303,37 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(known.status).toBe(unknown.status);
       expect(await known.json()).toEqual(await unknown.json());
       expect(mail).toHaveLength(before);
+    });
+
+    it("keeps a hosted reset credential in the redactable query and consumes it once", async () => {
+      const account = await signUp();
+      await verify();
+      try {
+        vi.stubEnv("SKILLSWAP_HOSTED_COURSE", "true");
+        const requested = await auth.api.requestPasswordReset({
+          body: {
+            email: account.email,
+            redirectTo: "/reset-password?entry=demo",
+          },
+          asResponse: true,
+        });
+        expect(requested.status).toBe(200);
+        const link = mailUrl();
+        expect(link.pathname).toBe("/reset-password");
+        expect(link.origin).toBe("http://localhost:3000");
+        expect(link.searchParams.get("entry")).toBe("demo");
+        const token = link.searchParams.get("token");
+        expect(token).toBeTruthy();
+        const change = () =>
+          auth.api.resetPassword({
+            body: { token: token!, newPassword },
+            asResponse: true,
+          });
+        expect((await change()).status).toBe(200);
+        expect((await change()).status).toBe(400);
+      } finally {
+        delete process.env.SKILLSWAP_HOSTED_COURSE;
+      }
     });
 
     it("changes only the target password and consumes the reset token once", async () => {

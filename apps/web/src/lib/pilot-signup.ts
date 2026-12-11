@@ -1,3 +1,7 @@
+import { z } from "zod";
+
+const invitationList = z.array(z.email()).min(1);
+
 export function isPilotSignupAllowed(
   email: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -6,11 +10,12 @@ export function isPilotSignupAllowed(
   if (invitations === undefined && env.SKILLSWAP_HOSTED_COURSE !== "true") {
     return true;
   }
-  const candidate = email.trim().toLowerCase();
-  return Boolean(
-    candidate &&
+  const parsed = invitationList.safeParse(
     invitations
-      ?.split(/[\s,]+/)
-      .some((invited) => invited.toLowerCase() === candidate),
+      ?.trim()
+      .toLowerCase()
+      .split(/[\s,]+/)
+      .filter(Boolean),
   );
+  return parsed.success && parsed.data.includes(email.trim().toLowerCase());
 }

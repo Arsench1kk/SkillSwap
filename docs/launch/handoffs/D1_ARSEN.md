@@ -1489,3 +1489,11 @@ D2 использует `/api/account/requests/:id`, D3 —
 - Арсен / D1 → D4/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `f561546ebf339444efd0e52e689558e119050d15`. Проверяемая ревизия и CI указаны в PR.
 - D4: Companion отличает прошлую реплику от подтверждённого факта и просит наблюдаемую проверку упражнения. Flowchart описывает последовательность, которую отображает существующий Board. Формат, валидация, аккаунтная привязка предыдущего ответа и подтверждение перед записью сохранены.
 - D6: предупреждение о точности переведено на EN/RU/KK и показывается в Companion при доступном Live AI. Hosted-режим и схема данных сохранены. E11 открыт.
+
+<a id="d1-h063"></a>
+
+## D1-H063 — RR02 · Hosted ingress and auth
+
+- Арсен / D1 → D3/D5/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `240a146b04c2e03313ef8cbe3d9dc2244f098891`. Head и CI в PR.
+- D3/D6: hosted reset ведёт к существующей форме через query, чтобы Heroku Router мог скрыть токен. До внешних писем включить `http-router-no-log-query`, проверить redaction на синтетическом параметре, согласовать адреса получателей. Better Auth сохраняет проверку срока, одноразовость и отзыв сессий. Отсутствующий, пустой или невалидный hosted allowlist закрывает signup. Для HTTP включён canonical redirect при `X-Forwarded-Proto: http`.
+- D5/D6: invite-only и обычные права reviewer сохраняются. Развёрнутую ревизию и фактический выпуск сверять по отчёту RR02. Передача в Draft PR. E11 открыт.

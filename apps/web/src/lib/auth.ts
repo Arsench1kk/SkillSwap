@@ -125,7 +125,20 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
     resetPasswordTokenExpiresIn: authLinkLifetimeSeconds,
     revokeSessionsOnPasswordReset: true,
-    sendResetPassword: async ({ user, url }, request) => {
+    sendResetPassword: async ({ user, url, token }, request) => {
+      // The hosted router can redact query parameters. Keep the token out
+      // of the request path and let Better Auth validate it on form submit.
+      if (process.env.SKILLSWAP_HOSTED_COURSE === "true") {
+        const callback = new URL(url).searchParams.get("callbackURL");
+        const reset = new URL("/reset-password", authBaseUrl);
+        if (
+          callback &&
+          new URL(callback, authBaseUrl).searchParams.get("entry") === "demo"
+        )
+          reset.searchParams.set("entry", "demo");
+        reset.searchParams.set("token", token);
+        url = reset.href;
+      }
       const content = authEmailContent(
         "reset-password",
         "uiLocale" in user && isLocale(user.uiLocale)

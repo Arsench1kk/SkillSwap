@@ -34,3 +34,7 @@
 ## Part I.1 · авторская доработка S04–S08
 
 Арсен с Codex доработал Home и Explore (#69–#70), SkillSwap AI (#71), публичный профиль (#74–#75) и конструктор обмена (#77) в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Использованы утверждённые материалы SkillSwap. Календарь основан на существующей работе Нурлана из #93. Исходные зоны ответственности сохраняются. Проверки и снимки относятся к кандидату Part I.1; итоговое визуальное решение и E11 остаются открытыми. [D1-H053](../launch/handoffs/D1_ARSEN.md#d1-h053).
+
+## Part II · The Learning Experience
+
+Арсен с Codex доработал Exchange Details, календарь, учебную комнату, совместную доску, учебный план, библиотеку и Companion в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Календарь продолжает использовать выполнение Нурлана из [#93](https://github.com/Arsench1kk/SkillSwap/pull/93) и сохраняет действующие правила DatePicker. Владельцы направлений D2/D4/D5/D6 сохраняют свои зоны. Принятая основа Part I.1 закреплена на `f70f38c`. Приёмка Part II и E11 открыты. [D1-H054](../launch/handoffs/D1_ARSEN.md#d1-h054).

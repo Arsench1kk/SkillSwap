@@ -19,7 +19,8 @@ const medallion = {
   },
   lesson: {
     outline: "M60 12 96 26 109 62 92 93 60 110 28 93 11 62 24 26Z",
-    symbol: "M52 30h19l-9 23h17L54 91l5-29H42Z",
+    symbol:
+      "M28 42q17-9 32 6 15-15 32-6v34q-17-9-32 7-15-16-32-7zM60 48v35m14-45 6-7m-40 7-6-7m26 5v-9",
     metal: "#CCA977",
   },
   reflection: {
@@ -105,14 +106,18 @@ export function DemoMedal({
         opacity=".21"
         transform="rotate(-15 56 39)"
       />
-      <path
-        d={art.symbol}
-        fill="none"
-        stroke="#2F526E"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="3.1"
-      />
+      {id === "trust" ? (
+        <image href="/pearl/koi-a.svg" x="27" y="28" width="66" height="64" />
+      ) : (
+        <path
+          d={art.symbol}
+          fill="none"
+          stroke="#2F526E"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="3.1"
+        />
+      )}
     </svg>
   );
 }

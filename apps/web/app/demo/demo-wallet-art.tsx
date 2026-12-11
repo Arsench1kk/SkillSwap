@@ -5,7 +5,13 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./demo-wallet.module.css";
 
-export function WalletPearl({ title }: { title: string }) {
+export function WalletPearl({
+  title,
+  pulse = 0,
+}: {
+  title: string;
+  pulse?: number;
+}) {
   const { settings } = useDemoPreferences();
   const iframe = useRef<HTMLIFrameElement>(null);
   const [enable, setEnable] = useState(false);
@@ -38,7 +44,12 @@ export function WalletPearl({ title }: { title: string }) {
       className={styles.pearlScene}
       data-model-ready={enable && ready && !settings.motion}
     >
-      <span className={styles.waterRings} aria-hidden="true" />
+      <span
+        key={pulse}
+        className={styles.waterRings}
+        data-credit={pulse > 0}
+        aria-hidden="true"
+      />
       <Image
         className={styles.pearlStill}
         src="/pearl/satin-pearl.webp"

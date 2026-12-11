@@ -79,9 +79,14 @@ async function install() {
         ),
       );
     });
-    canvas.addEventListener("pointerleave", () => {
+    const clearTilt = () => {
       cancelAnimationFrame(frame);
       draw();
+    };
+    canvas.addEventListener("pointerleave", clearTilt);
+    canvas.addEventListener("pointercancel", clearTilt);
+    canvas.addEventListener("pointerup", (event) => {
+      if (event.pointerType === "touch") clearTilt();
     });
     canvas.addEventListener("webglcontextlost", () => {
       canvas.removeAttribute("data-ready");

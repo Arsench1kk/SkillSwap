@@ -475,12 +475,8 @@
   padding: 0;
   list-style: none;
 }
-.holdPanel li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: var(--space-3);
-  align-items: center;
-  padding-block: var(--space-3);
+.holdPanel li + li {
+  border-block-start: 1px solid var(--pearl-line);
 }
 .holdPanel p,
 .activityButton small,
@@ -635,6 +631,214 @@
     transition: none;
   }
   .receiptPearl {
+    animation: none;
+  }
+}
+
+.balanceSheet {
+  width: 100%;
+  padding: var(--space-4) clamp(var(--space-4), 4vw, var(--space-8));
+}
+.balanceOverview {
+  grid-template-columns: minmax(12rem, 21rem) minmax(9rem, 17rem);
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-2);
+  background: var(--surface-subtle);
+  border-radius: var(--radius-card);
+}
+.balanceNumbers {
+  min-width: 0;
+  padding: var(--space-3);
+}
+.balanceNumbers h2 {
+  margin: 0;
+  font-size: var(--type-section-title-size);
+}
+.pearlScene {
+  justify-self: center;
+  width: 100%;
+  aspect-ratio: 1.16;
+}
+.pearlScene iframe {
+  touch-action: pan-y;
+}
+.balanceFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.balanceFooter p {
+  margin: 0;
+}
+.earn,
+.ledger {
+  text-decoration: none;
+  color: var(--pearl-action);
+}
+.earn:hover,
+.ledger:hover {
+  background: var(--pearl-selected);
+  border-radius: var(--radius-control);
+}
+.holdLink {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--pearl-ink);
+  text-decoration: none;
+}
+.holdLink:hover {
+  background: var(--pearl-canvas);
+}
+.holdPerson {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.holdPerson > :is(strong, small) {
+  display: block;
+}
+.holdPerson small {
+  color: var(--pearl-muted);
+}
+.skills,
+.skills > span,
+.holdAmount {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.holdAmount {
+  gap: var(--space-2);
+  color: var(--pearl-action-hover);
+}
+.holdProgress {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+}
+.holdProgress [data-phase] {
+  width: var(--space-10);
+  height: var(--space-10);
+}
+.holdProgress [data-phase] img {
+  width: min(100%, var(--space-8));
+  height: auto;
+}
+.packageArt,
+.receiptPearl {
+  pointer-events: none;
+}
+.checkoutDialog {
+  width: min(34rem, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100dvh - var(--space-6));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.checkoutBody {
+  display: grid;
+  gap: var(--space-3);
+}
+.checkoutBody :is(h2, p, dl) {
+  margin: 0;
+}
+.checkoutSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.checkoutSteps li {
+  color: var(--pearl-muted);
+}
+.checkoutSteps li[aria-current="step"] {
+  color: var(--pearl-action-hover);
+  font-weight: var(--type-semibold);
+}
+.activityRow :is(a, button) {
+  text-decoration: none;
+}
+.balanceSheet [data-credit="true"] {
+  animation: pearl-credit 650ms both;
+}
+@keyframes pearl-credit {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.waterRings[data-credit="true"] {
+  animation: pearl-ripple 760ms both;
+}
+@keyframes pearl-ripple {
+  from {
+    opacity: 0.7;
+    transform: scale(0.92) rotate(-13deg);
+  }
+  to {
+    opacity: 0.42;
+    transform: scale(1) rotate(-13deg);
+  }
+}
+@media (max-width: 600px) {
+  .balanceOverview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+    gap: 0;
+    padding: 0;
+  }
+  .balanceNumbers {
+    padding: var(--space-2);
+  }
+  .balanceSheet .balances > div:first-child dd {
+    font-size: var(--type-page-title-size);
+  }
+  .balanceSheet .balances {
+    gap: var(--space-2);
+  }
+  .balanceSheet .balances > div:not(:first-child) {
+    grid-column: 1/-1;
+  }
+  .holdLink {
+    gap: var(--space-2);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .holdProgress {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .holdAmount {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .holdAmount svg {
+    display: none;
+  }
+  .checkoutDialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-inline-size: none;
+    margin: 0;
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .balanceSheet [data-credit="true"],
+  .waterRings[data-credit="true"] {
     animation: none;
   }
 }

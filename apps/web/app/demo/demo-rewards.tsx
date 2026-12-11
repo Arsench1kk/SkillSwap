@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Copy, Share2, X } from "lucide-react";
 import Image from "next/image";
+import qrcode from "qrcode-generator";
 import { DemoMedal } from "./demo-medal";
 import {
   medalIds,
@@ -18,6 +19,7 @@ import styles from "./demo-rewards.module.css";
 
 type Rewards = {
   medals: MedalAward[];
+  showcased: MedalId[];
   available: number;
   reserved: number;
   referralCode: string;
@@ -61,6 +63,12 @@ export const medalsCopy = {
     sub: "A collection of what you have done and learned together.",
     collection: "Medallion collection",
     next: "Next milestone",
+    latest: "Latest achievement",
+    beginning: "Your learning journey starts here",
+    shown: "On your public profile",
+    hidden: "Hidden from your public profile",
+    editShowcase: "Arrange your showcase",
+    qr: "QR for your invitation link",
     earned: "Earned",
     locked: "To unlock",
     close: "Close",
@@ -89,6 +97,12 @@ export const medalsCopy = {
     sub: "Коллекция того, чему вы научились вместе.",
     collection: "Коллекция медальонов",
     next: "Следующая цель",
+    latest: "Недавнее достижение",
+    beginning: "Ваш путь начинается здесь",
+    shown: "Показан в публичном профиле",
+    hidden: "Скрыт в публичном профиле",
+    editShowcase: "Настроить витрину",
+    qr: "QR-код для ссылки приглашения",
     earned: "Получен",
     locked: "Условие получения",
     close: "Закрыть",
@@ -118,6 +132,12 @@ export const medalsCopy = {
     sub: "Бірге үйренгендеріңіздің жинағы.",
     collection: "Медальондар жинағы",
     next: "Келесі мақсат",
+    latest: "Соңғы жетістік",
+    beginning: "Оқу жолыңыз осы жерден басталады",
+    shown: "Ашық профильде көрсетіледі",
+    hidden: "Ашық профильде көрсетілмейді",
+    editShowcase: "Жетістіктер көрмесін реттеу",
+    qr: "Шақыру сілтемесінің QR коды",
     earned: "Алынды",
     locked: "Алу шарты",
     close: "Жабу",
@@ -151,6 +171,18 @@ export function DemoRewards() {
   const rewards = result?.rewards;
   const earned = new Map(rewards?.medals.map((award) => [award.id, award]));
   const next = medalIds.findIndex((id) => !earned.has(id));
+  const latest = rewards?.medals.reduce<MedalAward | undefined>(
+    (current, award) =>
+      !current || (award.earnedAt ?? "") > (current.earnedAt ?? "")
+        ? award
+        : current,
+    undefined,
+  );
+
+  function openMedal(id: MedalId) {
+    setSelected(id);
+    dialog.current?.showModal();
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -218,14 +250,6 @@ export function DemoRewards() {
             <Link className={workspace.secondary} href={rewards.walletUrl}>
               {t("demoWalletTitle")}
             </Link>
-            <button
-              className={workspace.secondary}
-              type="button"
-              onClick={refresh}
-              disabled={loading || claimPending}
-            >
-              {t("demoRewardRefresh")}
-            </button>
           </div>
         )}
       </header>
@@ -250,6 +274,51 @@ export function DemoRewards() {
 
       {rewards && (
         <>
+          <section className={styles.journeyMilestone} aria-label={copy.latest}>
+            {latest ? (
+              <button
+                type="button"
+                className={styles.featuredMedal}
+                onClick={() => openMedal(latest.id)}
+              >
+                <DemoMedal id={latest.id} size={145} />
+                <span>
+                  <small>{copy.latest}</small>
+                  <strong>{copy.names[medalIds.indexOf(latest.id)]}</strong>
+                  {latest.earnedAt && (
+                    <time dateTime={latest.earnedAt}>
+                      {date.format(new Date(latest.earnedAt))}
+                    </time>
+                  )}
+                </span>
+              </button>
+            ) : (
+              <div className={styles.featuredMedal}>
+                <DemoMedal id={medalIds[0]} locked size={136} />
+                <strong>{copy.beginning}</strong>
+              </div>
+            )}
+            <div className={styles.nextMilestone}>
+              <label>
+                <span>
+                  {earned.size}/{medalIds.length} · {copy.collection}
+                </span>
+                <progress max={medalIds.length} value={earned.size} />
+              </label>
+              {next >= 0 && (
+                <>
+                  <p>{copy.next}</p>
+                  <button
+                    type="button"
+                    className={workspace.secondary}
+                    onClick={() => openMedal(medalIds[next])}
+                  >
+                    {copy.names[next]}
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
           <section
             className={styles.medalShelf}
             aria-labelledby="demo-rewards-milestones"
@@ -261,13 +330,6 @@ export function DemoRewards() {
                   {earned.size}/{medalIds.length} · {copy.earned}
                 </p>
               </div>
-              {next >= 0 && (
-                <p>
-                  <strong>{copy.next}</strong>
-                  <br />
-                  {copy.terms[next]}
-                </p>
-              )}
             </header>
             <ul>
               {medalIds.map((id, index) => (
@@ -275,10 +337,7 @@ export function DemoRewards() {
                   <button
                     type="button"
                     data-earned={earned.has(id)}
-                    onClick={() => {
-                      setSelected(id);
-                      dialog.current?.showModal();
-                    }}
+                    onClick={() => openMedal(id)}
                   >
                     <DemoMedal id={id} locked={!earned.has(id)} />
                     <strong>{copy.names[index]}</strong>
@@ -313,9 +372,27 @@ export function DemoRewards() {
                   <p>{copy.terms[medalIds.indexOf(selected)]}</p>
                   <p>{earned.has(selected) ? copy.earned : copy.locked}</p>
                   {earned.get(selected)?.earnedAt && (
-                    <time>
+                    <time
+                      dateTime={earned.get(selected)?.earnedAt ?? undefined}
+                    >
                       {date.format(new Date(earned.get(selected)!.earnedAt!))}
                     </time>
+                  )}
+                  {earned.has(selected) && (
+                    <div className={styles.showcaseLink}>
+                      <p>
+                        {rewards.showcased.includes(selected)
+                          ? copy.shown
+                          : copy.hidden}
+                      </p>
+                      <Link
+                        className={workspace.secondary}
+                        href="/demo?view=profile&section=showcase"
+                        onClick={() => dialog.current?.close()}
+                      >
+                        {copy.editShowcase}
+                      </Link>
+                    </div>
                   )}
                 </>
               )}
@@ -391,6 +468,15 @@ function ReferralPanel({ rewards }: { rewards: Rewards }) {
   const { referralCode, referrals, referral } = rewards;
   const params = new URLSearchParams({ entry: "demo", ref: referralCode });
   const invite = new URL(`/signup?${params}`, window.location.origin).href;
+  const qr = qrcode(0, "M");
+  qr.addData(invite);
+  qr.make();
+  const modules = qr.getModuleCount();
+  const squares = Array.from({ length: modules }, (_, row) =>
+    Array.from({ length: modules }, (_, col) =>
+      qr.isDark(row, col) ? `M${col + 4} ${row + 4}h1v1h-1z` : "",
+    ).join(""),
+  ).join("");
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname,
   );
@@ -433,6 +519,16 @@ function ReferralPanel({ rewards }: { rewards: Rewards }) {
           height={55}
           unoptimized
         />
+        <svg
+          className={styles.inviteQr}
+          role="img"
+          aria-label={copy.qr}
+          viewBox={`0 0 ${modules + 8} ${modules + 8}`}
+          shapeRendering="crispEdges"
+        >
+          <rect width="100%" height="100%" fill="white" />
+          <path d={squares} fill="#182b3e" />
+        </svg>
       </div>
       <p>{t("demoRewardReferralTerms")}</p>
       <p className={fields.hint}>

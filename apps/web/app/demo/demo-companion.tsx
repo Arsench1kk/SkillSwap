@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoPreferences } from "./demo-preferences";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -93,7 +94,11 @@ export function DemoCompanion({
     drafts,
     setDrafts,
   } = useContext(ConversationContext) ?? local;
-  const [include, setInclude] = useState(!!reference);
+  const { settings } = useDemoPreferences();
+  const [contextChoice, setInclude] = useState<boolean>();
+  const include = Boolean(
+    reference && (contextChoice ?? settings.context ?? true),
+  );
   const [status, setStatus] = useState<"idle" | "sending" | "error" | "unsafe">(
     "idle",
   );
@@ -136,7 +141,7 @@ export function DemoCompanion({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: liveAi ? "live" : "local",
-          locale: language,
+          locale: settings.reply ?? language,
           prompt: text,
           previous: turns
             .filter((turn) => turn.context === context)

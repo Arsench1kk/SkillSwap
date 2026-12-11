@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useTranslations } from "@/src/i18n/provider";
+import { useLanguage } from "@/src/i18n/provider";
 import { authClient } from "@/src/lib/auth-client";
 import styles from "./demo-workspace.module.css";
 
@@ -18,11 +18,26 @@ const rehearsalAccounts = [
 export function DemoLaunch({
   signedIn,
   liveAi,
+  canRehearse,
 }: {
   signedIn: boolean;
   liveAi: boolean;
+  canRehearse: boolean;
 }) {
-  const t = useTranslations();
+  const { language, translate: t } = useLanguage();
+  const lab = {
+    en: ["Demo Lab", "Checkout failure rehearsal", "Open historical pilot"],
+    ru: [
+      "Демонстрационная лаборатория",
+      "Проверить отказ пополнения",
+      "Открыть исторический пилот",
+    ],
+    kk: [
+      "Демо зертханасы",
+      "Балансты толтыру қатесін тексеру",
+      "Бұрынғы пилотты ашу",
+    ],
+  }[language];
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -49,7 +64,7 @@ export function DemoLaunch({
         <p className={styles.eyebrow}>
           {t(liveAi ? "demoLaunchLive" : "demoLaunchOffline")}
         </p>
-        <h1>{t("demoLaunchTitle")}</h1>
+        <h1>{lab[0]}</h1>
         <p>{t("demoLaunchIntro")}</p>
         <div className={styles.rehearsalActions}>
           {!signedIn && (
@@ -62,40 +77,55 @@ export function DemoLaunch({
           </Link>
         </div>
       </section>
-      <section className={styles.panel}>
-        <h2>{t("demoLaunchAccounts")}</h2>
-        <ul className={styles.rehearsalPaths}>
-          <li>{t("demoLaunchSwapPath")}</li>
-          <li>{t("demoLaunchPaidPath")}</li>
-          <li>{t("demoLaunchDisputePath")}</li>
-        </ul>
-        <p>{t("demoLaunchSeparate")}</p>
-        <ul className={styles.rehearsalAccounts}>
-          {rehearsalAccounts.map(([alias, name]) => {
-            const href = "/login?entry=demo&persona=" + alias;
-            const label = name ?? t("demoLaunchAdmin");
-            return (
-              <li key={alias}>
-                {signedIn ? (
-                  <button
-                    type="button"
-                    className={styles.secondary}
-                    disabled={pending}
-                    onClick={() => void switchTo(href)}
-                  >
-                    {t("demoLaunchSwitch")} · {label}
-                  </button>
-                ) : (
-                  <Link className={styles.secondary} href={href}>
-                    {t("demoLaunchSignIn")} {label}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {failed && <p role="alert">{t("prototypeSignOutFailed")}</p>}
-      </section>
+      {(!signedIn || canRehearse) && (
+        <section className={styles.panel}>
+          <h2>{t("demoLaunchAccounts")}</h2>
+          <ul className={styles.rehearsalPaths}>
+            <li>{t("demoLaunchSwapPath")}</li>
+            <li>{t("demoLaunchPaidPath")}</li>
+            <li>{t("demoLaunchDisputePath")}</li>
+          </ul>
+          <p>{t("demoLaunchSeparate")}</p>
+          <ul className={styles.rehearsalAccounts}>
+            {rehearsalAccounts.map(([alias, name]) => {
+              const href = "/login?entry=demo&persona=" + alias;
+              const label = name ?? t("demoLaunchAdmin");
+              return (
+                <li key={alias}>
+                  {signedIn ? (
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      disabled={pending}
+                      onClick={() => void switchTo(href)}
+                    >
+                      {t("demoLaunchSwitch")} · {label}
+                    </button>
+                  ) : (
+                    <Link className={styles.secondary} href={href}>
+                      {t("demoLaunchSignIn")} {label}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {canRehearse && (
+            <div className={styles.rehearsalActions}>
+              <Link
+                className={styles.secondary}
+                href="/demo?view=wallet&scenario=topup-failure"
+              >
+                {lab[1]}
+              </Link>
+              <Link className={styles.textAction} href="/prototype">
+                {lab[2]}
+              </Link>
+            </div>
+          )}
+          {failed && <p role="alert">{t("prototypeSignOutFailed")}</p>}
+        </section>
+      )}
     </>
   );
 }

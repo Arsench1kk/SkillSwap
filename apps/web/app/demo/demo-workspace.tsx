@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoPreferenceProvider } from "./demo-preferences";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -26,7 +27,6 @@ import { DemoNotifications } from "./demo-notifications";
 import { DemoFeedback } from "./demo-feedback";
 import { DemoRewards } from "./demo-rewards";
 import { DemoAnalytics } from "./demo-analytics";
-import { DemoLearning } from "./demo-learning";
 import { DemoLibrary } from "./demo-library";
 import { DemoCompanionLauncher, DemoCompanionProvider } from "./demo-companion";
 import { shellLabels } from "./pearl-shell-copy";
@@ -100,7 +100,7 @@ export function DemoWorkspace({
   const params = useSearchParams();
   const view = params.get("view");
   const exploring = view === "explore";
-  const launch = persistedProfiles && view === "launch";
+  const launch = persistedProfiles && (view === "launch" || view === "lab");
   const { data, error, isPending, refetch } = authClient.useSession();
   const signedInName = data?.user.name;
   const accountId = data?.user.id;
@@ -155,21 +155,6 @@ export function DemoWorkspace({
     },
     [accountId],
   );
-  useEffect(() => {
-    if (!persistedProfiles || !accountId || notifications) return;
-    const controller = new AbortController();
-    async function loadInbox() {
-      const response = await fetch("/api/demo/notifications", {
-        signal: controller.signal,
-        cache: "no-store",
-      });
-      if (!response.ok) return;
-      const result: { unread: number } = await response.json();
-      if (!controller.signal.aborted) updateUnread(result.unread);
-    }
-    void loadInbox().catch(() => {});
-    return () => controller.abort();
-  }, [accountId, persistedProfiles, notifications, updateUnread, view]);
 
   const analytics =
     persistedProfiles && Boolean(accountId) && view === "analytics";
@@ -274,192 +259,216 @@ export function DemoWorkspace({
     return <PublicPageLoading />;
 
   return (
-    <DemoCompanionProvider key={accountId ?? "guest"}>
-      <PearlShell
-        account={
-          data?.user
-            ? {
-                id: data.user.id,
-                name: profile?.profile?.displayName ?? data.user.name,
-                image: data.user.image,
-                portrait: profile?.profile?.synthetic
-                  ? demoPortrait(profile.profile.displayName)
-                  : undefined,
-              }
-            : undefined
-        }
-        view={view}
-        available={wallet?.available}
-        unread={unread}
-        canReview={Boolean(accountId && adminOwner === accountId)}
-        rehearsalAvailable={persistedProfiles}
-        mainClassName={styles.content}
-        onSignOut={() => void signOut()}
-        signingOut={signOutState === "pending"}
-      >
-        {signOutState === "error" && (
-          <p className={styles.notice} role="alert">
-            {t("prototypeSignOutFailed")}
-          </p>
-        )}
-        {persistedProfiles ? (
-          <div className={styles.modeLine} data-demo-mode-line>
-            <span className={styles.modeTag} title={t("demoPersistedNotice")}>
-              {t("demoModeShort")}
-            </span>
-            {accountId && !room && !analytics && !trust && !disputes && (
-              <DemoCompanionLauncher liveAi={liveAi} />
+    <DemoPreferenceProvider account={accountId}>
+      <DemoCompanionProvider key={accountId ?? "guest"}>
+        <PearlShell
+          account={
+            data?.user
+              ? {
+                  id: data.user.id,
+                  name: profile?.profile?.displayName ?? data.user.name,
+                  image: profile?.profile?.avatarImage ?? data.user.image,
+                  portrait: profile?.profile?.synthetic
+                    ? demoPortrait(profile.profile.displayName)
+                    : undefined,
+                }
+              : undefined
+          }
+          view={view}
+          available={wallet?.available}
+          unread={unread}
+          onNotificationsRead={updateUnread}
+          canReview={Boolean(accountId && adminOwner === accountId)}
+          rehearsalAvailable={persistedProfiles}
+          mainClassName={styles.content}
+          onSignOut={() => void signOut()}
+          signingOut={signOutState === "pending"}
+        >
+          {accountId &&
+            persistedProfiles &&
+            !messages &&
+            !room &&
+            !notifications && (
+              <DemoNotifications
+                watch
+                key={`notification-watcher:${accountId}`}
+                onRead={updateUnread}
+              />
             )}
-          </div>
-        ) : (
-          <p className={styles.notice}>{t("demoWorkspaceNotice")}</p>
-        )}
-        {launch ? (
-          <DemoLaunch signedIn={Boolean(accountId)} liveAi={liveAi} />
-        ) : matching ? (
-          <DemoMatch
-            key={initialQuery}
-            configured={liveAi}
-            initialSkill={initialQuery}
-            sharedReturn={params.get("resume") === "1"}
-            viewer={
-              accountId && signedInName
-                ? {
-                    id: accountId,
-                    name: profile?.profile?.displayName ?? signedInName,
-                    synthetic: profile?.profile?.synthetic,
-                  }
-                : undefined
-            }
-          />
-        ) : offerPreview ? (
-          <DemoOffer
-            partnerId={params.get("partner") ?? ""}
-            skill={params.get("skill") ?? ""}
-            matchId={params.get("match") ?? ""}
-          />
-        ) : exchanges ? (
-          <DemoExchanges id={params.get("id") ?? undefined} />
-        ) : library ? (
-          <DemoLibrary />
-        ) : sessions ? (
-          <DemoSessions
-            key={params.get("scope")}
-            initialScope={params.get("scope") === "past" ? "past" : "upcoming"}
-          />
-        ) : room ? (
-          <DemoSessionRoom
-            liveAi={liveAi}
-            exchangeId={params.get("exchange") ?? ""}
-            lessonId={params.get("lesson") ?? ""}
-          />
-        ) : disputes ? (
-          <DemoDisputes />
-        ) : trust ? (
-          <DemoTrustQueue />
-        ) : messages ? (
-          <DemoMessages exchangeId={params.get("exchange") ?? undefined} />
-        ) : notifications ? (
-          <DemoNotifications onRead={updateUnread} />
-        ) : feedback ? (
-          <DemoFeedback
-            liveAi={liveAi}
-            exchangeId={params.get("exchange") ?? ""}
-            lessonId={params.get("lesson") ?? ""}
-          />
-        ) : analytics ? (
-          <DemoAnalytics />
-        ) : rewards ? (
-          <DemoRewards />
-        ) : walletView && accountId ? (
-          <DemoWallet
-            key={accountId}
-            getReferenceHref={(reference, kind) =>
-              [
-                "reserve",
-                "release",
-                "swap_bonus",
-                "lesson_transfer",
-                "compensation_transfer",
-              ].includes(kind)
-                ? `/demo?view=exchanges&id=${encodeURIComponent(reference)}`
-                : undefined
-            }
-            onWalletChange={(wallet) =>
-              setWalletState({ owner: accountId, wallet })
-            }
-          />
-        ) : exploring ? (
-          persistedProfiles ? (
-            <DemoCatalog
-              key={`${accountId ?? "guest"}:${params.toString()}`}
+          {signOutState === "error" && (
+            <p className={styles.notice} role="alert">
+              {t("prototypeSignOutFailed")}
+            </p>
+          )}
+          {persistedProfiles ? (
+            <div className={styles.modeLine} data-demo-mode-line>
+              <span className={styles.modeTag} title={t("demoPersistedNotice")}>
+                {t("demoModeShort")}
+              </span>
+              {accountId && !room && !analytics && !trust && !disputes && (
+                <DemoCompanionLauncher liveAi={liveAi} />
+              )}
+            </div>
+          ) : (
+            <p className={styles.notice}>{t("demoWorkspaceNotice")}</p>
+          )}
+          {launch ? (
+            <DemoLaunch
               signedIn={Boolean(accountId)}
-              profileId={partnerId}
-              matchId={params.get("match") ?? ""}
-              matchedSkill={params.get("skill") ?? ""}
-            />
-          ) : (
-            <Explore />
-          )
-        ) : persistedProfiles && accountId ? (
-          profile?.failed ? (
-            <section className={styles.panel}>
-              <p role="alert">{t("demoProfileLoadError")}</p>
-              <button
-                className={styles.secondary}
-                type="button"
-                onClick={retryProfile}
-              >
-                {t("prototypeRetry")}
-              </button>
-            </section>
-          ) : !profile ? (
-            <p role="status">{t("loading")}</p>
-          ) : settings ? (
-            <DemoSettings
-              profile={profile.profile}
-              name={signedInName}
-              pending={signOutState === "pending"}
-              admin={adminOwner === accountId}
-              onSignOut={() => void signOut()}
-            />
-          ) : ownProfile && profile.profile ? (
-            <DemoOwnProfile profile={profile.profile} />
-          ) : editingProfile || ownProfile ? (
-            <DemoProfileEditor
-              key={accountId}
-              wallet={wallet}
-              initialProfile={profile.profile}
-              onSaved={(saved) => {
-                setProfileResult({ accountId, profile: saved });
-                router.push("/demo");
-              }}
-            />
-          ) : (
-            <PersonalizedHome
-              profile={profile.profile}
-              name={signedInName}
               liveAi={liveAi}
-              wallet={wallet}
+              canRehearse={
+                adminOwner === accountId || Boolean(profile?.profile?.synthetic)
+              }
             />
-          )
-        ) : (
-          <HomeContent name={signedInName} />
-        )}
-      </PearlShell>
-    </DemoCompanionProvider>
+          ) : matching ? (
+            <DemoMatch
+              key={initialQuery}
+              configured={liveAi}
+              initialSkill={initialQuery}
+              sharedReturn={params.get("resume") === "1"}
+              viewer={
+                accountId && signedInName
+                  ? {
+                      id: accountId,
+                      name: profile?.profile?.displayName ?? signedInName,
+                      synthetic: profile?.profile?.synthetic,
+                    }
+                  : undefined
+              }
+            />
+          ) : offerPreview ? (
+            <DemoOffer
+              partnerId={params.get("partner") ?? ""}
+              skill={params.get("skill") ?? ""}
+              matchId={params.get("match") ?? ""}
+            />
+          ) : exchanges ? (
+            <DemoExchanges id={params.get("id") ?? undefined} />
+          ) : library ? (
+            <DemoLibrary />
+          ) : sessions ? (
+            <DemoSessions
+              key={params.get("scope")}
+              initialScope={
+                params.get("scope") === "past" ? "past" : "upcoming"
+              }
+            />
+          ) : room ? (
+            <DemoSessionRoom
+              liveAi={liveAi}
+              exchangeId={params.get("exchange") ?? ""}
+              lessonId={params.get("lesson") ?? ""}
+            />
+          ) : disputes ? (
+            <DemoDisputes />
+          ) : trust ? (
+            <DemoTrustQueue />
+          ) : messages ? (
+            <DemoMessages exchangeId={params.get("exchange") ?? undefined} />
+          ) : notifications ? (
+            <DemoNotifications onRead={updateUnread} />
+          ) : feedback ? (
+            <DemoFeedback
+              liveAi={liveAi}
+              exchangeId={params.get("exchange") ?? ""}
+              lessonId={params.get("lesson") ?? ""}
+            />
+          ) : analytics ? (
+            <DemoAnalytics />
+          ) : rewards ? (
+            <DemoRewards />
+          ) : walletView && accountId ? (
+            <DemoWallet
+              key={accountId}
+              simulateFailure={
+                params.get("scenario") === "topup-failure" &&
+                (adminOwner === accountId ||
+                  Boolean(profile?.profile?.synthetic))
+              }
+              getReferenceHref={(reference, kind) =>
+                [
+                  "reserve",
+                  "release",
+                  "swap_bonus",
+                  "lesson_transfer",
+                  "compensation_transfer",
+                ].includes(kind)
+                  ? `/demo?view=exchanges&id=${encodeURIComponent(reference)}`
+                  : undefined
+              }
+              onWalletChange={(wallet) =>
+                setWalletState({ owner: accountId, wallet })
+              }
+            />
+          ) : exploring ? (
+            persistedProfiles ? (
+              <DemoCatalog
+                key={`${accountId ?? "guest"}:${params.toString()}`}
+                signedIn={Boolean(accountId)}
+                profileId={partnerId}
+                matchId={params.get("match") ?? ""}
+                matchedSkill={params.get("skill") ?? ""}
+              />
+            ) : (
+              <Explore />
+            )
+          ) : persistedProfiles && accountId ? (
+            profile?.failed ? (
+              <section className={styles.panel}>
+                <p role="alert">{t("demoProfileLoadError")}</p>
+                <button
+                  className={styles.secondary}
+                  type="button"
+                  onClick={retryProfile}
+                >
+                  {t("prototypeRetry")}
+                </button>
+              </section>
+            ) : !profile ? (
+              <p role="status">{t("loading")}</p>
+            ) : settings ? (
+              <DemoSettings
+                profile={profile.profile}
+                name={signedInName}
+                pending={signOutState === "pending"}
+                admin={adminOwner === accountId}
+                onSignOut={() => void signOut()}
+              />
+            ) : ownProfile && profile.profile ? (
+              <DemoOwnProfile profile={profile.profile} />
+            ) : editingProfile || ownProfile ? (
+              <DemoProfileEditor
+                key={accountId}
+                wallet={wallet}
+                initialProfile={profile.profile}
+                onSaved={(saved) => {
+                  setProfileResult({ accountId, profile: saved });
+                  router.push(profile.profile ? "/demo?view=me" : "/demo");
+                }}
+              />
+            ) : (
+              <PersonalizedHome
+                profile={profile.profile}
+                name={signedInName}
+                wallet={wallet}
+              />
+            )
+          ) : (
+            <HomeContent name={signedInName} />
+          )}
+        </PearlShell>
+      </DemoCompanionProvider>
+    </DemoPreferenceProvider>
   );
 }
 
 function PersonalizedHome({
   profile,
   name,
-  liveAi,
   wallet,
 }: {
   profile: DemoProfile | null;
   name?: string;
-  liveAi: boolean;
   wallet?: DemoWalletSnapshot;
 }) {
   const { language, translate: t } = useLanguage();
@@ -569,11 +578,6 @@ function PersonalizedHome({
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>
-            <DemoLearning
-              configured={liveAi}
-              context={{ kind: "assistant" }}
-              initialGoal={goals[0]?.name}
-            />
           </div>
         </div>
       )}

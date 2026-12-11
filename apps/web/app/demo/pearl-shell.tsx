@@ -1,5 +1,7 @@
 "use client";
 
+import { useDemoPreferences } from "./demo-preferences";
+import { DemoNotifications } from "./demo-notifications";
 import Link from "next/link";
 import {
   ArrowLeftRight,
@@ -91,6 +93,7 @@ export function PearlShell({
   account,
   available,
   unread,
+  onNotificationsRead,
   canReview,
   view,
   mainClassName,
@@ -102,6 +105,7 @@ export function PearlShell({
   account?: Account;
   available?: number;
   unread: number;
+  onNotificationsRead?: (count: number) => void;
   canReview: boolean;
   view: string | null;
   mainClassName?: string;
@@ -111,6 +115,7 @@ export function PearlShell({
   rehearsalAvailable: boolean;
 }) {
   const t = useTranslations();
+  const { settings } = useDemoPreferences();
   const { language } = useLanguage();
   const labels = shellLabels(language);
   const reviewer = canReview && isReviewerView(view);
@@ -281,6 +286,7 @@ export function PearlShell({
     <div
       className={`${primitives.scope} ${css.shell} skill-canvas`}
       data-sidebar={layout}
+      data-workspace-reduced={settings.motion || undefined}
       data-reviewer={reviewer}
       data-signed={studentTools}
       data-keyboard={keyboard}
@@ -362,23 +368,27 @@ export function PearlShell({
                   </Link>
                 )}
                 {studentTools && !reviewer && (
-                  <Link
-                    className={css.notification}
-                    href={navHref("notifications")}
-                    aria-current={view === "notifications" ? "page" : undefined}
-                    aria-label={
+                  <PearlDisclosure
+                    className={css.notificationDisclosure}
+                    deferContent
+                    label={
                       unread
                         ? `${t("demoInboxTitle")}, ${unread}`
                         : t("demoInboxTitle")
                     }
+                    trigger={
+                      <>
+                        <Bell size={20} aria-hidden />
+                        {unread > 0 && (
+                          <span className={css.noticeBadge} aria-hidden>
+                            {unread > 99 ? "99+" : unread}
+                          </span>
+                        )}
+                      </>
+                    }
                   >
-                    <Bell size={20} aria-hidden="true" />
-                    {unread > 0 && (
-                      <span aria-hidden="true">
-                        {unread > 99 ? "99+" : unread}
-                      </span>
-                    )}
-                  </Link>
+                    <DemoNotifications compact onRead={onNotificationsRead} />
+                  </PearlDisclosure>
                 )}
                 <PearlDisclosure
                   label={t("demoSettingsAccount")}

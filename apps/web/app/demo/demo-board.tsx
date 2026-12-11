@@ -455,13 +455,15 @@ export function DemoBoard({
         : 0;
     };
     const bottomControl = zoomControls.current?.getBoundingClientRect();
+    // Selection handles extend 18 screen pixels beyond the object.
+    const inset = 24;
     const top =
       Math.max(
         overlappingTop(toolbar.current),
         overlappingTop(selectionControls.current),
-      ) + 16;
+      ) + inset;
     const bottom =
-      (bottomControl ? bottomControl.top - bounds.top : bounds.height) - 16;
+      (bottomControl ? bottomControl.top - bounds.top : bounds.height) - inset;
     const safeHeight = Math.max(1, bottom - top);
     const scale = zoomLevel(
       Math.min(

@@ -176,6 +176,13 @@
       "when": 1796763505489,
       "tag": "0024_product_demo_learning_and_trust",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796975107162,
+      "tag": "0025_product_demo_study_workspace",
+      "breakpoints": true
     }
   ]
 }

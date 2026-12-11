@@ -52,6 +52,12 @@ export {
 
 export { demoReferrals } from "./demo-growth-schema";
 
+export {
+  demoLessonBoards,
+  demoLessonNotebooks,
+  demoLibrarySaves,
+} from "./demo-workspace-schema";
+
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
   dataType() {
     return "bytea";

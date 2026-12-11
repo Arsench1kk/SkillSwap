@@ -18,6 +18,7 @@ import { authClient } from "@/src/lib/auth-client";
 import type { DemoProfile } from "@/src/contracts/demo-profile";
 import { DemoProfileEditor } from "./profile-editor";
 import { DemoFirstChapter } from "./demo-first-chapter";
+import { InterfaceLanguageSettings } from "./interface-language-settings";
 import { DemoCatalog } from "./demo-catalog";
 import { DemoMatch } from "./demo-match";
 import { DemoOffer } from "./demo-offer";
@@ -114,8 +115,15 @@ export function DemoWorkspace({
   const ownProfile = persistedProfiles && Boolean(accountId) && view === "me";
   const settings =
     persistedProfiles && Boolean(accountId) && view === "settings";
+  const languageSettings =
+    view === "settings" && params.get("section") === "language";
+  const reviewerSettings =
+    languageSettings && params.get("workspace") === "reviewer";
   const reviewRoute =
-    view === "trust" || view === "disputes" || view === "analytics";
+    reviewerSettings ||
+    view === "trust" ||
+    view === "disputes" ||
+    view === "analytics";
   const initialQuery = params.get("q") ?? "";
   const partnerId = params.get("profile") ?? "";
   const matching = persistedProfiles && Boolean(accountId) && view === "match";
@@ -266,7 +274,23 @@ export function DemoWorkspace({
   if (isPending && (hasSessionCookie || data?.user))
     return <PublicPageLoading />;
 
-  if (persistedProfiles && accountId && !canReview && !reviewRoute) {
+  if (
+    persistedProfiles &&
+    accountId &&
+    languageSettings &&
+    !reviewRoute &&
+    !profile
+  ) {
+    return <PublicPageLoading />;
+  }
+
+  if (
+    persistedProfiles &&
+    accountId &&
+    !canReview &&
+    !reviewRoute &&
+    !languageSettings
+  ) {
     if (!profile) return <PublicPageLoading />;
     if (!profile.failed && !profile.profile)
       return (
@@ -356,6 +380,12 @@ export function DemoWorkspace({
                 {t("prototypeNavHome")}
               </Link>
             </section>
+          ) : languageSettings &&
+            (reviewerSettings || !settings || !profile?.profile) ? (
+            <InterfaceLanguageSettings
+              standalone
+              backHref={reviewerSettings ? "/demo?view=trust" : "/demo"}
+            />
           ) : launch ? (
             <DemoLaunch
               signedIn={Boolean(accountId)}

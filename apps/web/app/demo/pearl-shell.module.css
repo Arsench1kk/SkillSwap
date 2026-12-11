@@ -200,9 +200,6 @@
   line-height: 20px;
   font-weight: 560;
 }
-.headerActions :global(.language-switcher) {
-  flex-wrap: nowrap;
-}
 .quickMatch,
 .balance,
 .notification {
@@ -270,9 +267,6 @@
 }
 .menuItem:disabled {
   cursor: wait;
-}
-.language {
-  padding-inline: 8px;
 }
 .content {
   min-width: 0;
@@ -346,14 +340,6 @@
   }
   .headerActions {
     gap: 2px;
-  }
-  .headerActions :global(.language-switcher) {
-    gap: 0;
-    padding: 0;
-  }
-  .headerActions :global(.language-switcher button) {
-    min-width: 28px;
-    padding-inline: 4px;
   }
   .balance,
   .notification {

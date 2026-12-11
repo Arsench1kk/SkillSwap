@@ -699,12 +699,4 @@
   .chapterPage + .chapterPage {
     border-block-start: 1px solid var(--pearl-line);
   }
-
-  .chapterActions > button {
-    padding-inline: 0;
-  }
-
-  .chapterActions > button > span {
-    display: none;
-  }
 }

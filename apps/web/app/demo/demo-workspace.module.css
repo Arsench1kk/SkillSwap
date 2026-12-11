@@ -623,15 +623,6 @@
   .topbar .account {
     gap: 0;
   }
-  .topbar .account :global(.language-switcher) {
-    padding: 0;
-    gap: 0;
-  }
-  .topbar .account :global(.language-switcher button) {
-    min-height: 44px;
-    min-width: 32px;
-    padding-inline: var(--space-1);
-  }
   .walletLabel {
     display: none;
   }

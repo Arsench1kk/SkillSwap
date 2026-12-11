@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { PreferenceFields } from "./demo-preferences";
 import settingsStyles from "./demo-activity.module.css";
+import { InterfaceLanguageSettings } from "./interface-language-settings";
 import Image from "next/image";
 import { Pencil } from "lucide-react";
 import { studioCopy } from "./profile-studio-copy";
@@ -31,7 +32,6 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { SkillCoinMark } from "@/components/pearl/primitives";
 import type { DemoMatchCandidate } from "@/src/contracts/demo-match";
 import type { DemoProfile } from "@/src/contracts/demo-profile";
@@ -516,12 +516,7 @@ export function DemoSettings({
           {selected === "companion" && <PreferenceFields section="companion" />}
           {selected === "notifications" && <DemoNoticePreferences />}
           {selected === "messages" && <DemoMessageSettings />}
-          {selected === "language" && (
-            <section className={settingsStyles.preferences}>
-              <h2>{t("languageLabel")}</h2>
-              <LanguageSwitcher />
-            </section>
-          )}
+          {selected === "language" && <InterfaceLanguageSettings />}
           {selected === "security" && (
             <section className={settingsStyles.preferences}>
               <h2>{copy.security}</h2>

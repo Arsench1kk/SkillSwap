@@ -9,6 +9,7 @@ import {
 } from "@/src/services/demo/environment";
 import { recordDemoSignup } from "@/src/services/demo/rewards";
 import { authEmailContent, authLinkLifetimeSeconds } from "../i18n/auth-email";
+import { isLocale, locales } from "../i18n/config";
 import { localeFromHeaders } from "../i18n/resolve";
 import {
   authAccounts,
@@ -94,6 +95,12 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
+      uiLocale: {
+        type: "string",
+        required: false,
+        input: false,
+        validator: { input: z.enum(locales) },
+      },
       activeRole: {
         type: "string",
         required: false,
@@ -113,7 +120,9 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }, request) => {
       const content = authEmailContent(
         "reset-password",
-        localeFromHeaders(request?.headers),
+        "uiLocale" in user && isLocale(user.uiLocale)
+          ? user.uiLocale
+          : localeFromHeaders(request?.headers),
         { url },
       );
       await sendResendEmail({ to: user.email, ...content });

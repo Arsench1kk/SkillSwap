@@ -36,7 +36,6 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import {
   Avatar,
   PearlButton,
@@ -128,7 +127,12 @@ export function PearlShell({
   const labels = shellLabels(language);
   const reviewLabels = trustCopy[language];
   const searchParams = useSearchParams();
-  const reviewer = canReview && isReviewerView(view);
+  const reviewer =
+    canReview &&
+    (isReviewerView(view) ||
+      (view === "settings" &&
+        searchParams.get("section") === "language" &&
+        searchParams.get("workspace") === "reviewer"));
   const studentTools = Boolean(account && studentWorkspace);
   const key = `skillswap:pearl-sidebar:${account?.id ?? "guest"}`;
   const storedMode = useSyncExternalStore(
@@ -437,15 +441,30 @@ export function PearlShell({
                         <UserRound size={18} aria-hidden="true" />
                         {t("prototypeNavProfile")}
                       </Link>
-                      <Link className={css.menuItem} href={navHref("settings")}>
-                        <Settings size={18} aria-hidden="true" />
-                        {t("demoSettings")}
-                      </Link>
                     </>
                   )}
-                  <div className={css.language}>
-                    <LanguageSwitcher />
-                  </div>
+                  <Link
+                    className={css.menuItem}
+                    href={
+                      reviewer
+                        ? "/demo?view=settings&section=language&workspace=reviewer"
+                        : studentTools
+                          ? navHref("settings")
+                          : "/demo?view=settings&section=language"
+                    }
+                    target={
+                      view === "room" ||
+                      view === "messages" ||
+                      view === "library" ||
+                      view === "profile"
+                        ? "_blank"
+                        : undefined
+                    }
+                    rel="noopener"
+                  >
+                    <Settings size={18} aria-hidden="true" />
+                    {t("demoSettings")}
+                  </Link>
                   <Link
                     className={css.menuItem}
                     href="/#questions"
@@ -467,7 +486,6 @@ export function PearlShell({
               </>
             ) : (
               <>
-                <LanguageSwitcher />
                 <Link className={css.balance} href="/login?entry=demo">
                   {t("onboardingLogIn")}
                 </Link>

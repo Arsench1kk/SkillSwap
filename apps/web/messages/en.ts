@@ -1723,6 +1723,8 @@ export const messages = {
   prototypeChooseProfileTime: "Choose a time window",
   onboardingLogIn: "Log in",
   languageLabel: "Language",
+  interfaceLanguageSaved: "Language saved",
+  interfaceLanguageFailed: "Could not save the language. Try again.",
   languageEnglish: "English",
   languageRussian: "Russian",
   languageKazakh: "Kazakh",

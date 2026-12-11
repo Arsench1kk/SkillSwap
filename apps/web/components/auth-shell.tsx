@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { useLanguage } from "@/src/i18n/provider";
 import { authFirstConnectionCopy } from "@/src/i18n/auth-first-connection-copy";
 import styles from "./auth-concept.module.css";
@@ -25,13 +24,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
           />
           <span>{t("brand")}</span>
         </Link>
-        <div className={styles.headerTools}>
-          <Link className={styles.backLink} href="/">
-            <ArrowLeft size={18} aria-hidden />
-            <span>{t("onboardingBackHome")}</span>
-          </Link>
-          <LanguageSwitcher />
-        </div>
+        <Link className={styles.backLink} href="/">
+          <ArrowLeft size={18} aria-hidden />
+          <span>{t("onboardingBackHome")}</span>
+        </Link>
       </header>
       <div className={styles.layout}>
         <div className={styles.waterStory}>

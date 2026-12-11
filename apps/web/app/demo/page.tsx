@@ -21,7 +21,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { viewportFit: "cover" };
 
 type DemoPageProps = {
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{
+    view?: string | string[];
+    section?: string;
+    workspace?: string;
+  }>;
 };
 
 export default function DemoPage({ searchParams }: DemoPageProps) {
@@ -39,7 +43,7 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
   const rehearsalTools = isRehearsalDemoDatabase();
   let reviewerAccountId: string | undefined;
   if (persistedProfiles) {
-    const { view } = await searchParams;
+    const { view, section, workspace } = await searchParams;
     const views = Array.isArray(view) ? view : [view];
     if (
       !rehearsalTools &&
@@ -50,10 +54,14 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
     ) {
       notFound();
     }
-    const reviewerRoute = views.some(
-      (value) =>
-        value === "trust" || value === "disputes" || value === "analytics",
-    );
+    const languageSettings =
+      views.includes("settings") && section === "language";
+    const reviewerRoute =
+      (languageSettings && workspace === "reviewer") ||
+      views.some(
+        (value) =>
+          value === "trust" || value === "disputes" || value === "analytics",
+      );
     if (reviewerRoute) {
       const session = await requireAccountSession(requestHeaders).catch(
         (error: unknown) => {
@@ -67,6 +75,7 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
     } else if (
       !rehearsalTools &&
       !hasSessionCookie &&
+      !languageSettings &&
       !views.includes("explore")
     ) {
       redirect("/login?entry=demo");

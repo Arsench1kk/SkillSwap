@@ -496,3 +496,31 @@
   font-size: var(--pearl-page-title);
   line-height: var(--pearl-page-line);
 }
+
+.languageChoices {
+  display: grid;
+  max-width: 26rem;
+}
+
+.languageChoices button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--pearl-target);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-block-end: 1px solid var(--pearl-line);
+  background: var(--pearl-paper);
+  color: var(--pearl-ink);
+  cursor: pointer;
+  text-align: start;
+}
+
+.languageChoices button:is(:hover, [aria-pressed="true"]) {
+  background: var(--pearl-selected);
+  color: var(--pearl-action);
+}
+
+.languageChoices button[aria-disabled="true"] {
+  cursor: wait;
+}

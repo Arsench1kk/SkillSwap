@@ -11,7 +11,6 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { PearlButton, SkillCoinMark } from "@/components/pearl/primitives";
 import pearl from "@/components/pearl/pearl.module.css";
 import type { DemoOnboardingDraft } from "@/src/contracts/demo-onboarding";
@@ -277,7 +276,6 @@ export function DemoFirstChapter({
           SkillSwap
         </Link>
         <div className={styles.chapterActions}>
-          <LanguageSwitcher />
           <PearlButton
             variant="quiet"
             onClick={() => void signOut()}

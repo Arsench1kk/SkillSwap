@@ -21,7 +21,6 @@
 }
 
 .wordmark,
-.headerTools,
 .backLink {
   display: flex;
   align-items: center;
@@ -34,10 +33,6 @@
   font-size: var(--type-section-title-size);
   font-weight: 700;
   text-decoration: none;
-}
-
-.headerTools {
-  gap: var(--space-4);
 }
 
 .backLink {
@@ -463,23 +458,6 @@
     column-gap: var(--space-2);
   }
 
-  .headerTools {
-    gap: var(--space-2);
-  }
-
-  .backLink span {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .backLink {
-    justify-content: center;
-    min-inline-size: 2.75rem;
-  }
-
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -536,16 +514,6 @@
 
   .context {
     margin-bottom: var(--space-4);
-  }
-}
-
-@media (width < 376px) {
-  .headerTools {
-    gap: 0;
-  }
-
-  .backLink {
-    min-inline-size: 2.75rem;
   }
 }
 

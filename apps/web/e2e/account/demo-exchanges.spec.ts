@@ -1406,14 +1406,19 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
       .getByRole("banner")
       .getByRole("button", { name: "Your account" });
     await account.click();
-    await aPage.getByRole("button", { name: "RU", exact: true }).click();
+    await expect(aPage.locator('button[name="locale"]')).toHaveCount(0);
+    await aPage.getByRole("link", { name: "Settings", exact: true }).click();
+    await aPage.getByRole("link", { name: "Language", exact: true }).click();
+    await aPage.getByRole("button", { name: "Русский", exact: true }).click();
+    await expect(aPage.getByRole("status")).toHaveText("Язык сохранён");
+    await aPage.goto("/demo?view=explore");
     await expect(
       aPage.getByRole("heading", { level: 1, name: "Найти навыки" }),
     ).toBeVisible();
-    await aPage.getByRole("button", { name: "KK", exact: true }).click();
-    await expect(
-      aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
-    ).toBeVisible();
+    await aPage.goto("/demo?view=settings&section=language");
+    await aPage.getByRole("button", { name: "Қазақша", exact: true }).click();
+    await expect(aPage.getByRole("status")).toHaveText("Тіл сақталды");
+    await aPage.goto("/demo?view=explore");
     await aPage.reload();
     await expect(aPage.locator("html")).toHaveAttribute("lang", "kk");
     await expect(

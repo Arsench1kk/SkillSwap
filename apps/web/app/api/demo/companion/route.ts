@@ -2,7 +2,9 @@ import { and, eq, lt } from "drizzle-orm";
 import { db } from "@/src/db/client";
 import { demoLibrarySaves } from "@/src/db/demo-workspace-schema";
 import {
+  companionDraftInput,
   companionInput,
+  type CompanionDraftSuggestion,
   companionResponse,
   type CompanionReply,
 } from "@/src/contracts/demo-companion";
@@ -21,9 +23,24 @@ export async function POST(request: Request) {
   if (!isProductDemoDatabase()) return demoJson({ error: "unavailable" }, 404);
   try {
     const { authUserId } = await requireAccountSession(request.headers);
-    const input = companionInput.safeParse(
-      await request.json().catch(() => null),
-    );
+    const payload: unknown = await request.json().catch(() => null);
+    const draft = companionDraftInput.safeParse(payload);
+    if (draft.success) {
+      const { action, locale, text } = draft.data;
+      if (!isSafeLearningText(text)) return demoJson({ error: "invalid" }, 400);
+      const suggestion =
+        action === "questions"
+          ? localCompanion(locale, "before", "flashcards", text).items.join(
+              "\n",
+            )
+          : polishDraft(text, locale);
+      return demoJson({
+        suggestion,
+        mode: "local",
+      } satisfies CompanionDraftSuggestion);
+    }
+
+    const input = companionInput.safeParse(payload);
     if (
       !input.success ||
       ![input.data.prompt, ...input.data.previous].every(isSafeLearningText)
@@ -96,4 +113,21 @@ export async function POST(request: Request) {
   } catch (error) {
     return demoExchangeError(error);
   }
+}
+
+function polishDraft(text: string, locale: string): string {
+  const lines = text.split(/\n+/).map((line) => {
+    const trimmed = line
+      .trim()
+      .replace(/[ \t]+/g, " ")
+      .replace(/\s+([,.!?;:])/g, "$1");
+    if (!trimmed) return "";
+    const [first, ...rest] = [...trimmed];
+    return (
+      first.toLocaleUpperCase(locale) +
+      rest.join("") +
+      (/[.!?…]$/.test(trimmed) ? "" : ".")
+    );
+  });
+  return lines.filter(Boolean).join("\n").slice(0, 800);
 }

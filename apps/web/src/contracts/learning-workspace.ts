@@ -141,6 +141,7 @@ export type LibraryItem = {
   partner?: string;
   goal?: string;
   board?: BoardObject[];
+  reference?: { exchange: string; lesson: string; resource?: string };
   planProgress?: {
     done: number;
     total: number;

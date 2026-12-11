@@ -258,6 +258,7 @@ export const messages = {
   demoInboxEmpty: "Offers, messages, and exchange updates will appear here.",
   demoInboxOffer: "New offer",
   demoInboxAccepted: "Offer accepted",
+  demoInboxMessageRequest: "Message request",
   demoInboxMessage: "New message",
   demoInboxSession: "Lesson update",
   demoInboxWallet: "Wallet update",

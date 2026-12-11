@@ -13,6 +13,7 @@ const notificationLabels = {
   offer: "demoInboxOffer",
   accepted: "demoInboxAccepted",
   message: "demoInboxMessage",
+  message_request: "demoInboxMessageRequest",
   session: "demoInboxSession",
   wallet: "demoInboxWallet",
   dispute: "demoInboxDispute",
@@ -23,6 +24,7 @@ type Notification = {
   id: string;
   kind: keyof typeof notificationLabels;
   exchangeId: string | null;
+  threadId: string | null;
   partner: string | null;
   createdAt: string;
   readAt: string | null;
@@ -40,8 +42,20 @@ function notificationDestination(notification: Notification) {
   if (notification.kind === "wallet") {
     return { href: "/demo?view=wallet", label: "demoWalletTitle" } as const;
   }
+  if (
+    notification.threadId &&
+    ["message", "message_request"].includes(notification.kind)
+  ) {
+    return {
+      href: `/demo?${new URLSearchParams({ view: "messages", thread: notification.threadId })}`,
+      label: "demoInboxOpenMessage",
+    } as const;
+  }
   if (!notification.exchangeId) return null;
-  if (notification.kind === "message") {
+  if (
+    notification.kind === "message" ||
+    notification.kind === "message_request"
+  ) {
     return {
       href: `/demo?${new URLSearchParams({ view: "messages", exchange: notification.exchangeId })}`,
       label: "demoInboxOpenMessage",

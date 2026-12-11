@@ -442,3 +442,27 @@
     max(var(--space-3), env(safe-area-inset-bottom))
     max(var(--space-2), env(safe-area-inset-left));
 }
+
+@media (max-width: 767px) {
+  .shell[data-signed="true"]:has(
+      [data-message-workspace][data-thread-open="true"]
+    ) {
+    --header: 0px;
+    --mobile-strip: 0px;
+    padding-bottom: 0;
+  }
+  .shell[data-signed="true"]:has(
+      [data-message-workspace][data-thread-open="true"]
+    )
+    :is(.header, .bottom, [data-demo-mode-line]) {
+    display: none;
+  }
+  .content:has(> [data-message-workspace][data-thread-open="true"]) {
+    padding: 0;
+    max-width: none;
+  }
+  .content:has(> [data-message-workspace][data-thread-open="true"])
+    :is(a, button, input, textarea, [tabindex]) {
+    scroll-margin-block: 0;
+  }
+}

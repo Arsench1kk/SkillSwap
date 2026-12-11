@@ -571,14 +571,15 @@ export function CatalogPublicProfile({
             {offer}
             <div className={styles.profileIcons}>
               {bookmark}
-              {profile.messageExchangeId && (
+              {((canReport && profile.bookable) ||
+                profile.messageExchangeId) && (
                 <Link
                   className={styles.iconButton}
                   href={
                     "/demo?" +
                     new URLSearchParams({
                       view: "messages",
-                      exchange: profile.messageExchangeId,
+                      partner: profile.id,
                     })
                   }
                   aria-label={copy.message}

@@ -4,6 +4,8 @@ import {
   check,
   index,
   integer,
+  jsonb,
+  unique,
   pgEnum,
   pgTable,
   primaryKey,
@@ -11,9 +13,82 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { demoNoticeKinds } from "../contracts/demo-communications";
+import {
+  demoNoticeKinds,
+  type MessagePrivacy,
+  type SharedMaterial,
+} from "../contracts/demo-communications";
 import { authUsers } from "./auth-schema";
 import { demoAgreements } from "./demo-exchange-schema";
+
+const date = (name: string) => timestamp(name, { withTimezone: true });
+const user = (name: string) =>
+  text(name)
+    .notNull()
+    .references(() => authUsers.id, { onDelete: "cascade" });
+
+export const demoConversations = pgTable(
+  "demo_conversations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    left: user("left_id"),
+    right: user("right_id"),
+    requestedBy: user("requested_by"),
+    state: text().$type<"open" | "pending" | "declined">().notNull(),
+    createdAt: date("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    unique("demo_conversations_pair").on(table.left, table.right),
+    index("demo_conversations_right").on(table.right),
+    index("demo_conversations_requests").on(table.requestedBy, table.createdAt),
+    check("demo_conversations_distinct", sql`${table.left} <> ${table.right}`),
+    check(
+      "demo_conversations_sender",
+      sql`${table.requestedBy} IN (${table.left}, ${table.right})`,
+    ),
+    check(
+      "demo_conversations_state",
+      sql`${table.state} IN ('open','pending','declined')`,
+    ),
+  ],
+);
+export const demoMessagePreferences = pgTable(
+  "demo_message_preferences",
+  {
+    ownerId: user("owner_id").primaryKey(),
+    privacy: text().$type<MessagePrivacy>().notNull().default("requests"),
+  },
+  (table) => [
+    check(
+      "demo_message_privacy",
+      sql`${table.privacy} IN ('everyone','requests','partners')`,
+    ),
+  ],
+);
+export const demoConversationPreferences = pgTable(
+  "demo_conversation_preferences",
+  {
+    ownerId: user("owner_id"),
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => demoConversations.id, { onDelete: "cascade" }),
+    blocked: boolean().notNull().default(false),
+    muted: boolean().notNull().default(false),
+  },
+  (table) => [primaryKey({ columns: [table.ownerId, table.threadId] })],
+);
+export const demoConversationReports = pgTable(
+  "demo_conversation_reports",
+  {
+    ownerId: user("owner_id"),
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => demoConversations.id, { onDelete: "cascade" }),
+    reason: text().notNull(),
+    createdAt: date("created_at").notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.ownerId, table.threadId] })],
+);
 
 export const demoNoticeKind = pgEnum("demo_notice_kind", demoNoticeKinds);
 export const demoNotifications = pgTable(
@@ -27,6 +102,10 @@ export const demoNotifications = pgTable(
       onDelete: "cascade",
     }),
     kind: demoNoticeKind("kind").notNull(),
+    threadId: uuid("thread_id").references(() => demoConversations.id, {
+      onDelete: "cascade",
+    }),
+    messageId: uuid("message_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -39,9 +118,17 @@ export const demoMessages = pgTable(
   "demo_messages",
   {
     id: uuid("id").primaryKey(),
-    agreementId: uuid("agreement_id")
-      .notNull()
-      .references(() => demoAgreements.id, { onDelete: "cascade" }),
+    agreementId: uuid("agreement_id").references(() => demoAgreements.id, {
+      onDelete: "cascade",
+    }),
+    threadId: uuid("thread_id").references(() => demoConversations.id, {
+      onDelete: "cascade",
+    }),
+    replyTo: uuid("reply_to"),
+    editedAt: date("edited_at"),
+    deletedAt: date("deleted_at"),
+    pinnedAt: date("pinned_at"),
+    material: jsonb().$type<SharedMaterial>(),
     senderId: text("sender_id")
       .notNull()
       .references(() => authUsers.id, { onDelete: "cascade" }),
@@ -50,6 +137,11 @@ export const demoMessages = pgTable(
     readAt: timestamp("read_at", { withTimezone: true }),
   },
   (table) => [
+    index("demo_messages_thread").on(table.threadId, table.sentAt),
+    check(
+      "demo_messages_context",
+      sql`${table.agreementId} IS NOT NULL OR ${table.threadId} IS NOT NULL`,
+    ),
     index("demo_messages_agreement").on(table.agreementId, table.sentAt),
   ],
 );

@@ -303,7 +303,7 @@ export function DemoWorkspace({
           </p>
         )}
         {persistedProfiles ? (
-          <div className={styles.modeLine}>
+          <div className={styles.modeLine} data-demo-mode-line>
             <span className={styles.modeTag} title={t("demoPersistedNotice")}>
               {t("demoModeShort")}
             </span>

@@ -47,6 +47,10 @@ export {
   demoNoticeKind,
   demoNotifications,
   demoMessages,
+  demoConversations,
+  demoConversationPreferences,
+  demoConversationReports,
+  demoMessagePreferences,
   demoReviews,
 } from "./demo-communications-schema";
 

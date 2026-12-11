@@ -560,6 +560,10 @@ test("partners share a private thread, receive notifications, and can publish on
   const other = await createActor(browser, baseURL, "Unrelated Demo Student");
   try {
     const offer = await propose(a.api, learn, "LESSON");
+    await action(b.api, offer.id, {
+      action: "accept",
+      revision: offer.revision,
+    });
     const aPage = await a.ctx.newPage();
     await aPage.goto(`/demo?view=messages&exchange=${offer.id}`);
     await aPage
@@ -569,7 +573,9 @@ test("partners share a private thread, receive notifications, and can publish on
       .getByRole("button", { name: "Send message", exact: true })
       .click();
     await expect(
-      aPage.getByText("Can we cover the first exercise?", { exact: true }),
+      aPage
+        .getByRole("log", { name: "Message history" })
+        .getByText("Can we cover the first exercise?", { exact: true }),
     ).toBeVisible();
 
     const bPage = await b.ctx.newPage();
@@ -579,11 +585,15 @@ test("partners share a private thread, receive notifications, and can publish on
       .getByRole("link", { name: "Open message", exact: true })
       .click();
     await expect(
-      bPage.getByText("Can we cover the first exercise?", { exact: true }),
+      bPage
+        .getByRole("log", { name: "Message history" })
+        .getByText("Can we cover the first exercise?", { exact: true }),
     ).toBeVisible();
     await bPage.reload();
     await expect(
-      bPage.getByText("Can we cover the first exercise?", { exact: true }),
+      bPage
+        .getByRole("log", { name: "Message history" })
+        .getByText("Can we cover the first exercise?", { exact: true }),
     ).toBeVisible();
     expect(
       (await other.api.get(`/api/demo/messages?exchange=${offer.id}`)).status(),
@@ -593,10 +603,6 @@ test("partners share a private thread, receive notifications, and can publish on
     );
     expect((await senderThread.json()).thread.messages[0].readAt).toBeTruthy();
 
-    await action(b.api, offer.id, {
-      action: "accept",
-      revision: offer.revision,
-    });
     await deliver(b.api, a.api, offer.id, offer.lessons[0].id);
     const url = `/api/demo/feedback?exchange=${offer.id}&lesson=${offer.lessons[0].id}`;
     const rating = {
@@ -1314,5 +1320,71 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
     await a.ctx.close();
     await b.ctx.close();
     await admin.ctx.close();
+  }
+});
+
+test("message consent applies to direct links and new proposals", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const stranger = await createActor(browser, baseURL, "Unrelated reader");
+  const endpoint = "/api/demo/messages";
+  try {
+    const profile = await b.api.get("/api/demo/profile");
+    const { id: partner } = (await profile.json()).profile;
+    await expect(
+      await b.api.patch("/api/demo/message-preferences", {
+        data: { privacy: "partners" },
+      }),
+    ).toBeOK();
+    const offer = await propose(a.api, learn, "LESSON");
+    const message = { id: randomUUID(), body: "Could we compare our notes?" };
+    expect(
+      (
+        await a.api.post(endpoint, {
+          data: { ...message, exchangeId: offer.id },
+        })
+      ).status(),
+    ).toBe(403);
+    await expect(
+      await b.api.patch("/api/demo/message-preferences", {
+        data: { privacy: "requests" },
+      }),
+    ).toBeOK();
+    const request = await a.api.post(endpoint, {
+      data: { ...message, partner },
+    });
+    await expect(request).toBeOK();
+    const { threadId } = await request.json();
+    expect(
+      (
+        await stranger.api.get(endpoint, { params: { thread: threadId } })
+      ).status(),
+    ).toBe(404);
+    const pending = await b.api.get(endpoint, { params: { thread: threadId } });
+    expect((await pending.json()).threads).toContainEqual(
+      expect.objectContaining({ id: threadId, state: "pending", unread: 1 }),
+    );
+    const reply = () =>
+      a.api.post(endpoint, {
+        data: { threadId, id: randomUUID(), body: "Comparing both exercises." },
+      });
+    expect((await reply()).status()).toBe(403);
+    await expect(
+      await b.api.patch(endpoint, { data: { threadId, action: "accept" } }),
+    ).toBeOK();
+    await expect(await reply()).toBeOK();
+    await expect(
+      await b.api.patch(endpoint, { data: { threadId, action: "block" } }),
+    ).toBeOK();
+    expect((await reply()).status()).toBe(403);
+    await expect(
+      await b.api.patch(endpoint, { data: { threadId, action: "unblock" } }),
+    ).toBeOK();
+    await expect(await reply()).toBeOK();
+  } finally {
+    await Promise.all([a.ctx.close(), b.ctx.close(), stranger.ctx.close()]);
   }
 });

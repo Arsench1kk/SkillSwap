@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { demoAiInput } from "./demo-ai";
+import { locales } from "@/src/i18n/config";
 import { lessonReference } from "./learning-workspace";
 
 export const companionInput = z.strictObject({
@@ -28,4 +29,20 @@ export type CompanionReply = CompanionContent & {
   mode: "live" | "local";
   fallback?: "configuration" | "limit" | "unavailable";
   skill?: string;
+};
+
+export const companionDraftInput = z
+  .strictObject({
+    action: z.enum(["polish", "questions"]),
+    text: z.string().trim().max(800),
+    locale: z.enum(locales),
+  })
+  .refine(({ action, text }) => action === "questions" || text.length >= 2);
+
+export type CompanionDraftAction = z.infer<
+  typeof companionDraftInput
+>["action"];
+export type CompanionDraftSuggestion = {
+  suggestion: string;
+  mode: "local";
 };

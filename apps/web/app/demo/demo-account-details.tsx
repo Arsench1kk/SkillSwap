@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoMessageSettings } from "./demo-message-settings";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -327,6 +328,7 @@ export function DemoSettings({
           </Link>
         </section>
       </div>
+      <DemoMessageSettings />
       <section className={styles.panel}>
         <h2>{t("demoLaunchTitle")}</h2>
         <Link href="/demo?view=launch" className={styles.secondary}>

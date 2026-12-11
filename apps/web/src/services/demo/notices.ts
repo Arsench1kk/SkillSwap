@@ -26,6 +26,7 @@ export async function listNotifications(owner: string) {
         id: demoNotifications.id,
         kind: demoNotifications.kind,
         exchangeId: demoNotifications.agreementId,
+        threadId: demoNotifications.threadId,
         partner: sql<
           string | null
         >`CASE WHEN ${demoAgreements.initiatorId} = ${owner} THEN ${demoAgreements.partnerName} ELSE ${demoAgreements.initiatorName} END`,

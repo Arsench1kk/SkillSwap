@@ -366,6 +366,7 @@ export async function readLibrary(owner: string): Promise<LibraryItem[]> {
         skill,
         title: resource.title,
         href: resource.url,
+        reference: { exchange, lesson: id, resource: resource.id },
         date,
       });
     }

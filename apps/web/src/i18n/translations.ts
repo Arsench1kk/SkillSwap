@@ -1113,6 +1113,13 @@ export const translations = {
     authResetLinkInvalid: "Ссылка недействительна. Запросите новую.",
     authEmailSetupError:
       "Отправка писем пока не настроена. Попробуйте позже или свяжитесь с командой SkillSwap.",
+    authResetUnavailableTitle: "Эту ссылку нельзя использовать",
+    authSignedInTitle: "Вы уже вошли",
+    authSignedInText:
+      "Вы вошли как {name}. Продолжите с того места, где остановились, или выйдите, чтобы войти в другой аккаунт.",
+    authSignedInContinue: "Перейти в SkillSwap",
+    authSignedInSwitch: "Выйти и войти в другой аккаунт",
+    authSignOutError: "Не удалось выйти. Попробуйте ещё раз чуть позже.",
     prototypeFindMentor: "Найти наставника",
     prototypePreviewNotice:
       "Предпросмотр · только примеры · изменения не сохраняются",
@@ -2832,6 +2839,13 @@ export const translations = {
     authResetLinkInvalid: "Сілтеме жарамсыз. Жаңасын сұраңыз.",
     authEmailSetupError:
       "Хат жіберу әлі бапталмаған. Кейінірек қайталап көріңіз немесе SkillSwap командасына хабарласыңыз.",
+    authResetUnavailableTitle: "Бұл сілтемені пайдалану мүмкін емес",
+    authSignedInTitle: "Сіз жүйеге кіріп тұрсыз",
+    authSignedInText:
+      "Сіз {name} ретінде кірдіңіз. Тоқтаған жерден жалғастырыңыз немесе басқа аккаунтқа кіру үшін шығыңыз.",
+    authSignedInContinue: "SkillSwap-қа өту",
+    authSignedInSwitch: "Шығып, басқа аккаунтқа кіру",
+    authSignOutError: "Шығу мүмкін болмады. Сәлден соң қайталап көріңіз.",
     prototypeFindMentor: "Тәлімгер табу",
     prototypeNavHome: "Басты бет",
     prototypeNavExplore: "Тәлімгер табу",

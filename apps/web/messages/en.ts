@@ -1903,6 +1903,13 @@ export const messages = {
     "This reset link is missing or invalid. Request a new one.",
   authEmailSetupError:
     "Email delivery is not configured yet. Please try again later or contact the SkillSwap team.",
+  authResetUnavailableTitle: "This reset link can’t be used",
+  authSignedInTitle: "You’re already signed in",
+  authSignedInText:
+    "Signed in as {name}. Continue where you left off, or sign out to use another account.",
+  authSignedInContinue: "Continue to SkillSwap",
+  authSignedInSwitch: "Sign out and use another account",
+  authSignOutError: "We could not sign you out. Try again in a moment.",
   // Auth emails. Same wording as the current inline text in src/lib/auth.ts.
   authEmailVerifySubject: "Verify your SkillSwap email",
   authEmailVerifyGreeting: "Welcome to SkillSwap, {name}.",

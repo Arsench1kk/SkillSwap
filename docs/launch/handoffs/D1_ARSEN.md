@@ -1499,3 +1499,5 @@ D2 использует `/api/account/requests/:id`, D3 —
 - D5/D6: invite-only и обычные права reviewer сохраняются. Развёрнутую ревизию и фактический выпуск сверять по отчёту RR02. Передача в Draft PR. E11 открыт.
 
 - Приёмка 12 декабря 2026 г. Кандидат `91b6b09c0178ffa55ce1ae8eb9452ea2a96c150b` работает в Heroku `v8`. Вход после сброса и отдельная роль reviewer подтверждены, студенческий доступ к reviewer API закрыт. Проводки спора сохранились после рестарта. Временный allowlist закрыт. D3/D5/D6 могут использовать существующие синтетические аккаунты в RR03 в рамках уже согласованного доступа. План Device QA, ограничение LTE DNS и бюджет зафиксированы в [Deployment Readiness](../../product-demo/DEPLOYMENT_READINESS.md).
+
+- RR02.1, 12 декабря 2026 г. D3/D5/D6: Android Chrome и почтовая ссылка на штатном мобильном DNS ещё не проверены. iPhone Safari через LTE с выключенным модемом и desktop Chromium через Wi‑Fi вошли на canonical. На стандартном домене Heroku гостевой доступ работает, Better Auth возвращает `INVALID_ORIGIN` при входе. DNS и выводы по резерву в [диагностике RR02.1](../../product-demo/release-readiness-02/PUBLIC_ACCESSIBILITY.md).

@@ -47,54 +47,123 @@ function connector(
   };
 }
 
+function labelHeight(text: string, width: number) {
+  // Reserve enough room for wide glyphs before browser line wrapping.
+  const columns = Math.max(1, Math.floor((width - 20) / 14));
+  let rows = 0;
+  for (const paragraph of text.slice(0, 400).split(/\r?\n/)) {
+    let used = 0;
+    rows++;
+    for (const word of paragraph.trim().split(/\s+/)) {
+      const length = Array.from(word).length;
+      const remaining = columns - used - Number(used > 0);
+      if (length <= remaining) {
+        used += length + Number(used > 0);
+      } else {
+        if (used > 0) rows++;
+        rows += Math.max(0, Math.ceil(length / columns) - 1);
+        used = length % columns || columns;
+      }
+    }
+  }
+  return 20 + rows * 17;
+}
+
+export function boardBounds(items: BoardObject[]) {
+  const left = Math.min(
+    ...items.map(
+      (o) => o.x + Math.min(0, ...(o.points?.map(([x]) => x) ?? [])),
+    ),
+  );
+  const top = Math.min(
+    ...items.map(
+      (o) => o.y + Math.min(0, ...(o.points?.map(([, y]) => y) ?? [])),
+    ),
+  );
+  const right = Math.max(
+    ...items.map(
+      (o) => o.x + Math.max(o.width, ...(o.points?.map(([x]) => x) ?? [])),
+    ),
+  );
+  const bottom = Math.max(
+    ...items.map(
+      (o) => o.y + Math.max(o.height, ...(o.points?.map(([, y]) => y) ?? [])),
+    ),
+  );
+  return { left, top, width: right - left, height: bottom - top };
+}
+
 export function objectsForProposal(proposal: BoardProposal): BoardObject[] {
   const { title, kind, items } = proposal;
-  const blocks: BoardObject[] = [];
-  const panel = (
-    x: number,
-    y: number,
-    text: string,
-    index: number,
-  ): BoardObject => ({
+  const inset = 30;
+  const panelWidth = 224;
+  const gutter = 32;
+  const columns = kind === "mindmap" || kind === "cards" ? 2 : 1;
+  const fullWidth = columns * panelWidth + (columns - 1) * gutter;
+  const headingHeight = Math.max(42, labelHeight(title, fullWidth));
+  const blocks: BoardObject[] = [
+    {
+      kind: "text",
+      x: inset,
+      y: inset,
+      width: fullWidth,
+      height: headingHeight,
+      color: "ink",
+      stroke: 2,
+      text: title.slice(0, 400),
+    },
+  ];
+  const colors = ["blue", "mint", "ochre", "rose"] as const;
+  let rowTop = inset + headingHeight + 16;
+  let previous: BoardObject | undefined;
+  const panel = (text: string, x: number, index: number): BoardObject => ({
     kind: kind === "flowchart" ? "rectangle" : "sticky",
     x,
-    y,
-    width: 170,
-    height: text.length > 74 ? 114 : 90,
-    color: ["blue", "mint", "ochre", "rose"][index % 4] as BoardObject["color"],
+    y: rowTop,
+    width: panelWidth,
+    height: Math.max(76, labelHeight(text, panelWidth)),
+    color: colors[index % colors.length],
     stroke: 2,
     text: text.slice(0, 400),
   });
-  blocks.push({
-    kind: "text",
-    x: 30,
-    y: 30,
-    width: 300,
-    height: 46,
-    color: "ink",
-    stroke: 2,
-    text: title.slice(0, 400),
-  });
-  if (kind === "mindmap") {
-    const hub = panel(145, 102, title, 0);
+  const hub =
+    kind === "mindmap"
+      ? panel(title, inset + (fullWidth - panelWidth) / 2, 0)
+      : undefined;
+  if (hub) {
     blocks.push(hub);
-    items.forEach((item, index) => {
-      const x = (index % 2) * 224 + 30,
-        y = 246 + Math.floor(index / 2) * 112;
-      blocks.push(
-        connector(230, 192, x + 85 - 230, y - 192),
-        panel(x, y, item, index + 1),
-      );
-    });
-    return blocks;
+    rowTop += hub.height + gutter;
   }
-  items.forEach((item, index) => {
-    const x = kind === "cards" ? 30 + (index % 2) * 194 : 30;
-    const y = 90 + (kind === "cards" ? Math.floor(index / 2) : index) * 148;
-    if (kind === "flowchart" && index > 0)
-      blocks.push(connector(x + 85, y - 34, 0, 29));
-    blocks.push(panel(x, y, item, index));
-  });
+
+  for (let start = 0; start < items.length; start += columns) {
+    const row = items
+      .slice(start, start + columns)
+      .map((text, index) =>
+        panel(
+          text,
+          inset + index * (panelWidth + gutter),
+          start + index + Number(Boolean(hub)),
+        ),
+      );
+    for (const block of row) {
+      const parent = hub ?? (kind === "flowchart" ? previous : undefined);
+      if (parent) {
+        const fromX = parent.x + parent.width / 2;
+        const fromY = parent.y + parent.height;
+        blocks.push(
+          connector(
+            fromX,
+            fromY,
+            block.x + block.width / 2 - fromX,
+            block.y - fromY - 4,
+          ),
+        );
+      }
+      blocks.push(block);
+      previous = block;
+    }
+    rowTop += Math.max(...row.map(({ height }) => height)) + gutter;
+  }
   return blocks;
 }
 export function objectsForTemplate(

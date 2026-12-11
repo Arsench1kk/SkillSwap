@@ -48,6 +48,7 @@ import {
 import { useLanguage } from "@/src/i18n/provider";
 import { boardCopy } from "./demo-board-copy";
 import {
+  boardBounds,
   boardTemplates,
   objectsForProposal,
   objectsForTemplate,
@@ -246,6 +247,9 @@ export function DemoBoard({
   const request = useRef(false);
   const generation = useRef(0);
   const surface = useRef<SVGSVGElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const selectionControls = useRef<HTMLDivElement>(null);
+  const zoomControls = useRef<HTMLDivElement>(null);
   const current = useRef<BoardSnapshot | undefined>(undefined);
   const marker = useId().replaceAll(":", "");
   const ready = snapshot?.editable && status !== "saving" && !failedEdit;
@@ -443,41 +447,32 @@ export function DemoBoard({
       setView(base);
       return;
     }
-    const items = objects.map(({ object }) => object!);
-    const x = Math.min(
-      ...items.map(
-        (o) => o.x + Math.min(0, ...(o.points?.map((point) => point[0]) ?? [])),
-      ),
-    );
-    const y = Math.min(
-      ...items.map(
-        (o) => o.y + Math.min(0, ...(o.points?.map((point) => point[1]) ?? [])),
-      ),
-    );
-    const right = Math.max(
-      ...items.map(
-        (o) =>
-          o.x +
-          Math.max(o.width, ...(o.points?.map((point) => point[0]) ?? [])),
-      ),
-    );
-    const bottom = Math.max(
-      ...items.map(
-        (o) =>
-          o.y +
-          Math.max(o.height, ...(o.points?.map((point) => point[1]) ?? [])),
-      ),
-    );
+    const content = boardBounds(objects.map(({ object }) => object!));
+    const overlappingTop = (element: HTMLDivElement | null) => {
+      const rect = element?.getBoundingClientRect();
+      return rect && rect.top < bounds.bottom && rect.bottom > bounds.top
+        ? rect.bottom - bounds.top
+        : 0;
+    };
+    const bottomControl = zoomControls.current?.getBoundingClientRect();
+    const top =
+      Math.max(
+        overlappingTop(toolbar.current),
+        overlappingTop(selectionControls.current),
+      ) + 16;
+    const bottom =
+      (bottomControl ? bottomControl.top - bounds.top : bounds.height) - 16;
+    const safeHeight = Math.max(1, bottom - top);
     const scale = zoomLevel(
       Math.min(
         1,
-        (bounds.width - 44) / (right - x),
-        (bounds.height - 100) / (bottom - y),
+        Math.max(1, bounds.width - 44) / content.width,
+        safeHeight / content.height,
       ),
     );
     setView({
-      x: (x + right - bounds.width / scale) / 2,
-      y: (y + bottom - bounds.height / scale) / 2,
+      x: content.left + (content.width - bounds.width / scale) / 2,
+      y: content.top + (content.height - (top + bottom) / scale) / 2,
       scale,
     });
   }
@@ -872,21 +867,6 @@ export function DemoBoard({
               handle.startsWith("n") ? 0 : height,
             ],
           ]);
-    const lines = text
-      ?.split(/\s+/)
-      .reduce<string[]>(
-        (rows, word) => {
-          if (
-            (rows.at(-1)?.length ?? 0) + word.length >
-            Math.max(10, Math.floor(width / 8))
-          )
-            rows.push(word);
-          else rows[rows.length - 1] += (rows.at(-1) ? " " : "") + word;
-          return rows;
-        },
-        [""],
-      )
-      .slice(0, Math.max(1, Math.floor((height - 12) / 17)));
     return (
       <g
         key={id ?? index ?? "draft"}
@@ -935,11 +915,17 @@ export function DemoBoard({
         {kind === "text" && (
           <rect width={width} height={height} fill="transparent" />
         )}
-        {lines?.map((line, index) => (
-          <text key={index} x={kind === "text" ? 2 : 10} y={19 + index * 17}>
-            {line}
-          </text>
-        ))}
+        {text && width > 20 && height > 10 && (
+          <foreignObject
+            x={10}
+            y={8}
+            width={width - 20}
+            height={height - 10}
+            className={style.objectText}
+          >
+            <div>{text}</div>
+          </foreignObject>
+        )}
         {chosen && (
           <>
             <rect width={width} height={height} className={style.outline} />
@@ -971,12 +957,14 @@ export function DemoBoard({
   }
 
   function diagram(items: BoardObject[], suffix: string) {
-    const right = Math.max(130, ...items.map((item) => item.x + item.width));
-    const bottom = Math.max(90, ...items.map((item) => item.y + item.height));
+    const { left, top, width, height } = boardBounds(items);
+    const padding = 16;
     return (
       <svg
         className={style.previewDiagram}
-        viewBox={`10 14 ${right + 18} ${bottom + 12}`}
+        width={width + padding * 2}
+        height={height + padding * 2}
+        viewBox={`${left - padding} ${top - padding} ${width + padding * 2} ${height + padding * 2}`}
         aria-hidden="true"
       >
         <defs>
@@ -1102,7 +1090,14 @@ export function DemoBoard({
               ))}
             </ol>
           </div>
-          {diagram(objectsForProposal(proposal), "preview")}
+          <div
+            className={style.proposalDiagram}
+            role="group"
+            aria-label={proposal.title}
+            tabIndex={0}
+          >
+            {diagram(objectsForProposal(proposal), "preview")}
+          </div>
           <div className={style.actions}>
             <button
               className={workspace.primary}
@@ -1130,7 +1125,12 @@ export function DemoBoard({
       )}
 
       <div className={style.workbench}>
-        <div className={style.toolbar} role="group" aria-label={copy.controls}>
+        <div
+          ref={toolbar}
+          className={style.toolbar}
+          role="group"
+          aria-label={copy.controls}
+        >
           {toolButton("select")}
           {toolButton("hand")}
           {toolButton("pen")}
@@ -1265,7 +1265,11 @@ export function DemoBoard({
             </div>
           </details>
         </div>
-        <div className={style.context} inert={!hasSelection && !inspecting}>
+        <div
+          ref={selectionControls}
+          className={style.context}
+          inert={!hasSelection && !inspecting}
+        >
           {hasSelection ? (
             <>
               <b>{copy.tools[tools.indexOf(active!.object!.kind)]}</b>
@@ -1369,7 +1373,7 @@ export function DemoBoard({
               {draft && !draftId && paint(draft)}
             </g>
           </svg>
-          <div className={style.zoom}>
+          <div ref={zoomControls} className={style.zoom}>
             <BoardControl
               label={copy.minus}
               icon={Minus}

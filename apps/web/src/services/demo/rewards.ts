@@ -7,6 +7,7 @@ import { demoReferrals } from "@/src/db/demo-growth-schema";
 import { demoReviews } from "@/src/db/demo-communications-schema";
 import { demoWalletEntries, demoWallets } from "@/src/db/demo-wallet-schema";
 import { recordDemoEvent } from "./profiles";
+import { earnedMedals } from "./achievements";
 import { notifyDemoRecipients } from "./notices";
 import {
   applyWalletChange,
@@ -196,6 +197,7 @@ export function readRewards(owner: string, claimFeedback: boolean) {
         ),
       );
     return {
+      medals: await earnedMedals(owner, tx),
       milestones: { published: Boolean(profile?.visible), ...milestones },
       available: wallet.available,
       reserved: wallet.reserved,

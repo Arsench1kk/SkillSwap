@@ -169,7 +169,6 @@ export function AuthConcept({
         result = await authClient.signIn.email({
           email: input.email,
           password: input.password,
-          callbackURL: verifyCallback,
         });
       } else if (mode === "forgot") {
         result = await authClient.requestPasswordReset({

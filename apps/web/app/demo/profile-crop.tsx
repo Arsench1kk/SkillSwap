@@ -196,7 +196,8 @@ export function ProfileCrop({
         type="file"
         ref={fileInput}
         className={styles.hiddenFile}
-        aria-label={copy[kind]}
+        aria-hidden="true"
+        tabIndex={-1}
         accept="image/jpeg,image/png,image/webp"
         onChange={(event) => {
           void choose(event.currentTarget.files?.[0]);
@@ -303,10 +304,12 @@ export function ProfileCrop({
               <Image
                 src={source.url}
                 alt=""
-                fill
+                width={source.width}
+                height={source.height}
                 draggable={false}
                 unoptimized
                 style={{
+                  position: "absolute",
                   maxWidth: "none",
                   width: `${(preview.width / width) * 100}%`,
                   height: `${(preview.height / height) * 100}%`,

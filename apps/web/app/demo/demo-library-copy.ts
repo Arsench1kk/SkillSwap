@@ -4,6 +4,14 @@ import type { LibraryItem } from "@/src/contracts/learning-workspace";
 type LibraryLabels = {
   title: string;
   description: string;
+  continue: string;
+  resume: string;
+  recent: string;
+  collections: string;
+  saved: string;
+  more: string;
+  results: string;
+  progress: string;
   search: string;
   placeholder: string;
   skill: string;
@@ -36,6 +44,14 @@ export const libraryCopy = {
   en: {
     title: "Personal Library",
     description: "Return to your plans, notes, and the work you did together.",
+    continue: "Continue learning",
+    resume: "Continue plan",
+    recent: "Recent materials",
+    collections: "Collections by skill",
+    saved: "Saved materials",
+    more: "Earlier materials",
+    results: "Search results",
+    progress: "{done} of {total} stages complete",
     search: "Search library",
     placeholder: "Search by title, skill, or notes",
     skill: "Skill",
@@ -77,6 +93,14 @@ export const libraryCopy = {
   ru: {
     title: "Личная библиотека",
     description: "Возвращайтесь к планам, заметкам и совместной работе.",
+    continue: "Продолжить обучение",
+    resume: "Открыть план",
+    recent: "Недавние материалы",
+    collections: "Коллекции по навыкам",
+    saved: "Сохранённые материалы",
+    more: "Более ранние материалы",
+    results: "Результаты поиска",
+    progress: "Пройдено этапов: {done} из {total}",
     search: "Поиск в библиотеке",
     placeholder: "Название, навык или текст заметки",
     skill: "Навык",
@@ -119,6 +143,14 @@ export const libraryCopy = {
   kk: {
     title: "Жеке кітапхана",
     description: "Жоспарларға, жазбаларға және бірлескен жұмысқа оралыңыз.",
+    continue: "Оқуды жалғастыру",
+    resume: "Жоспарды ашу",
+    recent: "Соңғы материалдар",
+    collections: "Дағды бойынша жинақтар",
+    saved: "Сақталған материалдар",
+    more: "Бұрынғы материалдар",
+    results: "Іздеу нәтижелері",
+    progress: "Аяқталған кезең: {total} кезеңнің {done} кезеңі",
     search: "Кітапханадан іздеу",
     placeholder: "Атауы, дағды немесе жазба мәтіні",
     skill: "Дағды",

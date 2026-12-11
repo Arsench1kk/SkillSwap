@@ -138,4 +138,12 @@ export type LibraryItem = {
   date: string;
   source?: "local" | "live" | "fallback";
   removable?: boolean;
+  partner?: string;
+  goal?: string;
+  board?: BoardObject[];
+  planProgress?: {
+    done: number;
+    total: number;
+    nextStage?: string;
+  };
 };

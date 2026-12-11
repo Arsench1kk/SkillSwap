@@ -256,7 +256,12 @@ export async function readLibrary(owner: string): Promise<LibraryItem[]> {
     (x) => accepted(x.status) || archived.includes(x.status),
   );
   const references = acceptedExchanges.flatMap((x) =>
-    x.lessons.map((lesson) => ({ exchange: x.id, lesson })),
+    x.lessons.map((lesson, index) => ({
+      exchange: x.id,
+      partner: x.partner,
+      goal: index === 0 ? x.goal : undefined,
+      lesson,
+    })),
   );
   const boards = references.length
     ? await db
@@ -269,10 +274,25 @@ export async function readLibrary(owner: string): Promise<LibraryItem[]> {
           ),
         )
     : [];
-  const boardIds = new Set(
-    boards
-      .filter(({ entries }) => entries.some(({ object }) => object))
-      .map((row) => `${row.exchangeId}/${row.lessonId}`),
+  const boardByLesson = new Map(
+    boards.map((row) => [
+      `${row.exchangeId}/${row.lessonId}`,
+      row.entries
+        .flatMap(({ object }) => (object ? [object] : []))
+        .slice(0, 12)
+        .map((object) => {
+          const points = object.points;
+          if (!points || points.length <= 32) return object;
+          const step = (points.length - 1) / 31;
+          return {
+            ...object,
+            points: Array.from(
+              { length: 32 },
+              (_, index) => points[Math.round(index * step)],
+            ),
+          };
+        }),
+    ]),
   );
   const noteByLesson = new Map(notebooks.map((row) => [row.lessonId, row]));
   const planByLesson = new Map(plans.map((row) => [row.lessonId, row.result]));
@@ -286,29 +306,50 @@ export async function readLibrary(owner: string): Promise<LibraryItem[]> {
     date: row.addedAt.toISOString(),
     removable: true,
   }));
-  for (const { exchange, lesson } of references) {
+  for (const { exchange, partner, goal, lesson } of references) {
     const { id, skill, startsAt: date } = lesson;
     const href = `/demo?view=room&exchange=${exchange}&lesson=${id}`;
     const notebook = noteByLesson.get(id);
     const plan = planByLesson.get(id);
+    const board = boardByLesson.get(`${exchange}/${id}`);
     if (lesson.status === "confirmed")
-      items.push({ id: `lesson-${id}`, type: "lesson", skill, href, date });
-    if (boardIds.has(`${exchange}/${id}`))
+      items.push({
+        id: `lesson-${id}`,
+        type: "lesson",
+        skill,
+        href,
+        date,
+        partner,
+        goal,
+      });
+    if (board?.length)
       items.push({
         id: `board-${id}`,
         type: "board",
         skill,
         href: href + "&tab=board",
+        board,
         date,
       });
-    if (plan || notebook?.stages.length)
+    if (plan || notebook?.stages.length) {
+      const stages = notebook?.stages ?? [];
+      const nextStage = stages.find(({ done }) => !done)?.id;
       items.push({
         id: `plan-${id}`,
         type: "plan",
         skill,
         href: href + "&tab=plan",
+        goal: plan?.advice?.focus || goal,
         date,
+        planProgress: stages.length
+          ? {
+              done: stages.filter(({ done }) => done).length,
+              total: stages.length,
+              nextStage,
+            }
+          : undefined,
       });
+    }
     if (notebook?.notes.trim())
       items.push({
         id: `notes-${id}`,

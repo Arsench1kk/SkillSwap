@@ -384,7 +384,10 @@ export function DemoProfileEditor({
         </ol>
       )}
       <UnsavedGuard dirty={dirty} warning={studioLabels.unsaved} />
-      <div className={initialProfile ? studio.studioFields : undefined}>
+      <div
+        className={initialProfile ? studio.studioFields : undefined}
+        data-studio-step={initialProfile ? step : undefined}
+      >
         <form
           className={workspace.panel}
           onSubmit={(event) => void submit(event)}

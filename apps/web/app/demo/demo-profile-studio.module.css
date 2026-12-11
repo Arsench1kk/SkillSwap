@@ -157,7 +157,7 @@
 }
 
 @media (width < 960px) {
-  .studioFields .preview {
+  .studioFields[data-studio-step="0"] .preview {
     order: -1;
   }
   .studioFields .preview .cover {

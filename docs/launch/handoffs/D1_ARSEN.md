@@ -1473,3 +1473,11 @@ D2 использует `/api/account/requests/:id`, D3 —
 - Арсен / D1 → D2–D6. База Final Product Polish `f5004581831840b7e73e9443d1b57232e69376c5`. Кандидат в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`. E11 открыт.
 - D2/D4/D6: Live доступен только при явном `SKILLSWAP_AI_MODE=live` в локальном rehearsal. Companion использует один предыдущий ответ, принадлежащий тому же аккаунту. Сервер продолжает валидировать ответы и выдаёт корректно обозначенный fallback. Единственная Live попытка RR01 закончилась отклонением результата, повтор требует разрешения. [Ledger](../../product-demo/release-readiness-01/AI_REQUEST_LEDGER.md)
 - D3/D5/D6: hosted invite-only на сервере, существующие аккаунты продолжают вход. Нужна миграция до 0029 и проверенный CA. Команда read-only smoke не вызывает AI, почту или записи. Новый пул hosted ограничен восемью соединениями. Перед размещением выполнить [runbook](../../product-demo/release-readiness-01/DEPLOYMENT_RUNBOOK.md).
+
+<a id="d1-h061"></a>
+
+## D1-H061 — RR01.1 · DeepSeek Contract Recovery
+
+- Арсен / D1 → D2/D3/D4/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `902a1be5ba2f8a4c41e0ea14758cd485e70acac8`. Актуальные head и CI указаны в PR.
+- D2/D4: `demoAiJson` получает имя сценария для безопасной диагностики. Контракт HTTP и признаки Live/Demo/fallback сохранены. Learning Plan требует outcome в ответе провайдера, хранимые материалы и формы редактирования остаются совместимы. Companion и Board используют общую схему. Повтор Live требует отдельного разрешения.
+- D3/D6: e2e App Shell явно завершает First Chapter через штатный endpoint перед проверкой навигации. Старые assertions не изменены. Используйте [инструкцию offline tests](../../product-demo/release-readiness-01-1/AI_CONTRACT_TESTS.md) и [план Live smoke](../../product-demo/release-readiness-01-1/LIVE_RETRY_PLAN.md). Передача доступна в Draft PR; E11 открыт.

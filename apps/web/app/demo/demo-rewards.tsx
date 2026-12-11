@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { Copy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { MessageKey } from "@/messages/en";
+import {
+  PearlBadge,
+  PearlButton,
+  SkillCoinMark,
+} from "@/components/pearl/primitives";
 import { useTranslations } from "@/src/i18n/provider";
 import fields from "./demo-profiles.module.css";
 import workspace from "./demo-workspace.module.css";
@@ -30,6 +36,8 @@ type RewardResult = {
   rewards?: Rewards;
 };
 
+type Translate = (key: MessageKey) => string;
+
 const milestones = [
   ["published", "demoRewardPublish", "/demo?view=profile"],
   ["agreed", "demoRewardAgree", "/demo?view=exchanges"],
@@ -37,10 +45,26 @@ const milestones = [
 ] as const;
 
 const feedbackStatuses = {
-  locked: "demoRewardLocked",
-  eligible: "demoRewardEligible",
-  claimed: "demoRewardClaimed",
+  locked: ["demoRewardLocked", "neutral"],
+  eligible: ["demoRewardEligible", "warning"],
+  claimed: ["demoRewardClaimed", "success"],
 } as const;
+
+/** Fills `{name}` placeholders in a catalog string. */
+function fill(text: string, values: Record<string, number | string>) {
+  return text.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in values ? String(values[name]) : match,
+  );
+}
+
+function Coins({ amount }: { amount: ReactNode }) {
+  return (
+    <span className={styles.coins}>
+      <SkillCoinMark size={16} />
+      {amount}
+    </span>
+  );
+}
 
 export function DemoRewards() {
   const t = useTranslations();
@@ -118,14 +142,13 @@ export function DemoRewards() {
             <Link className={workspace.secondary} href={rewards.walletUrl}>
               {t("demoWalletTitle")}
             </Link>
-            <button
-              className={workspace.secondary}
-              type="button"
+            <PearlButton
+              variant="secondary"
               onClick={refresh}
               disabled={loading || claimPending}
             >
               {t("demoRewardRefresh")}
-            </button>
+            </PearlButton>
           </div>
         )}
       </header>
@@ -138,33 +161,87 @@ export function DemoRewards() {
       {!loading && result?.status === "error" && (
         <div className={workspace.panel}>
           <p role="alert">{t("demoRewardLoadError")}</p>
-          <button
-            className={workspace.secondary}
-            type="button"
-            onClick={refresh}
-          >
+          <PearlButton variant="secondary" onClick={refresh}>
             {t("prototypeRetry")}
-          </button>
+          </PearlButton>
         </div>
       )}
 
       {rewards && (
         <>
-          <section
-            className={workspace.panel}
-            aria-labelledby="demo-rewards-wallet"
-          >
-            <h2 id="demo-rewards-wallet">{t("demoWalletBalances")}</h2>
-            <dl className={workspace.balances}>
-              <div>
-                <dt>{t("demoWorkspaceAvailable")}</dt>
-                <dd>{rewards.available} SC</dd>
-              </div>
-              <div>
-                <dt>{t("demoWorkspaceReserved")}</dt>
-                <dd>{rewards.reserved} SC</dd>
-              </div>
-            </dl>
+          <ReceivedPanel rewards={rewards} t={t} />
+
+          <section aria-labelledby="demo-rewards-earn" className={styles.earn}>
+            <h2 id="demo-rewards-earn" className={styles.sectionTitle}>
+              {t("demoRewardEarnTitle")}
+            </h2>
+            <div className={styles.grid}>
+              <section
+                className={workspace.panel}
+                aria-labelledby="demo-rewards-feedback"
+                aria-busy={claimPending}
+              >
+                <h3 id="demo-rewards-feedback" className={styles.cardTitle}>
+                  {t("demoRewardFeedback")}
+                </h3>
+                <dl className={styles.facts}>
+                  <div>
+                    <dt>{t("demoRewardCondition")}</dt>
+                    <dd>{t("demoRewardFeedbackTerms")}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("demoRewardProgress")}</dt>
+                    <dd>
+                      <span className={styles.status} role="status">
+                        <PearlBadge
+                          tone={feedbackStatuses[rewards.feedback.status][1]}
+                        >
+                          {t(feedbackStatuses[rewards.feedback.status][0])}
+                        </PearlBadge>
+                        {rewards.feedback.status === "claimed" && (
+                          <span className={styles.note}>
+                            {t("demoRewardFeedbackPaid")}
+                          </span>
+                        )}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("demoRewardAmount")}</dt>
+                    <dd>
+                      <Coins
+                        amount={fill(t("demoRewardOnce"), {
+                          coins: rewards.feedback.coins,
+                        })}
+                      />
+                    </dd>
+                  </div>
+                </dl>
+                {rewards.feedback.status === "eligible" && (
+                  <PearlButton
+                    busy={claimPending}
+                    disabled={loading}
+                    onClick={() => void claimFeedback()}
+                  >
+                    {t(claimPending ? "demoRewardClaiming" : "demoRewardClaim")}
+                  </PearlButton>
+                )}
+                {rewards.feedback.status === "locked" && (
+                  <Link
+                    className={workspace.secondary}
+                    href="/demo?view=sessions"
+                  >
+                    {t("demoRewardViewSessions")}
+                  </Link>
+                )}
+                {claimFailed && (
+                  <p className={fields.error} role="alert">
+                    {t("demoRewardClaimError")}
+                  </p>
+                )}
+              </section>
+              <ReferralPanel key={rewards.referralCode} rewards={rewards} />
+            </div>
           </section>
 
           <section
@@ -172,76 +249,71 @@ export function DemoRewards() {
             aria-labelledby="demo-rewards-milestones"
           >
             <h2 id="demo-rewards-milestones">{t("demoRewardMilestones")}</h2>
+            <p className={styles.note}>{t("demoRewardMilestonesNote")}</p>
             <ol className={styles.milestones}>
               {milestones.map(([key, label, href]) => (
                 <li key={key}>
                   <Link href={href} className={styles.milestoneLink}>
-                    <strong>{t(label)}</strong>
-                    <span data-completed={rewards.milestones[key]}>
+                    <span>{t(label)}</span>
+                    <PearlBadge
+                      tone={rewards.milestones[key] ? "success" : "neutral"}
+                    >
                       {t(
                         rewards.milestones[key]
                           ? "demoRewardDone"
                           : "demoRewardOpen",
                       )}
-                    </span>
+                    </PearlBadge>
                   </Link>
                 </li>
               ))}
             </ol>
           </section>
+        </>
+      )}
+    </section>
+  );
+}
 
-          <div className={styles.grid}>
-            <ReferralPanel key={rewards.referralCode} rewards={rewards} />
-            <section
-              className={workspace.panel}
-              aria-labelledby="demo-rewards-feedback"
-              aria-busy={claimPending}
-            >
-              <div className={styles.panelHeading}>
-                <h2 id="demo-rewards-feedback">{t("demoRewardFeedback")}</h2>
-                <span className={styles.rewardAmount}>
-                  {rewards.feedback.coins} SC
-                </span>
-              </div>
-              <p
-                className={styles.state}
-                data-state={rewards.feedback.status}
-                role="status"
-              >
-                {t(feedbackStatuses[rewards.feedback.status])}
-              </p>
-              <p>
-                {t(
-                  rewards.feedback.status === "claimed"
-                    ? "demoRewardFeedbackPaid"
-                    : "demoRewardFeedbackTerms",
-                )}
-              </p>
-              {rewards.feedback.status === "eligible" && (
-                <button
-                  className={`${workspace.primary} ${styles.claim}`}
-                  type="button"
-                  disabled={claimPending || loading}
-                  onClick={() => void claimFeedback()}
-                >
-                  {t(claimPending ? "demoRewardClaiming" : "demoRewardClaim")}
-                </button>
-              )}
-              {rewards.feedback.status === "locked" && (
-                <Link
-                  className={workspace.secondary}
-                  href="/demo?view=sessions"
-                >
-                  {t("demoRewardViewSessions")}
-                </Link>
-              )}
-              {claimFailed && (
-                <p className={fields.error} role="alert">
-                  {t("demoRewardClaimError")}
-                </p>
-              )}
-            </section>
-          </div>
+function ReceivedPanel({ rewards, t }: { rewards: Rewards; t: Translate }) {
+  const feedbackPaid = rewards.feedback.status === "claimed";
+  const referralsPaid = rewards.referrals.paid;
+  const nothingPaid = !feedbackPaid && referralsPaid === 0;
+
+  return (
+    <section
+      className={`${workspace.panel} ${styles.received}`}
+      aria-labelledby="demo-rewards-received"
+    >
+      <h2 id="demo-rewards-received">{t("demoRewardReceivedTitle")}</h2>
+      {nothingPaid ? (
+        <p className={styles.note}>{t("demoRewardReceivedEmpty")}</p>
+      ) : (
+        <>
+          <ul className={styles.paidList}>
+            {feedbackPaid && (
+              <li>
+                <span>{t("demoRewardFeedback")}</span>
+                <Coins amount={`${rewards.feedback.coins} SC`} />
+              </li>
+            )}
+            {referralsPaid > 0 && (
+              <li>
+                <span>{t("demoRewardReferralRewards")}</span>
+                <Coins
+                  amount={fill(t("demoRewardPaidTimes"), {
+                    count: referralsPaid,
+                    coins: rewards.referral.coins,
+                  })}
+                />
+              </li>
+            )}
+          </ul>
+          <p className={styles.note}>
+            {fill(t("demoRewardReceivedIntro"), {
+              available: rewards.available,
+            })}
+          </p>
         </>
       )}
     </section>
@@ -257,6 +329,9 @@ function ReferralPanel({ rewards }: { rewards: Rewards }) {
   const { referralCode, referrals, referral } = rewards;
   const params = new URLSearchParams({ entry: "demo", ref: referralCode });
   const invite = new URL(`/signup?${params}`, window.location.origin).href;
+  // A qualified referral is paid at once unless the rolling limit is reached,
+  // so the difference is exactly the students who qualified past the limit.
+  const unpaid = Math.max(0, referrals.qualified - referrals.paid);
 
   async function copyInvite() {
     try {
@@ -275,34 +350,58 @@ function ReferralPanel({ rewards }: { rewards: Rewards }) {
       className={workspace.panel}
       aria-labelledby="demo-rewards-referrals"
     >
-      <div className={styles.panelHeading}>
-        <h2 id="demo-rewards-referrals">{t("demoRewardInvite")}</h2>
-        <span className={styles.rewardAmount}>{referral.coins} SC</span>
-      </div>
-      <p>{t("demoRewardReferralTerms")}</p>
-      <p className={fields.hint}>
-        {t("demoRewardReferralLimit")
-          .replace("{limit}", String(referral.limit))
-          .replace("{days}", String(referral.windowDays))}
-      </p>
-
-      <dl className={styles.referralStats}>
+      <h3 id="demo-rewards-referrals" className={styles.cardTitle}>
+        {t("demoRewardInvite")}
+      </h3>
+      <dl className={styles.facts}>
         <div>
-          <dt>{t("demoRewardInvited")}</dt>
-          <dd>{referrals.invited}</dd>
+          <dt>{t("demoRewardCondition")}</dt>
+          <dd>
+            {t("demoRewardReferralTerms")}{" "}
+            {fill(t("demoRewardReferralLimit"), {
+              limit: referral.limit,
+              days: referral.windowDays,
+            })}
+          </dd>
         </div>
         <div>
-          <dt>{t("demoRewardQualified")}</dt>
-          <dd>{referrals.qualified}</dd>
+          <dt>{t("demoRewardProgress")}</dt>
+          <dd>
+            <ol className={styles.funnel}>
+              <li>
+                <span>{t("demoRewardInvited")}</span>
+                <strong>{referrals.invited}</strong>
+              </li>
+              <li>
+                <span>{t("demoRewardQualified")}</span>
+                <strong>{referrals.qualified}</strong>
+              </li>
+              <li>
+                <span>{t("demoRewardPaid")}</span>
+                <strong>{referrals.paid}</strong>
+              </li>
+            </ol>
+          </dd>
         </div>
         <div>
-          <dt>{t("demoRewardPaid")}</dt>
-          <dd>{referrals.paid}</dd>
+          <dt>{t("demoRewardAmount")}</dt>
+          <dd>
+            <Coins
+              amount={fill(t("demoRewardPerStudent"), {
+                coins: referral.coins,
+              })}
+            />
+          </dd>
         </div>
       </dl>
       {referrals.capped && (
         <p className={styles.cap} role="status">
           {t("demoRewardCapReached")}
+        </p>
+      )}
+      {unpaid > 0 && (
+        <p className={styles.note}>
+          {fill(t("demoRewardUnpaidByLimit"), { count: unpaid })}
         </p>
       )}
 
@@ -316,14 +415,10 @@ function ReferralPanel({ rewards }: { rewards: Rewards }) {
           spellCheck={false}
         />
       </label>
-      <button
-        type="button"
-        className={workspace.secondary}
-        onClick={() => void copyInvite()}
-      >
+      <PearlButton variant="secondary" onClick={() => void copyInvite()}>
         <Copy size={17} aria-hidden="true" />
         {t("demoRewardCopy")}
-      </button>
+      </PearlButton>
       {copyStatus !== "idle" && (
         <p className={fields.hint} role="status">
           {t(

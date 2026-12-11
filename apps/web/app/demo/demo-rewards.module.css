@@ -1,108 +1,163 @@
-.grid,
-.referralStats {
+/* S17 Rewards: what was paid, what can be earned (condition, progress,
+   reward) and progress steps, kept visually distinct. Colours come from the
+   Pearl Flow scope set by PearlShell; spacing and type from the shared tokens. */
+
+.earn,
+.grid {
   display: grid;
   align-items: start;
   gap: var(--space-3);
   min-width: 0;
 }
 
-.panelHeading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-}
-
-.rewardAmount,
-.state {
-  width: fit-content;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-control);
-  padding: var(--space-1) var(--space-2);
-  background: var(--accent-tint);
-  color: var(--accent-tint-ink);
-  font-size: var(--type-meta-size);
-  line-height: var(--type-meta-line);
-  font-weight: var(--type-semibold);
-}
-
-.state[data-state="locked"] {
-  border-color: var(--line-strong);
-  color: var(--ink-muted);
-  background: var(--surface-subtle);
-}
-
-.state[data-state="claimed"] {
-  border-color: var(--success-border);
-  background: var(--success-tint);
-  color: var(--success);
-}
-
-.referralStats {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--surface-subtle);
-  overflow-wrap: anywhere;
-}
-
-.referralStats dt {
-  color: var(--ink-muted);
-  font-size: var(--type-meta-size);
-  line-height: var(--type-meta-line);
-}
-
-.referralStats dd {
+.sectionTitle,
+.cardTitle {
+  margin: 0;
+  color: var(--pearl-ink);
   font-size: var(--type-section-title-size);
   line-height: var(--type-section-title-line);
   font-weight: 700;
 }
 
-.cap {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--warn-border);
-  border-radius: var(--radius-control);
-  background: var(--warn-tint);
-  color: var(--warn);
+.cardTitle {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
 }
 
-.claim:disabled {
-  border-color: var(--line-strong);
-  background: var(--surface-subtle);
-  color: var(--ink-muted);
-  cursor: wait;
+.note {
+  margin: 0;
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.coins {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--type-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Received: a ledger-like list, separate from the conditions below. */
+.received {
+  border-inline-start: 4px solid var(--pearl-success);
+}
+
+.paidList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paidList li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 44px;
+  border-bottom: 1px solid var(--pearl-line);
+  overflow-wrap: anywhere;
+}
+
+/* Condition / progress / reward as labelled rows. */
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.facts dt {
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.funnel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--pearl-control-radius);
+  background: var(--pearl-subtle);
+  list-style: none;
+}
+
+.funnel li {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  overflow-wrap: anywhere;
+}
+
+.funnel strong {
+  color: var(--pearl-ink);
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.cap {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--pearl-warning);
+  border-radius: var(--pearl-control-radius);
+  background: var(--pearl-paper);
+  color: var(--pearl-warning);
+}
+
+.milestones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestones li + li {
+  border-top: 1px solid var(--pearl-line);
+}
+
+.milestoneLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  min-height: 44px;
+  padding-block: var(--space-2);
+  color: var(--pearl-ink);
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 960px) {
   .grid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-4);
   }
-}
-
-.milestones {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.milestones li + li {
-  border-top: 1px solid var(--line);
-}
-.milestoneLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding-block: var(--space-2);
-  color: var(--ink);
-}
-.milestoneLink span {
-  color: var(--accent);
-  text-align: end;
-}
-.milestoneLink span[data-completed="true"] {
-  color: var(--success);
 }

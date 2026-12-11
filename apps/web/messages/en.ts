@@ -189,6 +189,23 @@ export const messages = {
   demoRewardCopy: "Copy referral link",
   demoRewardCopied: "Link copied.",
   demoRewardCopyManually: "Copy the selected link.",
+  demoRewardReceivedTitle: "Received",
+  demoRewardReceivedIntro:
+    "Paid rewards are already in your available balance: {available} SC.",
+  demoRewardReceivedEmpty:
+    "No rewards paid yet. Each reward below shows what it needs.",
+  demoRewardReferralRewards: "Referral rewards",
+  demoRewardPaidTimes: "{count} × {coins} SC",
+  demoRewardEarnTitle: "Rewards you can earn",
+  demoRewardCondition: "Condition",
+  demoRewardProgress: "Progress",
+  demoRewardAmount: "Reward",
+  demoRewardOnce: "{coins} SC, once",
+  demoRewardPerStudent: "{coins} SC for each qualified student",
+  demoRewardUnpaidByLimit:
+    "{count} qualified while the limit was reached, so no reward was paid for them.",
+  demoRewardMilestonesNote:
+    "These steps show your progress. Rewards and their conditions are listed separately above.",
   demoProfileReputation: "Public reputation",
   demoProfileReviewCount: "Reviews",
   demoRoomFeedback: "Leave feedback",

@@ -196,6 +196,23 @@ export const translations = {
     demoRewardCopy: "Скопировать ссылку",
     demoRewardCopied: "Ссылка скопирована.",
     demoRewardCopyManually: "Скопируйте выделенную ссылку.",
+    demoRewardReceivedTitle: "Получено",
+    demoRewardReceivedIntro:
+      "Выплаченные награды уже входят в ваш доступный баланс: {available} SC.",
+    demoRewardReceivedEmpty:
+      "Наград пока не выплачено. У каждой награды ниже указано, что для неё нужно.",
+    demoRewardReferralRewards: "Награды за приглашения",
+    demoRewardPaidTimes: "{count} × {coins} SC",
+    demoRewardEarnTitle: "Награды, которые можно получить",
+    demoRewardCondition: "Условие",
+    demoRewardProgress: "Ход",
+    demoRewardAmount: "Награда",
+    demoRewardOnce: "{coins} SC, один раз",
+    demoRewardPerStudent: "{coins} SC за каждого подходящего студента",
+    demoRewardUnpaidByLimit:
+      "{count} подошли, когда лимит уже был достигнут, поэтому награда за них не выплачена.",
+    demoRewardMilestonesNote:
+      "Эти шаги показывают ваш прогресс. Награды и их условия указаны отдельно выше.",
     demoProfileReputation: "Публичная репутация",
     demoProfileReviewCount: "Отзывы",
     demoRoomFeedback: "Оставить отзыв",
@@ -1678,6 +1695,23 @@ export const translations = {
     demoRewardCopy: "Шақыру сілтемесін көшіру",
     demoRewardCopied: "Сілтеме көшірілді.",
     demoRewardCopyManually: "Таңдалған сілтемені көшіріңіз.",
+    demoRewardReceivedTitle: "Алынды",
+    demoRewardReceivedIntro:
+      "Төленген сыйақылар қолжетімді балансыңызда бар: {available} SC.",
+    demoRewardReceivedEmpty:
+      "Әзірге сыйақы төленген жоқ. Төмендегі әр сыйақыда не қажет екені көрсетілген.",
+    demoRewardReferralRewards: "Шақыру сыйақылары",
+    demoRewardPaidTimes: "{count} × {coins} SC",
+    demoRewardEarnTitle: "Алуға болатын сыйақылар",
+    demoRewardCondition: "Шарт",
+    demoRewardProgress: "Барысы",
+    demoRewardAmount: "Сыйақы",
+    demoRewardOnce: "{coins} SC, бір рет",
+    demoRewardPerStudent: "Шартқа сай әр студент үшін {coins} SC",
+    demoRewardUnpaidByLimit:
+      "{count} студент лимит толған кезде шартқа сай болды, сондықтан олар үшін сыйақы төленбеді.",
+    demoRewardMilestonesNote:
+      "Бұл қадамдар сіздің барысыңызды көрсетеді. Сыйақылар мен олардың шарттары жоғарыда бөлек көрсетілген.",
     demoProfileReputation: "Жария бедел",
     demoProfileReviewCount: "Пікірлер",
     demoRoomFeedback: "Пікір қалдыру",

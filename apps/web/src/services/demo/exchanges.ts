@@ -1045,6 +1045,26 @@ async function caseEntries(connection: ReadConnection, row: Agreement) {
     );
 }
 
+async function disputeReviewerNames(
+  connection: ReadConnection,
+  milestones: Awaited<ReturnType<typeof disputeMilestones>>,
+) {
+  const ids = [
+    ...new Set(
+      milestones.flatMap(({ event, actor }) =>
+        event === "dispute_resolved" && actor ? [actor] : [],
+      ),
+    ),
+  ];
+  if (!ids.length) return new Map<string, string>();
+  const reviewers = await connection
+    .select({ id: demoAdmins.id, name: authUsers.name })
+    .from(demoAdmins)
+    .innerJoin(authUsers, eq(authUsers.id, demoAdmins.accountId))
+    .where(inArray(demoAdmins.id, ids));
+  return new Map(reviewers.map(({ id, name }) => [id, name]));
+}
+
 async function caseDetail(connection: ReadConnection, row: Agreement) {
   const [profiles, milestones, entries] = await Promise.all([
     disputeParties(connection, [row]),
@@ -1052,13 +1072,7 @@ async function caseDetail(connection: ReadConnection, row: Agreement) {
     caseEntries(connection, row),
   ]);
   const resolved = milestones.find(({ event }) => event === "dispute_resolved");
-  const [reviewer] = resolved?.actor
-    ? await connection
-        .select({ name: authUsers.name })
-        .from(demoAdmins)
-        .innerJoin(authUsers, eq(authUsers.id, demoAdmins.accountId))
-        .where(eq(demoAdmins.id, resolved.actor))
-    : [];
+  const reviewers = await disputeReviewerNames(connection, milestones);
   const financial = (owner: string, side: DemoSettlementParty["side"]) => {
     const own = entries.filter((entry) => entry.owner === owner);
     const sum = (kind: (typeof own)[number]["kind"]) =>
@@ -1089,7 +1103,7 @@ async function caseDetail(connection: ReadConnection, row: Agreement) {
       .find(({ event }) => event === "dispute_opened")
       ?.occurredAt.toISOString(),
     resolvedAt: resolved?.occurredAt.toISOString(),
-    reviewer: reviewer?.name,
+    reviewer: resolved?.actor ? reviewers.get(resolved.actor) : undefined,
     availableDecisions: Object.fromEntries(
       demoDisputeDecisions.map((decision) => [
         decision,
@@ -1205,18 +1219,19 @@ export async function listDisputes(owner: string) {
       rows.map(({ id }) => id),
     ),
   ]);
+  const reviewers = await disputeReviewerNames(db, milestones);
   return rows.map((row) => {
     const events = milestones.filter(
       ({ properties }) => properties.agreementId === row.id,
     );
+    const resolved = events.find(({ event }) => event === "dispute_resolved");
     return {
       ...adminDto(row),
       openedAt: events
         .find(({ event }) => event === "dispute_opened")
         ?.occurredAt.toISOString(),
-      resolvedAt: events
-        .find(({ event }) => event === "dispute_resolved")
-        ?.occurredAt.toISOString(),
+      resolvedAt: resolved?.occurredAt.toISOString(),
+      reviewer: resolved?.actor ? reviewers.get(resolved.actor) : undefined,
       people: [
         {
           name: row.initiatorName,

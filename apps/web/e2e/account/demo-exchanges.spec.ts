@@ -476,7 +476,20 @@ test("only a separate authorized admin can compensate a confirmed performer", as
       data: { ...resolution, previewToken: preview.token },
     });
     await expect(repeat).toBeOK();
-    expect((await repeat.json()).dispute.status).toBe("resolved");
+    const { dispute: resolved } = await repeat.json();
+    expect(resolved).toMatchObject({
+      status: "resolved",
+      reviewer: "Demo Dispute Reviewer",
+    });
+    const queue = await admin.api.get("/api/demo/disputes");
+    await expect(queue).toBeOK();
+    expect((await queue.json()).disputes).toContainEqual(
+      expect.objectContaining({
+        id: offer.id,
+        reviewer: resolved.reviewer,
+        resolvedAt: resolved.resolvedAt,
+      }),
+    );
     await wallet(a.api, 420, 0);
     await wallet(b.api, 220, 0);
 

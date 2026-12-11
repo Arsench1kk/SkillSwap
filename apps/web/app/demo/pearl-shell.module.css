@@ -424,6 +424,21 @@
   padding-block-end: 0;
 }
 
-.shell:has([data-study-focus="true"]) :is(.sidebar, .header, .bottom) {
+.shell:has([data-study-focus="true"]) :is(.sidebar, .header, .bottom),
+.shell[data-signed="true"]:has([data-study-focus="true"]) .bottom {
   display: none;
+}
+
+.content:has(> [data-study-context="room"][data-study-tool="board"]) {
+  max-width: none;
+  padding-inline: var(--space-3);
+  padding-block-start: var(--space-3);
+}
+
+.shell:has([data-study-focus="true"]) .content {
+  max-width: none;
+  padding: max(var(--space-2), env(safe-area-inset-top))
+    max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-3), env(safe-area-inset-bottom))
+    max(var(--space-2), env(safe-area-inset-left));
 }

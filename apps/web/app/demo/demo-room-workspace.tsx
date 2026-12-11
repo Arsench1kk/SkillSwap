@@ -6,8 +6,9 @@ import {
   ArrowUpRight,
   BookOpen,
   Check,
+  ChevronDown,
   CircleHelp,
-  Clock3,
+  Ellipsis,
   FileText,
   Link2,
   Maximize,
@@ -40,7 +41,7 @@ import { DemoLearning } from "./demo-learning";
 import { DemoStudyPlan } from "./demo-study-plan";
 import { DemoBoard } from "./demo-board";
 import type { BoardProposal } from "./demo-board-model";
-import { DemoCompanion } from "./demo-companion";
+import { DemoCompanion, DemoCompanionLauncher } from "./demo-companion";
 import { presentedLessonTitle } from "./demo-lesson-title";
 import { formatOfferTime } from "./demo-offer-calendar";
 import { roomCopy } from "./demo-room-workspace-copy";
@@ -83,12 +84,18 @@ export function DemoRoomWorkspace({
   const { language, translate: t } = useLanguage(),
     copy = roomCopy[language];
   const params = useSearchParams();
-  const requested = params.get("tab");
+  const requestedTab = learningTabs.find(
+    (candidate) => candidate === params.get("tab"),
+  );
   const [tab, setTab] = useState<LearningTab | null>(null);
-  const [visited, setVisited] = useState<LearningTab[]>([]);
+  const [visited, setVisited] = useState<LearningTab[]>(() =>
+    requestedTab ? [requestedTab] : [],
+  );
+  const [guideOpen, setGuideOpen] = useState<boolean | null>(null);
   const [focus, setFocus] = useState(false);
   const [proposal, setProposal] = useState<BoardProposal>();
   const focusButton = useRef<HTMLButtonElement>(null);
+  const actionMenu = useRef<HTMLDetailsElement>(null);
   const tabs = useRef<Partial<Record<LearningTab, HTMLButtonElement>>>({});
   const tabId = useId();
   const phase: Phase =
@@ -97,9 +104,6 @@ export function DemoRoomWorkspace({
       : lesson.status === "scheduled"
         ? "before"
         : "recap";
-  const requestedTab = learningTabs.find(
-    (candidate) => candidate === requested,
-  );
   const selected = tab ?? requestedTab ?? (phase === "live" ? "board" : "plan");
   const confirmed = lesson.status === "confirmed";
   const locked = ![
@@ -118,14 +122,15 @@ export function DemoRoomWorkspace({
       ? exchange.goal
       : "";
   const otherRole = lesson.role === "teach" ? copy.learner : copy.teacher;
-  const ownRole =
-    lesson.role === "teach" ? "demoSessionYouTeach" : "demoSessionYouLearn";
   const done = book.notebook?.stages.filter((stage) => stage.done) ?? [];
   const currentStage = book.notebook?.stages.find((stage) => !stage.done);
   const phaseTitle = copy[phase];
   const messaging = `/demo?view=messages&exchange=${encodeURIComponent(exchange.id)}`;
   const activeTools = learningTabs;
   const current = selected;
+  const companionPhase =
+    phase === "live" ? "during" : phase === "recap" ? "after" : "before";
+  const guideVisible = guideOpen ?? (phase !== "live" && current !== "board");
   const canGenerate =
     ["scheduled", "in_progress"].includes(exchange.status) &&
     !confirmed &&
@@ -179,14 +184,21 @@ export function DemoRoomWorkspace({
     tabs.current.board?.focus();
   }
 
+  function focusTool(target: LearningTab) {
+    selectTab(target);
+    tabs.current[target]?.focus();
+  }
+
   return (
     <div
       className={room.layout}
+      data-study-context="room"
       data-study-focus={focus ? "true" : undefined}
+      data-study-tool={current}
       data-room-phase={phase}
     >
       <header className={room.roomBar}>
-        <div className={room.tools}>
+        <div className={room.identity}>
           <Link
             href="/demo?view=sessions"
             className={room.icon}
@@ -195,38 +207,60 @@ export function DemoRoomWorkspace({
           >
             <ArrowLeft size={20} aria-hidden="true" />
           </Link>
-          <span className={room.mode} title={copy.simulation}>
-            <i aria-hidden="true" />
-            {copy.demo}
-          </span>
+          <div className={room.roomTitle}>
+            <p className={room.mode} title={copy.simulation}>
+              {copy.demo}
+              <span aria-hidden="true"> · </span>
+              <span>{phaseTitle}</span>
+            </p>
+            <h1 id="demo-session-room-title">
+              <SkillIcon skill={skill} />
+              {skill}
+            </h1>
+          </div>
         </div>
+
+        <div className={room.partners} aria-label={copy.people}>
+          <div className={room.avatarPair}>
+            {exchange.self && (
+              <ArtPortrait
+                name={exchange.self}
+                synthetic={exchange.selfSynthetic}
+                size="sm"
+              />
+            )}
+            <ArtPortrait
+              name={exchange.partner}
+              synthetic={exchange.partnerSynthetic}
+              size="sm"
+            />
+          </div>
+          <div className={room.partnerText}>
+            <strong>{exchange.partner}</strong>
+            <span>{otherRole}</span>
+          </div>
+        </div>
+
+        <div className={room.sessionState}>
+          <span className={room.status} data-confirmed={confirmed || undefined}>
+            {confirmed && <Check size={14} aria-hidden="true" />}
+            {t(demoSessionStatusKey(exchange, lesson))}
+          </span>
+          {(phase === "live" ||
+            (phase === "before" && (focus || current === "board"))) && (
+            <LessonClock phase={phase} lesson={lesson} compact />
+          )}
+        </div>
+
         <div className={room.tools}>
-          <Link
-            href={demoSessionExchangeHref(exchange.id)}
-            aria-label={t("demoSessionOpenExchange")}
-            title={t("demoSessionOpenExchange")}
-            className={room.exchangeLink}
-          >
-            <ArrowUpRight size={16} aria-hidden="true" />
-            <span>{t("demoSessionOpenExchange")}</span>
-          </Link>
-          <Link
-            href={messaging}
-            className={room.icon}
-            aria-label={t("demoMessageTitle")}
-            title={t("demoMessageTitle")}
-          >
-            <MessageCircle size={19} aria-hidden="true" />
-          </Link>
-          <button
-            type="button"
-            className={room.icon}
-            aria-label={t("demoSessionRefresh")}
-            title={t("demoSessionRefresh")}
-            onClick={onRefresh}
-          >
-            <RefreshCw size={18} aria-hidden="true" />
-          </button>
+          <DemoCompanionLauncher
+            liveAi={liveAi}
+            reference={reference}
+            skill={skill}
+            phase={companionPhase}
+            onBoard={canGenerate ? openBoard : undefined}
+            iconOnly
+          />
           <button
             type="button"
             className={room.icon}
@@ -234,7 +268,10 @@ export function DemoRoomWorkspace({
             aria-pressed={focus}
             aria-label={focus ? copy.close : copy.focus}
             title={focus ? copy.close : copy.focus}
-            onClick={() => setFocus((value) => !value)}
+            onClick={() => {
+              setFocus((value) => !value);
+              window.scrollTo({ top: 0 });
+            }}
           >
             {focus ? (
               <Minimize size={19} aria-hidden="true" />
@@ -242,115 +279,149 @@ export function DemoRoomWorkspace({
               <Maximize size={19} aria-hidden="true" />
             )}
           </button>
+          <details
+            className={room.actionMenu}
+            ref={actionMenu}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && actionMenu.current?.open) {
+                event.preventDefault();
+                actionMenu.current.open = false;
+                actionMenu.current.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary
+              className={room.icon}
+              aria-label={copy.more}
+              title={copy.more}
+            >
+              <Ellipsis size={20} aria-hidden="true" />
+            </summary>
+            <div className={room.menuContent}>
+              <Link
+                href={demoSessionExchangeHref(exchange.id)}
+                className={room.menuItem}
+              >
+                <ArrowUpRight size={16} aria-hidden="true" />
+                {t("demoSessionOpenExchange")}
+              </Link>
+              <Link href={messaging} className={room.menuItem}>
+                <MessageCircle size={17} aria-hidden="true" />
+                {t("demoMessageTitle")}
+              </Link>
+              <button
+                type="button"
+                className={room.menuItem}
+                onClick={() => {
+                  onRefresh();
+                  if (actionMenu.current) actionMenu.current.open = false;
+                }}
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+                {t("demoSessionRefresh")}
+              </button>
+              {report}
+            </div>
+          </details>
         </div>
+        {primary && <div className={room.primaryAction}>{primary}</div>}
       </header>
-
-      <section className={room.hero} aria-labelledby="demo-session-room-title">
-        <div className={room.intro}>
-          <p className={room.phaseTitle}>
-            {phaseTitle}
-            {confirmed && (
-              <span className={room.confirmed} aria-hidden="true" />
-            )}
-          </p>
-          <h1 id="demo-session-room-title">
-            <SkillIcon skill={skill} />
-            {skill}
-          </h1>
-          <div className={room.metadata}>
-            <span>
-              <Clock3 size={16} aria-hidden="true" />
-              {copy.duration}
-            </span>
-            <span className={room.status}>
-              {t(demoSessionStatusKey(exchange, lesson))}
-            </span>
-          </div>
-          {agreedGoal && (
-            <div className={room.goal}>
-              <h2>{copy.offerGoal}</h2>
-              <p>{agreedGoal}</p>
-            </div>
-          )}
-          <LessonClock phase={phase} lesson={lesson} />
-          {primary}
-        </div>
-        <OpenPages className={room.participantSpread}>
-          <div aria-label={copy.people} className={room.participants}>
-            <div className={room.person}>
-              {exchange.self && (
-                <ArtPortrait
-                  name={exchange.self}
-                  synthetic={exchange.selfSynthetic}
-                  size={phase === "live" ? "sm" : "lg"}
-                />
-              )}
-              <strong>{exchange.self ?? t("demoSessionYourRole")}</strong>
-              <span>{t(ownRole)}</span>
-            </div>
-            <div className={room.bridge} aria-hidden="true">
-              {confirmed ? (
-                <PearlPair single phase="released" />
-              ) : (
-                <BookOpen size={22} />
-              )}
-            </div>
-            <div className={room.person}>
-              <ArtPortrait
-                name={exchange.partner}
-                synthetic={exchange.partnerSynthetic}
-                size={phase === "live" ? "sm" : "lg"}
-              />
-              <strong>{exchange.partner}</strong>
-              <span>{otherRole}</span>
-            </div>
-          </div>
-        </OpenPages>
-      </section>
 
       {feedback}
 
+      {phase !== "live" && (agreedGoal || phase === "before" || confirmed) && (
+        <section className={room.folio} aria-label={phaseTitle}>
+          <OpenPages className={room.overview}>
+            <div className={room.folioContent}>
+              {phase === "before" ? (
+                <>
+                  <div className={room.goal}>
+                    <h2>{copy.offerGoal}</h2>
+                    <p>{agreedGoal || copy.readiness}</p>
+                  </div>
+                  <LessonClock phase={phase} lesson={lesson} />
+                </>
+              ) : (
+                <>
+                  <PearlPair
+                    single
+                    phase="released"
+                    className={room.recapPearl}
+                  />
+                  <div className={room.goal}>
+                    <h2>{copy.recap}</h2>
+                    <p>{agreedGoal || copy.recapHint}</p>
+                  </div>
+                  {confirmed && (
+                    <Link href="/demo?view=library" className={room.textLink}>
+                      {copy.library}
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </Link>
+                  )}
+                </>
+              )}
+            </div>
+          </OpenPages>
+        </section>
+      )}
+
       {!locked && (
-        <div className={room.study}>
+        <div className={room.study} data-guide={guideVisible || undefined}>
           <section className={room.workbench} aria-label={copy.toolset}>
-            <div
-              className={room.tabBar}
-              role="tablist"
-              aria-label={copy.toolset}
-            >
-              {activeTools.map((label, index) => {
-                const Icon = toolIcon[label];
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    role="tab"
-                    id={`${tabId}-${label}`}
-                    ref={(element) => {
-                      if (element) tabs.current[label] = element;
-                    }}
-                    tabIndex={label === current ? 0 : -1}
-                    aria-selected={label === current}
-                    aria-controls={`${tabId}-${label}-panel`}
-                    onClick={() => selectTab(label)}
-                    onKeyDown={(event) => keyNav(event, index)}
-                  >
-                    <Icon size={17} aria-hidden="true" />
-                    <span>{copy[label]}</span>
-                  </button>
-                );
-              })}
+            <div className={room.toolDock}>
+              <div
+                className={room.tabBar}
+                role="tablist"
+                aria-label={copy.toolset}
+              >
+                {activeTools.map((label, index) => {
+                  const Icon = toolIcon[label];
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      role="tab"
+                      id={`${tabId}-${label}`}
+                      ref={(element) => {
+                        if (element) tabs.current[label] = element;
+                      }}
+                      tabIndex={label === current ? 0 : -1}
+                      aria-selected={label === current}
+                      aria-controls={`${tabId}-${label}-panel`}
+                      onClick={() => selectTab(label)}
+                      onKeyDown={(event) => keyNav(event, index)}
+                    >
+                      <Icon size={17} aria-hidden="true" />
+                      <span>{copy[label]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className={room.guideToggle}
+                aria-label={copy.overview}
+                title={copy.overview}
+                aria-expanded={guideVisible}
+                aria-controls={`${tabId}-guide`}
+                onClick={() => setGuideOpen(!guideVisible)}
+              >
+                <BookOpen size={17} aria-hidden="true" />
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>
             </div>
             {activeTools.map((label) => {
               const mounted =
                 current === label ||
                 visited.includes(label) ||
-                label === "plan";
+                label === "plan" ||
+                (label === "board" && Boolean(lesson.startedAt));
               return (
                 <div
                   key={label}
                   id={`${tabId}-${label}-panel`}
                   className={room.toolPanel}
+                  data-tool={label}
                   role="tabpanel"
                   aria-labelledby={`${tabId}-${label}`}
                   hidden={current !== label}
@@ -371,6 +442,7 @@ export function DemoRoomWorkspace({
                         liveAi={liveAi}
                         reference={reference}
                         skill={skill}
+                        phase={companionPhase}
                         onBoard={canGenerate ? openBoard : undefined}
                       />
                     ) : (
@@ -398,24 +470,33 @@ export function DemoRoomWorkspace({
             })}
           </section>
 
-          <aside className={room.guide}>
+          <aside
+            id={`${tabId}-guide`}
+            className={room.guide}
+            hidden={!guideVisible}
+          >
             {phase === "before" ? (
               <>
                 <h2>{copy.prep}</h2>
                 <p>{copy.readiness}</p>
-                {
+                {book.notebook && book.notebook.resources.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      selectTab("companion");
-                      tabs.current.companion?.focus();
-                    }}
                     className={room.textLink}
+                    onClick={() => focusTool("resources")}
                   >
-                    {copy.companion}
+                    {copy.resources}
                     <ArrowUpRight size={16} aria-hidden="true" />
                   </button>
-                }
+                )}
+                <button
+                  type="button"
+                  className={room.textLink}
+                  onClick={() => focusTool("companion")}
+                >
+                  {copy.companion}
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </button>
               </>
             ) : phase === "live" ? (
               <>
@@ -429,6 +510,16 @@ export function DemoRoomWorkspace({
               <>
                 <h2>{copy.finish}</h2>
                 <p>{copy.recapHint}</p>
+                {done.length > 0 && (
+                  <ul className={room.doneStages}>
+                    {done.map(({ id, title }) => (
+                      <li key={id}>
+                        <Check size={14} aria-hidden="true" />
+                        {title}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </>
             )}
             {book.notebook && book.notebook.stages.length > 0 && (
@@ -465,11 +556,12 @@ export function DemoRoomWorkspace({
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </Link>
               )}
-              <Link href="/demo?view=library" className={room.textLink}>
-                {copy.library}
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
-              {report}
+              {(phase !== "recap" || !confirmed) && (
+                <Link href="/demo?view=library" className={room.textLink}>
+                  {copy.library}
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              )}
             </div>
           </aside>
         </div>
@@ -478,7 +570,15 @@ export function DemoRoomWorkspace({
   );
 }
 
-function LessonClock({ phase, lesson }: { phase: Phase; lesson: Lesson }) {
+function LessonClock({
+  phase,
+  lesson,
+  compact = false,
+}: {
+  phase: Phase;
+  lesson: Lesson;
+  compact?: boolean;
+}) {
   const { language } = useLanguage(),
     copy = roomCopy[language];
   const [now, setNow] = useState(() => Date.now());
@@ -505,8 +605,8 @@ function LessonClock({ phase, lesson }: { phase: Phase; lesson: Lesson }) {
     .map((value) => String(value).padStart(2, "0"))
     .join(":");
   return (
-    <div className={room.clock} data-live={running ? "true" : undefined}>
-      {phase === "before" && (
+    <div className={room.clock} data-compact={compact || undefined}>
+      {phase === "before" && (!compact || !counting) && (
         <div>
           <span>{copy.upcoming}</span>
           <time dateTime={lesson.startsAt}>

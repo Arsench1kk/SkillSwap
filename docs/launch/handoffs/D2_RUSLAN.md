@@ -104,10 +104,11 @@
 ## D2-H003 — приёмка S04, S05/S06 и S07 на Part I.1
 
 - Автор: D2 / Руслан. Адресаты: D1 (Product Lead, PR #99), D6 (CI и QA).
-- Проверено: 11 декабря 2026. Статус: **локальная ветка, не опубликована, PR нет**.
-- Ветка: `codex/d2-redesign/acceptance` от `codex/skillswap-redesign-part-i`
-  @ `f70f38c0a770575d959c1d232ef02be911f3984e` (Draft PR #99).
-  Исправление: `7fb947bfcd2bae256a9b7ab9150cf29dbc1e43fd`.
+- Проверено: 11 декабря 2026. Статус: **draft**, опубликовано в
+  [PR #100](https://github.com/Arsench1kk/SkillSwap/pull/100) вместе с D2-H004.
+- Ветка: `codex/d2-redesign/s07-match` (бывшая локальная `acceptance`) от
+  `codex/skillswap-redesign-part-i` @ `f70f38c0a770575d959c1d232ef02be911f3984e`
+  (Draft PR #99). Исправление: `7fb947bfcd2bae256a9b7ab9150cf29dbc1e43fd`.
 - Приёмка #69-#71 на production-сборке, Demo Mode, изолированная PostgreSQL,
   синтетические аккаунты, Chromium 1440 и 360 px. Пройдено 23 из 23 сценариев:
   пустой и активный Home, баланс Home равен Wallet, видимый фокус, поиск и
@@ -132,6 +133,55 @@
 - Проверки: format, lint (0 ошибок, 2 старых предупреждения вне D2), typecheck,
   `npm test` 269 прошли. Демо e2e D2 на свежей базе: 12 прошли; `home.spec.ts:41`
   падает только с demo-флагом (см. выше), без флага проходит.
+
+<a id="d2-h004"></a>
+
+## D2-H004 — одобренные UX-правки D2 для S04, S05/S06 и S07
+
+- Автор: D2 / Руслан. Адресаты: D1 (Product Lead, Home и `DemoRecommendations`),
+  D3 (профиль в S06), D6 (строки, CI).
+- Проверено: 11 декабря 2026. Статус: **draft**, три PR не объединены. Одобрение
+  Арсена получено в чате команды, на GitHub его записи нет.
+- Base всех трёх PR: `codex/skillswap-redesign-part-i`
+  @ `f70f38c0a770575d959c1d232ef02be911f3984e` (Draft PR #99, он идёт в #98 и
+  `codex/product-demo`). После объединения #99 PR нужно перенацелить.
+- [PR #100](https://github.com/Arsench1kk/SkillSwap/pull/100), S07,
+  `codex/d2-redesign/s07-match`: M1 из D2-H003; M2 - на ширине до 460 px форма
+  уточнения свёрнута за кнопкой «Refine your search»; M3 - цель, навык,
+  уточнения и результат хранятся в `sessionStorage` под ключом
+  `skillswap:demo-match:<viewer id>` и восстанавливаются после reload.
+  Код: `apps/web/app/demo/demo-match.tsx`, `demo-match.module.css`. Head SHA
+  указан в PR (этот commit с записью идёт после `c1c8830`).
+- [PR #101](https://github.com/Arsench1kk/SkillSwap/pull/101), S05/S06,
+  `codex/d2-redesign/s05-explore` @ `7082e41a60c23a571a3bc80a4dabc7d1fe8821f0`:
+  E1 - чипы применённых фильтров, «Reset all» и счётчик в `role=status`; E2 -
+  «Ask AI Match» в пустом результате текстового поиска; E4 - фильтры в одну
+  колонку до 400 px (заодно select направления на 360 px больше не обрезается);
+  E5 - подпись текстом у ссылки «назад» в профиле. Новые строки только в
+  `apps/web/app/demo/demo-discovery-copy.ts` (en/ru/kk). E3 не делался: перенос
+  категорий на desktop задан намеренно через `@container`.
+- [PR #102](https://github.com/Arsench1kk/SkillSwap/pull/102), S04,
+  `codex/d2-redesign/s04-home` @ `1b1207d1a311d72a7ea6c4e752f1b41e66adf949`:
+  часть H1 в `apps/web/app/demo/demo-home-activity.tsx` (`HomePrompt`). В idle
+  главная кнопка ведёт в AI Match с первой целью, AI-ярлык рядом не повторяется.
+- Действие D1: H2 (строка «почему» в рекомендациях), H3 (карточка баланса),
+  H4 (чип целей) и повтор ссылки «Explore skills» в `DemoRecommendations`
+  относятся к `demo-workspace.tsx` и `demo-account-details.tsx`. D2 их не менял;
+  нужно решение D1 или передача `DemoRecommendations` в D2, как в TEAM_PLAN.
+- Действие D3: в S06 изменилась только ссылка «назад» (иконка и текст, класс
+  `control`). Содержимое профиля не тронуто.
+- Действие D6: вычитать kk/ru строки в `demo-discovery-copy.ts`; M4 (единое
+  название AI Match / SkillSwap AI) требует правки общих каталогов D6 и решения
+  D1. CI-пробел с демо-спеками из D2-H003 остаётся (X1), новые спеки
+  `demo-explore-filters` и `demo-home-next` в CI тоже будут пропущены.
+- Совместимость: схема, миграции, API, события и общие конфиги не менялись.
+- Проверки на каждой ветке: format:check, lint (0 ошибок, 2 старых
+  предупреждения вне D2), typecheck, `npm test` 269 прошли. На изолированной
+  демо-базе с `SKILLSWAP_PRODUCT_DEMO=true` и синтетическими профилями:
+  `demo-explore-filters`, `demo-profiles`, `demo-match-wallet` 4/4,
+  `demo-home-next` прошли. `demo-profiles` один раз упал по таймауту при
+  параллельном запуске и прошёл отдельно. `home.spec.ts:41` падает с флагом,
+  как и на базе (D2-H003).
 
 ## Прочитанные и применённые передачи
 

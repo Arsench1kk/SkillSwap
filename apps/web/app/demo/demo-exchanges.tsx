@@ -96,6 +96,7 @@ export function DemoExchanges({ id }: { id?: string }) {
     ? `/api/demo/exchanges/${encodeURIComponent(id)}`
     : "/api/demo/exchanges";
   const [attempt, setAttempt] = useState(0);
+  const mutationEpoch = useRef(0);
   const [result, setResult] = useState<ExchangeResult>();
   const [filter, setFilter] = useState<ListFilter>("all");
   const current =
@@ -105,7 +106,13 @@ export function DemoExchanges({ id }: { id?: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    async function load() {
+    let loading = false;
+    async function load(background = false) {
+      if (loading) return;
+      loading = true;
+      const epoch = mutationEpoch.current;
+      const relevant = () =>
+        !controller.signal.aborted && epoch === mutationEpoch.current;
       try {
         const response = await fetch(endpoint, {
           cache: "no-store",
@@ -116,7 +123,7 @@ export function DemoExchanges({ id }: { id?: string }) {
           exchange?: DemoExchange;
           exchanges?: DemoExchange[];
         };
-        if (!controller.signal.aborted)
+        if (relevant())
           setResult({
             endpoint,
             attempt,
@@ -124,13 +131,28 @@ export function DemoExchanges({ id }: { id?: string }) {
               data.exchanges ?? (data.exchange ? [data.exchange] : null),
           });
       } catch {
-        if (!controller.signal.aborted)
+        if (!background && relevant())
           setResult({ endpoint, attempt, exchanges: null });
+      } finally {
+        loading = false;
       }
     }
+    function syncVisibleAgreement() {
+      if (id && !document.hidden) void load(true);
+    }
     void load();
-    return () => controller.abort();
-  }, [endpoint, attempt]);
+    const timer = id
+      ? window.setInterval(syncVisibleAgreement, 1600)
+      : undefined;
+    document.addEventListener("visibilitychange", syncVisibleAgreement);
+    window.addEventListener("focus", syncVisibleAgreement);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncVisibleAgreement);
+      window.removeEventListener("focus", syncVisibleAgreement);
+    };
+  }, [id, endpoint, attempt]);
 
   function refresh() {
     setAttempt((previous) => previous + 1);
@@ -225,13 +247,14 @@ export function DemoExchanges({ id }: { id?: string }) {
         <ExchangeDetail
           key={id}
           exchange={current[0]}
-          onUpdated={(exchange) =>
+          onUpdated={(exchange) => {
+            mutationEpoch.current += 1;
             setResult((previous) =>
               previous?.endpoint === endpoint && previous.attempt === attempt
                 ? { endpoint, attempt, exchanges: [exchange] }
                 : previous,
-            )
-          }
+            );
+          }}
         />
       )}
       {!id && current && (

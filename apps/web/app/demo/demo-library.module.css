@@ -243,6 +243,9 @@
 }
 
 .preview {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   inline-size: min(calc(100% - var(--space-4)), 34rem);
   max-block-size: 85dvh;
   padding: 0;

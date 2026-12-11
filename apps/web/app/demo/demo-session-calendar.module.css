@@ -471,6 +471,9 @@
 }
 
 .dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   inline-size: min(calc(100% - var(--space-4)), 29rem);
   max-block-size: min(90dvh, 46rem);
   padding: 0;

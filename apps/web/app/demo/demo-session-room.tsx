@@ -118,12 +118,17 @@ function SessionRoom({
       }
     }
     void load();
-    const timer = window.setInterval(() => {
+    function syncVisibleRoom() {
       if (!document.hidden) void load(true);
-    }, 5000);
+    }
+    const timer = window.setInterval(syncVisibleRoom, 1200);
+    document.addEventListener("visibilitychange", syncVisibleRoom);
+    window.addEventListener("focus", syncVisibleRoom);
     return () => {
       controller.abort();
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncVisibleRoom);
+      window.removeEventListener("focus", syncVisibleRoom);
     };
   }, [attempt, endpoint]);
 

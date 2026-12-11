@@ -954,22 +954,14 @@ test("students send a matched swap and confirm both lessons through the browser"
           ).status(),
         ).toBe(409);
         await teacher
-          .getByText("45-minute lesson plan", { exact: true })
-          .click();
-        await teacher
           .getByRole("button", { name: "Build a lesson plan" })
           .click();
         await expect(
           teacher.getByText("Local matching", { exact: true }),
         ).toBeVisible();
         await expect(
-          teacher.getByText(/30 min · Walk through one example/),
+          teacher.getByRole("heading", { name: "Agree on the task" }),
         ).toBeVisible();
-        if (evidence)
-          await teacher.screenshot({
-            path: `${evidence}/lesson-plan-360.png`,
-            fullPage: true,
-          });
         const edit = {
           exchange: agreementId,
           lesson: lesson.id,
@@ -981,39 +973,47 @@ test("students send a matched swap and confirm both lessons through the browser"
           ],
           outcome: "A completed practice example",
         };
-        expect(
-          (
-            await learner.request.put("/api/demo/learning", { data: edit })
-          ).status(),
-        ).toBe(404);
-        await teacher.getByRole("button", { name: "Edit lesson plan" }).click();
-        await teacher.getByLabel("Plan focus").fill(edit.focus);
-        for (const [index, step] of edit.steps.entries())
-          await teacher
-            .getByLabel(`Step ${index + 1}`, { exact: true })
-            .fill(step);
-        await teacher.getByLabel("Expected outcome").fill(edit.outcome);
-        const [modified] = await Promise.all([
-          teacher.waitForResponse(
-            (response) =>
-              response.url().endsWith("/api/demo/learning") &&
-              response.request().method() === "PUT",
-          ),
-          teacher
-            .getByRole("button", { name: "Save changes", exact: true })
-            .click(),
-        ]);
-        expect(modified.ok()).toBe(true);
-        expect(await modified.json()).toMatchObject({
-          mode: "local",
-          edited: true,
-          advice: { focus: edit.focus, outcome: edit.outcome },
+        const unauthorized = await learner.request.put("/api/demo/learning", {
+          data: edit,
         });
-        await teacher.reload();
+        expect(unauthorized.status()).toBe(404);
+        await teacher.getByRole("button", { name: "Edit stage" }).click();
         await teacher
-          .getByText("45-minute lesson plan", { exact: true })
+          .getByLabel("Stage objective", { exact: true })
+          .fill(edit.focus);
+        await teacher
+          .getByLabel("Expected result", { exact: true })
+          .fill(edit.outcome);
+        await teacher
+          .getByRole("button", { name: "Save stage", exact: true })
           .click();
-        await expect(teacher.getByText(edit.focus)).toBeVisible();
+        await expect(
+          teacher.getByText(edit.focus, { exact: true }),
+        ).toBeVisible();
+        await teacher
+          .getByRole("button", { name: "Mark stage complete" })
+          .click();
+        await expect(
+          teacher.getByText("1 of 5 completed", { exact: true }),
+        ).toBeVisible();
+        await teacher
+          .getByRole("button", { name: "Next stage", exact: true })
+          .click();
+        await expect(
+          teacher.getByRole("heading", { name: "Study a worked example" }),
+        ).toBeVisible();
+        await teacher.reload();
+        await expect(
+          teacher.getByText(edit.focus, { exact: true }),
+        ).toBeVisible();
+        await expect(
+          teacher.getByText("1 of 5 completed", { exact: true }),
+        ).toBeVisible();
+        if (evidence)
+          await teacher.screenshot({
+            path: `${evidence}/lesson-plan-360.png`,
+            fullPage: true,
+          });
       }
       await teacher.getByRole("button", { name: "Start demo lesson" }).click();
       await teacher

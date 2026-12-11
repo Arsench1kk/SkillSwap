@@ -137,23 +137,23 @@
   font: 600 14px var(--font-body);
   pointer-events: none;
 }
-[data-color="ink"] {
+:is(.object, .swatch select)[data-color="ink"] {
   --board-soft: var(--surface);
   --board-strong: var(--ink);
 }
-[data-color="blue"] {
+:is(.object, .swatch select)[data-color="blue"] {
   --board-soft: var(--accent-tint);
   --board-strong: var(--accent-tint-ink);
 }
-[data-color="mint"] {
+:is(.object, .swatch select)[data-color="mint"] {
   --board-soft: var(--success-tint);
   --board-strong: var(--success);
 }
-[data-color="ochre"] {
+:is(.object, .swatch select)[data-color="ochre"] {
   --board-soft: var(--warn-tint);
   --board-strong: var(--warn);
 }
-[data-color="rose"] {
+:is(.object, .swatch select)[data-color="rose"] {
   --board-soft: var(--danger-tint);
   --board-strong: var(--danger);
 }

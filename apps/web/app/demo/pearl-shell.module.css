@@ -416,3 +416,14 @@
 .shell:not([data-sidebar="hidden"]) .sidebarControl [popover] {
   inset-inline-start: calc(var(--rail) + var(--gutter));
 }
+
+.shell:has([data-study-focus="true"]) {
+  --header: 0px;
+  --mobile-strip: 0px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block-end: 0;
+}
+
+.shell:has([data-study-focus="true"]) :is(.sidebar, .header, .bottom) {
+  display: none;
+}

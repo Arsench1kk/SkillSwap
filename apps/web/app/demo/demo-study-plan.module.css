@@ -1,0 +1,294 @@
+.plan,
+.editor,
+.empty,
+.stage,
+.leaf,
+.outcome,
+.task,
+.proposal {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.header,
+.actions,
+.footer,
+.bookControls,
+.stageHeading,
+.editSettings,
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.header,
+.footer,
+.bookControls,
+.stageHeading {
+  justify-content: space-between;
+}
+.header h2,
+.plan h3,
+.plan h4,
+.plan p {
+  margin: 0;
+}
+.header h2 {
+  font-size: var(--type-section-title-size);
+  font-weight: var(--type-semibold);
+}
+.header p,
+.minutes,
+.progress,
+.category {
+  font-size: var(--type-meta-size);
+  color: var(--ink-muted);
+}
+.empty,
+.editor,
+.proposal {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+.empty svg,
+.category {
+  color: var(--accent-tint-ink);
+}
+.book {
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+.stage {
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 12rem;
+  isolation: isolate;
+}
+.stage[data-turn]::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 42%;
+  content: "";
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 13%, transparent),
+    var(--surface)
+  );
+  pointer-events: none;
+  animation: turn-page 290ms var(--art-motion) both;
+  transform-origin: left center;
+}
+.stage[data-turn="previous"]::after {
+  inset: 0 auto 0 0;
+  transform-origin: right center;
+  animation-name: turn-back;
+}
+@keyframes turn-page {
+  from {
+    transform: perspective(450px) rotateY(-70deg);
+    opacity: 0.82;
+  }
+  to {
+    transform: perspective(450px) rotateY(0);
+    opacity: 0;
+  }
+}
+@keyframes turn-back {
+  from {
+    transform: perspective(450px) rotateY(70deg);
+    opacity: 0.82;
+  }
+  to {
+    transform: perspective(450px) rotateY(0);
+    opacity: 0;
+  }
+}
+.leaf {
+  padding: var(--space-4);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.stageHeading .category {
+  font-weight: var(--type-semibold);
+}
+.stage h3 {
+  font-size: var(--type-page-title-size);
+  line-height: var(--type-page-title-line);
+  font-weight: var(--type-semibold);
+}
+.stage h4 {
+  font-size: inherit;
+  font-weight: var(--type-semibold);
+}
+.objective {
+  font-weight: var(--type-semibold);
+}
+.outcome,
+.task {
+  gap: var(--space-1);
+}
+.icon {
+  display: inline-grid;
+  min-height: var(--pearl-target);
+  min-width: var(--pearl-target);
+  place-items: center;
+  padding: var(--space-1);
+  color: var(--accent-tint-ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.icon:hover {
+  background: var(--accent-tint);
+}
+.icon:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.progress {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  flex: 1;
+  text-align: center;
+}
+.progressMarks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.progressMarks button {
+  display: grid;
+  place-items: center;
+  min-width: var(--pearl-target);
+  min-height: var(--pearl-target);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.progressMarks button:hover,
+.progressMarks button[aria-current="step"] {
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+  font-weight: var(--type-semibold);
+}
+.progressMarks [data-done="true"] button {
+  color: var(--success);
+}
+.more {
+  position: relative;
+}
+.more summary {
+  list-style: none;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.menu {
+  position: absolute;
+  z-index: 2;
+  inset: auto auto 100% 0;
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  min-width: 10rem;
+  box-shadow: var(--shadow-button);
+  padding: var(--space-1);
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--pearl-target);
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+.menu button:hover {
+  background: var(--accent-soft);
+}
+.menu button:disabled {
+  color: var(--ink-muted);
+}
+.notice {
+  color: var(--danger);
+}
+.wait {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-3);
+  background: var(--accent-soft);
+  border-radius: var(--radius-card);
+}
+.wait > span:first-child {
+  max-width: 12rem;
+}
+.proposal {
+  background: var(--accent-soft);
+}
+.editorFields {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.editSettings {
+  align-items: end;
+}
+.editSettings > * {
+  flex: 1;
+  min-width: 6rem;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@media (width<620px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .leaf + .leaf {
+    padding-block-start: 0;
+  }
+  .progress {
+    gap: var(--space-1);
+  }
+  .progressMarks {
+    width: 100%;
+  }
+  .progressMarks button {
+    min-width: 36px;
+  }
+  .menu {
+    inset: auto 0 100% auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-turn]::after {
+    display: none;
+  }
+}

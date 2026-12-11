@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { DemoExchange } from "@/src/contracts/demo-exchanges";
-import { formatKazakhstanTime } from "@/src/domain/time";
 import { useLanguage } from "@/src/i18n/provider";
-import { demoSessionExchangeHref, demoSessionStatusKey } from "./demo-sessions";
-import { DemoLearning } from "./demo-learning";
-import styles from "./demo-sessions.module.css";
+import { DemoRoomWorkspace } from "./demo-room-workspace";
+import room from "./demo-room-workspace.module.css";
 import workspace from "./demo-workspace.module.css";
 
 type LessonAction = "start" | "teach_complete" | "confirm";
@@ -64,7 +62,7 @@ function SessionRoom({
   exchangeId: string;
   lessonId: string;
 }) {
-  const { language, translate: t } = useLanguage();
+  const { translate: t } = useLanguage();
   const [result, setResult] = useState<LoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [reason, setReason] = useState("");
@@ -74,6 +72,7 @@ function SessionRoom({
   const [error, setError] = useState<"changed" | "unavailable" | null>(null);
   const [sending, setSending] = useState(false);
   const inFlight = useRef<AbortController | null>(null);
+  const mutationEpoch = useRef(0);
   const endpoint = `/api/demo/exchanges/${encodeURIComponent(exchangeId)}`;
   const exchange = result && "exchange" in result ? result.exchange : null;
   const lesson = exchange?.lessons.find(
@@ -84,15 +83,23 @@ function SessionRoom({
 
   useEffect(() => {
     const controller = new AbortController();
-
-    async function load() {
+    let loading = false;
+    async function load(background = false) {
+      if (loading || inFlight.current) return;
+      loading = true;
+      const epoch = mutationEpoch.current;
+      const relevant = () =>
+        !controller.signal.aborted && mutationEpoch.current === epoch;
       try {
         const response = await fetch(endpoint, {
           cache: "no-store",
           signal: controller.signal,
         });
         if (!response.ok) {
-          if (!controller.signal.aborted) {
+          if (
+            relevant() &&
+            (!background || response.status === 403 || response.status === 404)
+          ) {
             setResult({
               error:
                 response.status === 403 || response.status === 404
@@ -102,21 +109,28 @@ function SessionRoom({
           }
           return;
         }
-        const loaded: { exchange: DemoExchange } = await response.json();
-        if (!controller.signal.aborted) setResult(loaded);
+        const loaded = (await response.json()) as { exchange: DemoExchange };
+        if (relevant()) setResult(loaded);
       } catch {
-        if (!controller.signal.aborted) setResult({ error: "unavailable" });
+        if (relevant() && !background) setResult({ error: "unavailable" });
+      } finally {
+        loading = false;
       }
     }
-
     void load();
-    return () => controller.abort();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load(true);
+    }, 5000);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
   }, [attempt, endpoint]);
 
   useEffect(() => () => inFlight.current?.abort(), []);
 
   function refresh() {
-    setResult(null);
+    if (!exchange) setResult(null);
     setNotice(null);
     setError(null);
     setAttempt((current) => current + 1);
@@ -126,6 +140,7 @@ function SessionRoom({
     if (inFlight.current) return;
     const controller = new AbortController();
     inFlight.current = controller;
+    mutationEpoch.current += 1;
     setSending(true);
     setError(null);
     setNotice(null);
@@ -174,58 +189,31 @@ function SessionRoom({
 
   const lessonAction =
     exchange && lesson ? nextLessonAction(exchange, lesson) : null;
-  const disputed = exchange?.status === "disputed";
-
-  return (
-    <div className={styles.flow}>
-      <section
-        className={`${workspace.lead} ${styles.roomLead}`}
-        aria-labelledby="demo-session-room-title"
-      >
-        <div className={styles.actions}>
-          <Link className={styles.link} href="/demo?view=sessions">
-            {t("demoSessionBackList")}
-          </Link>
-          {exchange && (
-            <Link
-              className={styles.link}
-              href={demoSessionExchangeHref(exchange.id)}
-            >
-              {t("demoSessionOpenExchange")}
-            </Link>
+  if (!exchange || !lesson) {
+    const unavailable =
+      result && ("exchange" in result || result.error === "forbidden");
+    return (
+      <div className={room.layout}>
+        <Link href="/demo?view=sessions" className={room.textLink}>
+          {t("demoSessionBackList")}
+        </Link>
+        <section
+          className={workspace.lead}
+          aria-labelledby="demo-session-room-title"
+        >
+          <h1 id="demo-session-room-title">{t("demoSessionRoomTitle")}</h1>
+          {result === null ? (
+            <p role="status">{t("demoSessionRoomLoading")}</p>
+          ) : (
+            <p role="alert">
+              {t(
+                unavailable
+                  ? "demoSessionRoomUnavailable"
+                  : "demoSessionConnection",
+              )}
+            </p>
           )}
-          {exchange && (
-            <Link
-              className={styles.link}
-              href={`/demo?${new URLSearchParams({ view: "messages", exchange: exchange.id })}`}
-            >
-              {t("demoMessageTitle")}
-            </Link>
-          )}
-        </div>
-        <p className={styles.mode}>{t("demoSessionSimulation")}</p>
-        <h1 id="demo-session-room-title">
-          {lesson?.skill ?? t("demoSessionRoomTitle")}
-        </h1>
-        <p>{t("demoSessionRoomIntro")}</p>
-      </section>
-
-      {result === null && (
-        <div className={workspace.panel} role="status">
-          {t("demoSessionRoomLoading")}
-        </div>
-      )}
-
-      {result && "error" in result && (
-        <section className={workspace.panel}>
-          <p role="alert">
-            {t(
-              result.error === "forbidden"
-                ? "demoSessionRoomUnavailable"
-                : "demoSessionConnection",
-            )}
-          </p>
-          {result.error === "unavailable" && (
+          {result !== null && !unavailable && (
             <button
               type="button"
               className={workspace.secondary}
@@ -235,209 +223,99 @@ function SessionRoom({
             </button>
           )}
         </section>
-      )}
+      </div>
+    );
+  }
 
-      {exchange && !lesson && (
-        <section className={workspace.panel}>
-          <p role="alert">{t("demoSessionRoomUnavailable")}</p>
-        </section>
-      )}
-
-      {exchange && lesson?.status === "confirmed" && (
-        <div className={styles.actions}>
-          <Link
-            className={workspace.secondary}
-            href={`/demo?view=feedback&exchange=${exchange.id}&lesson=${lesson.id}`}
+  return (
+    <DemoRoomWorkspace
+      exchange={exchange}
+      lesson={lesson}
+      liveAi={liveAi}
+      onRefresh={refresh}
+      primary={
+        lessonAction ? (
+          <button
+            className={workspace.primary}
+            type="button"
+            disabled={sending}
+            onClick={() => void send({ action: lessonAction, lessonId })}
           >
-            {t("demoRoomFeedback")}
-          </Link>
-          <Link
-            className={workspace.secondary}
-            href="/demo?view=wallet#demo-wallet-activity"
-          >
-            {t("demoLearningWallet")}
-          </Link>
+            {t(actionLabels[lessonAction])}
+          </button>
+        ) : undefined
+      }
+      feedback={
+        <div className={room.feedback}>
+          {exchange.status === "disputed" && (
+            <p role="status">{t("demoSessionGuaranteeHeld")}</p>
+          )}
+          {canReport &&
+            lesson.role === "learn" &&
+            lesson.status === "scheduled" && (
+              <p>{t("demoSessionWaitingTeacher")}</p>
+            )}
+          {canReport &&
+            lesson.role === "teach" &&
+            lesson.status === "awaiting" && (
+              <p>{t("demoSessionWaitingLearner")}</p>
+            )}
+          {sending && <p role="status">{t("demoSessionSaving")}</p>}
+          {notice && (
+            <p
+              role="status"
+              data-confirmed={notice === "confirmed" ? "" : undefined}
+            >
+              {t(
+                notice === "delivered"
+                  ? "demoSessionDeliverySaved"
+                  : notice === "confirmed"
+                    ? "demoSessionConfirmationSaved"
+                    : "demoSessionReportSaved",
+              )}
+            </p>
+          )}
+          {error && (
+            <p role="alert">
+              {t(
+                error === "changed"
+                  ? "demoSessionActionChanged"
+                  : "demoSessionActionError",
+              )}
+            </p>
+          )}
         </div>
-      )}
-
-      {exchange && lesson && (
-        <>
-          <section
-            className={workspace.panel}
-            aria-labelledby="demo-session-details"
-          >
-            <div className={styles.row}>
-              <h2 id="demo-session-details">{t("demoSessionDetails")}</h2>
-              <span
-                className={styles.status}
-                data-tone={
-                  disputed
-                    ? "warning"
-                    : lesson.status === "confirmed"
-                      ? "success"
-                      : "neutral"
-                }
+      }
+      report={
+        canReport && (
+          <details className={room.report}>
+            <summary>{t("demoSessionReport")}</summary>
+            <form onSubmit={report}>
+              <p>{t("demoSessionReportEffect")}</p>
+              <label htmlFor="demo-session-report-reason">
+                {t("demoSessionReportReason")}
+                <textarea
+                  id="demo-session-report-reason"
+                  value={reason}
+                  rows={4}
+                  maxLength={280}
+                  onChange={(event) => setReason(event.currentTarget.value)}
+                  disabled={sending}
+                  required
+                  minLength={5}
+                />
+              </label>
+              <button
+                className={workspace.secondary}
+                type="submit"
+                disabled={sending || reason.trim().length < 5}
               >
-                {t(demoSessionStatusKey(exchange, lesson))}
-              </span>
-            </div>
-            <dl className={styles.facts}>
-              <div>
-                <dt>{t("demoSessionYourRole")}</dt>
-                <dd>
-                  {t(
-                    lesson.role === "teach"
-                      ? "demoSessionYouTeach"
-                      : "demoSessionYouLearn",
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>{t("demoSessionPartner")}</dt>
-                <dd>{exchange.partner}</dd>
-              </div>
-              <div>
-                <dt>{t("demoSessionStartsAt")}</dt>
-                <dd>
-                  <time dateTime={lesson.startsAt}>
-                    {formatKazakhstanTime(new Date(lesson.startsAt), language)}
-                  </time>
-                </dd>
-              </div>
-            </dl>
-
-            <div className={styles.lessonGoal}>
-              <h3>{t("demoLearningOutcome")}</h3>
-              <p>{exchange.goal}</p>
-            </div>
-            <p className={styles.meta}>{t("demoSessionDuration")}</p>
-
-            {disputed && (
-              <p role="status" className={styles.hold}>
-                {t("demoSessionGuaranteeHeld")}
-              </p>
-            )}
-
-            {canReport &&
-              lesson.role === "learn" &&
-              lesson.status === "scheduled" && (
-                <p className={styles.meta}>{t("demoSessionWaitingTeacher")}</p>
-              )}
-            {canReport &&
-              lesson.role === "teach" &&
-              lesson.status === "awaiting" && (
-                <p className={styles.meta}>{t("demoSessionWaitingLearner")}</p>
-              )}
-
-            <div className={styles.actions}>
-              {lessonAction && (
-                <button
-                  className={`${workspace.primary} ${styles.action}`}
-                  type="button"
-                  disabled={sending}
-                  onClick={() => void send({ action: lessonAction, lessonId })}
-                >
-                  {t(actionLabels[lessonAction])}
-                </button>
-              )}
-              {canReport && !lessonAction && (
-                <button
-                  className={workspace.secondary}
-                  type="button"
-                  disabled={sending}
-                  onClick={refresh}
-                >
-                  {t("demoSessionRefresh")}
-                </button>
-              )}
-            </div>
-
-            {sending && <p role="status">{t("demoSessionSaving")}</p>}
-            {notice && (
-              <p role="status">
-                {t(
-                  notice === "delivered"
-                    ? "demoSessionDeliverySaved"
-                    : notice === "confirmed"
-                      ? "demoSessionConfirmationSaved"
-                      : "demoSessionReportSaved",
-                )}
-              </p>
-            )}
-            {error && (
-              <>
-                <p role="alert" className={styles.error}>
-                  {t(
-                    error === "changed"
-                      ? "demoSessionActionChanged"
-                      : "demoSessionActionError",
-                  )}
-                </p>
-                <button
-                  className={workspace.secondary}
-                  type="button"
-                  onClick={refresh}
-                >
-                  {t("demoSessionRefresh")}
-                </button>
-              </>
-            )}
-          </section>
-
-          {lesson.role === "learn" && lesson.status === "confirmed" && (
-            <DemoLearning
-              key="next"
-              configured={liveAi}
-              context={{ kind: "next", exchange: exchangeId, lesson: lessonId }}
-            />
-          )}
-          {(lesson.status === "confirmed" ||
-            (canReport &&
-              ["scheduled", "started", "awaiting"].includes(
-                lesson.status,
-              ))) && (
-            <DemoLearning
-              key="plan"
-              configured={liveAi}
-              readOnly={lesson.status === "confirmed"}
-              context={{
-                kind: "plan",
-                exchange: exchangeId,
-                lesson: lessonId,
-              }}
-            />
-          )}
-
-          {canReport && (
-            <details className={`${workspace.panel} ${styles.report}`}>
-              <summary>{t("demoSessionReport")}</summary>
-              <form className={styles.flow} onSubmit={report}>
-                <p>{t("demoSessionReportEffect")}</p>
-                <label
-                  className={styles.field}
-                  htmlFor="demo-session-report-reason"
-                >
-                  {t("demoSessionReportReason")}
-                  <textarea
-                    id="demo-session-report-reason"
-                    value={reason}
-                    onChange={(event) => setReason(event.currentTarget.value)}
-                    disabled={sending}
-                    required
-                  />
-                </label>
-                <button
-                  className={workspace.secondary}
-                  type="submit"
-                  disabled={sending || reason.trim().length === 0}
-                >
-                  {t("demoSessionSendReport")}
-                </button>
-              </form>
-            </details>
-          )}
-        </>
-      )}
-    </div>
+                {t("demoSessionSendReport")}
+              </button>
+            </form>
+          </details>
+        )
+      }
+    />
   );
 }

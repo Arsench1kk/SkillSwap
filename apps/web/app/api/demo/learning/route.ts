@@ -165,7 +165,14 @@ export async function POST(request: Request) {
           : `Suggest independent practice after a confirmed peer lesson. Tie three concrete steps and an observable outcome to the learner's voluntary reflection if present, without assuming results. Example JSON ${format}.`,
       data: {
         skill: lesson.skill,
-        goal,
+        goal:
+          goal ??
+          (kind === "plan" &&
+          exchange.isInitiator &&
+          lesson.role === "learn" &&
+          isSafeLearningText(exchange.goal)
+            ? exchange.goal
+            : undefined),
         role: lesson.role,
         learnerLevel: currentLevel,
         teacherLevel: lesson.role === "teach" ? ownLevel : undefined,

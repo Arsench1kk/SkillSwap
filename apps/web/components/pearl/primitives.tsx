@@ -111,12 +111,14 @@ export function PearlDisclosure({
   trigger,
   className,
   active,
+  deferContent = false,
 }: {
   label: string;
   trigger: ReactNode;
   children: ReactNode;
   className?: string;
   active?: boolean;
+  deferContent?: boolean;
 }) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -163,7 +165,7 @@ export function PearlDisclosure({
             button.current?.focus();
         }}
       >
-        {children}
+        {(!deferContent || expanded) && children}
       </div>
     </div>
   );

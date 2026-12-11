@@ -9,6 +9,8 @@ export const demoNoticeKinds = [
   "wallet",
   "dispute",
   "resolved",
+  "reminder",
+  "achievement",
 ] as const;
 export type DemoNoticeKind = (typeof demoNoticeKinds)[number];
 

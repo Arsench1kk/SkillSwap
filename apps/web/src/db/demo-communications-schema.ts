@@ -18,6 +18,7 @@ import {
   type MessagePrivacy,
   type SharedMaterial,
 } from "../contracts/demo-communications";
+import type { NoticeSettings } from "@/src/contracts/demo-notice-settings";
 import { authUsers } from "./auth-schema";
 import { demoAgreements } from "./demo-exchange-schema";
 
@@ -90,6 +91,11 @@ export const demoConversationReports = pgTable(
   (table) => [primaryKey({ columns: [table.ownerId, table.threadId] })],
 );
 
+export const demoNoticePreferences = pgTable("demo_notice_preferences", {
+  ownerId: user("owner_id").primaryKey(),
+  settings: jsonb().$type<NoticeSettings>().notNull(),
+});
+
 export const demoNoticeKind = pgEnum("demo_notice_kind", demoNoticeKinds);
 export const demoNotifications = pgTable(
   "demo_notifications",
@@ -106,12 +112,17 @@ export const demoNotifications = pgTable(
       onDelete: "cascade",
     }),
     messageId: uuid("message_id"),
+    eventKey: text("event_key"),
+    reference: text(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
   },
-  (table) => [index("demo_notices_owner").on(table.ownerId, table.createdAt)],
+  (table) => [
+    index("demo_notices_owner").on(table.ownerId, table.createdAt),
+    unique("demo_notices_event").on(table.ownerId, table.eventKey),
+  ],
 );
 
 export const demoMessages = pgTable(

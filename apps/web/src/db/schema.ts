@@ -45,6 +45,7 @@ export {
 
 export {
   demoNoticeKind,
+  demoNoticePreferences,
   demoNotifications,
   demoMessages,
   demoConversations,

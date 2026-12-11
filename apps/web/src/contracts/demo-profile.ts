@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { medalIds, type MedalAward } from "./demo-achievements";
 import { locales } from "../i18n/config";
 import { mentorCities } from "./mentor-profile";
 
@@ -72,6 +73,10 @@ const window = z
   })
   .refine(({ start, end }) => start < end);
 
+const profileImage = z
+  .string()
+  .max(210_000)
+  .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/);
 export const demoProfileInput = z
   .strictObject({
     displayName: z.string().trim().min(1).max(80),
@@ -101,6 +106,12 @@ export const demoProfileInput = z
       ),
     visible: z.boolean(),
     banner: z.enum(demoDisciplines).optional(),
+    bannerTheme: z.enum(["pearl", "trust"]).optional(),
+    avatarImage: profileImage.optional(),
+    bannerImage: profileImage.optional(),
+    showcase: z.array(z.enum(medalIds)).max(6).optional(),
+    portfolioHidden: z.boolean().optional(),
+    achievementsHidden: z.boolean().optional(),
     portfolio: z.array(portfolioItem).max(3).optional(),
   })
   .refine(
@@ -134,6 +145,9 @@ export type DemoProfileInput = z.infer<typeof demoProfileInput>;
 export type DemoProfile = DemoProfileInput & { id: string; synthetic: boolean };
 export type DemoPublicProfile = Omit<DemoProfile, "visible"> & {
   saved: boolean;
+  avatarUrl?: string;
+  bannerUrl?: string;
+  medals?: MedalAward[];
   canSave: boolean;
   bookable: boolean;
   verifiedSkills?: string[];

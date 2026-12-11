@@ -1,5 +1,25 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import {
+  Bell,
+  CircleHelp,
+  Eye,
+  Globe,
+  LayoutPanelLeft,
+  LogOut,
+  MessageCircle,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
+import { PreferenceFields } from "./demo-preferences";
+import settingsStyles from "./demo-activity.module.css";
+import Image from "next/image";
+import { Pencil } from "lucide-react";
+import { studioCopy } from "./profile-studio-copy";
+import studio from "./demo-profile-studio.module.css";
+import { DisciplineBanner, classifyDemoDiscipline } from "./demo-art";
+import { DemoNoticePreferences } from "./demo-notifications";
 import { DemoMessageSettings } from "./demo-message-settings";
 import Link from "next/link";
 import {
@@ -13,9 +33,8 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { SkillCoinMark } from "@/components/pearl/primitives";
 import type { DemoMatchCandidate } from "@/src/contracts/demo-match";
 import type { DemoProfile } from "@/src/contracts/demo-profile";
-import { useTranslations } from "@/src/i18n/provider";
+import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import { DemoHomeActivity } from "./demo-home-activity";
-import { DemoAvatar } from "./demo-person";
 import { days } from "./demo-profile-labels";
 import { DemoTrustForm } from "./demo-trust";
 import { ArtPortrait, SkillChip } from "./demo-art";
@@ -23,7 +42,10 @@ import home from "./demo-home.module.css";
 import styles from "./demo-workspace.module.css";
 
 type HomeData = {
-  recommendations: (DemoMatchCandidate & { synthetic: boolean })[];
+  recommendations: (DemoMatchCandidate & {
+    synthetic: boolean;
+    avatarUrl?: string;
+  })[];
   reputation: { count: number; trust: number; usefulness: number } | null;
   verified: string[];
 };
@@ -93,6 +115,7 @@ export function DemoRecommendations() {
                   <ArtPortrait
                     name={candidate.name}
                     synthetic={candidate.synthetic}
+                    image={candidate.avatarUrl}
                     size="md"
                   />
                   <div>
@@ -166,16 +189,42 @@ export function DemoRewardShortcut() {
 }
 
 export function DemoOwnProfile({ profile }: { profile: DemoProfile }) {
-  const t = useTranslations();
+  const { language, translate: t } = useLanguage();
+  const copy = studioCopy[language];
   const { result, retry } = useHomeData();
   const data = result !== "error" ? result : null;
   return (
     <>
       <header className={`${styles.lead} ${styles.accountHero}`}>
+        <div className={studio.cover}>
+          {profile.bannerImage || profile.bannerTheme ? (
+            <Image
+              src={
+                profile.bannerImage ??
+                (profile.bannerTheme === "trust"
+                  ? "/pearl/satin-pearl.webp"
+                  : "/pearl/koi-pond.webp")
+              }
+              alt=""
+              fill
+              sizes="100vw"
+              unoptimized
+            />
+          ) : (
+            <DisciplineBanner
+              category={
+                profile.banner ??
+                classifyDemoDiscipline(profile.teachSkills[0]?.name ?? "")
+              }
+            />
+          )}
+        </div>
         <div className={styles.partner}>
-          <DemoAvatar
+          <ArtPortrait
             name={profile.displayName}
             synthetic={profile.synthetic}
+            image={profile.avatarImage}
+            size="lg"
           />
           <div>
             <h1>{profile.displayName}</h1>
@@ -194,12 +243,28 @@ export function DemoOwnProfile({ profile }: { profile: DemoProfile }) {
         )}
         {profile.bio && <p>{profile.bio}</p>}
         <Link href="/demo?view=profile" className={styles.primary}>
-          {t("demoProfileEdit")}
+          <Pencil size={18} aria-hidden /> {t("demoProfileEdit")}
         </Link>
+        {profile.visible ? (
+          <Link
+            href={`/demo?view=explore&profile=${profile.id}`}
+            className={styles.secondary}
+          >
+            {copy.view}
+          </Link>
+        ) : (
+          <p>{copy.profileUnavailable}</p>
+        )}
       </header>
       <div className={styles.homeGrid}>
         <section className={styles.panel}>
           <h2>{t("demoLandingTeaches")}</h2>
+          <Link
+            href="/demo?view=profile&section=skills"
+            className={styles.secondary}
+          >
+            {t("demoProfileSkills")}
+          </Link>
           <ul className={styles.skillList}>
             {profile.teachSkills.map(({ name, level }) => (
               <li key={name}>
@@ -238,8 +303,29 @@ export function DemoOwnProfile({ profile }: { profile: DemoProfile }) {
             ))}
           </ul>
           <p className={styles.subtle}>{t("demoMatchLocalTime")}</p>
+          <Link
+            href="/demo?view=profile&section=availability"
+            className={styles.secondary}
+          >
+            {t("demoProfileAvailability")}
+          </Link>
         </section>
       </div>
+      {Boolean(profile.portfolio?.length) && (
+        <section className={styles.panel}>
+          <h2>{studioCopy[language].publicPreview}</h2>
+          <ul>
+            {profile.portfolio?.map((item) => (
+              <li key={item.url}>
+                <Link href={item.url} rel="noreferrer" target="_blank">
+                  {item.title}
+                </Link>
+                <p>{item.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className={styles.panel}>
         <h2>{t("demoProfileReputation")}</h2>
         {result === null && <p role="status">{t("loading")}</p>}
@@ -283,66 +369,158 @@ export function DemoSettings({
   admin: boolean;
   onSignOut: () => void;
 }) {
-  const t = useTranslations();
+  const { language, translate: t } = useLanguage();
+  const copy = studioCopy[language];
+  const current = useSearchParams().get("section");
+  const sections = [
+    [
+      copy.personal,
+      [
+        {
+          key: "profile",
+          label: t("prototypeNavProfile"),
+          icon: UserRound,
+          href: "/demo?view=me",
+        },
+        { key: "appearance", label: copy.appearance, icon: LayoutPanelLeft },
+        { key: "language", label: t("languageLabel"), icon: Globe },
+        {
+          key: "availability",
+          label: t("demoProfileAvailability"),
+          icon: CalendarDays,
+          href: "/demo?view=profile&section=availability",
+        },
+      ],
+    ],
+    [
+      copy.preferences,
+      [
+        { key: "notifications", label: t("demoInboxTitle"), icon: Bell },
+        { key: "companion", label: copy.ai, icon: Sparkles },
+        { key: "messages", label: t("demoMessageTitle"), icon: MessageCircle },
+        { key: "privacy", label: t("demoSettingsPrivacy"), icon: Eye },
+      ],
+    ],
+    [
+      copy.account,
+      [
+        { key: "security", label: copy.security, icon: LockKeyhole },
+        {
+          key: "help",
+          label: t("prototypeHelpTitle"),
+          icon: CircleHelp,
+          href: "/#questions",
+        },
+      ],
+    ],
+  ] as const;
   return (
-    <>
-      <header className={styles.lead}>
+    <section
+      className={settingsStyles.settings}
+      data-settings-selected={Boolean(current)}
+    >
+      <header>
         <h1>{t("demoSettings")}</h1>
+        {name && <p>{name}</p>}
       </header>
-      <div className={styles.homeGrid}>
-        <section className={styles.panel}>
-          <h2>{t("demoSettingsAccount")}</h2>
-          {name && <p>{name}</p>}
-          <h3>{t("languageLabel")}</h3>
-          <LanguageSwitcher />
+      <div className={settingsStyles.settingsBody}>
+        <nav aria-label={t("demoSettings")}>
+          {sections.map(([title, items]) => (
+            <section key={title}>
+              <h2>{title}</h2>
+              <ul>
+                {items.map((item) => (
+                  <li key={item.key}>
+                    <Link
+                      aria-current={current === item.key ? "page" : undefined}
+                      href={
+                        "href" in item
+                          ? item.href
+                          : `/demo?view=settings&section=${item.key}`
+                      }
+                    >
+                      <item.icon size={19} aria-hidden /> {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
           <button
             className={styles.secondary}
             disabled={pending}
             onClick={onSignOut}
             type="button"
           >
-            {t(pending ? "authSubmitting" : "prototypeSignOut")}
+            <LogOut size={18} aria-hidden /> {t("prototypeSignOut")}
           </button>
-        </section>
-        <section className={styles.panel}>
-          <h2>
-            <LockKeyhole size={20} aria-hidden="true" />{" "}
-            {t("demoSettingsPrivacy")}
-          </h2>
-          {profile && (
-            <p>
-              {t(
-                profile.visible ? "demoSettingsVisible" : "demoSettingsHidden",
-              )}
-            </p>
+        </nav>
+        <div className={settingsStyles.settingContent}>
+          {current && (
+            <Link
+              className={settingsStyles.settingsBack}
+              href="/demo?view=settings"
+            >
+              ‹ {t("demoSettings")}
+            </Link>
           )}
-          <Link href="/demo?view=profile" className={styles.secondary}>
-            {t(
-              profile
-                ? "demoSettingsSetVisibility"
-                : "demoWorkspaceStartProfile",
-            )}
-          </Link>
-          <Link href="/privacy" className={styles.textAction}>
-            {t("prototypePrivacy")}
-          </Link>
-        </section>
+          {current === "appearance" && (
+            <PreferenceFields section="appearance" />
+          )}
+          {current === "companion" && <PreferenceFields section="companion" />}
+          {current === "notifications" && <DemoNoticePreferences />}
+          {current === "messages" && <DemoMessageSettings />}
+          {current === "language" && (
+            <section className={settingsStyles.preferences}>
+              <h2>{t("languageLabel")}</h2>
+              <LanguageSwitcher />
+            </section>
+          )}
+          {current === "security" && (
+            <section className={settingsStyles.preferences}>
+              <h2>{copy.security}</h2>
+              <p>{name}</p>
+              <Link
+                className={styles.secondary}
+                href="/forgot-password?entry=demo"
+              >
+                {t("authForgotTitle")}
+              </Link>
+            </section>
+          )}
+          {current === "privacy" && (
+            <section className={settingsStyles.preferences}>
+              <h2>{t("demoSettingsPrivacy")}</h2>
+              {profile && (
+                <p>
+                  {t(
+                    profile.visible
+                      ? "demoSettingsVisible"
+                      : "demoSettingsHidden",
+                  )}
+                </p>
+              )}
+              <Link href="/demo?view=profile" className={styles.secondary}>
+                {t(
+                  profile
+                    ? "demoSettingsSetVisibility"
+                    : "demoWorkspaceStartProfile",
+                )}
+              </Link>{" "}
+              <Link href="/privacy" className={styles.textAction}>
+                {t("prototypePrivacy")}
+              </Link>
+            </section>
+          )}
+          {!current && (profile?.synthetic || admin) && (
+            <section className={settingsStyles.preferences}>
+              <Link href="/demo?view=lab" className={styles.secondary}>
+                Demo Lab
+              </Link>
+            </section>
+          )}
+        </div>
       </div>
-      <DemoMessageSettings />
-      <section className={styles.panel}>
-        <h2>{t("demoLaunchTitle")}</h2>
-        <Link href="/demo?view=launch" className={styles.secondary}>
-          {t("demoLaunchAccounts")}
-        </Link>
-        {admin && (
-          <Link href="/demo?view=trust" className={styles.secondary}>
-            {t("demoTrustTitle")}
-          </Link>
-        )}
-        <Link href="/prototype" className={styles.textAction}>
-          {t("demoSettingsLegacy")}
-        </Link>
-      </section>
-    </>
+    </section>
   );
 }

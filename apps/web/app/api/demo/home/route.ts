@@ -63,6 +63,7 @@ export async function GET(request: Request) {
       .slice(0, 3)
       .map((candidate) => ({
         ...candidate,
+        avatarUrl: catalog.find(({ id }) => id === candidate.id)?.avatarUrl,
         synthetic:
           catalog.find(({ id }) => id === candidate.id)?.synthetic ?? false,
       }));

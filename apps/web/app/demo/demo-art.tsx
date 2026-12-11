@@ -45,11 +45,13 @@ export function DisciplineIcon({
 export function ArtPortrait({
   name,
   synthetic,
+  image,
   size = "md",
   className,
 }: {
   name: string;
   synthetic?: boolean;
+  image?: string;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
@@ -60,7 +62,8 @@ export function ArtPortrait({
     >
       <Avatar
         name={name}
-        portrait={synthetic ? demoPortrait(name) : undefined}
+        image={image}
+        portrait={synthetic && !image ? demoPortrait(name) : undefined}
       />
     </span>
   );

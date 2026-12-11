@@ -1,5 +1,10 @@
 "use client";
 
+import Image from "next/image";
+import { DemoMedal } from "./demo-medal";
+import { medalsCopy } from "./demo-rewards";
+import { medalIds } from "@/src/contracts/demo-achievements";
+import { studioCopy } from "./profile-studio-copy";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -232,13 +237,30 @@ export function CatalogPerson({
   return (
     <article className={styles.card}>
       <div className={styles.cardBanner}>
-        <DisciplineBanner category={profile.banner ?? discipline} />
+        {profile.bannerUrl || profile.bannerTheme ? (
+          <Image
+            src={
+              profile.bannerUrl ??
+              (profile.bannerTheme === "trust"
+                ? "/pearl/satin-pearl.webp"
+                : "/pearl/koi-pond.webp")
+            }
+            alt=""
+            fill
+            sizes="100vw"
+            style={{ objectFit: "cover" }}
+            unoptimized
+          />
+        ) : (
+          <DisciplineBanner category={profile.banner ?? discipline} />
+        )}
         {bookmark && <div className={styles.bookmarkSlot}>{bookmark}</div>}
       </div>
       <div className={styles.cardBody}>
         <div className={styles.cardIdentity}>
           <ArtPortrait
             name={profile.displayName}
+            image={profile.avatarUrl}
             synthetic={profile.synthetic}
             size="lg"
             className={styles.cardAvatar}
@@ -254,6 +276,21 @@ export function CatalogPerson({
         <RehearsalLabel profile={profile} />
         {profile.bio && <p className={styles.cardBio}>{profile.bio}</p>}
         <div>
+          {Boolean(profile.medals?.length) && (
+            <section className={styles.profileSection}>
+              <h2>{studioCopy[language].showcase}</h2>
+              <ul className={styles.achievements}>
+                {profile.medals?.map(({ id }) => (
+                  <li key={id}>
+                    <DemoMedal id={id} size={56} />
+                    <span>
+                      {medalsCopy[language].names[medalIds.indexOf(id)]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {hasMutualFit(profile) && (
             <p className={styles.fitLabel}>
               <ArrowLeftRight size={17} aria-hidden="true" />
@@ -548,11 +585,28 @@ export function CatalogPublicProfile({
     <article className={styles.profile}>
       <header className={styles.profileHero}>
         <div className={styles.profileBanner}>
-          <DisciplineBanner category={profile.banner ?? discipline} />
+          {profile.bannerUrl || profile.bannerTheme ? (
+            <Image
+              src={
+                profile.bannerUrl ??
+                (profile.bannerTheme === "trust"
+                  ? "/pearl/satin-pearl.webp"
+                  : "/pearl/koi-pond.webp")
+              }
+              alt=""
+              fill
+              sizes="100vw"
+              style={{ objectFit: "cover" }}
+              unoptimized
+            />
+          ) : (
+            <DisciplineBanner category={profile.banner ?? discipline} />
+          )}
         </div>
         <div className={styles.profileIdentity}>
           <ArtPortrait
             name={profile.displayName}
+            image={profile.avatarUrl}
             synthetic={profile.synthetic}
             size="lg"
             className={styles.profileAvatar}

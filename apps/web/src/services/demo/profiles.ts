@@ -1,3 +1,4 @@
+import { earnedMedals } from "./achievements";
 import { and, asc, eq, inArray, isNotNull, or, desc, sql } from "drizzle-orm";
 import {
   profileSkillKey,
@@ -306,6 +307,12 @@ export async function listDemoProfiles(
           .limit(1)
       : [],
   ]);
+  const earned =
+    owner &&
+    filtered[0]?.details.showcase?.length &&
+    !filtered[0].details.achievementsHidden
+      ? await earnedMedals(owner)
+      : [];
   return filtered.map(
     ({
       details: profile,
@@ -315,36 +322,57 @@ export async function listDemoProfiles(
       canSave,
       bookable,
       scores,
-    }) => ({
-      ...profile,
-      id,
-      synthetic,
-      saved: isSaved,
-      canSave,
-      bookable,
-      compatibility:
-        actor && actor.id !== id
-          ? {
-              learn: sharedSkills(profile.teachSkills, actor.learnSkills),
-              teach: sharedSkills(actor.teachSkills, profile.learnSkills),
-            }
+    }) => {
+      const {
+        avatarImage,
+        bannerImage,
+        portfolioHidden,
+        achievementsHidden,
+        showcase,
+        ...publicFields
+      } = profile;
+      return {
+        ...publicFields,
+        portfolio: portfolioHidden ? undefined : profile.portfolio,
+        avatarUrl: avatarImage
+          ? `/api/demo/profile-media/${id}?kind=avatar`
           : undefined,
-      messageExchangeId: threads[0]?.id,
-      completedExchanges: progress?.count,
-      achievements: progress && {
-        completedSwap: progress.completedSwap,
-        taughtSession: progress.taughtSession,
-        firstLearningSession: progress.firstLearningSession,
-      },
-      verifiedSkills: verification
-        .filter(
-          (proof) =>
-            proof.id === id &&
-            profile.teachSkills.some(({ name }) => name === proof.skill),
-        )
-        .map(({ skill }) => skill),
-      reputation: scores?.count ? scores : null,
-    }),
+        bannerUrl: bannerImage
+          ? `/api/demo/profile-media/${id}?kind=banner`
+          : undefined,
+        medals: earned.filter(({ id }) => showcase?.includes(id)),
+        id,
+        synthetic,
+        saved: isSaved,
+        canSave,
+        bookable,
+        compatibility:
+          actor && actor.id !== id
+            ? {
+                learn: sharedSkills(profile.teachSkills, actor.learnSkills),
+                teach: sharedSkills(actor.teachSkills, profile.learnSkills),
+              }
+            : undefined,
+        messageExchangeId: threads[0]?.id,
+        completedExchanges: progress?.count,
+        achievements:
+          !achievementsHidden && progress
+            ? {
+                completedSwap: progress.completedSwap,
+                taughtSession: progress.taughtSession,
+                firstLearningSession: progress.firstLearningSession,
+              }
+            : undefined,
+        verifiedSkills: verification
+          .filter(
+            (proof) =>
+              proof.id === id &&
+              profile.teachSkills.some(({ name }) => name === proof.skill),
+          )
+          .map(({ skill }) => skill),
+        reputation: scores?.count ? scores : null,
+      };
+    },
   );
 }
 

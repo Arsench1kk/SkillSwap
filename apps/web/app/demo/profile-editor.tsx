@@ -1,5 +1,15 @@
 "use client";
 
+import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import { ArtPortrait } from "./demo-art";
+import { DemoMedal } from "./demo-medal";
+import { medalsCopy } from "./demo-rewards";
+import { medalIds, type MedalAward } from "@/src/contracts/demo-achievements";
+import { ProfileCrop } from "./profile-crop";
+import { studioCopy } from "./profile-studio-copy";
+import { UnsavedGuard } from "./use-unsaved-guard";
+import studio from "./demo-profile-studio.module.css";
 import { ArrowRight, Check, Coins } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -65,6 +75,12 @@ function initialDraft(profile: DemoProfile | null): Draft {
     availability: withRowKeys(profile?.availability ?? [emptyWindow], "window"),
     visible: profile?.visible ?? false,
     banner: profile?.banner,
+    bannerTheme: profile?.bannerTheme,
+    avatarImage: profile?.avatarImage,
+    bannerImage: profile?.bannerImage,
+    showcase: profile?.showcase,
+    portfolioHidden: profile?.portfolioHidden,
+    achievementsHidden: profile?.achievementsHidden,
     portfolio: withRowKeys(profile?.portfolio ?? [], "project"),
   };
 }
@@ -81,6 +97,23 @@ export function DemoProfileEditor({
   const { language, translate: t } = useLanguage();
   const copy = demoPolishCopy[language];
   const profileCopy = discoveryCopy[language];
+  const studioLabels = studioCopy[language];
+  const parameters = useSearchParams();
+  const [earned, setEarned] = useState<MedalAward[]>([]);
+  useEffect(() => {
+    if (!initialProfile) return;
+    const controller = new AbortController();
+    void fetch("/api/demo/rewards", { signal: controller.signal })
+      .then(async (response) => {
+        if (response.ok) {
+          const result = await response.json();
+          if (!controller.signal.aborted) setEarned(result.medals);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [initialProfile]);
+
   const welcome = !initialProfile
     ? wallet?.history.find(
         ({ kind, availableDelta }) => kind === "welcome" && availableDelta > 0,
@@ -93,8 +126,23 @@ export function DemoProfileEditor({
       .filter(Boolean)
       .map((name) => [profileSkillKey(name), name]),
   );
-  const [step, setStep] = useState(0);
+  const open = parameters.get("section");
+  const [step, setStep] = useState(
+    initialProfile
+      ? open === "skills"
+        ? 1
+        : open === "availability"
+          ? 2
+          : 0
+      : 0,
+  );
   const [status, setStatus] = useState<SaveStatus>("idle");
+  const dirty = Boolean(
+    initialProfile &&
+    status !== "saved" &&
+    JSON.stringify(draft) !== JSON.stringify(initialDraft(initialProfile)),
+  );
+
   const [stepError, setStepError] = useState<
     | "demoProfileNameRequired"
     | "demoProfileLanguagesRequired"
@@ -198,7 +246,7 @@ export function DemoProfileEditor({
       setStepError("demoProfileSkillDuplicate");
       return;
     }
-    if (step < steps.length - 1) {
+    if (!initialProfile && step < steps.length - 1) {
       moveStep(step + 1);
       return;
     }
@@ -280,405 +328,610 @@ export function DemoProfileEditor({
           </aside>
         )}
       </header>
-      <ol className={polish.steps} aria-label={t("demoProfileStep")}>
-        {steps.map((label, index) => (
-          <li
-            key={label}
-            aria-current={step === index ? "step" : undefined}
-            className={polish.step}
-            data-completed={index < step}
-          >
-            <span className={polish.stepMarker} aria-hidden="true">
-              {index < step ? <Check size={14} /> : index + 1}
+      {initialProfile ? (
+        <nav className={studio.profileTabs} aria-label={studioLabels.title}>
+          {steps.map((label, index) => (
+            <button
+              type="button"
+              key={label}
+              onClick={() => moveStep(index)}
+              aria-current={step === index ? "step" : undefined}
+            >
+              {t(label)}
+            </button>
+          ))}
+        </nav>
+      ) : (
+        <ol className={polish.steps} aria-label={t("demoProfileStep")}>
+          {steps.map((label, index) => (
+            <li
+              key={label}
+              aria-current={step === index ? "step" : undefined}
+              className={polish.step}
+              data-completed={index < step}
+            >
+              <span className={polish.stepMarker} aria-hidden="true">
+                {index < step ? <Check size={14} /> : index + 1}
+              </span>
+              {t(label)}
+            </li>
+          ))}
+        </ol>
+      )}
+      <UnsavedGuard dirty={dirty} warning={studioLabels.unsaved} />
+      <div className={initialProfile ? studio.studioFields : undefined}>
+        <form
+          className={workspace.panel}
+          onSubmit={(event) => void submit(event)}
+          aria-busy={status === "saving"}
+        >
+          <h2 className={styles.stepTitle} ref={heading} tabIndex={-1}>
+            <span className={styles.stepCount}>
+              {t("demoProfileStep")} {step + 1}/{steps.length}
             </span>
-            {t(label)}
-          </li>
-        ))}
-      </ol>
-      <form
-        className={workspace.panel}
-        onSubmit={(event) => void submit(event)}
-        aria-busy={status === "saving"}
-      >
-        <h2 className={styles.stepTitle} ref={heading} tabIndex={-1}>
-          <span className={styles.stepCount}>
-            {t("demoProfileStep")} {step + 1}/{steps.length}
-          </span>
-          {t(steps[step])}
-        </h2>
+            {t(steps[step])}
+          </h2>
 
-        <fieldset className={styles.fields} disabled={status === "saving"}>
-          {step === 0 && (
-            <>
-              <div className={styles.fieldGrid}>
-                <label className={styles.field}>
-                  {t("prototypeDisplayName")}
-                  <input
-                    required
-                    value={draft.displayName}
-                    maxLength={80}
-                    onChange={(event) =>
-                      update("displayName", event.target.value)
-                    }
-                  />
-                </label>
-                <label className={styles.field}>
-                  {t("mentorProfileCity")}
-                  <select
-                    value={draft.city}
-                    onChange={(event) =>
-                      update("city", event.target.value as Draft["city"])
-                    }
-                  >
-                    {cities.map(([value, label]) => (
-                      <option value={value} key={value}>
-                        {t(label)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <label className={styles.field}>
-                {t("demoProfileUniversity")}
-                <input
-                  value={draft.university}
-                  maxLength={120}
-                  onChange={(event) => update("university", event.target.value)}
-                />
-              </label>
-              <label className={styles.field}>
-                {t("demoProfileBio")}
-                <textarea
-                  value={draft.bio}
-                  rows={3}
-                  maxLength={320}
-                  onChange={(event) => update("bio", event.target.value)}
-                />
-              </label>
-              <fieldset className={styles.optionGroup}>
-                <legend>{t("demoProfileLanguages")}</legend>
-                <div className={styles.options}>
-                  {languages.map(([value, label]) => (
-                    <label className={styles.checkbox} key={value}>
-                      <input
-                        type="checkbox"
-                        checked={draft.languages.includes(value)}
-                        onChange={(event) =>
-                          update(
-                            "languages",
-                            event.target.checked
-                              ? [...draft.languages, value]
-                              : draft.languages.filter(
-                                  (language) => language !== value,
-                                ),
-                          )
-                        }
-                      />
-                      {t(label)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <details className={art.appearance} ref={appearance}>
-                <summary>{profileCopy.appearance}</summary>
-                <div className={art.appearanceFields}>
+          <fieldset className={styles.fields} disabled={status === "saving"}>
+            {step === 0 && (
+              <>
+                <div className={styles.fieldGrid}>
                   <label className={styles.field}>
-                    {profileCopy.banner}
-                    <select
-                      value={draft.banner ?? ""}
+                    {t("prototypeDisplayName")}
+                    <input
+                      required
+                      value={draft.displayName}
+                      maxLength={80}
                       onChange={(event) =>
-                        update(
-                          "banner",
-                          demoDisciplines.find(
-                            (category) => category === event.target.value,
-                          ),
-                        )
-                      }
-                    >
-                      <option value="">{profileCopy.bannerAuto}</option>
-                      {demoDisciplines.map((category) => (
-                        <option key={category} value={category}>
-                          {disciplineNames[language][category]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className={art.bannerPreview}>
-                    <DisciplineBanner
-                      category={
-                        draft.banner ??
-                        classifyDemoDiscipline(draft.teachSkills[0]?.name ?? "")
+                        update("displayName", event.target.value)
                       }
                     />
-                  </div>
-                  {draft.portfolio.map((project, index) => (
-                    <fieldset
-                      className={art.projectEditor}
-                      key={project.rowKey}
-                    >
-                      <legend>
-                        {profileCopy.project} {index + 1}
-                      </legend>
-                      <label className={styles.field}>
-                        {profileCopy.title}
-                        <input
-                          value={project.title}
-                          maxLength={80}
-                          onChange={(event) =>
-                            updateProject(project.rowKey, {
-                              title: event.target.value,
-                            })
-                          }
-                        />
-                      </label>
-                      <label className={styles.field}>
-                        {profileCopy.description}
-                        <textarea
-                          rows={2}
-                          value={project.description ?? ""}
-                          maxLength={200}
-                          onChange={(event) =>
-                            updateProject(project.rowKey, {
-                              description: event.target.value,
-                            })
-                          }
-                        />
-                      </label>
-                      <label className={styles.field}>
-                        {profileCopy.relatedSkill}
-                        <select
-                          value={
-                            project.skill &&
-                            projectSkills.has(profileSkillKey(project.skill))
-                              ? profileSkillKey(project.skill)
-                              : ""
-                          }
-                          onChange={(event) =>
-                            updateProject(project.rowKey, {
-                              skill: projectSkills.get(event.target.value),
-                            })
-                          }
-                        >
-                          <option value="">{profileCopy.noRelatedSkill}</option>
-                          {[...projectSkills].map(([key, skill]) => (
-                            <option key={key} value={key}>
-                              {skill}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className={styles.field}>
-                        {profileCopy.url}
-                        <input
-                          type="url"
-                          value={project.url}
-                          maxLength={240}
-                          spellCheck={false}
-                          onChange={(event) =>
-                            updateProject(project.rowKey, {
-                              url: event.target.value,
-                            })
-                          }
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className={workspace.secondary}
-                        onClick={() =>
-                          update(
-                            "portfolio",
-                            draft.portfolio.filter(
-                              (row) => row.rowKey !== project.rowKey,
-                            ),
-                          )
-                        }
-                      >
-                        {t("demoProfileRemove")} {index + 1}
-                      </button>
-                    </fieldset>
-                  ))}
-                  {draft.portfolio.length < 3 && (
-                    <button
-                      type="button"
-                      className={workspace.secondary}
-                      onClick={() =>
-                        update("portfolio", [
-                          ...draft.portfolio,
-                          { title: "", url: "", rowKey: addRowKey() },
-                        ])
-                      }
-                    >
-                      {profileCopy.addProject}
-                    </button>
-                  )}
-                </div>
-              </details>
-            </>
-          )}
-
-          {step === 1 && (
-            <>
-              <SkillRows
-                kind="teach"
-                rows={draft.teachSkills}
-                onChange={(rows) => update("teachSkills", rows)}
-                addRowKey={addRowKey}
-              />
-              <SkillRows
-                kind="learn"
-                rows={draft.learnSkills}
-                onChange={(rows) => update("learnSkills", rows)}
-                addRowKey={addRowKey}
-              />
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <p className={styles.hint}>{t("demoProfileTimeZone")}</p>
-              {draft.availability.map((window, index) => (
-                <div className={styles.windowRow} key={window.rowKey}>
+                  </label>
                   <label className={styles.field}>
-                    {t("demoProfileDay")} {index + 1}
+                    {t("mentorProfileCity")}
                     <select
-                      value={window.day}
+                      value={draft.city}
                       onChange={(event) =>
-                        update(
-                          "availability",
-                          draft.availability.map((row) =>
-                            row.rowKey === window.rowKey
-                              ? {
-                                  ...row,
-                                  day: event.target.value as Window["day"],
-                                }
-                              : row,
-                          ),
-                        )
+                        update("city", event.target.value as Draft["city"])
                       }
                     >
-                      {days.map(([value, label]) => (
+                      {cities.map(([value, label]) => (
                         <option value={value} key={value}>
                           {t(label)}
                         </option>
                       ))}
                     </select>
                   </label>
-                  {(["start", "end"] as const).map((field) => (
-                    <label className={styles.field} key={field}>
-                      {t(
-                        field === "start"
-                          ? "demoProfileStart"
-                          : "demoProfileEnd",
-                      )}{" "}
-                      {index + 1}
-                      <input
-                        required
-                        type="time"
-                        value={window[field]}
+                </div>
+                <label className={styles.field}>
+                  {t("demoProfileUniversity")}
+                  <input
+                    value={draft.university}
+                    maxLength={120}
+                    onChange={(event) =>
+                      update("university", event.target.value)
+                    }
+                  />
+                </label>
+                <label className={styles.field}>
+                  {t("demoProfileBio")}
+                  <textarea
+                    value={draft.bio}
+                    rows={3}
+                    maxLength={320}
+                    onChange={(event) => update("bio", event.target.value)}
+                  />
+                </label>
+                <fieldset className={styles.optionGroup}>
+                  <legend>{t("demoProfileLanguages")}</legend>
+                  <div className={styles.options}>
+                    {languages.map(([value, label]) => (
+                      <label className={styles.checkbox} key={value}>
+                        <input
+                          type="checkbox"
+                          checked={draft.languages.includes(value)}
+                          onChange={(event) =>
+                            update(
+                              "languages",
+                              event.target.checked
+                                ? [...draft.languages, value]
+                                : draft.languages.filter(
+                                    (language) => language !== value,
+                                  ),
+                            )
+                          }
+                        />
+                        {t(label)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                {initialProfile && (
+                  <>
+                    <ProfileCrop
+                      kind="avatar"
+                      current={draft.avatarImage}
+                      onChange={(image) => update("avatarImage", image)}
+                    />
+                    <ProfileCrop
+                      kind="banner"
+                      current={draft.bannerImage}
+                      onChange={(image) => update("bannerImage", image)}
+                    />
+                    <fieldset>
+                      <legend>{studioLabels.showcase}</legend>
+                      <ul className={studio.showcase}>
+                        {earned.map(({ id }) => (
+                          <li key={id}>
+                            <label>
+                              <DemoMedal id={id} size={48} />
+                              <span>
+                                {
+                                  medalsCopy[language].names[
+                                    medalIds.indexOf(id)
+                                  ]
+                                }
+                              </span>
+                              <input
+                                type="checkbox"
+                                checked={draft.showcase?.includes(id) ?? false}
+                                onChange={(event) =>
+                                  update(
+                                    "showcase",
+                                    event.currentTarget.checked
+                                      ? [...(draft.showcase ?? []), id]
+                                      : draft.showcase?.filter(
+                                          (current) => current !== id,
+                                        ),
+                                  )
+                                }
+                              />
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={draft.portfolioHidden ?? false}
+                          onChange={(event) =>
+                            update(
+                              "portfolioHidden",
+                              event.currentTarget.checked,
+                            )
+                          }
+                        />{" "}
+                        {studioLabels.hidePortfolio}
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={draft.achievementsHidden ?? false}
+                          onChange={(event) =>
+                            update(
+                              "achievementsHidden",
+                              event.currentTarget.checked,
+                            )
+                          }
+                        />{" "}
+                        {studioLabels.hideMedals}
+                      </label>
+                    </fieldset>
+                  </>
+                )}
+                <details className={art.appearance} ref={appearance}>
+                  <summary>{profileCopy.appearance}</summary>
+                  <div className={art.appearanceFields}>
+                    <label className={styles.field}>
+                      {profileCopy.banner}
+                      <select
+                        value={draft.bannerTheme ?? draft.banner ?? ""}
+                        onChange={(event) => {
+                          const value = event.currentTarget.value;
+                          update(
+                            "bannerTheme",
+                            value === "pearl" || value === "trust"
+                              ? value
+                              : undefined,
+                          );
+                          update(
+                            "banner",
+                            demoDisciplines.find(
+                              (category) => category === value,
+                            ),
+                          );
+                          if (value) update("bannerImage", undefined);
+                        }}
+                      >
+                        <option value="">{profileCopy.bannerAuto}</option>
+                        {initialProfile && (
+                          <>
+                            <option value="pearl">Pearl Flow</option>
+                            <option value="trust">Circle of Trust</option>
+                          </>
+                        )}
+                        {demoDisciplines.map((category) => (
+                          <option key={category} value={category}>
+                            {disciplineNames[language][category]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className={art.bannerPreview}>
+                      <DisciplineBanner
+                        category={
+                          draft.banner ??
+                          classifyDemoDiscipline(
+                            draft.teachSkills[0]?.name ?? "",
+                          )
+                        }
+                      />
+                    </div>
+                    {draft.portfolio.map((project, index) => (
+                      <fieldset
+                        className={art.projectEditor}
+                        key={project.rowKey}
+                      >
+                        <legend>
+                          {profileCopy.project} {index + 1}
+                        </legend>
+                        <label className={styles.field}>
+                          {profileCopy.title}
+                          <input
+                            value={project.title}
+                            maxLength={80}
+                            onChange={(event) =>
+                              updateProject(project.rowKey, {
+                                title: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className={styles.field}>
+                          {profileCopy.description}
+                          <textarea
+                            rows={2}
+                            value={project.description ?? ""}
+                            maxLength={200}
+                            onChange={(event) =>
+                              updateProject(project.rowKey, {
+                                description: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className={styles.field}>
+                          {profileCopy.relatedSkill}
+                          <select
+                            value={
+                              project.skill &&
+                              projectSkills.has(profileSkillKey(project.skill))
+                                ? profileSkillKey(project.skill)
+                                : ""
+                            }
+                            onChange={(event) =>
+                              updateProject(project.rowKey, {
+                                skill: projectSkills.get(event.target.value),
+                              })
+                            }
+                          >
+                            <option value="">
+                              {profileCopy.noRelatedSkill}
+                            </option>
+                            {[...projectSkills].map(([key, skill]) => (
+                              <option key={key} value={key}>
+                                {skill}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className={styles.field}>
+                          {profileCopy.url}
+                          <input
+                            type="url"
+                            value={project.url}
+                            maxLength={240}
+                            spellCheck={false}
+                            onChange={(event) =>
+                              updateProject(project.rowKey, {
+                                url: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className={workspace.secondary}
+                          onClick={() =>
+                            update(
+                              "portfolio",
+                              draft.portfolio.filter(
+                                (row) => row.rowKey !== project.rowKey,
+                              ),
+                            )
+                          }
+                        >
+                          {t("demoProfileRemove")} {index + 1}
+                        </button>
+                        <div className={styles.actions}>
+                          {[
+                            ["↑", -1],
+                            ["↓", 1],
+                          ].map(([glyph, offset]) => (
+                            <button
+                              type="button"
+                              key={glyph}
+                              className={workspace.secondary}
+                              aria-label={`${profileCopy.project} ${index + 1} ${glyph}`}
+                              disabled={
+                                index + Number(offset) < 0 ||
+                                index + Number(offset) >= draft.portfolio.length
+                              }
+                              onClick={() => {
+                                const destination = index + Number(offset),
+                                  projects = [...draft.portfolio];
+                                [projects[index], projects[destination]] = [
+                                  projects[destination],
+                                  projects[index],
+                                ];
+                                update("portfolio", projects);
+                              }}
+                            >
+                              {glyph}
+                            </button>
+                          ))}
+                        </div>
+                      </fieldset>
+                    ))}
+                    {draft.portfolio.length < 3 && (
+                      <button
+                        type="button"
+                        className={workspace.secondary}
+                        onClick={() =>
+                          update("portfolio", [
+                            ...draft.portfolio,
+                            { title: "", url: "", rowKey: addRowKey() },
+                          ])
+                        }
+                      >
+                        {profileCopy.addProject}
+                      </button>
+                    )}
+                  </div>
+                </details>
+              </>
+            )}
+
+            {step === 1 && (
+              <>
+                <SkillRows
+                  kind="teach"
+                  rows={draft.teachSkills}
+                  onChange={(rows) => update("teachSkills", rows)}
+                  addRowKey={addRowKey}
+                />
+                <SkillRows
+                  kind="learn"
+                  rows={draft.learnSkills}
+                  onChange={(rows) => update("learnSkills", rows)}
+                  addRowKey={addRowKey}
+                />
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <p className={styles.hint}>{t("demoProfileTimeZone")}</p>
+                {initialProfile && (
+                  <ul className={studio.week}>
+                    {days.map(([day, label]) => (
+                      <li key={day}>
+                        <strong>{t(label)}</strong>
+                        {draft.availability
+                          .filter(
+                            (entry) =>
+                              entry.day === day && entry.start && entry.end,
+                          )
+                          .map((entry) => (
+                            <span key={entry.rowKey}>
+                              {entry.start}–{entry.end}
+                            </span>
+                          ))}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {draft.availability.map((window, index) => (
+                  <div className={styles.windowRow} key={window.rowKey}>
+                    <label className={styles.field}>
+                      {t("demoProfileDay")} {index + 1}
+                      <select
+                        value={window.day}
                         onChange={(event) =>
                           update(
                             "availability",
                             draft.availability.map((row) =>
                               row.rowKey === window.rowKey
-                                ? { ...row, [field]: event.target.value }
+                                ? {
+                                    ...row,
+                                    day: event.target.value as Window["day"],
+                                  }
                                 : row,
                             ),
                           )
                         }
-                      />
+                      >
+                        {days.map(([value, label]) => (
+                          <option value={value} key={value}>
+                            {t(label)}
+                          </option>
+                        ))}
+                      </select>
                     </label>
-                  ))}
-                  {draft.availability.length > 1 && (
-                    <button
-                      type="button"
-                      className={workspace.secondary}
-                      onClick={() =>
-                        update(
-                          "availability",
-                          draft.availability.filter(
-                            (row) => row.rowKey !== window.rowKey,
-                          ),
-                        )
-                      }
-                    >
-                      {t("demoProfileRemove")} {index + 1}
-                    </button>
-                  )}
-                </div>
-              ))}
-              {draft.availability.length < 3 && (
+                    {(["start", "end"] as const).map((field) => (
+                      <label className={styles.field} key={field}>
+                        {t(
+                          field === "start"
+                            ? "demoProfileStart"
+                            : "demoProfileEnd",
+                        )}{" "}
+                        {index + 1}
+                        <input
+                          required
+                          type="time"
+                          value={window[field]}
+                          onChange={(event) =>
+                            update(
+                              "availability",
+                              draft.availability.map((row) =>
+                                row.rowKey === window.rowKey
+                                  ? { ...row, [field]: event.target.value }
+                                  : row,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                    ))}
+                    {draft.availability.length > 1 && (
+                      <button
+                        type="button"
+                        className={workspace.secondary}
+                        onClick={() =>
+                          update(
+                            "availability",
+                            draft.availability.filter(
+                              (row) => row.rowKey !== window.rowKey,
+                            ),
+                          )
+                        }
+                      >
+                        {t("demoProfileRemove")} {index + 1}
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {draft.availability.length < 3 && (
+                  <button
+                    type="button"
+                    className={workspace.secondary}
+                    onClick={() =>
+                      update("availability", [
+                        ...draft.availability,
+                        { ...emptyWindow, rowKey: addRowKey() },
+                      ])
+                    }
+                  >
+                    {t("demoProfileAddWindow")}
+                  </button>
+                )}
+                <label className={styles.checkbox}>
+                  <input
+                    type="checkbox"
+                    checked={draft.visible}
+                    onChange={(event) =>
+                      update("visible", event.target.checked)
+                    }
+                    aria-describedby="demo-profile-visibility-hint"
+                  />
+                  {t("prototypePublicProfile")}
+                </label>
+                <p id="demo-profile-visibility-hint" className={styles.hint}>
+                  {t("demoProfileVisibilityHint")}
+                </p>
+              </>
+            )}
+
+            {stepError && (
+              <p className={styles.error} role="alert">
+                {stepError === "portfolio"
+                  ? profileCopy.projectError
+                  : t(stepError)}
+              </p>
+            )}
+            {status === "invalid" && (
+              <p className={styles.error} role="alert">
+                {t("demoProfileInvalid")}
+              </p>
+            )}
+            {status === "error" && (
+              <p className={styles.error} role="alert">
+                {t("mentorProfileSaveFailed")}
+              </p>
+            )}
+            {status === "saved" && <p role="status">{t("demoProfileSaved")}</p>}
+            <div className={styles.actions}>
+              {initialProfile && (
+                <Link className={workspace.secondary} href="/demo?view=me">
+                  {studioLabels.cancel}
+                </Link>
+              )}
+              {!initialProfile && step > 0 && (
                 <button
                   type="button"
                   className={workspace.secondary}
-                  onClick={() =>
-                    update("availability", [
-                      ...draft.availability,
-                      { ...emptyWindow, rowKey: addRowKey() },
-                    ])
-                  }
+                  onClick={() => moveStep(step - 1)}
                 >
-                  {t("demoProfileAddWindow")}
+                  {t("demoProfileBack")}
                 </button>
               )}
-              <label className={styles.checkbox}>
-                <input
-                  type="checkbox"
-                  checked={draft.visible}
-                  onChange={(event) => update("visible", event.target.checked)}
-                  aria-describedby="demo-profile-visibility-hint"
-                />
-                {t("prototypePublicProfile")}
-              </label>
-              <p id="demo-profile-visibility-hint" className={styles.hint}>
-                {t("demoProfileVisibilityHint")}
-              </p>
-            </>
-          )}
-
-          {stepError && (
-            <p className={styles.error} role="alert">
-              {stepError === "portfolio"
-                ? profileCopy.projectError
-                : t(stepError)}
-            </p>
-          )}
-          {status === "invalid" && (
-            <p className={styles.error} role="alert">
-              {t("demoProfileInvalid")}
-            </p>
-          )}
-          {status === "error" && (
-            <p className={styles.error} role="alert">
-              {t("mentorProfileSaveFailed")}
-            </p>
-          )}
-          {status === "saved" && <p role="status">{t("demoProfileSaved")}</p>}
-          <div className={styles.actions}>
-            {step > 0 && (
               <button
-                type="button"
-                className={workspace.secondary}
-                onClick={() => moveStep(step - 1)}
+                type="submit"
+                className={workspace.primary}
+                disabled={status === "saving"}
               >
-                {t("demoProfileBack")}
+                {t(
+                  status === "saving"
+                    ? "demoProfileSaving"
+                    : !initialProfile && step < steps.length - 1
+                      ? "demoProfileContinue"
+                      : "demoProfileSave",
+                )}
               </button>
-            )}
-            <button
-              type="submit"
-              className={workspace.primary}
-              disabled={status === "saving"}
-            >
-              {t(
-                status === "saving"
-                  ? "demoProfileSaving"
-                  : step < steps.length - 1
-                    ? "demoProfileContinue"
-                    : "demoProfileSave",
+            </div>
+          </fieldset>
+        </form>
+        {initialProfile && (
+          <aside className={studio.preview} aria-label={studioLabels.preview}>
+            <div className={studio.cover}>
+              {draft.bannerImage || draft.bannerTheme ? (
+                <Image
+                  src={
+                    draft.bannerImage ??
+                    (draft.bannerTheme === "trust"
+                      ? "/pearl/satin-pearl.webp"
+                      : "/pearl/koi-pond.webp")
+                  }
+                  alt=""
+                  fill
+                  sizes="(min-width:960px) 360px,100vw"
+                  unoptimized
+                />
+              ) : (
+                <DisciplineBanner
+                  category={
+                    draft.banner ??
+                    classifyDemoDiscipline(draft.teachSkills[0]?.name ?? "")
+                  }
+                />
               )}
-            </button>
-          </div>
-        </fieldset>
-      </form>
+            </div>
+            <header>
+              <ArtPortrait
+                name={draft.displayName || initialProfile.displayName}
+                size="lg"
+                synthetic={initialProfile.synthetic}
+                image={draft.avatarImage}
+              />
+              <div>
+                <p>{studioLabels.preview}</p>
+                <h2>{draft.displayName}</h2>
+              </div>
+            </header>
+            {draft.bio && <p>{draft.bio}</p>}
+          </aside>
+        )}
+      </div>
     </section>
   );
 }

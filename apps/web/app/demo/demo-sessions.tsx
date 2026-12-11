@@ -199,6 +199,7 @@ function AppointmentRow({
         <ArtPortrait
           name={exchange.partner}
           synthetic={exchange.partnerSynthetic}
+          image={exchange.partnerAvatar}
           size="sm"
         />
         <span className={styles.lessonCopy}>
@@ -736,6 +737,7 @@ export function DemoSessions({ initialScope }: { initialScope: Scope }) {
                   <ArtPortrait
                     name={exchange.partner}
                     synthetic={exchange.partnerSynthetic}
+                    image={exchange.partnerAvatar}
                   />
                   <div>
                     <strong>{exchange.partner}</strong>

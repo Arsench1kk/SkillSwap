@@ -76,6 +76,7 @@ type ThreadRow = {
   partner: string;
   publicId?: string | null;
   synthetic?: boolean;
+  avatar?: string;
   state?: "open" | "pending" | "declined";
   direction?: "incoming" | "outgoing" | null;
   exchangeId?: string | null;
@@ -409,6 +410,7 @@ export function DemoMessages({ exchangeId }: { exchangeId?: string }) {
                 <ArtPortrait
                   name={row.partner}
                   synthetic={row.synthetic}
+                  image={row.avatar}
                   size="sm"
                 />
                 <span className={styles.threadText}>
@@ -964,6 +966,7 @@ function Conversation({
             <ArtPortrait
               name={thread.partner}
               synthetic={thread.synthetic}
+              image={thread.avatar}
               size="sm"
             />
           </Link>
@@ -971,6 +974,7 @@ function Conversation({
           <ArtPortrait
             name={thread.partner}
             synthetic={thread.synthetic}
+            image={thread.avatar}
             size="sm"
           />
         )}

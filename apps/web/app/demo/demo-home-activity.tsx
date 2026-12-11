@@ -162,6 +162,7 @@ export function DemoHomeActivity({
                 exchange: {
                   ...exchange,
                   partnerSynthetic: summary.partnerSynthetic,
+                  partnerAvatar: summary.partnerAvatar,
                 },
               };
             }
@@ -423,6 +424,7 @@ function HomeStage({
           <ArtPortrait
             name={exchange.partner}
             synthetic={exchange.partnerSynthetic}
+            image={exchange.partnerAvatar}
             size="lg"
           />
           <strong>{exchange.partner}</strong>
@@ -597,6 +599,7 @@ function ActiveExchange({
           <ArtPortrait
             name={exchange.partner}
             synthetic={exchange.partnerSynthetic}
+            image={exchange.partnerAvatar}
             size="lg"
           />
           <strong>{exchange.partner}</strong>
@@ -693,6 +696,7 @@ function CompletedExchange({
           <ArtPortrait
             name={exchange.partner}
             synthetic={exchange.partnerSynthetic}
+            image={exchange.partnerAvatar}
             size="sm"
           />
           <span>{exchange.partner}</span>

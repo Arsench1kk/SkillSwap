@@ -204,7 +204,12 @@ export async function listExchanges(owner: string) {
   );
   const syntheticProfiles = partners.length
     ? await db
-        .select({ accountId: demoProfiles.accountId })
+        .select({
+          accountId: demoProfiles.accountId,
+          id: demoProfiles.id,
+          synthetic: demoProfiles.synthetic,
+          avatar: sql<boolean>`${demoProfiles.details} ? 'avatarImage'`,
+        })
         .from(demoProfiles)
         .where(
           and(
@@ -214,7 +219,9 @@ export async function listExchanges(owner: string) {
         )
     : [];
   const syntheticAccounts = new Set(
-    syntheticProfiles.map(({ accountId }) => accountId),
+    syntheticProfiles
+      .filter(({ synthetic }) => synthetic)
+      .map(({ accountId }) => accountId),
   );
 
   return rows.map((row, index) => ({
@@ -270,18 +277,30 @@ async function detail(row: Agreement, owner: string): Promise<DemoExchange> {
             )
         : Promise.resolve([]),
       db
-        .select({ accountId: demoProfiles.accountId })
+        .select({
+          accountId: demoProfiles.accountId,
+          id: demoProfiles.id,
+          synthetic: demoProfiles.synthetic,
+          avatar: sql<boolean>`${demoProfiles.details} ? 'avatarImage'`,
+        })
         .from(demoProfiles)
         .where(
-          and(
-            inArray(demoProfiles.accountId, [row.initiatorId, row.partnerId]),
-            eq(demoProfiles.synthetic, true),
-          ),
+          inArray(demoProfiles.accountId, [row.initiatorId, row.partnerId]),
         ),
     ]);
   const syntheticAccounts = new Set(
-    syntheticProfiles.map(({ accountId }) => accountId),
+    syntheticProfiles
+      .filter(({ synthetic }) => synthetic)
+      .map(({ accountId }) => accountId),
   );
+  const portrait = (id: string) => {
+    const profile = syntheticProfiles.find(
+      ({ accountId, avatar }) => avatar && accountId === id,
+    );
+    return profile
+      ? `/api/demo/profile-media/${profile.id}?kind=avatar`
+      : undefined;
+  };
   const financialResult = entries.length
     ? {
         returned: entries
@@ -304,6 +323,10 @@ async function detail(row: Agreement, owner: string): Promise<DemoExchange> {
   return {
     ...exchange,
     selfSynthetic: syntheticAccounts.has(owner),
+    selfAvatar: portrait(owner),
+    partnerAvatar: portrait(
+      exchange.isInitiator ? row.partnerId : row.initiatorId,
+    ),
     partnerSynthetic: syntheticAccounts.has(
       exchange.isInitiator ? row.partnerId : row.initiatorId,
     ),

@@ -123,8 +123,10 @@ export type DemoExchange = {
   revision: number;
   partner: string;
   partnerSynthetic?: boolean;
+  partnerAvatar?: string;
   self?: string;
   selfSynthetic?: boolean;
+  selfAvatar?: string;
   isInitiator: boolean;
   needsDecision: boolean;
   cost: number;

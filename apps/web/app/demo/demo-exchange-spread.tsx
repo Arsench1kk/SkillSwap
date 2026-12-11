@@ -63,12 +63,14 @@ export function ExchangeSpread({ exchange }: { exchange: DemoExchange }) {
     {
       name: self,
       synthetic: exchange.selfSynthetic,
+      image: exchange.selfAvatar,
       skill: yours?.skill,
       held: exchange.held,
     },
     {
       name: exchange.partner,
       synthetic: exchange.partnerSynthetic,
+      image: exchange.partnerAvatar,
       skill: theirs?.skill,
       held: swap
         ? exchange.partnerHeld
@@ -124,6 +126,7 @@ export function ExchangeSpread({ exchange }: { exchange: DemoExchange }) {
             <ArtPortrait
               name={person.name}
               synthetic={person.synthetic}
+              image={person.image}
               size="lg"
             />
             <h2>{person.name}</h2>

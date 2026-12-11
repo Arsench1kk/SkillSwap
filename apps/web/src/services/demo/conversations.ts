@@ -207,6 +207,9 @@ async function describeThread(
       "SkillSwap",
     publicId: person?.visible ? person.id : undefined,
     synthetic: person?.synthetic,
+    avatar: person?.details.avatarImage
+      ? `/api/demo/profile-media/${person.id}?kind=avatar`
+      : undefined,
     exchangeId: agreement?.id,
     state: thread.state,
     direction:
@@ -343,6 +346,9 @@ export async function listConversations(
             : policy.relationship?.partnerName) ??
           "SkillSwap",
         synthetic: profile?.synthetic,
+        avatar: profile?.details.avatarImage
+          ? `/api/demo/profile-media/${profile.id}?kind=avatar`
+          : undefined,
         exchangeId: policy.relationship?.id,
         messages: [],
         state: policy.state ?? "pending",

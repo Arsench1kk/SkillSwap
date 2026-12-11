@@ -226,12 +226,14 @@ export function DemoRoomWorkspace({
               <ArtPortrait
                 name={exchange.self}
                 synthetic={exchange.selfSynthetic}
+                image={exchange.selfAvatar}
                 size="sm"
               />
             )}
             <ArtPortrait
               name={exchange.partner}
               synthetic={exchange.partnerSynthetic}
+              image={exchange.partnerAvatar}
               size="sm"
             />
           </div>

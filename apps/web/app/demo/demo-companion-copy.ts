@@ -26,6 +26,12 @@ const en = {
   savedError: "Could not save this reply. Try again.",
   board: "Preview on SkillSwap Board",
   match: "Find a learning partner",
+  before: "Preparing for the lesson",
+  during: "Lesson in progress",
+  after: "Lesson review",
+  live: "Live AI · DeepSeek",
+  demo: "Demo Mode",
+  fallback: "Local fallback",
   starters: ["Help me prepare", "Suggest a practice task", "Make a flowchart"],
 } as const;
 type Copy = {
@@ -57,6 +63,12 @@ const ru: Copy = {
   savedError: "Не удалось сохранить ответ. Попробуйте ещё раз.",
   board: "Предпросмотр на доске SkillSwap",
   match: "Найти партнёра для учёбы",
+  before: "Подготовка к занятию",
+  during: "Идёт занятие",
+  after: "Разбор занятия",
+  live: "Live AI · DeepSeek",
+  demo: "Демо-режим",
+  fallback: "Локальный ответ при сбое",
   starters: [
     "Помоги подготовиться",
     "Предложи упражнение",
@@ -88,6 +100,12 @@ const kk: Copy = {
   savedError: "Жауап сақталмады. Қайталап көріңіз.",
   board: "SkillSwap тақтасынан алдын ала көру",
   match: "Оқу серігін табу",
+  before: "Сабаққа дайындық",
+  during: "Сабақ жүріп жатыр",
+  after: "Сабақты талдау",
+  live: "Live AI · DeepSeek",
+  demo: "Демо режимі",
+  fallback: "Жергілікті жауап",
   starters: ["Дайындалуға көмектес", "Жаттығу ұсын", "Блок-схема жаса"],
 };
 export const companionCopy: Record<Locale, Copy> = { en, ru, kk };

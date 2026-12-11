@@ -744,3 +744,11 @@
   border-radius: 50%;
   background: var(--accent);
 }
+
+.modeLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}

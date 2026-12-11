@@ -14,7 +14,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { DemoLearningResult } from "@/src/contracts/demo-ai";
 import { exchangeRules } from "@/src/contracts/demo-exchanges";
 import {
@@ -695,6 +695,7 @@ function StageEditor({
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(initial);
+  const labels = useId();
   const textFields = [
     { key: "title", label: copy.formTitle, max: 80, rows: 1, required: true },
     {
@@ -764,9 +765,10 @@ function StageEditor({
         </div>
         {textFields.map(({ key, label, rows, max, required }) => (
           <label className={fields.field} key={key}>
-            {label}
+            <span id={`${labels}-${key}`}>{label}</span>
             {rows === 1 ? (
               <input
+                aria-labelledby={`${labels}-${key}`}
                 value={draft[key]}
                 onChange={(event) =>
                   setDraft({ ...draft, [key]: event.currentTarget.value })
@@ -776,6 +778,7 @@ function StageEditor({
               />
             ) : (
               <textarea
+                aria-labelledby={`${labels}-${key}`}
                 value={draft[key]}
                 onChange={(event) =>
                   setDraft({ ...draft, [key]: event.currentTarget.value })

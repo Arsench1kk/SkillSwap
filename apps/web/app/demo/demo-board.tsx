@@ -535,7 +535,7 @@ export function DemoBoard({
     ]);
   }
 
-  function paint(object: BoardObject, id?: string) {
+  function paint(object: BoardObject, id?: string, index?: number) {
     const { x, y, width, height, points, kind, text, stroke, color } = object;
     const chosen = id === selected;
     const lines = text
@@ -555,7 +555,7 @@ export function DemoBoard({
       .slice(0, Math.max(1, Math.floor((height - 12) / 17)));
     return (
       <g
-        key={id ?? "draft"}
+        key={id ?? index ?? "draft"}
         transform={`translate(${x} ${y})`}
         data-board-id={id}
         data-board-kind={kind}
@@ -591,7 +591,11 @@ export function DemoBoard({
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeLinejoin="round"
-            markerEnd={kind === "arrow" ? `url(#arrow-${marker})` : undefined}
+            markerEnd={
+              kind === "arrow"
+                ? `url(#arrow-${marker}${index === undefined ? "" : "-preview"})`
+                : undefined
+            }
           />
         )}
         {kind === "text" && (
@@ -646,11 +650,32 @@ export function DemoBoard({
         <section className={style.preview} aria-label={copy.preview}>
           <h3>{copy.preview}</h3>
           <strong>{proposal.title}</strong>
-          <ul>
+          <svg
+            className={style.previewDiagram}
+            viewBox={`0 0 510 ${Math.max(220, ...objectsForProposal(proposal).map(({ y, height }) => y + height + 16))}`}
+            aria-hidden="true"
+          >
+            <defs>
+              <marker
+                id={`arrow-${marker}-preview`}
+                refX="8"
+                refY="4"
+                markerWidth="8"
+                markerHeight="8"
+                orient="auto"
+              >
+                <path d="M0 0L8 4L0 8" fill="context-stroke" />
+              </marker>
+            </defs>
+            {objectsForProposal(proposal).map((object, index) =>
+              paint(object, undefined, index),
+            )}
+          </svg>
+          <ol className={style.sr}>
             {proposal.items.map((item, index) => (
               <li key={index}>{item}</li>
             ))}
-          </ul>
+          </ol>
           <div className={style.actions}>
             <button
               type="button"

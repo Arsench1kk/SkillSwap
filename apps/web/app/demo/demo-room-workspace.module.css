@@ -568,7 +568,45 @@
     gap: var(--space-1);
     line-height: 1.08;
     text-align: center;
-    overflow-wrap: anywhere;
+    font-size: clamp(12px, 3.1cqi, 13px);
+    padding-inline: 2px;
+    overflow-wrap: normal;
+  }
+
+  .layout[data-room-phase="live"] .hero {
+    gap: var(--space-2);
+  }
+
+  .layout[data-room-phase="live"] .intro {
+    gap: var(--space-2);
+  }
+
+  .layout[data-room-phase="live"] .participantSpread {
+    padding-block: var(--space-2);
+  }
+
+  .layout[data-room-phase="live"] .person {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: var(--space-1);
+    text-align: start;
+  }
+
+  .layout[data-room-phase="live"] .person > span:first-child {
+    grid-row: span 2;
+    width: var(--space-8);
+    height: var(--space-8);
+    padding: 0;
+  }
+
+  .layout[data-room-phase="live"] .person > strong {
+    align-self: end;
+    font-size: var(--type-meta-size);
+  }
+
+  .layout[data-room-phase="live"] .person > span:last-child {
+    align-self: start;
   }
 
   .roomBar .tools {

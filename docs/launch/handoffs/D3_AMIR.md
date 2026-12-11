@@ -49,8 +49,8 @@
 
 - Автор: D3 / Амир, изменение подготовлено Claude Code в пакете D3.
   Адресаты: D1, D6. Проверено 12.12.2026, Алматы.
-- Статус: открыт PR в `codex/product-demo` (ссылка в описании PR
-  [#72](https://github.com/Arsench1kk/SkillSwap/issues/72)). Ветка
+- Статус: Draft [PR #103](https://github.com/Arsench1kk/SkillSwap/pull/103)
+  в `codex/product-demo` для [#72](https://github.com/Arsench1kk/SkillSwap/issues/72). Ветка
   `codex/d3-redesign/s02-auth`, код на `65ea966f32af9fb8261db30f0e2a2927431c4921`.
 - База и зависимости: `codex/product-demo` @
   `2e9483c3c7ee1884fcb49d3eaddd486bdb0107c6` (D1-H050). Пересечение с

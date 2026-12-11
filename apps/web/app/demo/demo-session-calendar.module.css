@@ -678,3 +678,26 @@
     flex: 1 0 100%;
   }
 }
+
+.appointment[data-next] {
+  background: var(--accent-soft);
+}
+
+.nextLabel {
+  color: var(--accent-tint-ink);
+  font-size: var(--type-meta-size);
+  font-weight: var(--type-semibold);
+}
+
+.empty:has(> button, > a) {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.empty > p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+}

@@ -167,8 +167,10 @@ function LessonStatus({ session }: { session: CalendarSlot }) {
 function AppointmentRow({
   session,
   inspect,
+  next,
 }: {
   session: CalendarSlot;
+  next: boolean;
   inspect: (session: CalendarSlot, trigger: HTMLButtonElement) => void;
 }) {
   const { language, translate: t } = useLanguage();
@@ -178,7 +180,7 @@ function AppointmentRow({
   const roomLabel = t(past ? "demoSessionViewSession" : "demoSessionOpenRoom");
 
   return (
-    <li className={styles.appointment}>
+    <li className={styles.appointment} data-next={next || undefined}>
       <div className={styles.when}>
         <time dateTime={lesson.startsAt}>{session.time}</time>
         <span>
@@ -212,6 +214,11 @@ function AppointmentRow({
                 : "demoSessionYouLearn",
             )}
           </span>
+          {next && (
+            <small className={styles.nextLabel}>
+              {sessionCalendarCopy[language].nextLesson}
+            </small>
+          )}
         </span>
       </button>
       <LessonStatus session={session} />
@@ -380,7 +387,16 @@ export function DemoSessions({ initialScope }: { initialScope: Scope }) {
 
   const sessions = filterAppointments(result, scope);
   const byDay = groupByDay(sessions);
-  const today = toKazakhstanDateInput(new Date());
+  const now = new Date();
+  const nextLesson =
+    scope === "upcoming"
+      ? sessions.find(
+          ({ lesson }) =>
+            lesson.status === "scheduled" &&
+            Date.parse(lesson.startsAt) >= now.getTime(),
+        )
+      : undefined;
+  const today = toKazakhstanDateInput(now);
   const anchor =
     day ??
     (scope === "past"
@@ -631,6 +647,7 @@ export function DemoSessions({ initialScope }: { initialScope: Scope }) {
                       <AppointmentRow
                         key={session.lesson.id}
                         session={session}
+                        next={session.lesson.id === nextLesson?.lesson.id}
                         inspect={inspect}
                       />
                     ))}
@@ -638,16 +655,35 @@ export function DemoSessions({ initialScope }: { initialScope: Scope }) {
                 </section>
               ))}
             {(mode === "agenda" ? rows.length === 0 : !byDay.has(anchor)) && (
-              <p className={styles.empty} role="status">
-                <CalendarDays size={22} aria-hidden />
-                {mode === "day"
-                  ? copy.emptyDay
-                  : t(
-                      scope === "upcoming"
-                        ? "demoSessionEmptyUpcoming"
-                        : "demoSessionEmptyPast",
-                    )}
-              </p>
+              <div className={styles.empty}>
+                <p role="status">
+                  <CalendarDays size={22} aria-hidden />
+                  {mode === "day"
+                    ? copy.emptyDay
+                    : t(
+                        scope === "upcoming"
+                          ? "demoSessionEmptyUpcoming"
+                          : "demoSessionEmptyPast",
+                      )}
+                </p>
+                {scope === "upcoming" &&
+                  (nextLesson ? (
+                    <button
+                      className={workspace.secondary}
+                      type="button"
+                      onClick={() => viewDay(nextLesson.day)}
+                    >
+                      {copy.jumpNext}
+                    </button>
+                  ) : (
+                    <Link
+                      className={workspace.secondary}
+                      href="/demo?view=explore"
+                    >
+                      {t("demoWorkspaceExplore")}
+                    </Link>
+                  ))}
+              </div>
             )}
           </>
         )}

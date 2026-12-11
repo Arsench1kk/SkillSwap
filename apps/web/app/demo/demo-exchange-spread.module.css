@@ -349,3 +349,61 @@
     transition: none;
   }
 }
+
+.currents {
+  position: absolute;
+  inset: var(--space-4) 0 auto;
+  inline-size: 100%;
+  block-size: 66%;
+  color: var(--accent);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.currents path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 0.025 0.025;
+}
+
+.currents circle {
+  fill: currentColor;
+  opacity: 0.55;
+}
+
+.currents[data-stage="closing"] path:first-child,
+.currents[data-stage="closed"] path {
+  stroke-dasharray: 1 0;
+  animation: current-across 440ms var(--art-motion) both;
+}
+
+.currents[data-stage="closed"] {
+  opacity: 0.58;
+}
+
+.spread :is(.person, .trust) {
+  z-index: 1;
+}
+
+.outcome dd {
+  color: var(--accent-tint-ink);
+  font-size: var(--type-section-title-size);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes current-across {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .currents[data-stage] path {
+    animation: none;
+  }
+}

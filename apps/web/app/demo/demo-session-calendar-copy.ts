@@ -17,6 +17,8 @@ const en = {
   timezone: "Almaty time",
   subtitle:
     "See what you’ll learn together and get ready for your next lesson.",
+  nextLesson: "Next lesson",
+  jumpNext: "Show next lesson",
   emptyDay: "You have no lessons on this day.",
   emptyWeek: "There are no lessons this week.",
   emptyMonth: "There are no lessons this month.",
@@ -52,6 +54,8 @@ const ru: Labels = {
   timezone: "Время Алматы",
   subtitle:
     "Посмотрите, чем вы будете заниматься вместе, и подготовьтесь к ближайшему уроку.",
+  nextLesson: "Ближайшее занятие",
+  jumpNext: "Показать ближайшее занятие",
   emptyDay: "На этот день занятий нет.",
   emptyWeek: "На этой неделе занятий нет.",
   emptyMonth: "В этом месяце занятий нет.",
@@ -84,6 +88,8 @@ const kk: Labels = {
   nextMonth: "Келесі ай",
   timezone: "Алматы уақыты",
   subtitle: "Бірге не үйренетініңізді көріп, келесі сабаққа дайындалыңыз.",
+  nextLesson: "Келесі сабақ",
+  jumpNext: "Келесі сабақты көрсету",
   emptyDay: "Бұл күні сабақ жоқ.",
   emptyWeek: "Бұл аптада сабақ жоқ.",
   emptyMonth: "Бұл айда сабақ жоқ.",

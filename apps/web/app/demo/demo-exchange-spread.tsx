@@ -96,6 +96,25 @@ export function ExchangeSpread({ exchange }: { exchange: DemoExchange }) {
         </p>
       </header>
       <OpenPages className={art.spread}>
+        {swap && (
+          <svg
+            className={art.currents}
+            aria-hidden="true"
+            viewBox="0 0 700 140"
+            preserveAspectRatio="none"
+            data-stage={phase}
+          >
+            <path
+              d="M20 86C151 10 260 30 350 69S542 122 680 54"
+              pathLength="1"
+            />
+            <path
+              d="M680 86C549 10 440 30 350 69S158 122 20 54"
+              pathLength="1"
+            />
+            <circle cx="350" cy="69" r="4" />
+          </svg>
+        )}
         {people.map((person, index) => (
           <section
             className={art.person}
@@ -168,7 +187,12 @@ export function ExchangeSpread({ exchange }: { exchange: DemoExchange }) {
         </div>
       </OpenPages>
       <div className={art.milestoneRow}>
-        <ol className={art.milestones}>
+        <ol
+          className={art.milestones}
+          aria-label={t(
+            swap ? "demoExchangeTrustTitle" : "demoExchangeLessonCost",
+          )}
+        >
           {milestones.map(({ label, integrity }) => (
             <li key={label} data-complete={integrity}>
               {integrity ? (

@@ -181,15 +181,18 @@ export function DemoMatch({
     );
   }
 
-  function editGoal(selectedSkill?: string) {
-    if (selectedSkill) {
-      setSkill(selectedSkill);
-      setShowSkill(true);
-    }
+  function editGoal(
+    selectedSkill?: string,
+    focusSkill = Boolean(selectedSkill),
+  ) {
+    if (selectedSkill) setSkill(selectedSkill);
+    // The unknown-skill state asks for the skill field, so it must be shown
+    // even when the search started without a skill.
+    if (focusSkill) setShowSkill(true);
     setEditing(true);
     setStatus("idle");
     requestAnimationFrame(() =>
-      (selectedSkill ? skillInput : input).current?.focus(),
+      (focusSkill ? skillInput : input).current?.focus(),
     );
   }
 
@@ -412,6 +415,7 @@ export function DemoMatch({
             entry={initialSkill}
             language={language}
             onEdit={editGoal}
+            onEnterSkill={() => editGoal(undefined, true)}
           />
         )}
     </section>
@@ -424,6 +428,7 @@ function MatchResults({
   format,
   onFormat,
   onEdit,
+  onEnterSkill,
   viewer,
   entry,
   language,
@@ -433,6 +438,7 @@ function MatchResults({
   format: Format;
   onFormat: (format: Format) => void;
   onEdit: (skill: string) => void;
+  onEnterSkill: () => void;
   viewer?: Viewer;
   entry: string;
   language: Locale;
@@ -497,6 +503,15 @@ function MatchResults({
                   : "demoMatchEmpty",
             )}
           </p>
+          {!result.interpretedSkill && (
+            <button
+              type="button"
+              className={workspace.primary}
+              onClick={onEnterSkill}
+            >
+              {t("demoAiEditSkill")}
+            </button>
+          )}
           {format === "SWAP" &&
             result.candidates.some(({ kind }) => kind === "LESSON") && (
               <button

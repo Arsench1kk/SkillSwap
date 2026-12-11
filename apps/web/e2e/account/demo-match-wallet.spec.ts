@@ -225,6 +225,38 @@ test("offline semantic matching and the assistant work on mobile without a provi
   ).toBeLessThanOrEqual(360);
 });
 
+test("an unrecognized goal leads to the skill field without losing the goal", async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  await demoAccount(page.request, baseURL);
+  await expect(
+    await page.request.put("/api/demo/profile", { data: profile }),
+  ).toBeOK();
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.goto("/demo?view=match");
+  const goal = "I want to learn underwater basket weaving.";
+  await page
+    .getByRole("textbox", { name: "Learning goal", exact: true })
+    .fill(goal);
+  await page.getByRole("button", { name: "Find matches", exact: true }).click();
+  await expect(page.getByText(/We could not identify a skill/)).toBeVisible();
+  // The message points to the skill field, so the field must be reachable.
+  await page.getByRole("button", { name: "Edit skill", exact: true }).click();
+  const skill = page.getByLabel("Skill to look for (optional)");
+  await expect(skill).toBeFocused();
+  await expect(
+    page.getByRole("textbox", { name: "Learning goal", exact: true }),
+  ).toHaveValue(goal);
+  await skill.fill("Figma");
+  await page.getByRole("button", { name: "Find matches", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Aisha Demo" })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});
+
 test("wallet issuance and simulated orders are idempotent and failures preserve balance", async ({
   page,
   baseURL,

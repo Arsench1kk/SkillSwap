@@ -46,7 +46,8 @@ export async function POST(request: Request) {
       ![input.data.prompt, ...input.data.previous].every(isSafeLearningText)
     )
       return demoJson({ error: "invalid" }, 400);
-    const { context, locale, mode, prompt, previous } = input.data;
+    const { context, locale, mode, prompt, previous, previousReply } =
+      input.data;
     let phase: LessonPhase = "between";
     let skill: string | undefined;
     if (context) {
@@ -62,13 +63,35 @@ export async function POST(request: Request) {
       skill = isSafeLearningText(lesson.skill) ? lesson.skill : undefined;
     }
 
+    const [prior] = previousReply
+      ? await db
+          .select({ text: demoLibrarySaves.text })
+          .from(demoLibrarySaves)
+          .where(
+            and(
+              eq(demoLibrarySaves.id, previousReply),
+              eq(demoLibrarySaves.accountId, authUserId),
+            ),
+          )
+          .limit(1)
+      : [];
+    const priorAnswer = prior?.text.slice(0, 1000);
     const result = await demoAiJson({
       accountId: authUserId,
       locale,
       mode,
       instruction:
-        'Be a peer-learning companion. Answer the latest request, use earlier learner turns only to understand follow-ups. Choose kind checklist, practice, explanation, mindmap, flowchart, or cards. Return a short title, one actionable paragraph, and 2–5 short items. For board items, use a label or step per item. Example {"title":"Try one example","body":"Explain your choice after testing it","kind":"practice","items":["Try a new input","Compare results"]}.',
-      data: { prompt, previous, phase, skill },
+        'Be a peer-learning companion. Answer the latest request. Use earlier learner turns and the previous Companion answer only to understand follow-ups. For an explicit diagram or flowchart request, use flowchart with one short label for each step in order. Choose kind checklist, practice, explanation, mindmap, flowchart, or cards. Return exactly title, body, kind and items, without markdown or extra keys. Title: up to 85 characters. Body: one actionable paragraph up to 360 characters. Items: 2–5 separate labels up to 125 characters each. For board items, use a label or step per item. Example {"title":"Try one example","body":"Explain your choice after testing it","kind":"practice","items":["Try a new input","Compare results"]}.',
+      data: {
+        prompt,
+        previous,
+        phase,
+        skill,
+        priorAnswer:
+          priorAnswer && isSafeLearningText(priorAnswer)
+            ? priorAnswer
+            : undefined,
+      },
       schema: companionResponse,
     });
     const content =

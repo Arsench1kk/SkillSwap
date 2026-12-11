@@ -27,7 +27,14 @@ function completion(content: unknown, finish = "stop") {
 
 beforeEach(() => {
   vi.stubEnv("DEEPSEEK_API_KEY", "unit-key");
-  vi.stubEnv("SKILLSWAP_AI_MODE", "");
+  vi.stubEnv("SKILLSWAP_AI_MODE", "live");
+  vi.stubEnv("SKILLSWAP_PRODUCT_DEMO", "true");
+  vi.stubEnv("SKILLSWAP_HOSTED_COURSE", "false");
+  vi.stubEnv("SKILLSWAP_DATA_ORIGIN", "rehearsal");
+  vi.stubEnv(
+    "DATABASE_URL",
+    "postgres://fixture@127.0.0.1:55498/skillswap_demo_test_mock",
+  );
   vi.stubGlobal("fetch", mock.fetch);
   mock.fetch.mockReset();
   mock.limit.mockReset().mockResolvedValue(true);
@@ -79,6 +86,37 @@ describe("DeepSeek JSON Output for the course demo", () => {
     });
   });
 
+  it("reports a contract rejection without logging the returned content", async () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      mock.fetch.mockResolvedValueOnce(
+        completion(
+          JSON.stringify({
+            focus: "Build a component",
+            steps: ["Prepare", "sensitive-fixture ".repeat(12), "Verify"],
+          }),
+        ),
+      );
+      const { demoLearningAdvice } = await import("@/src/contracts/demo-ai");
+      expect(
+        await demoAiJson({
+          ...base,
+          accountId: "overlong-step",
+          schema: demoLearningAdvice,
+        }),
+      ).toEqual({ mode: "local", fallback: "unavailable" });
+      expect(warning).toHaveBeenCalledWith("[demo-ai] provider fallback", {
+        stage: "contract",
+        status: undefined,
+      });
+      expect(JSON.stringify(warning.mock.calls)).not.toContain(
+        "sensitive-fixture",
+      );
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
   it("protects the budget and skips requests when forced offline", async () => {
     mock.limit.mockResolvedValueOnce(false);
     expect(await demoAiJson({ ...base, accountId: "over-limit" })).toEqual({
@@ -95,6 +133,29 @@ describe("DeepSeek JSON Output for the course demo", () => {
     });
     expect(mock.fetch).not.toHaveBeenCalled();
     expect(mock.limit).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires explicit rehearsal mode and rejects oversized contexts before calling the provider", async () => {
+    expect(
+      await demoAiJson({
+        ...base,
+        accountId: "oversized",
+        data: { goal: "x".repeat(8_193) },
+      }),
+    ).toEqual({ mode: "local", fallback: "unavailable" });
+    vi.stubEnv("SKILLSWAP_AI_MODE", "");
+    expect(await demoAiJson({ ...base, accountId: "no-opt-in" })).toEqual({
+      mode: "local",
+      fallback: "configuration",
+    });
+    vi.stubEnv("SKILLSWAP_AI_MODE", "live");
+    vi.stubEnv("SKILLSWAP_HOSTED_COURSE", "true");
+    expect(await demoAiJson({ ...base, accountId: "hosted" })).toEqual({
+      mode: "local",
+      fallback: "configuration",
+    });
+    expect(mock.limit).not.toHaveBeenCalled();
+    expect(mock.fetch).not.toHaveBeenCalled();
   });
 
   it("falls back promptly on a provider failure", async () => {

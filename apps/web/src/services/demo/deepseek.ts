@@ -9,6 +9,8 @@ import { isDemoLiveAiConfigured } from "./ai-mode";
 
 const endpoint = "https://api.deepseek.com/chat/completions";
 const model = "deepseek-flash";
+const requestTimeoutMs = 15_000;
+const maxContextBytes = 8_192;
 const cacheLifetimeMs = 10 * 60 * 1000;
 const cacheCapacity = 128;
 const responseSchema = z.object({
@@ -44,11 +46,26 @@ type RequestContext<T> = {
   schema: z.ZodType<T>;
 };
 
+type ProviderFailure =
+  "http" | "envelope" | "json" | "contract" | "content" | "request";
+
+function unavailable(
+  stage: ProviderFailure,
+  status?: number,
+): ProviderResult<never> {
+  console.warn("[demo-ai] provider fallback", { stage, status });
+  return { mode: "local", fallback: "unavailable" };
+}
+
 async function requestJson<T>(
   context: RequestContext<T>,
   apiKey: string,
 ): Promise<ProviderResult<T>> {
   try {
+    const userContext = JSON.stringify(context.data);
+    if (Buffer.byteLength(userContext, "utf8") > maxContextBytes)
+      return { mode: "local", fallback: "unavailable" };
+
     const now = new Date();
     const accountAllowed = await allowRateLimitedAttempt(
       db,
@@ -77,7 +94,7 @@ async function requestJson<T>(
       },
       redirect: "error",
       cache: "no-store",
-      signal: AbortSignal.timeout(6500),
+      signal: AbortSignal.timeout(requestTimeoutMs),
       body: JSON.stringify({
         model,
         thinking: { type: "disabled" },
@@ -94,20 +111,28 @@ async function requestJson<T>(
               context.instruction,
             ].join(" "),
           },
-          { role: "user", content: JSON.stringify(context.data) },
+          { role: "user", content: userContext },
         ],
       }),
     });
-    if (!response.ok) return { mode: "local", fallback: "unavailable" };
-    const envelope = responseSchema.parse(await response.json());
-    const value = context.schema.parse(
-      JSON.parse(envelope.choices[0].message.content),
+    if (!response.ok) return unavailable("http", response.status);
+    const envelope = responseSchema.safeParse(
+      await response.json().catch(() => null),
     );
-    if (!isSafeLearningText(JSON.stringify(value)))
-      return { mode: "local", fallback: "unavailable" };
-    return { mode: "live", value };
+    if (!envelope.success) return unavailable("envelope");
+    let json: unknown;
+    try {
+      json = JSON.parse(envelope.data.choices[0].message.content);
+    } catch {
+      return unavailable("json");
+    }
+    const value = context.schema.safeParse(json);
+    if (!value.success) return unavailable("contract");
+    if (!isSafeLearningText(JSON.stringify(value.data)))
+      return unavailable("content");
+    return { mode: "live", value: value.data };
   } catch {
-    return { mode: "local", fallback: "unavailable" };
+    return unavailable("request");
   }
 }
 

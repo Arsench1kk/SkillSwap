@@ -7,6 +7,7 @@ export const companionInput = z.strictObject({
   ...demoAiInput,
   prompt: z.string().trim().min(2).max(360),
   previous: z.array(z.string().trim().min(2).max(360)).max(5).default([]),
+  previousReply: z.uuid().optional(),
   context: lessonReference.optional(),
 });
 

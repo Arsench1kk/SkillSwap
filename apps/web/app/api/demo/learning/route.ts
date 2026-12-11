@@ -22,6 +22,11 @@ import { getDemoProfile, listDemoProfiles } from "@/src/services/demo/profiles";
 const format =
   '{"focus":"One clear learning goal","steps":["Explore a worked example","Apply it to a smaller exercise","Explain the result and check it"],"outcome":"One deliverable the learner can show"}';
 
+const planContract =
+  "Use exactly the keys focus, steps and outcome, with no markdown or additional fields. " +
+  "Keep focus and outcome within 120 characters each. Return exactly three step strings, each within 120 characters. " +
+  "Include a learning goal, a practical task, and an observable outcome without directing actions inside SkillSwap.";
+
 const assistantFocus = {
   prepare: "Provide a preparation checklist for a peer lesson.",
   questions:
@@ -161,7 +166,7 @@ export async function POST(request: Request) {
       ...context,
       instruction:
         kind === "plan"
-          ? `Write three concrete stages for the scheduled peer lesson: a topic and preparation, a practical exercise, and a way to check the learning outcome. Fit the session duration and use the available study time to scope independent preparation and follow-up. Adapt the difficulty to the stated level and use the lesson skill as the teacher's subject. Treat the optional note as the learner's goal. Include the expected artifact or observable outcome. Example JSON ${format}.`
+          ? `Write three concrete stages for the scheduled peer lesson: a topic and preparation, a practical exercise, and a way to check the learning outcome. Fit the session duration and use the available study time to scope independent preparation and follow-up. Adapt the difficulty to the stated level and use the lesson skill as the teacher's subject. Treat the optional note as the learner's goal. Include the expected artifact or observable outcome. ${planContract} Example JSON ${format}.`
           : `Suggest independent practice after a confirmed peer lesson. Tie three concrete steps and an observable outcome to the learner's voluntary reflection if present, without assuming results. Example JSON ${format}.`,
       data: {
         skill: lesson.skill,

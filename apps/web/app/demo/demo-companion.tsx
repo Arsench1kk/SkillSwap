@@ -137,6 +137,7 @@ export function DemoCompanion({
     setStatus("sending");
     setFeedback("");
     setPrompt(text);
+    const recent = turns.filter((turn) => turn.context === context).slice(-5);
     try {
       const response = await fetch("/api/demo/companion", {
         method: "POST",
@@ -145,10 +146,8 @@ export function DemoCompanion({
           mode: liveAi ? "live" : "local",
           locale: settings.reply ?? language,
           prompt: text,
-          previous: turns
-            .filter((turn) => turn.context === context)
-            .slice(-5)
-            .map((turn) => turn.prompt),
+          previous: recent.map((turn) => turn.prompt),
+          previousReply: recent.at(-1)?.result.id,
           context: include ? reference : undefined,
         }),
       });

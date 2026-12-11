@@ -1190,10 +1190,29 @@ test("Home follows a student's real exchange from first visit to completion", as
 
   try {
     const newHome = await newcomer.ctx.newPage();
-    await shows(newHome, "new");
+    await newHome.goto("/demo");
     await expect(
-      newHome.getByRole("link", { name: "Set up your profile" }),
+      newHome.getByRole("heading", { name: "Let’s make it yours" }),
     ).toBeVisible();
+    await expect(
+      newHome.getByRole("navigation", { name: "Workspace navigation" }),
+    ).toHaveCount(0);
+    await expect(
+      await newcomer.api.post("/api/demo/onboarding", {
+        data: {
+          displayName: "New Demo Student",
+          city: "almaty",
+          languages: ["en"],
+          university: "",
+          bio: "",
+          teachSkills: [{ name: "Python", level: "intermediate" }],
+          learnSkills: [{ name: "Figma", level: "beginner" }],
+          availability: [{ day: "mon", start: "17:00", end: "18:00" }],
+          visible: false,
+        },
+      }),
+    ).toBeOK();
+    await shows(newHome, "idle");
 
     const home = await a.ctx.newPage();
     await shows(home, "idle");
@@ -1341,15 +1360,15 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
         }
       }
     }
-    await aPage.route(
-      "**/api/demo/catalog",
-      (route) => route.fulfill({ status: 503, json: {} }),
-      { times: 1 },
+    const catalogEndpoint = /\/api\/demo\/catalog(?:\?|$)/;
+    await aPage.route(catalogEndpoint, (route) =>
+      route.fulfill({ status: 503, json: {} }),
     );
     await aPage.goto("/demo?view=explore");
     await expect(
       aPage.getByText("Could not load profiles.", { exact: true }),
     ).toBeVisible();
+    await aPage.unroute(catalogEndpoint);
     await aPage.getByRole("button", { name: "Try again" }).click();
     const partner = aPage
       .getByRole("listitem")

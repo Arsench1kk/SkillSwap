@@ -7,6 +7,7 @@ import {
   type Page,
 } from "@playwright/test";
 import type {
+  DemoDecisionPreview,
   DemoExchange,
   DemoExchangeAction,
 } from "../../src/contracts/demo-exchanges";
@@ -120,6 +121,18 @@ async function action(
   const response = await api.patch(`/api/demo/exchanges/${id}`, { data: body });
   await expect(response).toBeOK();
   return (await response.json()).exchange as DemoExchange;
+}
+
+async function disputePreview(
+  api: APIRequestContext,
+  agreementId: string,
+  decision: string,
+): Promise<DemoDecisionPreview> {
+  const response = await api.get(
+    `/api/demo/disputes/${agreementId}?decision=${decision}`,
+  );
+  await expect(response).toBeOK();
+  return (await response.json()).preview;
 }
 
 async function wallet(
@@ -373,6 +386,7 @@ test("only a separate authorized admin can compensate a confirmed performer", as
   const pool = createFixturePool();
   const { a, b, learn } = await pair(browser, baseURL);
   const admin = await createActor(browser, baseURL, "Demo Dispute Reviewer");
+  const colleague = await createActor(browser, baseURL, "Second Demo Reviewer");
   try {
     const offer = await propose(a.api, learn, "SWAP");
     await action(b.api, offer.id, {
@@ -404,12 +418,62 @@ test("only a separate authorized admin can compensate a confirmed performer", as
       'insert into demo_admins (account_id) select id from "user" where email = $1',
       [admin.email],
     );
+    await pool.query(
+      'insert into demo_admins (account_id) select id from "user" where email = $1',
+      [colleague.email],
+    );
+    expect(
+      (
+        await a.api.get(`/api/demo/disputes/${offer.id}?decision=refund_all`)
+      ).status(),
+    ).toBe(403);
+    expect(
+      await disputePreview(admin.api, offer.id, "refund_all"),
+    ).toMatchObject({
+      allowed: false,
+      reason: "not_allowed",
+    });
+    const preview = await disputePreview(
+      admin.api,
+      offer.id,
+      resolution.decision,
+    );
+    expect(preview).toMatchObject({
+      allowed: true,
+      parties: [
+        {
+          side: "initiator",
+          reserved: 100,
+          returned: 100,
+          transfer: 100,
+          bonus: 0,
+        },
+        {
+          side: "partner",
+          reserved: 100,
+          returned: 0,
+          transfer: -100,
+          bonus: 0,
+        },
+      ],
+    });
+    expect(preview.token).toBeTruthy();
+    expect(
+      (
+        await admin.api.patch(`/api/demo/disputes/${offer.id}`, {
+          data: { ...resolution, previewToken: "0".repeat(64) },
+        })
+      ).status(),
+    ).toBe(409);
+    await wallet(a.api, 220, 100);
+    await wallet(b.api, 220, 100);
+
     const first = await admin.api.patch(`/api/demo/disputes/${offer.id}`, {
-      data: resolution,
+      data: { ...resolution, previewToken: preview.token },
     });
     await expect(first).toBeOK();
     const repeat = await admin.api.patch(`/api/demo/disputes/${offer.id}`, {
-      data: resolution,
+      data: { ...resolution, previewToken: preview.token },
     });
     await expect(repeat).toBeOK();
     expect((await repeat.json()).dispute.status).toBe("resolved");
@@ -434,11 +498,29 @@ test("only a separate authorized admin can compensate a confirmed performer", as
       action: "dispute",
       reason: "The other obligation was not fulfilled.",
     });
-    await expect(
-      await admin.api.patch(`/api/demo/disputes/${symmetric.id}`, {
-        data: { ...resolution, decision: "partner_fulfilled" },
+    const secondPreview = await disputePreview(
+      admin.api,
+      symmetric.id,
+      "partner_fulfilled",
+    );
+    const reviewPath = `/api/demo/disputes/${symmetric.id}`;
+    const secondResolution = {
+      ...resolution,
+      decision: "partner_fulfilled",
+      previewToken: secondPreview.token,
+    };
+    const competing = await Promise.all([
+      admin.api.patch(reviewPath, { data: secondResolution }),
+      colleague.api.patch(reviewPath, {
+        data: {
+          ...secondResolution,
+          note: "One reciprocal lesson has confirmed delivery.",
+        },
       }),
-    ).toBeOK();
+    ]);
+    expect(competing.map((response) => response.status()).sort()).toEqual([
+      200, 409,
+    ]);
     await wallet(a.api, 320, 0);
     await wallet(b.api, 320, 0);
   } finally {
@@ -446,6 +528,7 @@ test("only a separate authorized admin can compensate a confirmed performer", as
     await a.ctx.close();
     await b.ctx.close();
     await admin.ctx.close();
+    await colleague.ctx.close();
   }
 });
 
@@ -1182,6 +1265,9 @@ test("repeat swaps return guarantees at the pair cap and a joint default refunds
         data: {
           decision: "refund_all",
           note: "Neither participant delivered an obligation.",
+          previewToken: (
+            await disputePreview(admin.api, noShow.id, "refund_all")
+          ).token,
         },
       }),
     ).toBeOK();

@@ -1449,3 +1449,11 @@ D2 использует `/api/account/requests/:id`, D3 —
 - D3/D4/D6: интерфейсы Messages, Studio, Settings, Wallet и Journey используют прежние маршруты и разрешения. Изменения read-only: preview диалога отдаёт опубликованные навыки, Wallet показывает данные контрагента и соглашения, Journey отдаёт выбранные видимые медальоны. Для Studio действует прежний лимит интервалов.
 - D2/D4: каталог, AI Match, Exchange и Calendar продолжают читать сохранённый профиль, формат расписания прежний. D5/D6: события сохранены, hosted Lab и Analytics закрыты. Для проверки используйте [PART_III_1_REVIEW.md](../../product-demo/PART_III_1_REVIEW.md) и [DEPLOYMENT_READINESS.md](../../product-demo/DEPLOYMENT_READINESS.md).
 - Передача доступна в Draft PR #99 вместе с изменениями. E11 открыт, CI и независимая визуальная приёмка обязательны.
+
+<a id="d1-h058"></a>
+
+## D1-H058 — Part IV · First Connection & Trust
+
+- Арсен / D1 → D2–D6. Статус Draft. [PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, базовый SHA `430f8dd53289e49b8fab53be162dfa65110fe1ce`. Текущий head и CI указаны в PR.
+- D3/D6: применить миграцию 0028 перед запуском. Черновик первого входа использует `/api/demo/onboarding` и привязан к аккаунту. Подтверждение email и recovery опираются на Better Auth. Настройки публичного origin и почты в [DEPLOYMENT_READINESS.md](../../product-demo/DEPLOYMENT_READINESS.md).
+- D4/D5/D6: reviewer `/demo?view=trust` и действующая очередь `/demo?view=disputes`. За финансовый предпросмотр и его актуальность отвечает сервер. PATCH решения использует `previewToken` из GET того же дела и варианта. Чужая сессия или конфликт интересов закрывают доступ. Документы передачи доступны в этом Draft PR, E11 открыт.

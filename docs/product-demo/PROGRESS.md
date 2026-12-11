@@ -266,3 +266,7 @@ E11 открыт. На заключительном прогоне нужны у
 ## Part III.1 · Community & Identity Refinement
 
 Продолжение Part III от `dea9e54` в Draft PR #99. Границы уточнений и сценарии независимой приёмки описаны в [PART_III_1_REVIEW.md](PART_III_1_REVIEW.md). E11 открыт.
+
+## Part IV · First Connection & Trust
+
+Кандидат на базе принятого Part III.1 `430f8dd` остаётся в Draft PR #99. Контракты, сценарии и границы указаны в [PART_IV_REVIEW.md](PART_IV_REVIEW.md). E11 открыт.

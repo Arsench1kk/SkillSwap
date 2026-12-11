@@ -52,3 +52,7 @@
 ## Part III.1
 
 Арсен с Codex выполнил целевую доработку Messages (D4), Wallet, Journey и уведомлений (D6), Profile Studio и Settings (D3) на общей Pearl Flow оболочке (D1). Авторство принятой инфраструктуры, экономики, календаря, учебных инструментов и переводов не менялось. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99) · [D1-H057](../launch/handoffs/D1_ARSEN.md#d1-h057).
+
+## Part IV
+
+Арсен с Codex выполнил The First Connection, Your First Chapter и SkillSwap Trust Center. Работа затрагивает D1/D3 по сессиям и профилю, D4/D6 по существующим урокам и проводкам, D5 по модерации, D6 по локализации и проверке. Авторство исходных работ и утверждённых материалов сохранено. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99) · [D1-H058](../launch/handoffs/D1_ARSEN.md#d1-h058).

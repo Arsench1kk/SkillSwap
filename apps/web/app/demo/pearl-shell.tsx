@@ -3,16 +3,18 @@
 import { useDemoPreferences } from "./demo-preferences";
 import { DemoNotifications } from "./demo-notifications";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeftRight,
   Bell,
   CalendarDays,
-  ChartNoAxesCombined,
+  ClipboardCheck,
   Check,
   CircleHelp,
   Compass,
   Ellipsis,
   Gift,
+  History,
   Home,
   LogOut,
   LibraryBig,
@@ -46,6 +48,7 @@ import primitives from "@/components/pearl/pearl.module.css";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import { shellLabels } from "./pearl-shell-copy";
 import css from "./pearl-shell.module.css";
+import { trustCopy } from "./trust-center-copy";
 
 const modes = ["expanded", "compact", "hidden"] as const;
 type SidebarMode = (typeof modes)[number];
@@ -86,6 +89,9 @@ function activeView(view: string | null) {
 }
 
 function navHref(id: string) {
+  if (id.startsWith("trust-")) {
+    return `/demo?view=trust&section=${id.slice(6)}`;
+  }
   return id === "home" ? "/demo" : `/demo?view=${id}`;
 }
 
@@ -120,6 +126,8 @@ export function PearlShell({
   const { settings } = useDemoPreferences();
   const { language } = useLanguage();
   const labels = shellLabels(language);
+  const reviewLabels = trustCopy[language];
+  const searchParams = useSearchParams();
   const reviewer = canReview && isReviewerView(view);
   const studentTools = Boolean(account && studentWorkspace);
   const key = `skillswap:pearl-sidebar:${account?.id ?? "guest"}`;
@@ -137,7 +145,11 @@ export function PearlShell({
   const [keyboard, setKeyboard] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
-  const current = activeView(view);
+  const section = view === "trust" ? searchParams.get("section") : null;
+  const current =
+    section === "profiles" || section === "reports" || section === "history"
+      ? `trust-${section}`
+      : activeView(view);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -213,17 +225,15 @@ export function PearlShell({
     ],
   ];
   const reviewerNav: Nav[] = [
-    { id: "trust", label: t("demoTrustTitle"), icon: ShieldCheck },
-    { id: "disputes", label: t("demoDisputeTitle"), icon: ShieldAlert },
-    ...(rehearsalTools
-      ? [
-          {
-            id: "analytics",
-            label: t("demoAnalyticsTitle"),
-            icon: ChartNoAxesCombined,
-          },
-        ]
-      : []),
+    { id: "trust", label: reviewLabels.overview, icon: ShieldCheck },
+    { id: "disputes", label: reviewLabels.disputes, icon: ShieldAlert },
+    {
+      id: "trust-profiles",
+      label: reviewLabels.profiles,
+      icon: ClipboardCheck,
+    },
+    { id: "trust-reports", label: reviewLabels.reports, icon: MessageCircle },
+    { id: "trust-history", label: reviewLabels.history, icon: History },
   ];
   const labName = {
     en: "Demo Lab",
@@ -236,15 +246,20 @@ export function PearlShell({
   const groups = reviewer
     ? [reviewerNav]
     : studentTools
-      ? [...studentGroups, ...(canReview ? [[reviewerNav[0]]] : [])]
+      ? [
+          ...studentGroups,
+          ...(canReview
+            ? [[{ ...reviewerNav[0], label: reviewLabels.shorterName }]]
+            : []),
+        ]
       : [[home, explore, ...launch]];
   const tabs = reviewer
-    ? reviewerNav
+    ? reviewerNav.slice(0, 4)
     : studentTools
       ? [home, explore, sessions, messages]
       : [home, explore, ...launch];
   const moreItems = reviewer
-    ? [{ ...home, label: labels.student }]
+    ? [reviewerNav[4], { ...home, label: labels.student }]
     : [
         ...groups
           .flat()
@@ -263,19 +278,17 @@ export function PearlShell({
   const brand = (className: string) => (
     <Link
       className={className}
-      href="/"
+      href={reviewer ? navHref("trust") : "/"}
       prefetch={false}
-      aria-label={t("brand")}
+      aria-label={reviewer ? reviewLabels.name : t("brand")}
     >
-      {/* The mark and adjacent word together form the brand link. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={reviewer ? "/pearl/koi-reverse.svg" : "/pearl/koi-a.svg"}
-        width={34}
-        height={34}
-        alt=""
-      />
-      <span>{t("brand")}</span>
+      {reviewer ? (
+        <ShieldCheck size={27} aria-hidden="true" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/pearl/koi-a.svg" width={34} height={34} alt="" />
+      )}
+      <span>{reviewer ? reviewLabels.shorterName : t("brand")}</span>
     </Link>
   );
   function navItem({ id, label, icon: Icon }: Nav, drawerLink = false) {
@@ -299,6 +312,7 @@ export function PearlShell({
       data-sidebar={layout}
       data-workspace-reduced={settings.motion || undefined}
       data-reviewer={reviewer}
+      data-reviewer-case={reviewer && Boolean(searchParams.get("case"))}
       data-signed={studentTools}
       data-keyboard={keyboard}
     >
@@ -307,7 +321,11 @@ export function PearlShell({
       </a>
       <aside className={css.sidebar}>
         {brand(css.brand)}
-        <nav aria-label={t("workspaceNavigate")}>
+        <nav
+          aria-label={
+            reviewer ? reviewLabels.accessLabel : t("workspaceNavigate")
+          }
+        >
           {groups.map((group) => (
             <div className={css.navGroup} key={group[0].id}>
               {group.map((item) => navItem(item))}
@@ -344,7 +362,7 @@ export function PearlShell({
             </PearlDisclosure>
             {brand(`${css.brand} ${css.headerBrand}`)}
             <span className={css.breadcrumb}>
-              {reviewer && labels.reviewer}
+              {reviewer && reviewLabels.shorterName}
               {reviewer && routeLabel && " / "}
               {routeLabel}
             </span>
@@ -465,7 +483,12 @@ export function PearlShell({
           {children}
         </main>
       </div>
-      <nav className={css.bottom} aria-label={t("workspaceNavigate")}>
+      <nav
+        className={css.bottom}
+        aria-label={
+          reviewer ? reviewLabels.accessLabel : t("workspaceNavigate")
+        }
+      >
         {tabs.map((item) => navItem(item))}
         {moreItems.length > 0 && (
           <button

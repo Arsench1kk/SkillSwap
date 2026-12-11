@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getSessionCookie } from "better-auth/cookies";
+import { requireAccountSession } from "@/src/lib/account-session";
+import { AccountAccessError } from "@/src/domain/account-participants";
+import { isDemoAdmin } from "@/src/services/demo/exchanges";
 import { PublicPageLoading } from "@/components/public-page-loading";
 import {
   isProductDemoDatabase,
@@ -30,13 +33,16 @@ export default function DemoPage({ searchParams }: DemoPageProps) {
 }
 
 async function DemoEntry({ searchParams }: DemoPageProps) {
-  const hasSessionCookie = Boolean(getSessionCookie(await headers()));
+  const requestHeaders = await headers();
+  const hasSessionCookie = Boolean(getSessionCookie(requestHeaders));
   const persistedProfiles = isProductDemoDatabase();
   const rehearsalTools = isRehearsalDemoDatabase();
-  if (persistedProfiles && !rehearsalTools) {
+  let reviewerAccountId: string | undefined;
+  if (persistedProfiles) {
     const { view } = await searchParams;
     const views = Array.isArray(view) ? view : [view];
     if (
+      !rehearsalTools &&
       views.some(
         (value) =>
           value === "lab" || value === "launch" || value === "analytics",
@@ -44,14 +50,34 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
     ) {
       notFound();
     }
-    if (!hasSessionCookie && !views.includes("explore"))
+    const reviewerRoute = views.some(
+      (value) =>
+        value === "trust" || value === "disputes" || value === "analytics",
+    );
+    if (reviewerRoute) {
+      const session = await requireAccountSession(requestHeaders).catch(
+        (error: unknown) => {
+          if (error instanceof AccountAccessError) return null;
+          throw error;
+        },
+      );
+      if (!session) redirect("/login?entry=demo");
+      if (!(await isDemoAdmin(session.authUserId))) notFound();
+      reviewerAccountId = session.authUserId;
+    } else if (
+      !rehearsalTools &&
+      !hasSessionCookie &&
+      !views.includes("explore")
+    ) {
       redirect("/login?entry=demo");
+    }
   }
   return (
     <DemoWorkspace
       hasSessionCookie={hasSessionCookie}
       persistedProfiles={persistedProfiles}
       rehearsalTools={rehearsalTools}
+      reviewerAccountId={reviewerAccountId}
       liveAi={persistedProfiles && isDemoLiveAiConfigured()}
     />
   );

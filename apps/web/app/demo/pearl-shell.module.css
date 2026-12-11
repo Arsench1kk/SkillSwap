@@ -497,3 +497,35 @@
   animation-duration: 1ms !important;
   transition-duration: 1ms !important;
 }
+
+.shell[data-reviewer="true"] .brand > svg {
+  flex: none;
+}
+
+.shell[data-reviewer="true"] .content {
+  padding-block-start: var(--space-4);
+  max-width: 1440px;
+}
+
+@media (width < 768px) {
+  .shell[data-reviewer="true"] .bottom {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .shell[data-reviewer="true"] .bottom .navItem {
+    overflow-wrap: anywhere;
+  }
+
+  .shell[data-reviewer-case="true"] {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .shell[data-reviewer="true"]:is(
+      [data-reviewer-case="true"],
+      [data-keyboard="true"]
+    )
+    .bottom {
+    display: none;
+  }
+}

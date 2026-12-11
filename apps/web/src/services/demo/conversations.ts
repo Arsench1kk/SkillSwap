@@ -557,6 +557,7 @@ export async function mutateConversation(
               accountId: owner,
               profileId: peer.id,
               kind: "report",
+              source: "message",
               subject: input.reason,
             })
             .onConflictDoNothing()

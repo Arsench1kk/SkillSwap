@@ -305,9 +305,9 @@ export function DemoProfileEditor({
     <section className={styles.screen} aria-labelledby="demo-profile-title">
       <header className={workspace.lead}>
         <h1 id="demo-profile-title">
-          {t(initialProfile ? "demoProfileEdit" : "demoProfileOnboard")}
+          {initialProfile ? studioLabels.title : t("demoProfileOnboard")}
         </h1>
-        <p>{t("demoProfileIntro")}</p>
+        {!initialProfile && <p>{t("demoProfileIntro")}</p>}
         {welcome && (
           <aside className={polish.credit}>
             <span className={polish.creditIcon} aria-hidden="true">
@@ -366,9 +366,11 @@ export function DemoProfileEditor({
           aria-busy={status === "saving"}
         >
           <h2 className={styles.stepTitle} ref={heading} tabIndex={-1}>
-            <span className={styles.stepCount}>
-              {t("demoProfileStep")} {step + 1}/{steps.length}
-            </span>
+            {!initialProfile && (
+              <span className={styles.stepCount}>
+                {t("demoProfileStep")} {step + 1}/{steps.length}
+              </span>
+            )}
             {t(steps[step])}
           </h2>
 

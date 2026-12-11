@@ -344,7 +344,7 @@
 }
 .balanceOverview {
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-  min-height: clamp(8rem, 23vw, 20rem);
+  min-height: clamp(8rem, 21vw, 17rem);
 }
 .balanceSheet .balances {
   position: relative;
@@ -399,7 +399,7 @@
   min-width: 0;
   aspect-ratio: 1.15;
   justify-self: end;
-  width: min(100%, 23rem);
+  width: min(100%, 21rem);
   position: relative;
   isolation: isolate;
 }

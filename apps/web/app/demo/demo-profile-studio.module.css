@@ -155,3 +155,12 @@
     flex-wrap: wrap;
   }
 }
+
+@media (width < 960px) {
+  .studioFields .preview {
+    order: -1;
+  }
+  .studioFields .preview .cover {
+    aspect-ratio: 3.8;
+  }
+}

@@ -42,3 +42,7 @@
 ## Part II.1 · Learning Experience Refinement
 
 Арсен с Codex доработал учебную комнату, доску, план, Companion, Library, календарь и состояние обмена (F01–F10, направления [#77–#82](https://github.com/Arsench1kk/SkillSwap/issues/77), [#69–#71](https://github.com/Arsench1kk/SkillSwap/issues/69), [#86](https://github.com/Arsench1kk/SkillSwap/issues/86)). Изменения опубликованы по блокам в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Календарь сохраняет исходную работу Нурлана из [#93](https://github.com/Arsench1kk/SkillSwap/pull/93). Ответственность владельцев направлений сохраняется. Кандидат проходит независимую приёмку, Live AI smoke отложен до отдельного разрешения. [D1-H055](../launch/handoffs/D1_ARSEN.md#d1-h055).
+
+## Part III · Community, Identity & SkillCoins
+
+Арсен с Codex реализовал C01–C10 в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Работа затрагивает Messages (D4), Wallet, Journey и Notifications (D6), Profile Studio и Settings (D3), навигацию и Demo Lab (D1). Использованы действующие контракты доверия D5. Авторство исходных изменений сохранено. Зоны сопровождения остаются за их владельцами. Основные контракты и ограничения зафиксированы в [D1-H056](../launch/handoffs/D1_ARSEN.md#d1-h056).

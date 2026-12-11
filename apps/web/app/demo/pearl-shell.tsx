@@ -219,8 +219,13 @@ export function PearlShell({
       icon: ChartNoAxesCombined,
     },
   ];
+  const labName = {
+    en: "Demo Lab",
+    ru: "Демонстрационная лаборатория",
+    kk: "Демо зертханасы",
+  }[language];
   const launch: Nav[] = rehearsalAvailable
-    ? [{ id: "launch", label: t("demoLaunchOpen"), icon: ShieldCheck }]
+    ? [{ id: "launch", label: labName, icon: ShieldCheck }]
     : [];
   const groups = reviewer
     ? [reviewerNav]

@@ -676,6 +676,30 @@
 }
 
 @media (max-width: 28rem) {
+  .chapterBook {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chapterBook::before,
+  .chapterBook::after {
+    width: 100%;
+    height: 50%;
+    border-radius: var(--radius-card);
+    box-shadow: none;
+  }
+
+  .chapterBook::before {
+    inset-block: 0 auto;
+  }
+
+  .chapterBook::after {
+    inset-block: auto 0;
+  }
+
+  .chapterPage + .chapterPage {
+    border-block-start: 1px solid var(--pearl-line);
+  }
+
   .chapterActions > button {
     padding-inline: 0;
   }

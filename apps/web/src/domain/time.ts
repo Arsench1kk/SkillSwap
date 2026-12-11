@@ -53,11 +53,58 @@ export function kazakhstanLocalTimeToUtc(value: string): Date | null {
   return new Date(wallClockUtc - (representedAsUtc - wallClockUtc));
 }
 
+// Chrome ships ICU without Kazakh date names and silently falls back to
+// "M12 11, Fri". These CLDR 48 abbreviations reproduce the full-ICU output
+// ("11 жел., жм, 14:00") in every browser.
+const kazakhMonths = [
+  "қаң.",
+  "ақп.",
+  "нау.",
+  "сәу.",
+  "мам.",
+  "мау.",
+  "шіл.",
+  "там.",
+  "қыр.",
+  "қаз.",
+  "қар.",
+  "жел.",
+];
+const kazakhWeekdays: Record<string, string> = {
+  Sun: "жс",
+  Mon: "дс",
+  Tue: "сс",
+  Wed: "ср",
+  Thu: "бс",
+  Fri: "жм",
+  Sat: "сб",
+};
+
+function formatKazakhDate(value: Date): string {
+  const part = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Almaty",
+      weekday: "short",
+      day: "numeric",
+      month: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(value)
+      .map(({ type, value: text }) => [type, text]),
+  );
+  return `${Number(part.day)} ${kazakhMonths[Number(part.month) - 1]}, ${kazakhWeekdays[part.weekday]}, ${part.hour}:${part.minute}`;
+}
+
 export function formatKazakhstanTime(
   value: Date,
   locale: SupportedLocale,
 ): string {
   if (Number.isNaN(value.getTime())) throw new Error("Invalid date");
+  if (locale === "kk") {
+    return `${formatKazakhDate(value)} (${almatyLabels.kk})`;
+  }
   const formatted = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Almaty",
     weekday: "short",

@@ -19,7 +19,7 @@ export function keyScope(key: MessageKey): KeyScope {
   return scopeRules.find(([pattern]) => pattern.test(key))?.[1] ?? "production";
 }
 
-function placeholders(text: string) {
+export function placeholders(text: string) {
   return [...text.matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).sort();
 }
 

@@ -43,7 +43,51 @@
   форматирование, typecheck и строгие RU/KK прошли. Lint без ошибок с
   двумя прежними предупреждениями для `_`. [CI PR №50](https://github.com/Arsench1kk/SkillSwap/pull/50/checks).
 
+<a id="d3-h002"></a>
+
+## D3-H002 — D3-01 Auth: шаги «уже вошли» и «ссылка сброса недействительна»
+
+- Автор: D3 / Амир, изменение подготовлено Claude Code в пакете D3.
+  Адресаты: D1, D6. Проверено 12.12.2026, Алматы.
+- Статус: открыт PR в `codex/product-demo` (ссылка в описании PR
+  [#72](https://github.com/Arsench1kk/SkillSwap/issues/72)). Ветка
+  `codex/d3-redesign/s02-auth`, код на `65ea966f32af9fb8261db30f0e2a2927431c4921`.
+- База и зависимости: `codex/product-demo` @
+  `2e9483c3c7ee1884fcb49d3eaddd486bdb0107c6` (D1-H050). Пересечение с
+  Draft [#98](https://github.com/Arsench1kk/SkillSwap/pull/98) @
+  `6be4b638587b88c8b44638321bdd20ef5f5a5f7d`: оба меняют
+  `apps/web/components/auth-concept.tsx` и каталоги строк. Правки D3 не
+  трогают `<main>`/шапку, которые меняет #98 (P06), конфликт ожидается
+  только текстовый, в соседних строках.
+- Контракт: `apps/web/components/auth-concept.tsx` — новый проп
+  `linkError` (`AuthConcept`); `/reset-password` передаёт
+  `error=INVALID_TOKEN` от Better Auth. Login/signup читают
+  `authClient.useSession()` и при действующей сессии показывают шаг
+  «Continue / Sign out» вместо формы. Better Auth, handlers,
+  `src/lib/auth.ts`, схема и маршруты не менялись.
+- Строки (D6): новые ключи `authResetUnavailableTitle`, `authSignedInTitle`,
+  `authSignedInText` (плейсхолдер `{name}`), `authSignedInContinue`,
+  `authSignedInSwitch`, `authSignOutError` в `messages/en.ts` и
+  `src/i18n/translations.ts` (RU/KK) — отдельный коммит
+  `795552a`. Нужна вычитка RU/KK владельцем каталога.
+- Действие получателя: D6 — вычитать/принять ключи. D1 — учесть при
+  rebase #98; e2e, которые открывают `/login` или `/signup` уже
+  авторизованной учёткой, теперь видят шаг «You’re already signed in».
+- Проверки: eslint по изменённым файлам, `tsc --noEmit`, `i18n:check`
+  (missing production 0), Vitest `src/i18n` 20/20. Playwright Chromium
+  (Node 24, Postgres 17 в Docker): `e2e/onboarding.spec.ts` 10/10;
+  `home`, `public-pages`, `release/account-journey`,
+  `learner/confirmed-request`, `account/pearl-shell`,
+  `account/demo-profiles` — пройдены, в т. ч. в Demo Mode с
+  `skillswap_demo_*`. `home.spec.ts:41` падает в Demo Mode и на чистой
+  базе `2e9483c` одинаково (ожидает гостевой каталог) — не связано.
+
 ## Прочитанные и применённые передачи
 
 - D2-H002 @ `29e81b1f409e21933c3ff39b3879409d519182b7` — reviewed в PR №50.
   Проверены источник сохранённого времени и условия отображения инструкции R07.
+- D1-H050 @ `2e9483c3c7ee1884fcb49d3eaddd486bdb0107c6` — adopted: база
+  D3-01 (D3-H002). Выход #72 в Shell не менялся, сценарий прошёл.
+- D1-H051 / Draft #98 @ `6be4b638587b88c8b44638321bdd20ef5f5a5f7d` —
+  reviewed: P06 (вид course Auth) и P03 (контейнер профиля) не дублируются в
+  D3-01; пересечение в `auth-concept.tsx` описано в D3-H002. 12.12.2026.

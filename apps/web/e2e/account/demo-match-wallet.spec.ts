@@ -166,18 +166,28 @@ test("offline semantic matching and the assistant work on mobile without a provi
   ).toBeOK();
   await page.setViewportSize({ width: 360, height: 850 });
   await page.goto("/demo");
-  const panel = page.getByText("Learning assistant", { exact: true });
-  await panel.focus();
+  const open = page.getByRole("button", {
+    name: "Open Companion",
+    exact: true,
+  });
+  await expect(open).toHaveCount(1);
+  await open.focus();
   await page.keyboard.press("Enter");
+  const panel = page.getByRole("dialog", { name: "SkillSwap Companion" });
+  await panel
+    .getByRole("textbox", { name: "Ask about your learning" })
+    .fill("Design an app screen in Figma");
+  await panel
+    .getByRole("button", { name: "Send message", exact: true })
+    .click();
+  await expect(panel.getByText("Demo Mode", { exact: true })).toBeVisible();
+  await panel
+    .getByRole("link", { name: "Find a learning partner", exact: true })
+    .click();
   await page
-    .getByRole("textbox", { name: "Learning goal", exact: true })
-    .fill("Design an app screen");
-  await page.getByRole("button", { name: "Break down my goal" }).click();
-  await expect(page.getByText("Local matching", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Find matches", exact: true }).click();
-  await expect(page.getByLabel("Skill to look for (optional)")).toHaveValue(
-    "Figma",
-  );
+    .getByLabel("Learning goal", { exact: true })
+    .fill("Design an app screen in Figma");
+  await page.getByLabel("Skill to look for (optional)").fill("Figma");
   await page.getByRole("button", { name: "Find matches", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Aisha Demo" })).toBeVisible();
   const refine = page.getByLabel("Refine your search", { exact: true });
@@ -216,8 +226,12 @@ test("offline semantic matching and the assistant work on mobile without a provi
     mode: "local",
     fallback: "configuration",
   });
-  const contact = await page.request.post("/api/demo/learning", {
-    data: { kind: "assistant", goal: "Email me at private@example.test" },
+  const contact = await page.request.post("/api/demo/companion", {
+    data: {
+      prompt: "Email me at private@example.test",
+      mode: "local",
+      locale: "en",
+    },
   });
   expect(contact.status()).toBe(400);
   expect(

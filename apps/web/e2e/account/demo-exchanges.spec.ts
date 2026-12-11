@@ -1234,7 +1234,7 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
         [aPage, "/", "Teach what you know. Learn what you need.", "landing"],
         [aPage, "/demo?view=explore", "Explore skills", "explore"],
         [aPage, "/demo?view=match", "SkillSwap AI", "matching"],
-        [aPage, "/demo?view=rewards", "Rewards and referrals", "rewards"],
+        [aPage, "/demo?view=rewards", "SkillSwap Journey", "rewards"],
         [reviewer, "/demo?view=analytics", "Product analytics", "analytics"],
       ] as const) {
         await page.goto(path);

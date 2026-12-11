@@ -194,7 +194,7 @@ test("an opted-in profile, search and saves persist across two browser contexts"
     await a.getByRole("link", { name: "My profile" }).click();
     await a.getByRole("link", { name: "Edit your profile" }).click();
     await expect(
-      a.getByRole("heading", { name: "Edit your profile" }),
+      a.getByRole("heading", { name: "Profile Studio" }),
     ).toBeVisible();
     await expect(a.getByLabel("Display name", { exact: true })).toHaveValue(
       name,

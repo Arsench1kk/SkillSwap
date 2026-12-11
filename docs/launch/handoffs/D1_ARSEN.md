@@ -1465,3 +1465,11 @@ D2 использует `/api/account/requests/:id`, D3 —
 - Арсен / D1 → D2–D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база Part IV `c9249e4b5a4bd1fdf1ba0df1c9ba8168ae1cd02f`. Рабочий head и CI указаны в PR.
 - D3/D6: применить миграцию 0029. `POST /api/locale` сохраняет выбор интерфейса в аккаунте Better Auth при наличии сессии и в cookie устройства. Повторный вход выбирает язык аккаунта. Ссылки и гостевые страницы читают локаль через существующий переводчик.
 - D2/D4/D5/D6: пользовательские переключатели заменены единым входом Settings → Language. Reviewer открывает его через меню своего кабинета. На промежуточных ширинах Trust Center показывает очередь или дело с обратной ссылкой. Входы, права и финансовые правила сохранены. Визуальные доказательства и проверенные сценарии перечислены в архиве приёмки. Запись передана через Draft PR, E11 открыт.
+
+<a id="d1-h060"></a>
+
+## D1-H060 — Release Readiness 01
+
+- Арсен / D1 → D2–D6. База Final Product Polish `f5004581831840b7e73e9443d1b57232e69376c5`. Кандидат в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`. E11 открыт.
+- D2/D4/D6: Live доступен только при явном `SKILLSWAP_AI_MODE=live` в локальном rehearsal. Companion использует один предыдущий ответ, принадлежащий тому же аккаунту. Сервер продолжает валидировать ответы и выдаёт корректно обозначенный fallback. Единственная Live попытка RR01 закончилась отклонением результата, повтор требует разрешения. [Ledger](../../product-demo/release-readiness-01/AI_REQUEST_LEDGER.md)
+- D3/D5/D6: hosted invite-only на сервере, существующие аккаунты продолжают вход. Нужна миграция до 0029 и проверенный CA. Команда read-only smoke не вызывает AI, почту или записи. Новый пул hosted ограничен восемью соединениями. Перед размещением выполнить [runbook](../../product-demo/release-readiness-01/DEPLOYMENT_RUNBOOK.md).

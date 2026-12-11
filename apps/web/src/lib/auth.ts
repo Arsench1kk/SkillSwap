@@ -11,6 +11,7 @@ import { recordDemoSignup } from "@/src/services/demo/rewards";
 import { authEmailContent, authLinkLifetimeSeconds } from "../i18n/auth-email";
 import { isLocale, locales } from "../i18n/config";
 import { localeFromHeaders } from "../i18n/resolve";
+import { isPilotSignupAllowed } from "./pilot-signup";
 import {
   authAccounts,
   authSessions,
@@ -83,6 +84,13 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        before: async (user) => {
+          if (!isPilotSignupAllowed(user.email)) {
+            throw APIError.fromStatus("FORBIDDEN", {
+              message: "Registration is unavailable.",
+            });
+          }
+        },
         after: async (user, context) => {
           if (!isProductDemoDatabase()) return;
           const code = z

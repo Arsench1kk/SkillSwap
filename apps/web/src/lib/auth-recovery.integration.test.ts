@@ -111,6 +111,58 @@ describe.skipIf(!process.env.DATABASE_URL)(
       return mailUrl().pathname.split("/").at(-1)!;
     }
 
+    it("checks invitations in the actual signup handler without blocking existing accounts", async () => {
+      const existing = await signUp();
+      await verify();
+      const invited = `${randomUUID()}@example.test`;
+      const outsider = `${randomUUID()}@example.test`;
+      const previousInvites = process.env.SKILLSWAP_PILOT_INVITE_EMAILS;
+      process.env.SKILLSWAP_PILOT_INVITE_EMAILS = invited.toUpperCase();
+      const attempt = (email: string) =>
+        auth.handler(
+          new Request("http://localhost:3000/api/auth/sign-up/email", {
+            method: "POST",
+            headers: {
+              origin: "http://localhost:3000",
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ name: "Pilot demo", email, password }),
+          }),
+        );
+      try {
+        const before = mail.length;
+        const denied = await attempt(outsider);
+        // With mandatory verification Better Auth returns a generic
+        // signup response even when the creation hook rejects the address.
+        expect(denied.status).toBe(200);
+        const generic = await denied.json();
+        expect(generic.token).toBeNull();
+        expect(JSON.stringify(generic)).not.toContain(invited);
+        expect(
+          await db
+            .select({ id: authUsers.id })
+            .from(authUsers)
+            .where(eq(authUsers.email, outsider)),
+        ).toEqual([]);
+        expect(mail).toHaveLength(before);
+        const admitted = await attempt(invited);
+        expect(admitted.status).toBe(200);
+        const registered = await admitted.json();
+        accountIds.push(registered.user.id);
+        expect(registered.token).toBeNull();
+        expect(mail.at(-1)?.to).toEqual([invited]);
+        const returned = await auth.api.signInEmail({
+          body: { email: existing.email, password },
+          asResponse: true,
+        });
+        expect(returned.status).toBe(200);
+      } finally {
+        if (previousInvites === undefined)
+          delete process.env.SKILLSWAP_PILOT_INVITE_EMAILS;
+        else process.env.SKILLSWAP_PILOT_INVITE_EMAILS = previousInvites;
+      }
+    });
+
     it("blocks unverified sign-in, resends verification, then permits a real session", async () => {
       const account = await signUp();
       const denied = await auth.api.signInEmail({

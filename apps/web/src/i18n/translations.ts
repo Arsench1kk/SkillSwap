@@ -1280,6 +1280,7 @@ export const translations = {
     prototypeContactSharingTitle: "Конфиденциальность и видимость",
     prototypeContactSharingHint:
       "Выберите, что смогут увидеть другие студенты.",
+    prototypeHelpTitle: "Нужна помощь?",
     prototypePreferenceTitle: "Предпочтения",
     prototypePreferenceHint: "Настройте рабочее пространство под себя.",
     prototypePrivacyReview: "Посмотреть, чем и когда вы делитесь",
@@ -2838,6 +2839,7 @@ export const translations = {
       "Тәлімгер жауап бергенде немесе кездесу жақындағанда хабар алыңыз.",
     prototypeContactSharingTitle: "Құпиялылық және көріну",
     prototypeContactSharingHint: "Басқа студенттер нені көретінін таңдаңыз.",
+    prototypeHelpTitle: "Көмек керек пе?",
     prototypePreferenceTitle: "Қалаулар",
     prototypePreferenceHint: "Жұмыс кеңістігін өзіңізге ыңғайлаңыз.",
     prototypePrivacyReview: "Қандай дерек қашан бөлісілетінін көру",

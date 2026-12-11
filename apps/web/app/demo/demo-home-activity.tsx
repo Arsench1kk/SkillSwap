@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
   ArrowLeftRight,
   CalendarDays,
   Check,
   ChevronRight,
+  MoveRight,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { SkillCoinMark } from "@/components/pearl/primitives";
@@ -18,7 +20,10 @@ import {
   demoSessionRoomHref,
   demoSessionStatusKey,
 } from "./demo-sessions";
+import { ArtPortrait, SkillChip, TrustCircle } from "./demo-art";
+import { demoHomeCopy } from "./demo-home-art-copy";
 import styles from "./demo-workspace.module.css";
+import home from "./demo-home.module.css";
 
 type Lesson = DemoExchange["lessons"][number];
 type LessonContext = { exchange: DemoExchange; lesson: Lesson };
@@ -105,9 +110,13 @@ function latestLessonTime(exchange: DemoExchange): string {
 export function DemoHomeActivity({
   matchHref,
   recommendations,
+  rewards,
+  student,
 }: {
   matchHref?: string;
   recommendations?: ReactNode;
+  rewards?: ReactNode;
+  student?: { name: string; synthetic?: boolean };
 } = {}) {
   const t = useTranslations();
   const [state, setState] = useState<HomeData | "error" | null>(null);
@@ -139,7 +148,13 @@ export function DemoHomeActivity({
             if (detail.ok) {
               const { exchange }: { exchange: DemoExchange } =
                 await detail.json();
-              data.context = { kind: "completed", exchange };
+              data.context = {
+                kind: "completed",
+                exchange: {
+                  ...exchange,
+                  partnerSynthetic: summary.partnerSynthetic,
+                },
+              };
             }
           } catch {
             // The completed summary and Wallet link are still available.
@@ -156,7 +171,7 @@ export function DemoHomeActivity({
 
   if (state === null) {
     return (
-      <p className={styles.homeNotice} role="status">
+      <p className={home.notice} role="status">
         {t("demoSessionListLoading")}
       </p>
     );
@@ -164,7 +179,7 @@ export function DemoHomeActivity({
 
   if (state === "error") {
     return (
-      <section className={styles.homeNotice}>
+      <section className={home.notice}>
         <p role="alert">{t("demoSessionListUnavailable")}</p>
         <button
           type="button"
@@ -186,7 +201,10 @@ export function DemoHomeActivity({
         <section className={styles.panel} aria-labelledby="demo-home-next">
           <h2 id="demo-home-next">{t("demoHomeNextSession")}</h2>
           {state.upcoming ? (
-            <Upcoming next={state.upcoming} />
+            <>
+              <p>{state.upcoming.exchange.partner}</p>
+              <Upcoming next={state.upcoming} />
+            </>
           ) : (
             <p>{t("demoHomeNoSession")}</p>
           )}
@@ -198,87 +216,168 @@ export function DemoHomeActivity({
 
   return (
     <>
-      <HomeStage context={state.context} matchHref={matchHref} />
+      <HomeStage
+        context={state.context}
+        matchHref={matchHref}
+        student={student}
+      />
+      {state.context.kind === "active" &&
+        state.upcoming &&
+        state.context.next?.id !== state.upcoming.lesson.id && (
+          <section
+            className={home.nextRow}
+            aria-labelledby="demo-home-following"
+          >
+            <h2 id="demo-home-following">{t("demoHomeNextSession")}</h2>
+            <Link
+              className={home.textAction}
+              href={demoSessionRoomHref(
+                state.upcoming.exchange.id,
+                state.upcoming.lesson.id,
+              )}
+            >
+              {state.upcoming.lesson.skill}
+              <MoveRight size={18} aria-hidden="true" />
+            </Link>
+            <UpcomingTime lesson={state.upcoming.lesson} />
+          </section>
+        )}
       {state.context.kind === "idle" && recommendations}
       {(state.confirmed.length > 0 || state.context.kind !== "idle") && (
         <LearningProgress confirmed={state.confirmed} />
       )}
+      {state.context.kind === "completed" && rewards}
     </>
+  );
+}
+
+type Student = { name: string; synthetic?: boolean };
+
+export function HomePrompt({
+  setupHref,
+  matchHref,
+}: {
+  setupHref?: string;
+  matchHref: string;
+}) {
+  const { language, translate: t } = useLanguage();
+  const copy = demoHomeCopy(language);
+  return (
+    <section
+      className={home.prompt}
+      data-home-state={setupHref ? "new" : "idle"}
+      aria-labelledby="demo-home-focus"
+    >
+      <div className={home.promptCopy}>
+        <h2 id="demo-home-focus">
+          {t(setupHref ? "demoHomeWelcomeTitle" : "demoHomeDiscoveryTitle")}
+        </h2>
+        <p>{t(setupHref ? "demoHomeWelcomeText" : "demoHomeDiscoveryText")}</p>
+        <Link
+          className={setupHref ? styles.primary : home.textAction}
+          href={setupHref ?? "/demo?view=explore"}
+        >
+          {t(setupHref ? "demoWorkspaceStartProfile" : "demoWorkspaceExplore")}
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+      <Link className={home.aiEntry} href={matchHref}>
+        <Image
+          className={home.aiMark}
+          src="/pearl/koi-reverse.svg"
+          width={128}
+          height={128}
+          alt=""
+        />
+        <div className={home.aiCopy}>
+          <span>{copy.improveMatch}</span>
+          <strong>
+            {t("demoMatchTitle")} <ArrowRight size={20} aria-hidden="true" />
+          </strong>
+        </div>
+      </Link>
+    </section>
   );
 }
 
 function HomeStage({
   context,
   matchHref,
+  student,
 }: {
   context: HomeContext;
   matchHref: string;
+  student?: Student;
 }) {
   const t = useTranslations();
-  const { kind } = context;
-
-  if (kind === "idle") {
-    return (
-      <section
-        className={styles.homeStage}
-        data-home-state={kind}
-        aria-labelledby="demo-home-focus"
-      >
-        <div className={styles.homeStageCopy}>
-          <h2 id="demo-home-focus">{t("demoHomeDiscoveryTitle")}</h2>
-          <p>{t("demoHomeDiscoveryText")}</p>
-        </div>
-        <div className={styles.homeActions}>
-          <Link className={styles.primary} href={matchHref}>
-            {t("demoMatchTitle")} <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-          <Link className={styles.secondary} href="/demo?view=explore">
-            {t("demoWorkspaceExplore")}
-          </Link>
-        </div>
-      </section>
-    );
-  }
-  if (kind === "upcoming") {
+  if (context.kind === "idle") return <HomePrompt matchHref={matchHref} />;
+  if (context.kind === "upcoming") {
     const { exchange, lesson } = context.next;
     return (
       <section
-        className={styles.homeStage}
-        data-home-state={kind}
+        className={home.session}
+        data-home-state="upcoming"
         aria-labelledby="demo-home-focus"
       >
-        <div className={styles.homeStageCopy}>
-          <p className={styles.eyebrow}>
+        <div className={home.sessionCopy}>
+          <p className={home.meta}>
             <CalendarDays size={18} aria-hidden="true" />{" "}
             {t("demoHomeNextSession")}
           </p>
           <h2 id="demo-home-focus">{lesson.skill}</h2>
+          <p className={home.role}>
+            {t(exchange.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson")}{" "}
+            ·{" "}
+            {t(
+              lesson.role === "learn"
+                ? "demoWorkspaceYouLearn"
+                : "demoWorkspaceYouTeach",
+            )}
+          </p>
           <Upcoming next={context.next} />
         </div>
-        {exchange.kind === "SWAP" && <OpenPages exchange={exchange} />}
+        <div className={home.sessionPartner}>
+          <ArtPortrait
+            name={exchange.partner}
+            synthetic={exchange.partnerSynthetic}
+            size="lg"
+          />
+          <strong>{exchange.partner}</strong>
+        </div>
       </section>
     );
   }
-  if (kind === "active") {
-    return <ActiveExchange exchange={context.exchange} next={context.next} />;
+  if (context.kind === "active") {
+    return (
+      <ActiveExchange
+        exchange={context.exchange}
+        next={context.next}
+        student={student}
+      />
+    );
   }
   return (
     <CompletedExchange exchange={context.exchange} matchHref={matchHref} />
   );
 }
 
+function UpcomingTime({ lesson }: { lesson: Lesson }) {
+  const { language } = useLanguage();
+  return (
+    <time dateTime={lesson.startsAt}>
+      {formatKazakhstanTime(new Date(lesson.startsAt), language)}
+    </time>
+  );
+}
+
 function Upcoming({ next: { exchange, lesson } }: { next: LessonContext }) {
-  const { language, translate: t } = useLanguage();
-  const startsAt = new Date(lesson.startsAt);
+  const t = useTranslations();
   return (
     <>
-      <p className={styles.homeSessionMeta}>
-        <time dateTime={lesson.startsAt}>
-          {formatKazakhstanTime(startsAt, language)}
-        </time>
-        <span>{exchange.partner}</span>
+      <p className={home.timeLine}>
+        <UpcomingTime lesson={lesson} />
       </p>
-      <div className={styles.homeActions}>
+      <div className={home.actions}>
         <Link
           className={styles.primary}
           href={demoSessionRoomHref(exchange.id, lesson.id)}
@@ -286,7 +385,7 @@ function Upcoming({ next: { exchange, lesson } }: { next: LessonContext }) {
           {t("demoHomePrepareLesson")}{" "}
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
-        <Link className={styles.secondary} href="/demo?view=sessions">
+        <Link className={home.textAction} href="/demo?view=sessions">
           {t("demoSessionListTitle")}
         </Link>
       </div>
@@ -297,11 +396,14 @@ function Upcoming({ next: { exchange, lesson } }: { next: LessonContext }) {
 function ActiveExchange({
   exchange,
   next,
+  student,
 }: {
   exchange: DemoExchange;
   next?: Lesson;
+  student?: Student;
 }) {
-  const t = useTranslations();
+  const { language, translate: t } = useLanguage();
+  const copy = demoHomeCopy(language);
   const title =
     exchange.status === "disputed"
       ? "demoExchangeStatusDisputed"
@@ -326,33 +428,33 @@ function ActiveExchange({
 
   return (
     <section
-      className={styles.homeStage}
+      className={home.active}
       data-home-state="active"
       aria-labelledby="demo-home-focus"
     >
-      <div className={styles.homeStageCopy}>
-        <p className={styles.eyebrow}>
+      <div className={home.activeCopy}>
+        <p className={home.meta}>
           <ArrowLeftRight size={18} aria-hidden="true" />{" "}
-          {t("demoExchangeList")}
+          {t(exchange.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson")}
         </p>
         <h2 id="demo-home-focus">{t(title)}</h2>
-        <p>{exchange.partner}</p>
+        {exchange.kind === "LESSON" && <p>{exchange.partner}</p>}
         {status && <p>{t(status)}</p>}
-        {exchange.status !== "proposed" && (
-          <p className={styles.homeProgressText}>
-            <strong>
-              {progress}/{exchange.lessons.length}
-            </strong>{" "}
-            {t("demoHomeConfirmedLessons")}
+        {next && (
+          <p className={home.nextLesson}>
+            <span>
+              {copy.supportedNext} <strong>{next.skill}</strong>
+            </span>
+            <UpcomingTime lesson={next} />
           </p>
         )}
         {exchange.held > 0 && (
-          <p className={styles.homeCoinLine}>
+          <p className={home.timeLine}>
             <SkillCoinMark size={16} /> {t("demoExchangeYourReserve")}{" "}
             <strong>{exchange.held} SC</strong>
           </p>
         )}
-        <div className={styles.homeActions}>
+        <div className={home.actions}>
           <Link
             className={styles.primary}
             href={
@@ -373,43 +475,81 @@ function ActiveExchange({
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
           {canOpenRoom && (
-            <Link className={styles.textAction} href={exchangeHref}>
+            <Link className={home.textAction} href={exchangeHref}>
               {t("demoExchangeView")}
             </Link>
           )}
         </div>
       </div>
-      {exchange.kind === "SWAP" && <OpenPages exchange={exchange} />}
+      {exchange.kind === "SWAP" && (
+        <div className={home.exchangeBook}>
+          <OpenPages exchange={exchange} student={student} />
+          {exchange.status !== "proposed" && (
+            <div className={home.trust}>
+              <TrustCircle
+                confirmed={progress}
+                total={exchange.lessons.length}
+                label={copy.progress}
+              />
+              <p>
+                <strong>{copy.progress}</strong>
+                <span>
+                  {progress}/{exchange.lessons.length}{" "}
+                  {t("demoHomeConfirmedLessons")}
+                </span>
+              </p>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
-function OpenPages({ exchange }: { exchange: DemoExchange }) {
+function OpenPages({
+  exchange,
+  student,
+}: {
+  exchange: DemoExchange;
+  student?: Student;
+}) {
   const t = useTranslations();
   return (
-    <ul className={styles.homePages} aria-label={t("demoExchangeLessons")}>
+    <ul className={home.pages} aria-label={t("demoExchangeLessons")}>
       {[...exchange.lessons]
         .sort((first, second) => first.role.localeCompare(second.role))
-        .map((lesson) => (
-          <li key={lesson.id} data-role={lesson.role}>
-            <span>
-              {t(
-                lesson.role === "learn"
-                  ? "demoWorkspaceYouLearn"
-                  : "demoWorkspaceYouTeach",
+        .map((lesson) => {
+          const isMine = lesson.role === "teach";
+          const name = isMine
+            ? (student?.name ?? exchange.self ?? t("demoWorkspaceYouTeach"))
+            : exchange.partner;
+          const synthetic = isMine
+            ? student?.synthetic
+            : exchange.partnerSynthetic;
+          return (
+            <li key={lesson.id}>
+              <div className={home.bookIdentity}>
+                <ArtPortrait name={name} synthetic={synthetic} />
+                <strong>{name}</strong>
+              </div>
+              <span>
+                {t(isMine ? "demoWorkspaceYouTeach" : "demoWorkspaceYouLearn")}
+              </span>
+              <SkillChip
+                skill={lesson.skill}
+                tone={isMine ? "offer" : "learn"}
+              />
+              {exchange.status !== "proposed" && (
+                <p className={home.lessonStatus}>
+                  {lesson.status === "confirmed" && (
+                    <Check size={16} aria-hidden="true" />
+                  )}
+                  {t(demoSessionStatusKey(exchange, lesson))}
+                </p>
               )}
-            </span>
-            <strong>{lesson.skill}</strong>
-            {exchange.status !== "proposed" && (
-              <p>
-                {lesson.status === "confirmed" && (
-                  <Check size={16} aria-hidden="true" />
-                )}
-                {t(demoSessionStatusKey(exchange, lesson))}
-              </p>
-            )}
-          </li>
-        ))}
+            </li>
+          );
+        })}
     </ul>
   );
 }
@@ -433,19 +573,26 @@ function CompletedExchange({
   ] as const;
   return (
     <section
-      className={styles.homeStage}
+      className={home.completed}
       data-home-state="completed"
       aria-labelledby="demo-home-focus"
     >
-      <div className={styles.homeStageCopy}>
-        <p className={styles.eyebrow}>
+      <div className={home.activeCopy}>
+        <p className={home.meta}>
           <Check size={18} aria-hidden="true" /> {t("demoHomeCompletedTitle")}
         </p>
         <h2 id="demo-home-focus">
           {learning?.skill ?? t("demoHomeCompletedTitle")}
         </h2>
-        <p>{exchange.partner}</p>
-        <div className={styles.homeActions}>
+        <p className={home.learner}>
+          <ArtPortrait
+            name={exchange.partner}
+            synthetic={exchange.partnerSynthetic}
+            size="sm"
+          />
+          <span>{exchange.partner}</span>
+        </p>
+        <div className={home.actions}>
           {learning && (
             <Link
               className={styles.primary}
@@ -456,16 +603,23 @@ function CompletedExchange({
             </Link>
           )}
           <Link
-            className={learning ? styles.secondary : styles.primary}
+            className={learning ? home.textAction : styles.primary}
             href={matchHref}
           >
             {t("demoHomeNextGoal")}
           </Link>
         </div>
       </div>
-      <div className={styles.homeSettlement}>
+      <div className={home.settlement}>
+        <Image
+          className={home.pearl}
+          src="/pearl/satin-pearl.webp"
+          width={96}
+          height={96}
+          alt=""
+        />
         {coinRows.some(([, value]) => Boolean(value)) && (
-          <dl className={styles.homeCoinStats}>
+          <dl className={home.coinStats}>
             {coinRows.map(([label, value]) =>
               value ? (
                 <div key={label}>
@@ -479,7 +633,7 @@ function CompletedExchange({
             )}
           </dl>
         )}
-        <Link className={styles.textAction} href="/demo?view=wallet">
+        <Link className={home.textAction} href="/demo?view=wallet">
           <SkillCoinMark size={16} /> {t("demoLearningWallet")}{" "}
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
@@ -495,13 +649,13 @@ function LearningProgress({ confirmed }: { confirmed: Lesson[] }) {
   const learned = [...new Set(taken.map(({ skill }) => skill))];
   return (
     <section
-      className={styles.homeProgress}
+      className={home.learningProgress}
       aria-labelledby="demo-home-progress"
     >
       <h2 id="demo-home-progress">{t("demoHomeProgress")}</h2>
       {confirmed.length ? (
         <>
-          <dl className={styles.homeProgressStats}>
+          <dl className={home.progressStats}>
             <div>
               <dt>{t("demoHomeLearned")}</dt>
               <dd>{taken.length}</dd>
@@ -513,7 +667,7 @@ function LearningProgress({ confirmed }: { confirmed: Lesson[] }) {
           </dl>
           {learned.length > 0 && <p>{learned.join(" · ")}</p>}
           <Link
-            className={styles.textAction}
+            className={home.textAction}
             href="/demo?view=sessions&scope=past"
           >
             {t("demoSessionPast")} <ArrowRight size={18} aria-hidden="true" />

@@ -15,6 +15,30 @@ export const demoWeekdays = [
   "sun",
 ] as const;
 
+export const demoDisciplines = [
+  "programming",
+  "design",
+  "data",
+  "business",
+  "marketing",
+  "languages",
+  "education",
+  "other",
+] as const;
+
+export type DemoDiscipline = (typeof demoDisciplines)[number];
+
+const portfolioItem = z.strictObject({
+  title: z.string().trim().min(1).max(80),
+  url: z
+    .url({ protocol: /^https$/ })
+    .max(240)
+    .refine((input) => {
+      const url = new URL(input);
+      return !url.username && !url.password && !url.search && !url.hash;
+    }),
+});
+
 const skill = z.strictObject({
   name: z.string().trim().min(1).max(50),
   level: z.enum(demoLevels),
@@ -65,6 +89,8 @@ export const demoProfileInput = z.strictObject({
       ),
     ),
   visible: z.boolean(),
+  banner: z.enum(demoDisciplines).optional(),
+  portfolio: z.array(portfolioItem).max(3).optional(),
 });
 
 export const demoCatalogInput = z.strictObject({
@@ -76,9 +102,7 @@ export const demoCatalogInput = z.strictObject({
   saved: z.literal("1").optional(),
   mutual: z.literal("1").optional(),
   day: z.enum(demoWeekdays).optional(),
-  category: z
-    .enum(["design", "data", "programming", "languages", "other"])
-    .optional(),
+  category: z.enum(demoDisciplines).optional(),
   sort: z.enum(["name", "reviews"]).optional(),
 });
 
@@ -89,6 +113,9 @@ export type DemoPublicProfile = Omit<DemoProfile, "visible"> & {
   canSave: boolean;
   bookable: boolean;
   verifiedSkills?: string[];
+  compatibility?: { learn: string[]; teach: string[] };
+  messageExchangeId?: string;
+  completedExchanges?: number;
   reputation: { count: number; usefulness: number; trust: number } | null;
 };
 export type DemoCatalogInput = z.infer<typeof demoCatalogInput>;

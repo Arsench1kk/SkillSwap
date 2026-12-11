@@ -1625,34 +1625,26 @@ a {
   cursor: pointer;
 }
 
-/* Course demo direction. Legacy flows keep their existing palette. */
+/* Compatibility aliases for existing course pages. Their neutral and action
+   colors now come from the same palette as the Pearl Flow shell. */
 .skill-canvas {
-  --bg: #f7f5ee;
-  --surface: #fffdf8;
-  --surface-subtle: #efede6;
-  --ink: #211d33;
-  --ink-muted: #544e64;
-  --line: #dcd6e3;
-  --line-strong: #81778f;
-  --accent: #4431c2;
-  --accent-hover: #34239f;
-  --accent-tint: #eee9ff;
-  --accent-tint-ink: #382592;
-  --accent-border: #cbc0f0;
-  --accent-soft: #f5f0ff;
-  --course-paper: #f7f5ee;
-  --course-mint: #e1f3e8;
-  --course-mint-ink: #20563f;
-  --course-gold: #ffdc79;
-  --course-gold-soft: #fff3c9;
-  --course-gold-ink: #5b3a07;
-  --course-dark: #241e38;
-  --course-light: #fffdf8;
-  --course-size-display: clamp(2.375rem, 5vw, 4.625rem);
-  --course-size-title: clamp(1.8rem, 3.2vw, 3.5rem);
-  --course-border: 2px solid var(--ink);
+  --course-paper: var(--bg);
+  --course-mint: var(--success-tint);
+  --course-mint-ink: var(--success);
+  --course-gold: var(--accent-tint);
+  --course-gold-soft: var(--accent-soft);
+  --course-gold-ink: var(--accent-tint-ink);
+  --course-dark: var(--pearl-reviewer, #182a41);
+  --course-light: var(--surface);
+  --course-size-display: clamp(2rem, 4vw, 3.5rem);
+  --course-size-title: clamp(1.6rem, 3vw, 2.5rem);
+  --course-border: 1px solid var(--line);
+  --art-canvas: #f3f7fc;
+  --art-panel: #edf4fd;
+  --art-deep: #163e77;
+  --art-rise: 0 10px 30px rgb(19 58 112 / 8%);
+  --art-motion: cubic-bezier(0.22, 1, 0.36, 1);
   color: var(--ink);
-  background: var(--course-paper);
   min-height: 100vh;
 }
 

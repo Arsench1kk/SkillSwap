@@ -88,3 +88,47 @@ export function suggestDemoLessonTimes(
     .sort((a, b) => a - b)
     .map((slot) => new Date(slot).toISOString());
 }
+
+export function getDemoLessonOpenings(
+  schedules: readonly WeeklyAvailability[],
+  busy: readonly BusyStart[],
+  now: Date,
+) {
+  const instant = now.getTime();
+  const localDate = toKazakhstanDateInput(now);
+  const dayStart = kazakhstanLocalTimeToUtc(localDate + "T00:00")!.getTime();
+  const limit =
+    instant + exchangeRules.fulfillmentHours * 3_600_000 - demoLessonDurationMs;
+  const relevant = busy.filter(
+    (start) =>
+      start >= instant - demoLessonDurationMs &&
+      start <= limit + demoLessonDurationMs,
+  );
+  const step = 5 * 60_000;
+  const slotOptions: string[] = [];
+  const exceptionSlotOptions: string[] = [];
+  for (let midnight = dayStart; midnight <= limit; midnight += 86_400_000) {
+    const day = toKazakhstanDateInput(new Date(midnight));
+    const windows = schedules.map((availability) =>
+      dailyWindows(day, availability),
+    );
+    const first = Math.max(midnight, (Math.floor(instant / step) + 1) * step);
+    for (
+      let time = first;
+      time < midnight + 86_400_000 && time <= limit;
+      time += step
+    ) {
+      if (relevant.some((booked) => overlapsDemoLesson(time, booked))) continue;
+      const normal = windows.every((ranges) =>
+        ranges.some(
+          ({ start, end }) =>
+            time >= start && time + demoLessonDurationMs <= end,
+        ),
+      );
+      (normal ? slotOptions : exceptionSlotOptions).push(
+        new Date(time).toISOString(),
+      );
+    }
+  }
+  return { slotOptions, exceptionSlotOptions };
+}

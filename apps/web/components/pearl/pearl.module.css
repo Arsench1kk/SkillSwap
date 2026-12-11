@@ -35,7 +35,7 @@
   flex: none;
   background-color: var(--pearl-selected, #e9f1fc);
   color: var(--pearl-action-hover, #183f7c);
-  border-radius: var(--pearl-control-radius, 8px);
+  border-radius: var(--pearl-avatar-radius, 50%);
   font-size: 14px;
   font-weight: 650;
 }

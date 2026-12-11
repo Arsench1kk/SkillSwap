@@ -25,9 +25,7 @@ export async function getMatchSelection(
     )
     .limit(1);
   if (!result) return null;
-  const target = (await listDemoProfiles({}, null)).find(
-    ({ id }) => id === partner,
-  );
+  const [target] = await listDemoProfiles({ profileId: partner }, null);
   const [candidate] = target ? rankDemoMatches(profile, [target], skill) : [];
   if (!candidate) return null;
   const [row] = await db

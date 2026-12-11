@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   DemoExchange,
@@ -24,6 +26,7 @@ import {
 import fields from "./demo-profiles.module.css";
 import workspace from "./demo-workspace.module.css";
 import styles from "./demo-exchange.module.css";
+import offerStyles from "./demo-offer.module.css";
 
 const listHref = "/demo?view=exchanges";
 const filters = [
@@ -77,6 +80,8 @@ function filterExchanges(exchanges: DemoExchange[], filter: ListFilter) {
 
 export function DemoExchanges({ id }: { id?: string }) {
   const t = useTranslations();
+  const copy = useExchangeCopy();
+  const sent = useSearchParams().get("sent") === "1";
   const endpoint = id
     ? `/api/demo/exchanges/${encodeURIComponent(id)}`
     : "/api/demo/exchanges";
@@ -121,6 +126,15 @@ export function DemoExchanges({ id }: { id?: string }) {
     setAttempt((previous) => previous + 1);
   }
 
+  const opened = current?.[0];
+  const sentOffer =
+    sent &&
+    Boolean(id) &&
+    opened?.status === "proposed" &&
+    opened.isInitiator &&
+    !opened.needsDecision &&
+    opened.revision === 1;
+
   return (
     <section className={fields.screen} aria-labelledby="demo-exchanges-title">
       <header className={workspace.lead}>
@@ -155,6 +169,17 @@ export function DemoExchanges({ id }: { id?: string }) {
           )}
         </div>
       </header>
+      {sentOffer && (
+        <div className={offerStyles.receipt} role="status">
+          <span className={offerStyles.receiptIcon}>
+            <Check size={17} aria-hidden />
+          </span>
+          <div>
+            <strong>{copy("demoExchangeSent")}</strong>
+            <p>{t("demoExchangeWaiting")}</p>
+          </div>
+        </div>
+      )}
 
       {current === undefined && (
         <div className={workspace.panel}>

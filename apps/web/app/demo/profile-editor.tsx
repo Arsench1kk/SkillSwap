@@ -4,12 +4,16 @@ import { ArrowRight, Check, Coins } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  demoDisciplines,
   demoProfileInput,
   type DemoProfile,
   type DemoProfileInput,
 } from "@/src/contracts/demo-profile";
 import { useLanguage } from "@/src/i18n/provider";
 import { demoPolishCopy } from "../demo-polish-copy";
+import { DisciplineBanner, classifyDemoDiscipline } from "./demo-art";
+import { discoveryCopy, disciplineNames } from "./demo-discovery-copy";
+import art from "./demo-discovery.module.css";
 import type { DemoWalletSnapshot } from "./demo-wallet";
 import polish from "./demo-onboarding.module.css";
 import workspace from "./demo-workspace.module.css";
@@ -20,13 +24,17 @@ type Skill = DemoProfileInput["teachSkills"][number];
 type Window = DemoProfileInput["availability"][number];
 type SkillDraft = Skill & { rowKey: string };
 type WindowDraft = Window & { rowKey: string };
+type PortfolioDraft = NonNullable<DemoProfileInput["portfolio"]>[number] & {
+  rowKey: string;
+};
 type Draft = Omit<
   DemoProfileInput,
-  "teachSkills" | "learnSkills" | "availability"
+  "teachSkills" | "learnSkills" | "availability" | "portfolio"
 > & {
   teachSkills: SkillDraft[];
   learnSkills: SkillDraft[];
   availability: WindowDraft[];
+  portfolio: PortfolioDraft[];
 };
 type SaveStatus = "idle" | "saving" | "saved" | "invalid" | "error";
 
@@ -55,6 +63,8 @@ function initialDraft(profile: DemoProfile | null): Draft {
     learnSkills: withRowKeys(profile?.learnSkills ?? [emptySkill], "learn"),
     availability: withRowKeys(profile?.availability ?? [emptyWindow], "window"),
     visible: profile?.visible ?? false,
+    banner: profile?.banner,
+    portfolio: withRowKeys(profile?.portfolio ?? [], "project"),
   };
 }
 
@@ -69,6 +79,7 @@ export function DemoProfileEditor({
 }) {
   const { language, translate: t } = useLanguage();
   const copy = demoPolishCopy[language];
+  const profileCopy = discoveryCopy[language];
   const welcome = !initialProfile
     ? wallet?.history.find(
         ({ kind, availableDelta }) => kind === "welcome" && availableDelta > 0,
@@ -84,9 +95,11 @@ export function DemoProfileEditor({
     | "demoProfileWindowOrder"
     | "demoProfileWindowOverlap"
     | "demoProfileSkillDuplicate"
+    | "portfolio"
     | null
   >(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const appearance = useRef<HTMLDetailsElement>(null);
   const rowCount = useRef(0);
   const inFlight = useRef(false);
 
@@ -121,6 +134,17 @@ export function DemoProfileEditor({
     }
     if (step === 0 && !draft.languages.length) {
       setStepError("demoProfileLanguagesRequired");
+      return;
+    }
+    const portfolio = draft.portfolio
+      .map(({ title, url }) => ({ title: title.trim(), url: url.trim() }))
+      .filter(({ title, url }) => title || url);
+    if (
+      step === 0 &&
+      !demoProfileInput.shape.portfolio.safeParse(portfolio).success
+    ) {
+      if (appearance.current) appearance.current.open = true;
+      setStepError("portfolio");
       return;
     }
     if (
@@ -175,6 +199,7 @@ export function DemoProfileEditor({
       teachSkills,
       learnSkills,
       availability,
+      portfolio: portfolio.length ? portfolio : undefined,
     };
     inFlight.current = true;
     setStatus("saving");
@@ -328,6 +353,114 @@ export function DemoProfileEditor({
                   ))}
                 </div>
               </fieldset>
+              <details className={art.appearance} ref={appearance}>
+                <summary>{profileCopy.appearance}</summary>
+                <div className={art.appearanceFields}>
+                  <label className={styles.field}>
+                    {profileCopy.banner}
+                    <select
+                      value={draft.banner ?? ""}
+                      onChange={(event) =>
+                        update(
+                          "banner",
+                          demoDisciplines.find(
+                            (category) => category === event.target.value,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="">{profileCopy.bannerAuto}</option>
+                      {demoDisciplines.map((category) => (
+                        <option key={category} value={category}>
+                          {disciplineNames[language][category]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className={art.bannerPreview}>
+                    <DisciplineBanner
+                      category={
+                        draft.banner ??
+                        classifyDemoDiscipline(draft.teachSkills[0]?.name ?? "")
+                      }
+                    />
+                  </div>
+                  {draft.portfolio.map((project, index) => (
+                    <fieldset
+                      className={art.projectEditor}
+                      key={project.rowKey}
+                    >
+                      <legend>
+                        {profileCopy.project} {index + 1}
+                      </legend>
+                      <label className={styles.field}>
+                        {profileCopy.title}
+                        <input
+                          value={project.title}
+                          maxLength={80}
+                          onChange={(event) =>
+                            update(
+                              "portfolio",
+                              draft.portfolio.map((row) =>
+                                row.rowKey === project.rowKey
+                                  ? { ...row, title: event.target.value }
+                                  : row,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        {profileCopy.url}
+                        <input
+                          type="url"
+                          value={project.url}
+                          maxLength={240}
+                          spellCheck={false}
+                          onChange={(event) =>
+                            update(
+                              "portfolio",
+                              draft.portfolio.map((row) =>
+                                row.rowKey === project.rowKey
+                                  ? { ...row, url: event.target.value }
+                                  : row,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className={workspace.secondary}
+                        onClick={() =>
+                          update(
+                            "portfolio",
+                            draft.portfolio.filter(
+                              (row) => row.rowKey !== project.rowKey,
+                            ),
+                          )
+                        }
+                      >
+                        {t("demoProfileRemove")} {index + 1}
+                      </button>
+                    </fieldset>
+                  ))}
+                  {draft.portfolio.length < 3 && (
+                    <button
+                      type="button"
+                      className={workspace.secondary}
+                      onClick={() =>
+                        update("portfolio", [
+                          ...draft.portfolio,
+                          { title: "", url: "", rowKey: addRowKey() },
+                        ])
+                      }
+                    >
+                      {profileCopy.addProject}
+                    </button>
+                  )}
+                </div>
+              </details>
             </>
           )}
 
@@ -452,7 +585,9 @@ export function DemoProfileEditor({
 
           {stepError && (
             <p className={styles.error} role="alert">
-              {t(stepError)}
+              {stepError === "portfolio"
+                ? profileCopy.projectError
+                : t(stepError)}
             </p>
           )}
           {status === "invalid" && (

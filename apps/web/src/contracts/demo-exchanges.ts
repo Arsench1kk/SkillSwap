@@ -122,6 +122,7 @@ export type DemoExchange = {
   status: DemoExchangeStatus;
   revision: number;
   partner: string;
+  partnerSynthetic?: boolean;
   self?: string;
   isInitiator: boolean;
   needsDecision: boolean;

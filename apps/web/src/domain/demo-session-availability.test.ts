@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fitsDemoAvailability,
+  getDemoLessonOpenings,
   overlapsDemoLesson,
   suggestDemoLessonTimes,
 } from "./demo-session-availability";
@@ -23,6 +24,22 @@ describe("shared lesson availability", () => {
     expect(
       fitsDemoAvailability(new Date("2026-12-08T13:15:00Z"), schedules),
     ).toBe(false);
+  });
+
+  it("publishes future five-minute choices without bookable conflicts", () => {
+    const now = new Date("2026-12-06T18:31:00Z");
+    const midnight = [{ day: "mon", start: "00:00", end: "01:30" }] as const;
+    const busy = Date.parse("2026-12-06T20:00:00Z");
+    const { slotOptions, exceptionSlotOptions } = getDemoLessonOpenings(
+      [[...midnight], [...midnight]],
+      [busy],
+      now,
+    );
+    expect(slotOptions).toContain("2026-12-06T19:15:00.000Z");
+    expect(slotOptions).not.toContain("2026-12-06T19:20:00.000Z");
+    expect(exceptionSlotOptions).not.toContain("2026-12-06T19:20:00.000Z");
+    expect(exceptionSlotOptions[0]).toBe("2026-12-06T18:35:00.000Z");
+    expect(new Set(slotOptions).size).toBe(slotOptions.length);
   });
 
   it("uses the local weekday near midnight and excludes overlapping lessons", () => {

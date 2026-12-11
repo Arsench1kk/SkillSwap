@@ -72,6 +72,7 @@ export function rankDemoMatches(
   profile: DemoProfile,
   catalog: readonly DemoPublicProfile[],
   learningSkill: string,
+  accepts: (candidate: DemoMatchCandidate) => boolean = () => true,
 ): DemoMatchCandidate[] {
   const goal = normalized(learningSkill);
   const canTeach = new Map(
@@ -117,7 +118,7 @@ export function rankDemoMatches(
       factors.time +
       factors.language +
       factors.reliability;
-    candidates.push({
+    const candidate: DemoMatchCandidate = {
       id: partner.id,
       bookable: partner.bookable,
       availability: partner.availability,
@@ -130,7 +131,10 @@ export function rankDemoMatches(
       teach: reciprocal,
       learn: lesson.name,
       factors,
-    });
+      saved: partner.saved,
+      level: lesson.level,
+    };
+    if (accepts(candidate)) candidates.push(candidate);
   }
   return candidates
     .sort(

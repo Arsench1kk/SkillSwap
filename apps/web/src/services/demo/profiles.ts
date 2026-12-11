@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, or, desc, sql } from "drizzle-orm";
 import type {
   DemoCatalogInput,
   DemoProfile,
@@ -8,7 +8,8 @@ import type {
 import { db } from "@/src/db/client";
 import { demoReviews } from "@/src/db/demo-communications-schema";
 import { demoTrustReviews } from "@/src/db/demo-polish-schema";
-import { classifyDemoSkill } from "./categories";
+import { classifyDemoDiscipline } from "./categories";
+import { demoAgreements } from "@/src/db/demo-exchange-schema";
 import {
   demoEvents,
   demoProfiles,
@@ -135,6 +136,7 @@ export async function listDemoProfiles(
   const rows = await db
     .select({
       ...profileColumns,
+      accountId: demoProfiles.accountId,
       scores: {
         count: reputation.count,
         usefulness: reputation.usefulness,
@@ -179,15 +181,21 @@ export async function listDemoProfiles(
     )
     .limit(100);
 
-  const actor =
-    accountId &&
-    (q || city || language || side || saved || mutual || day || category)
-      ? await getDemoProfile(accountId)
-      : null;
-  const hasSkill = (a: { name: string }[], b: { name: string }[]) =>
-    a.some(({ name }) =>
-      b.some((other) => other.name.toLowerCase() === name.toLowerCase()),
-    );
+  const actor = accountId ? await getDemoProfile(accountId) : null;
+  function sharedSkills<T extends { name: string }>(
+    a: T[],
+    b: { name: string }[],
+  ) {
+    return a
+      .filter(({ name }) =>
+        b.some(
+          (other) =>
+            other.name.normalize("NFKC").toLowerCase() ===
+            name.normalize("NFKC").toLowerCase(),
+        ),
+      )
+      .map(({ name }) => name);
+  }
   function rehearsalKey(details: Omit<DemoProfileInput, "visible">) {
     return JSON.stringify([
       details.displayName.trim().toLowerCase(),
@@ -207,21 +215,30 @@ export async function listDemoProfiles(
         !connectedDemoProfiles.has(rehearsalKey(details))) &&
       (!category ||
         [...details.teachSkills, ...details.learnSkills].some(
-          ({ name }) => classifyDemoSkill(name) === category,
+          ({ name }) => classifyDemoDiscipline(name) === category,
         )) &&
       (!mutual ||
         (actor &&
           id !== actor.id &&
-          hasSkill(actor.teachSkills, details.learnSkills) &&
-          hasSkill(actor.learnSkills, details.teachSkills))),
+          sharedSkills(actor.teachSkills, details.learnSkills).length > 0 &&
+          sharedSkills(actor.learnSkills, details.teachSkills).length > 0)),
   );
-  if (actor)
+  if (
+    actor &&
+    !profileId &&
+    (q || city || language || side || saved || mutual || day || category)
+  )
     await recordDemoEvent(db, "search_performed", actor.id, {
       resultCount: filtered.length,
       filteredByCity: Boolean(city),
       filteredByLanguage: Boolean(language),
       savedOnly: Boolean(saved),
-      category,
+      category:
+        category === "business" ||
+        category === "marketing" ||
+        category === "education"
+          ? "other"
+          : category,
     });
 
   const verification = filtered.length
@@ -242,6 +259,37 @@ export async function listDemoProfiles(
           ),
         )
     : [];
+  const owner = profileId ? filtered[0]?.accountId : null;
+  const ownerAgreements = owner
+    ? or(
+        eq(demoAgreements.initiatorId, owner),
+        eq(demoAgreements.partnerId, owner),
+      )
+    : undefined;
+  const [completed, threads] = await Promise.all([
+    ownerAgreements
+      ? db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(demoAgreements)
+          .where(and(ownerAgreements, eq(demoAgreements.status, "completed")))
+      : [],
+    ownerAgreements && accountId && owner !== accountId
+      ? db
+          .select({ id: demoAgreements.id })
+          .from(demoAgreements)
+          .where(
+            and(
+              ownerAgreements,
+              or(
+                eq(demoAgreements.initiatorId, accountId),
+                eq(demoAgreements.partnerId, accountId),
+              ),
+            ),
+          )
+          .orderBy(desc(demoAgreements.createdAt))
+          .limit(1)
+      : [],
+  ]);
   return filtered.map(
     ({
       details: profile,
@@ -258,6 +306,15 @@ export async function listDemoProfiles(
       saved: isSaved,
       canSave,
       bookable,
+      compatibility:
+        actor && actor.id !== id
+          ? {
+              learn: sharedSkills(profile.teachSkills, actor.learnSkills),
+              teach: sharedSkills(actor.teachSkills, profile.learnSkills),
+            }
+          : undefined,
+      messageExchangeId: threads[0]?.id,
+      completedExchanges: completed[0]?.count,
       verifiedSkills: verification
         .filter(
           (proof) =>

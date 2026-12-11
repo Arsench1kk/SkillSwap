@@ -1,27 +1,49 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUp,
+  Bookmark,
+  CalendarDays,
+  Check,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
-import { DemoAvatar } from "./demo-person";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   DemoMatchCandidate,
   DemoMatchResult,
 } from "@/src/contracts/demo-match";
-import type { DemoAiMode } from "@/src/contracts/demo-ai";
+import type { Locale } from "@/src/i18n/config";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
-import { DemoAiModeControl, DemoAiSource } from "./demo-ai-controls";
+import { DemoAiSource } from "./demo-ai-controls";
+import {
+  ArtPortrait,
+  ExchangeDirection,
+  KoiMotion,
+  SkillChip,
+} from "./demo-art";
+import { aiArt, type AiArtKey } from "./demo-match-art-copy";
 import { days } from "./demo-profile-labels";
-import fields from "./demo-profiles.module.css";
 import workspace from "./demo-workspace.module.css";
 import styles from "./demo-match.module.css";
 
-type MatchState =
+type Format = "all" | DemoMatchCandidate["kind"];
+type State =
   | { status: "idle" | "loading" | "profile" | "auth" | "invalid" | "error" }
   | { status: "ready"; result: DemoMatchResult };
-type Format = "all" | DemoMatchCandidate["kind"];
+type Viewer = { id: string; name: string; synthetic?: boolean };
+type SavedMatch = {
+  viewer: string;
+  entry: string;
+  goal: string;
+  skill: string;
+  clarification: string;
+  result: DemoMatchResult;
+};
+let lastMatch: SavedMatch | undefined;
 
-const formatFilters = [
+const formats = [
   ["all", "demoMatchAllFormats"],
   ["SWAP", "demoMatchSwaps"],
   ["LESSON", "demoMatchLessons"],
@@ -31,43 +53,61 @@ const levelLabels = {
   intermediate: "demoProfileIntermediate",
   advanced: "demoProfileAdvanced",
 } as const;
-const factorLabels = [
-  ["goal", "demoMatchFactorGoal"],
-  ["mutual", "demoMatchFactorMutual"],
-  ["time", "demoMatchFactorTime"],
-  ["language", "demoMatchFactorLanguage"],
-  ["reliability", "demoMatchFactorReliability"],
-] as const;
+
+function getArt(language: Locale) {
+  return (key: AiArtKey) => aiArt[language][key];
+}
 
 export function DemoMatch({
   configured,
   initialSkill,
+  viewer,
+  sharedReturn,
 }: {
   configured: boolean;
   initialSkill: string;
+  viewer?: Viewer;
+  sharedReturn?: boolean;
 }) {
   const { language, translate: t } = useLanguage();
-  const [goal, setGoal] = useState(initialSkill.slice(0, 50));
-  const [skill, setSkill] = useState(initialSkill.slice(0, 50));
-  const [mode, setMode] = useState<DemoAiMode>(configured ? "live" : "local");
+  const a = getArt(language);
+  const previous =
+    sharedReturn &&
+    viewer &&
+    viewer.id === lastMatch?.viewer &&
+    initialSkill === lastMatch.entry
+      ? lastMatch
+      : undefined;
+  const [goal, setGoal] = useState(previous?.goal ?? initialSkill.slice(0, 50));
+  const [skill, setSkill] = useState(
+    previous?.skill ?? initialSkill.slice(0, 50),
+  );
+  const [clarification, setClarification] = useState(
+    previous?.clarification ?? "",
+  );
   const [format, setFormat] = useState<Format>("all");
-  const [state, setState] = useState<MatchState>({ status: "idle" });
+  const [state, setState] = useState<State>(
+    previous
+      ? { status: "ready", result: previous.result }
+      : { status: "idle" },
+  );
+  const [showSkill, setShowSkill] = useState(Boolean(initialSkill));
   const request = useRef<AbortController | null>(null);
-  const goalInput = useRef<HTMLTextAreaElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const skillInput = useRef<HTMLInputElement>(null);
+  const pending = state.status === "loading";
 
   useEffect(() => () => request.current?.abort(), []);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function search(nextClarification?: string) {
     if (request.current) return;
-
     const cleanGoal = goal.trim();
     const cleanSkill = skill.trim();
-    if (cleanGoal.length < 2) {
+    const clause = nextClarification?.trim() || undefined;
+    if (cleanGoal.length < 2 || (clause !== undefined && clause.length < 2)) {
       setState({ status: "invalid" });
       return;
     }
-
     const controller = new AbortController();
     request.current = controller;
     setState({ status: "loading" });
@@ -79,12 +119,12 @@ export function DemoMatch({
         signal: controller.signal,
         body: JSON.stringify({
           goal: cleanGoal,
-          mode,
+          mode: configured ? "live" : "local",
           locale: language,
           ...(cleanSkill && { skill: cleanSkill }),
+          ...(clause && { clarification: clause }),
         }),
       });
-
       if (!response.ok) {
         const status =
           response.status === 409
@@ -97,96 +137,116 @@ export function DemoMatch({
         if (!controller.signal.aborted) setState({ status });
         return;
       }
-
       const result: DemoMatchResult = await response.json();
-      if (!controller.signal.aborted) setState({ status: "ready", result });
+      if (controller.signal.aborted) return;
+      if (viewer) {
+        lastMatch = {
+          viewer: viewer.id,
+          entry: initialSkill,
+          goal: cleanGoal,
+          skill: cleanSkill,
+          clarification: clause ?? "",
+          result,
+        };
+      }
+      setState({ status: "ready", result });
     } catch {
       if (!controller.signal.aborted) setState({ status: "error" });
     } finally {
-      request.current = null;
+      if (request.current === controller) request.current = null;
     }
   }
 
-  return (
-    <section className={fields.screen} aria-labelledby="demo-match-title">
-      <header className={workspace.lead}>
-        <h1 id="demo-match-title">{t("demoMatchTitle")}</h1>
-        <p>{t("demoMatchIntro")}</p>
-      </header>
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void search(clarification);
+  }
 
-      <form
-        className={`${workspace.panel} ${styles.goalEditor}`}
-        onSubmit={(event) => void submit(event)}
-        aria-busy={state.status === "loading"}
-      >
-        <fieldset
-          className={fields.fields}
-          disabled={state.status === "loading"}
-        >
-          <div className={fields.field}>
-            <div className={styles.goalHeader}>
-              <label htmlFor="demo-match-goal">{t("demoMatchGoal")}</label>
-              <button
-                type="button"
-                className={workspace.secondary}
-                onClick={() => {
-                  setGoal(t("demoAiGoalExample"));
-                  setSkill("");
-                  goalInput.current?.focus();
-                }}
-              >
-                {t("demoAiUseExample")}
-              </button>
-            </div>
-            <textarea
-              id="demo-match-goal"
-              ref={goalInput}
-              placeholder={t("demoAiGoalExample")}
-              rows={3}
-              minLength={2}
-              maxLength={240}
-              required
-              value={goal}
-              onChange={(event) => setGoal(event.target.value)}
+  const examples = [
+    ["figma", "figmaPrompt"],
+    ["python", "pythonPrompt"],
+    ["data", "dataPrompt"],
+  ] as const;
+
+  return (
+    <section className={styles.studio} aria-labelledby="demo-match-title">
+      <header className={styles.artHeader}>
+        <KoiMotion pending={pending} />
+        <div>
+          <h1 id="demo-match-title">{a("title")}</h1>
+          <p>{a("subtitle")}</p>
+        </div>
+      </header>
+      <form className={styles.studioForm} onSubmit={submit} aria-busy={pending}>
+        <div className={styles.composer}>
+          <label htmlFor="demo-match-goal">{t("demoMatchGoal")}</label>
+          <textarea
+            id="demo-match-goal"
+            ref={input}
+            rows={2}
+            minLength={2}
+            maxLength={240}
+            required
+            disabled={pending}
+            placeholder={a("prompt")}
+            value={goal}
+            onChange={(event) => {
+              setGoal(event.target.value);
+              setClarification("");
+            }}
+          />
+          <button
+            type="submit"
+            className={styles.send}
+            disabled={pending}
+            aria-label={t("demoMatchSubmit")}
+          >
+            <ArrowUp aria-hidden="true" size={22} />
+          </button>
+        </div>
+        {showSkill && (
+          <label className={styles.manualSkill}>
+            {t("demoMatchSkill")}
+            <input
+              ref={skillInput}
+              value={skill}
+              maxLength={50}
+              disabled={pending}
+              onChange={(event) => setSkill(event.target.value)}
             />
-          </div>
-          <div className={styles.formOptions}>
-            <label className={fields.field}>
-              {t("demoMatchSkill")}
-              <input
-                id="demo-match-skill"
-                type="text"
-                maxLength={50}
-                value={skill}
-                onChange={(event) => setSkill(event.target.value)}
-              />
-            </label>
-            <DemoAiModeControl
-              configured={configured}
-              mode={mode}
-              onChange={setMode}
-            />
-          </div>
-          <div className={fields.actions}>
-            <button type="submit" className={workspace.primary}>
-              {t(
-                state.status === "loading"
-                  ? "demoMatchPending"
-                  : "demoMatchSubmit",
-              )}
+          </label>
+        )}
+        <div className={styles.exampleRow}>
+          {examples.map(([label, prompt]) => (
+            <button
+              type="button"
+              disabled={pending}
+              key={label}
+              onClick={() => {
+                setGoal(a(prompt));
+                setSkill("");
+                setClarification("");
+                input.current?.focus();
+              }}
+            >
+              <Sparkles aria-hidden="true" size={16} /> {a(label)}
             </button>
-          </div>
-        </fieldset>
-        {state.status === "loading" && (
-          <div className={fields.actions}>
+          ))}
+        </div>
+        <p className={styles.provider}>
+          {configured ? a("provider") : t("demoAiDemo")}
+        </p>
+        {pending && (
+          <div className={styles.loadingRow}>
             <p role="status">{t("demoMatchPending")}</p>
             <button
               type="button"
               className={workspace.secondary}
               onClick={() => {
                 request.current?.abort();
+                request.current = null;
                 setState({ status: "idle" });
-                requestAnimationFrame(() => goalInput.current?.focus());
+                requestAnimationFrame(() => input.current?.focus());
               }}
             >
               {t("demoAiCancel")}
@@ -196,17 +256,17 @@ export function DemoMatch({
       </form>
 
       {state.status === "invalid" && (
-        <p className={fields.error} role="alert">
+        <p className={styles.error} role="alert">
           {t("demoMatchInvalid")}
         </p>
       )}
       {state.status === "error" && (
-        <p className={fields.error} role="alert">
+        <p className={styles.error} role="alert">
           {t("demoMatchError")}
         </p>
       )}
       {(state.status === "profile" || state.status === "auth") && (
-        <div className={workspace.panel}>
+        <div className={styles.empty}>
           <p role="alert">
             {t(
               state.status === "profile"
@@ -215,7 +275,7 @@ export function DemoMatch({
             )}
           </p>
           <Link
-            className={workspace.secondary}
+            className={workspace.primary}
             href={
               state.status === "profile"
                 ? "/demo?view=profile"
@@ -230,14 +290,22 @@ export function DemoMatch({
           </Link>
         </div>
       )}
+
       {state.status === "ready" && (
         <MatchResults
           result={state.result}
           format={format}
           onFormat={setFormat}
+          viewer={viewer}
+          entry={initialSkill}
+          language={language}
+          clarification={clarification}
+          onClarification={setClarification}
+          onRefine={() => void search(clarification)}
           onEdit={(selected) => {
             setSkill(selected);
-            document.getElementById("demo-match-skill")?.focus();
+            setShowSkill(true);
+            requestAnimationFrame(() => skillInput.current?.focus());
           }}
         />
       )}
@@ -250,20 +318,29 @@ function MatchResults({
   format,
   onFormat,
   onEdit,
+  onRefine,
+  clarification,
+  onClarification,
+  viewer,
+  entry,
+  language,
 }: {
   result: DemoMatchResult;
   format: Format;
   onFormat: (format: Format) => void;
   onEdit: (skill: string) => void;
+  onRefine: () => void;
+  clarification: string;
+  onClarification: (text: string) => void;
+  viewer?: Viewer;
+  entry: string;
+  language: Locale;
 }) {
   const t = useTranslations();
-  const { id, interpretedSkill, candidates } = result;
-  const visible = candidates.filter(
+  const a = getArt(language);
+  const shown = result.candidates.filter(
     (candidate) => format === "all" || candidate.kind === format,
   );
-  const hasSwap = candidates.some((candidate) => candidate.kind === "SWAP");
-  const hasLesson = candidates.some((candidate) => candidate.kind === "LESSON");
-
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
@@ -276,89 +353,107 @@ function MatchResults({
           </h2>
           <DemoAiSource mode={result.mode} fallback={result.fallback} />
         </div>
-        {interpretedSkill && (
-          <div className={fields.actions}>
-            <p role="status">
-              {t("demoMatchMatchedSkill")} · <strong>{interpretedSkill}</strong>
-              {result.intent?.level && (
-                <> · {t(levelLabels[result.intent.level])}</>
-              )}
-            </p>
+        {result.interpretedSkill && (
+          <div className={styles.interpreted}>
+            <SkillChip skill={result.interpretedSkill} />
+            {result.intent?.level && (
+              <span>{t(levelLabels[result.intent.level])}</span>
+            )}
             <button
               type="button"
-              className={workspace.secondary}
-              onClick={() => onEdit(interpretedSkill)}
+              className={styles.quiet}
+              onClick={() => onEdit(result.interpretedSkill!)}
             >
               {t("demoAiEditSkill")}
             </button>
           </div>
         )}
-        {result.intent && (
-          <p className={styles.aiText}>{result.intent.focus}</p>
-        )}
-        {candidates.length > 0 && (
-          <div
-            className={fields.actions}
-            role="group"
-            aria-label={t("demoMatchFilter")}
-          >
-            {formatFilters.map(([value, label]) => (
-              <button
-                type="button"
-                key={value}
-                className={workspace.secondary}
-                aria-pressed={format === value}
-                onClick={() => onFormat(value)}
-              >
-                {t(label)}
-              </button>
-            ))}
-          </div>
-        )}
+        {result.intent && <p>{result.intent.focus}</p>}
       </header>
-
-      {!hasSwap && hasLesson && (
-        <div className={styles.fallback}>
-          <p>{t("demoMatchLessonFallback")}</p>
-          {format === "SWAP" && (
+      <form
+        className={styles.refinement}
+        onSubmit={(event) => {
+          event.preventDefault();
+          onRefine();
+        }}
+      >
+        <label htmlFor="match-refinement">{a("refine")}</label>
+        <div>
+          <input
+            id="match-refinement"
+            value={clarification}
+            maxLength={160}
+            minLength={2}
+            required
+            placeholder={a("refinePrompt")}
+            onChange={(event) => onClarification(event.target.value)}
+          />
+          <button className={workspace.secondary} type="submit">
+            {a("apply")}
+          </button>
+        </div>
+      </form>
+      {result.candidates.length > 0 && (
+        <div
+          className={styles.filterRow}
+          role="group"
+          aria-label={t("demoMatchFilter")}
+        >
+          {formats.map(([value, label]) => (
             <button
+              key={value}
               type="button"
-              className={workspace.secondary}
-              onClick={() => onFormat("LESSON")}
+              aria-pressed={format === value}
+              onClick={() => onFormat(value)}
             >
-              {t("demoMatchSeeLessons")}
+              {t(label)}
             </button>
-          )}
+          ))}
         </div>
       )}
-
-      {!visible.length && (
-        <div className={workspace.panel} role="status">
+      {shown.length === 0 ? (
+        <div className={styles.empty} role="status">
           <p>
             {t(
-              !interpretedSkill
+              !result.interpretedSkill
                 ? "demoMatchUnknown"
-                : candidates.length
+                : result.candidates.length
                   ? "demoMatchNoFormat"
                   : "demoMatchEmpty",
             )}
           </p>
-          {!candidates.length && (
+          {format === "SWAP" &&
+            result.candidates.some(({ kind }) => kind === "LESSON") && (
+              <button
+                type="button"
+                className={workspace.secondary}
+                onClick={() => onFormat("LESSON")}
+              >
+                {t("demoMatchSeeLessons")}
+              </button>
+            )}
+          {!result.candidates.length && (
             <Link className={workspace.secondary} href="/demo?view=explore">
               {t("demoWorkspaceExplore")}
             </Link>
           )}
         </div>
-      )}
-
-      {visible.length > 0 && (
+      ) : (
         <ul className={styles.matchList}>
-          {visible.map((candidate) => (
+          {shown.map((candidate, index) => (
             <li
+              className={styles.matchCard}
+              data-featured={index === 0}
               key={candidate.id}
-              className={`${workspace.panel} ${styles.matchRow}`}
             >
-              <MatchCard candidate={candidate} matchId={id} />
+              <MatchCard
+                candidate={candidate}
+                matchId={result.id}
+                viewer={viewer}
+                entry={entry}
+                featured={index === 0}
+                language={language}
+              />
             </li>
           ))}
         </ul>
@@ -370,122 +465,173 @@ function MatchResults({
 function MatchCard({
   candidate,
   matchId,
+  viewer,
+  entry,
+  language,
+  featured,
 }: {
   candidate: DemoMatchCandidate;
   matchId: string;
+  viewer?: Viewer;
+  entry: string;
+  language: Locale;
+  featured: boolean;
 }) {
   const t = useTranslations();
+  const a = getArt(language);
+  const [saved, setSaved] = useState(Boolean(candidate.saved));
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const returns = new URLSearchParams({
+    view: "match",
+    resume: "1",
+    ...(entry && { q: entry }),
+  });
+  const navigateBack = `/demo?${returns}`;
   const explore = new URLSearchParams({
     view: "explore",
     profile: candidate.id,
     skill: candidate.learn,
     match: matchId,
+    return: navigateBack,
   });
   const offer = new URLSearchParams({
     view: "offer",
     partner: candidate.id,
     skill: candidate.learn,
     match: matchId,
+    return: navigateBack,
   });
-  const hours = candidate.sharedAvailability?.length
-    ? candidate.sharedAvailability
-    : candidate.availability;
+  const shared = candidate.sharedAvailability ?? [];
+  const profileUrl = `/demo?${explore}`;
+  async function toggleSave() {
+    if (saving) return;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      const response = await fetch(`/api/demo/catalog/${candidate.id}/save`, {
+        method: saved ? "DELETE" : "PUT",
+      });
+      if (!response.ok) throw Error();
+      setSaved(!saved);
+      const stored = lastMatch?.result.candidates.find(
+        ({ id }) => id === candidate.id,
+      );
+      if (stored) stored.saved = !saved;
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
     <>
       <header className={styles.cardHeader}>
-        <div className={workspace.partner}>
-          <DemoAvatar
+        <div>
+          <p>
+            {t(candidate.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson")}
+          </p>
+        </div>
+        {viewer && (
+          <button
+            type="button"
+            className={styles.bookmark}
+            aria-pressed={saved}
+            aria-label={`${t("demoCatalogSave")} · ${candidate.name}`}
+            disabled={saving}
+            onClick={() => void toggleSave()}
+          >
+            <Bookmark
+              size={21}
+              aria-hidden="true"
+              fill={saved ? "currentColor" : "none"}
+            />
+          </button>
+        )}
+      </header>
+      <div className={styles.pages}>
+        <div className={styles.pagePerson}>
+          <ArtPortrait
             name={candidate.name}
             synthetic={candidate.synthetic && candidate.bookable}
+            size={featured ? "lg" : "sm"}
           />
-          <div className={styles.headingText}>
-            <h3 className={styles.cardName}>{candidate.name}</h3>
-            <p className={styles.mode}>
-              {t(
-                candidate.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson",
-              )}
-              {candidate.synthetic &&
-                ` · ${t(candidate.bookable ? "demoCatalogRehearsalPartner" : "demoCatalogBrowseOnly")}`}
-            </p>
-            <p className={fields.hint}>
-              {t(
-                candidate.city === "almaty"
-                  ? "prototypeAlmaty"
-                  : "prototypeAstana",
-              )}
-            </p>
-          </div>
+          <h3>{candidate.name}</h3>
+          <span>{t("demoWorkspaceYouLearn")}</span>
+          <SkillChip skill={candidate.learn} tone="offer" />
         </div>
-        <dl className={styles.score}>
-          <dt>{t("demoMatchScore")}</dt>
-          <dd>{candidate.score}</dd>
-        </dl>
-      </header>
-      <div className={styles.matchOffer}>
-        <MatchDirections candidate={candidate} />
-        <p className={fields.hint}>
+        {viewer && (
+          <>
+            <ExchangeDirection className={styles.swap} />
+            <div className={styles.pagePerson}>
+              <ArtPortrait
+                name={viewer.name}
+                synthetic={viewer.synthetic}
+                size={featured ? "lg" : "sm"}
+              />
+              <strong>{viewer.name}</strong>
+              {candidate.teach ? (
+                <>
+                  <span>{t("demoWorkspaceYouTeach")}</span>
+                  <SkillChip skill={candidate.teach} tone="learn" />
+                </>
+              ) : (
+                <span>{t("demoSessionYouLearn")}</span>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+      <div className={styles.reasons}>
+        <h4>{t("demoMatchWhy")}</h4>
+        <p>
           {t(
             candidate.teach ? "demoMatchExplainSwap" : "demoMatchExplainLesson",
           )
-            .replaceAll("{learn}", () => candidate.learn)
-            .replaceAll("{teach}", () => candidate.teach ?? "")}
+            .replaceAll("{learn}", candidate.learn)
+            .replaceAll("{teach}", candidate.teach ?? "")}
         </p>
-      </div>
-      <div className={styles.matchContext}>
-        <p className={fields.hint}>
-          {t(
-            candidate.factors.time > 0
-              ? "demoMatchTimeOverlap"
-              : "demoMatchTimeNoOverlap",
-          )}
-        </p>
-        {hours?.length > 0 && (
-          <p className={styles.matchHours}>
-            <CalendarDays size={18} aria-hidden="true" />
+        {shared.length > 0 ? (
+          <p className={styles.hours}>
+            <CalendarDays size={17} aria-hidden="true" />
             <span>
-              {!candidate.sharedAvailability?.length &&
-                `${t("demoCatalogAvailability")} · `}
-              {hours
-                .map(({ day, start, end }) => {
-                  const label = days.find(([key]) => key === day);
-                  return `${label ? t(label[1]) : day} ${start}–${end}`;
-                })
+              {shared
+                .map(
+                  ({ day, start, end }) =>
+                    `${t(days.find(([key]) => key === day)![1])} ${start}–${end}`,
+                )
                 .join(" · ")}{" "}
               · {t("demoMatchLocalTime")}
             </span>
           </p>
+        ) : (
+          <p>{t("demoMatchTimeNoOverlap")}</p>
         )}
-        <details className={workspace.profileDetails}>
-          <summary>{t("demoMatchWhy")}</summary>
-          <dl className={styles.factors}>
-            {factorLabels
-              .filter(
-                ([factor]) => candidate.kind === "SWAP" || factor !== "mutual",
-              )
-              .map(([factor, label]) => (
-                <div key={factor}>
-                  <dt>{t(label)}</dt>
-                  <dd>{candidate.factors[factor]}</dd>
-                </div>
-              ))}
-          </dl>
-          <p className={fields.hint}>{t("demoMatchReliabilityNote")}</p>
-        </details>
-        {!candidate.bookable && (
-          <p className={fields.hint}>{t("demoMatchCatalogOnly")}</p>
+        {candidate.factors.language > 0 && (
+          <p className={styles.hours}>
+            <Check size={17} aria-hidden="true" /> {a("sharedLanguage")}
+          </p>
         )}
-      </div>
-      <div className={`${fields.actions} ${styles.matchActions}`}>
-        {candidate.bookable && (
-          <Link className={workspace.primary} href={`/demo?${offer}`}>
+        {candidate.synthetic && (
+          <p>
             {t(
-              candidate.kind === "SWAP"
-                ? "demoMatchPreviewSwap"
-                : "demoMatchPreviewLesson",
+              candidate.bookable
+                ? "demoCatalogRehearsalPartner"
+                : "demoCatalogBrowseOnly",
             )}
-          </Link>
+          </p>
         )}
-        <Link className={workspace.secondary} href={`/demo?${explore}`}>
+        {saveError && <p role="alert">{t("demoCatalogSaveError")}</p>}
+      </div>
+      <div className={styles.cardActions}>
+        {candidate.bookable ? (
+          <Link className={workspace.primary} href={`/demo?${offer}`}>
+            {a("propose")} <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        ) : (
+          <p>{t("demoMatchCatalogOnly")}</p>
+        )}
+        <Link href={profileUrl} className={workspace.secondary}>
           {t("demoWorkspaceProfile")}
         </Link>
       </div>
@@ -500,19 +646,17 @@ export function MatchDirections({
 }) {
   const t = useTranslations();
   return (
-    <dl
-      className={`${workspace.commitments} ${styles.directions} ${candidate.kind === "LESSON" ? styles.oneDirection : ""}`}
-    >
+    <div className={styles.directions}>
       <div>
-        <dt>{t("demoWorkspaceYouLearn")}</dt>
-        <dd>{candidate.learn}</dd>
+        <span>{t("demoWorkspaceYouLearn")}</span>
+        <SkillChip skill={candidate.learn} />
       </div>
       {candidate.kind === "SWAP" && candidate.teach && (
         <div>
-          <dt>{t("demoWorkspaceYouTeach")}</dt>
-          <dd>{candidate.teach}</dd>
+          <span>{t("demoWorkspaceYouTeach")}</span>
+          <SkillChip skill={candidate.teach} tone="learn" />
         </div>
       )}
-    </dl>
+    </div>
   );
 }

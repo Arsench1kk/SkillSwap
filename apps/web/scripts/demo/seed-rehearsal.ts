@@ -9,8 +9,20 @@ import { getDemoProfile, writeDemoProfile } from "@/src/services/demo/profiles";
 import type { DemoProfileInput } from "@/src/contracts/demo-profile";
 
 const accounts = [
-  ["Arsen Demo", "arsen-demo", "Python", "Figma"],
-  ["Aisha Demo", "aisha-demo", "Figma", "Python"],
+  [
+    "Arsen Demo",
+    "arsen-demo",
+    "Python",
+    "Figma",
+    "I can help turn small datasets into working Python scripts. I want to learn to lay out a mobile screen in Figma.",
+  ],
+  [
+    "Aisha Demo",
+    "aisha-demo",
+    "Figma",
+    "Python",
+    "I design mobile interfaces in Figma and want to use Python to organize research notes.",
+  ],
   ["Daniyar Demo", "daniyar-demo", "Excel", "English"],
   ["Aruzhan Demo", "aruzhan-demo", "Python", "Figma"],
   ["Mira Demo", "mira-demo", "Figma", "Python"],
@@ -23,7 +35,7 @@ async function seed() {
     throw new Error(
       "Use a dedicated demo database and set a local rehearsal password of at least 12 characters.",
     );
-  for (const [name, handle, teach, learn] of accounts) {
+  for (const [name, handle, teach, learn, bio = ""] of accounts) {
     const email = `${handle}@example.test`;
     let [account] = await db
       .select({ id: authUsers.id })
@@ -47,7 +59,7 @@ async function seed() {
       displayName: name,
       city: "almaty",
       university: "",
-      bio: "",
+      bio,
       visible: true,
       languages: ["en", "kk", "ru"],
       teachSkills: [{ name: teach, level: "intermediate" }],

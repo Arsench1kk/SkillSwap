@@ -85,7 +85,9 @@ test("local matching grounds reciprocal and one-way drafts in the catalog", asyn
     .getByRole("main")
     .getByRole("link", { name: "AI Match", exact: true })
     .click();
-  await expect(page.getByRole("heading", { name: "AI Match" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "SkillSwap AI" }),
+  ).toBeVisible();
   await page
     .getByLabel("Learning goal", { exact: true })
     .fill("I can teach Python and want to learn Figma");
@@ -104,7 +106,7 @@ test("local matching grounds reciprocal and one-way drafts in the catalog", asyn
   await expect(
     page.getByRole("heading", { level: 1, name: "Aisha Demo" }),
   ).toHaveCount(0);
-  await page.getByRole("link", { name: "Review offer" }).click();
+  await page.getByRole("link", { name: "Propose exchange" }).click();
   await expect(
     page.getByRole("heading", { name: "Offer draft" }),
   ).toBeVisible();

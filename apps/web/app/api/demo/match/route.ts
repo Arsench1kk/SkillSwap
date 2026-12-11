@@ -26,13 +26,17 @@ export async function POST(request: Request) {
     if (
       !input.success ||
       !isSafeLearningText(input.data.goal) ||
-      !isSafeLearningText(input.data.skill ?? "")
+      !isSafeLearningText(input.data.skill ?? "") ||
+      !isSafeLearningText(input.data.clarification ?? "")
     )
       return demoJson({ error: "invalid_goal" }, 400);
     const profile = await getDemoProfile(session.authUserId);
     if (!profile) return demoJson({ error: "profile_required" }, 409);
 
-    const catalog = await listDemoProfiles({}, null);
+    const catalog = await listDemoProfiles(
+      input.data.partner ? { profileId: input.data.partner } : {},
+      session.authUserId,
+    );
     const { engine, fallback, intent, interpretedSkill, candidates } =
       await findDemoMatches(session.authUserId, profile, catalog, input.data);
     const id = randomUUID();

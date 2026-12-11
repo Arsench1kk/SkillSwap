@@ -11,6 +11,8 @@ export const demoMatchInput = z.strictObject({
   ...demoAiInput,
   goal: z.string().trim().min(2).max(240),
   skill: z.string().trim().min(1).max(50).optional(),
+  partner: z.uuid().optional(),
+  clarification: z.string().trim().min(2).max(160).optional(),
 });
 
 export const demoOfferPreviewInput = z.strictObject({
@@ -27,6 +29,8 @@ export type DemoMatchCandidate = {
   score: number;
   bookable: boolean;
   synthetic?: boolean;
+  saved?: boolean;
+  level?: DemoProfileInput["teachSkills"][number]["level"];
   sharedAvailability?: DemoProfileInput["availability"];
   availability: DemoProfileInput["availability"];
   learn: string;

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { demoAiLevel } from "@/src/contracts/demo-ai";
-import { demoMatchInput } from "@/src/contracts/demo-match";
+import {
+  demoMatchInput,
+  type DemoMatchCandidate,
+} from "@/src/contracts/demo-match";
 import type {
   DemoProfile,
   DemoPublicProfile,
@@ -25,6 +28,65 @@ export function catalogLearningSkills(
   ].sort();
 }
 
+// These supported refinements have observable meanings in the current catalog.
+function refinement(clause: string) {
+  const text = clause.normalize("NFKC").toLowerCase();
+  const formats = {
+    swap: /\bswap\b|mutual exchange|skill exchange|trade skills|обмен|алмас/,
+    lesson:
+      /one[- ]way|individual lesson|private lesson|отдельн[а-яё]+ урок|жеке сабақ/,
+  };
+  const format = formats.swap.test(text)
+    ? "SWAP"
+    : formats.lesson.test(text)
+      ? "LESSON"
+      : undefined;
+  const time = /evenings?|вечер|кешке/.test(text)
+    ? "evening"
+    : /mornings?|утром|таңертең/.test(text)
+      ? "morning"
+      : undefined;
+  const level = /advanced|продвинут|жоғары деңгей/.test(text)
+    ? "advanced"
+    : /intermediate|средн[а-яё]+ уров|орта деңгей/.test(text)
+      ? "intermediate"
+      : /beginner|начальн|бастапқы/.test(text)
+        ? "beginner"
+        : undefined;
+  const mobile =
+    /mobile (?:app|design|interface)|мобильн[а-яё]+ (?:дизайн|интерфейс)|мобильді (?:дизайн|қолданба)/.test(
+      text,
+    );
+  return { format, time, level, mobile };
+}
+
+function matchesRefinement(
+  candidate: DemoMatchCandidate,
+  partner: DemoPublicProfile,
+  selection: ReturnType<typeof refinement>,
+) {
+  if (selection.format && candidate.kind !== selection.format) return false;
+  if (selection.level && candidate.level !== selection.level) return false;
+  if (selection.time) {
+    const shared = candidate.sharedAvailability ?? [];
+    const fits = shared.some(({ start, end }) =>
+      selection.time === "evening"
+        ? end >= "17:45" && start <= "23:15"
+        : start <= "11:15" && end >= "06:45",
+    );
+    if (!fits) return false;
+  }
+  if (selection.mobile) {
+    const evidence = [
+      partner.bio,
+      ...partner.teachSkills.map(({ name }) => name),
+    ].join(" ");
+    if (!/mobile|ios|android|swift|flutter|мобильн|мобильді/i.test(evidence))
+      return false;
+  }
+  return true;
+}
+
 export async function findDemoMatches(
   accountId: string,
   profile: DemoProfile,
@@ -32,7 +94,19 @@ export async function findDemoMatches(
   input: z.infer<typeof demoMatchInput>,
 ) {
   const skills = catalogLearningSkills(catalog, profile.id);
-  const localSkill = input.skill ?? interpretLearningGoal(input.goal, skills);
+  const localSkill =
+    input.skill ??
+    (input.clarification &&
+      interpretLearningGoal(input.clarification, skills)) ??
+    interpretLearningGoal(input.goal, skills);
+  const selection = refinement(input.goal);
+  const clarified = refinement(input.clarification ?? "");
+  const filters = {
+    format: clarified.format ?? selection.format,
+    time: clarified.time ?? selection.time,
+    level: clarified.level ?? selection.level,
+    mobile: clarified.mobile || selection.mobile,
+  };
   const offered = skills.slice(0, 100);
   // Keep explicitly recognized skills even if the demo catalog grows.
   if (
@@ -47,7 +121,7 @@ export async function findDemoMatches(
       )
     : undefined;
   const live =
-    offered.length && (!input.skill || fixedSkill)
+    offered.length && (!input.skill || fixedSkill) && !input.partner
       ? await demoAiJson({
           accountId,
           mode: input.mode,
@@ -56,6 +130,7 @@ export async function findDemoMatches(
             'Extract the learning intent. Choose one exact catalog skill, or null if unrelated or unclear. If a selected skill exists, keep it. Use the learner’s existing skills and stated interests only to personalize the exercise. Match the requested goal before the stored interests. Never recommend or invent people. JSON example: {"skill":"Figma","focus":"Make a reusable layout for one screen.","level":"beginner"}. Choose level beginner, intermediate, advanced, or null if unknown.',
           data: {
             goal: input.goal,
+            clarification: input.clarification,
             skills: offered,
             selectedSkill: fixedSkill,
             canTeach: profile.teachSkills.filter(({ name }) =>
@@ -81,8 +156,12 @@ export async function findDemoMatches(
       : { mode: "local" as const };
   const interpretedSkill =
     input.skill ?? (live.mode === "live" ? live.value.skill : localSkill);
+  const byId = new Map(catalog.map((partner) => [partner.id, partner]));
   const candidates = interpretedSkill
-    ? rankDemoMatches(profile, catalog, interpretedSkill)
+    ? rankDemoMatches(profile, catalog, interpretedSkill, (candidate) => {
+        const partner = byId.get(candidate.id);
+        return !!partner && matchesRefinement(candidate, partner, filters);
+      })
     : [];
 
   return {

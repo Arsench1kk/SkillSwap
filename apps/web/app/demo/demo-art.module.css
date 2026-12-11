@@ -1,0 +1,244 @@
+.portrait {
+  --portrait-size: 64px;
+  flex: none;
+  display: inline-grid;
+  width: var(--portrait-size);
+  height: var(--portrait-size);
+  padding: var(--space-1);
+  place-items: stretch;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.portrait[data-portrait-size="sm"] {
+  --portrait-size: 48px;
+}
+.portrait[data-portrait-size="lg"] {
+  --portrait-size: clamp(78px, 9vw, 112px);
+}
+
+.portrait > span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: var(--accent-tint);
+  color: var(--accent-tint-ink);
+  font-size: calc(var(--portrait-size) * 0.3);
+  font-weight: var(--type-semibold);
+}
+
+.skill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+  overflow-wrap: anywhere;
+}
+
+.skill[data-tone="learn"] {
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.skill svg {
+  flex: none;
+}
+
+.banner {
+  --water: #d8e9ff;
+  --current: #355e9d;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 92px;
+  background: var(--water);
+  color: var(--current);
+}
+
+.banner[data-discipline="design"] {
+  --water: #dce8fb;
+  --current: #3d5486;
+}
+.banner[data-discipline="data"] {
+  --water: #d7ebf7;
+  --current: #296175;
+}
+.banner[data-discipline="business"] {
+  --water: #d6e5f7;
+  --current: #31547e;
+}
+.banner[data-discipline="languages"] {
+  --water: #e1e9f8;
+  --current: #47558a;
+}
+.banner[data-discipline="marketing"] {
+  --water: #d7e8f4;
+  --current: #345875;
+}
+.banner[data-discipline="education"] {
+  --water: #dceafc;
+  --current: #3b619b;
+}
+.banner[data-discipline="other"] {
+  --water: #e2edf8;
+  --current: #43668a;
+}
+
+.banner > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1px;
+  opacity: 0.36;
+}
+
+.banner > svg:last-child {
+  position: absolute;
+  left: var(--space-6);
+  top: var(--space-4);
+  opacity: 0.8;
+}
+
+.trust,
+.direction {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+}
+
+.trust {
+  width: 88px;
+  height: 88px;
+  position: relative;
+  font-size: var(--type-section-title-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--type-semibold);
+}
+
+.trust svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 4;
+}
+.trustTrack {
+  stroke: var(--accent-border);
+}
+.trustFill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+.direction {
+  width: 44px;
+  height: 44px;
+}
+
+.koi {
+  position: relative;
+  display: inline-grid;
+  width: 140px;
+  height: 140px;
+  place-items: center;
+}
+
+.koiPair {
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+}
+
+.koiPair img {
+  display: block;
+  grid-area: 1 / 1;
+  width: 104px;
+  height: 104px;
+}
+
+.koiBlue {
+  clip-path: inset(0 0 50%);
+}
+.koiOchre {
+  clip-path: inset(50% 0 0);
+}
+
+.ripples {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-border);
+  box-shadow:
+    inset 0 0 0 11px var(--accent-soft),
+    inset 0 0 0 12px var(--accent-border);
+  opacity: 0.7;
+}
+
+.koi[data-pending="true"] .koiPair {
+  animation: koi-orbit 3.6s cubic-bezier(0.44, 0, 0.56, 1) infinite;
+}
+.koi[data-pending="true"] .ripples {
+  animation: koi-ripple 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.koi[data-pending="true"] .koiBlue {
+  animation: koi-blue 3.6s var(--art-motion) infinite;
+}
+.koi[data-pending="true"] .koiOchre {
+  animation: koi-ochre 3.6s var(--art-motion) infinite;
+}
+@keyframes koi-blue {
+  0%,
+  100% {
+    transform: translate(-4px, -9px) rotate(-7deg);
+  }
+  50% {
+    transform: translate(1px, 3px) rotate(3deg);
+  }
+}
+@keyframes koi-ochre {
+  0%,
+  100% {
+    transform: translate(4px, 9px) rotate(-7deg);
+  }
+  50% {
+    transform: translate(-1px, -3px) rotate(3deg);
+  }
+}
+@keyframes koi-orbit {
+  0% {
+    transform: rotate(0) scale(0.9);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.04);
+  }
+  100% {
+    transform: rotate(360deg) scale(0.9);
+  }
+}
+@keyframes koi-ripple {
+  from {
+    opacity: 0.8;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 0.16;
+    transform: scale(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .koi[data-pending="true"] :is(.koiPair, .ripples, .koiBlue, .koiOchre) {
+    animation: none;
+  }
+}

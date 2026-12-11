@@ -21,6 +21,7 @@ import { demoWalletEntries, demoWallets } from "@/src/db/demo-wallet-schema";
 import {
   demoLessonDurationMs,
   fitsDemoAvailability,
+  getDemoLessonOpenings,
   overlapsDemoLesson,
   suggestDemoLessonTimes,
 } from "@/src/domain/demo-session-availability";
@@ -189,7 +190,28 @@ export async function listExchanges(owner: string) {
     .where(ownerClause(owner))
     .orderBy(desc(demoAgreements.createdAt))
     .limit(100);
-  return rows.map((row) => dto(row, owner));
+  const partners = rows.map(({ initiatorId, partnerId }) =>
+    initiatorId === owner ? partnerId : initiatorId,
+  );
+  const syntheticProfiles = partners.length
+    ? await db
+        .select({ accountId: demoProfiles.accountId })
+        .from(demoProfiles)
+        .where(
+          and(
+            inArray(demoProfiles.accountId, [...new Set(partners)]),
+            eq(demoProfiles.synthetic, true),
+          ),
+        )
+    : [];
+  const syntheticAccounts = new Set(
+    syntheticProfiles.map(({ accountId }) => accountId),
+  );
+
+  return rows.map((row, index) => ({
+    ...dto(row, owner),
+    partnerSynthetic: syntheticAccounts.has(partners[index]),
+  }));
 }
 
 async function detail(row: Agreement, owner: string): Promise<DemoExchange> {
@@ -506,6 +528,28 @@ export async function getExchangeSuggestions(
     busy,
     new Date(),
   ).slice(0, 42);
+}
+
+export async function getExchangeOpenings(first: string, second: string) {
+  const participants = [first, second] as const;
+  const [profiles, busy] = await Promise.all([
+    schedulingProfiles(db, participants),
+    busyLessonStarts(db, participants),
+  ]);
+  if (profiles.length < 2 || profiles.some(({ visible }) => !visible))
+    return { suggestedSlots: [], slotOptions: [], exceptionSlotOptions: [] };
+  const now = new Date();
+  const schedules = profiles.map(({ availability }) => availability);
+  const relevant = busy.filter(
+    (booked) => booked >= now.getTime() - 45 * 60_000,
+  );
+  const suggestedSlots = suggestDemoLessonTimes(
+    schedules[0],
+    schedules[1],
+    relevant,
+    now,
+  ).slice(0, 42);
+  return { suggestedSlots, ...getDemoLessonOpenings(schedules, relevant, now) };
 }
 
 async function checkSchedule(

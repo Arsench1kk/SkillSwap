@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { SkillCoinMark } from "@/components/pearl/primitives";
 import type { DemoMatchCandidate } from "@/src/contracts/demo-match";
 import type { DemoProfile } from "@/src/contracts/demo-profile";
 import { useTranslations } from "@/src/i18n/provider";
@@ -16,7 +17,8 @@ import { DemoHomeActivity } from "./demo-home-activity";
 import { DemoAvatar } from "./demo-person";
 import { days } from "./demo-profile-labels";
 import { DemoTrustForm } from "./demo-trust";
-import { MatchDirections } from "./demo-match";
+import { ArtPortrait, SkillChip } from "./demo-art";
+import home from "./demo-home.module.css";
 import styles from "./demo-workspace.module.css";
 
 type HomeData = {
@@ -55,12 +57,12 @@ export function DemoRecommendations() {
   const { result, retry } = useHomeData();
   return (
     <section
-      className={styles.courseSection}
+      className={home.recommendationSection}
       aria-labelledby="recommendations-title"
     >
-      <header className={styles.sectionRow}>
+      <header className={home.sectionHeading}>
         <h2 id="recommendations-title">{t("demoHomeRecommendations")}</h2>
-        <Link className={styles.textAction} href="/demo?view=explore">
+        <Link className={home.textAction} href="/demo?view=explore">
           {t("demoWorkspaceExplore")}{" "}
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
@@ -77,27 +79,52 @@ export function DemoRecommendations() {
       {result &&
         result !== "error" &&
         (result.recommendations.length ? (
-          <ul className={styles.recommendations}>
+          <ul className={home.recommendations}>
             {result.recommendations.map((candidate) => (
               <li key={candidate.id}>
-                <header className={styles.partner}>
-                  <DemoAvatar
+                <Link
+                  className={home.recommendationCard}
+                  href={
+                    "/demo?view=explore&profile=" +
+                    encodeURIComponent(candidate.id)
+                  }
+                >
+                  <ArtPortrait
                     name={candidate.name}
                     synthetic={candidate.synthetic}
+                    size="md"
                   />
                   <div>
                     <h3>{candidate.name}</h3>
-                    {candidate.synthetic && (
-                      <p className={styles.subtle}>{t("demoCatalogSample")}</p>
-                    )}
+                    <p>
+                      {t(
+                        candidate.city === "almaty"
+                          ? "prototypeAlmaty"
+                          : "prototypeAstana",
+                      )}
+                      {candidate.synthetic && (
+                        <>
+                          {" "}
+                          ·{" "}
+                          {t(
+                            candidate.bookable
+                              ? "demoCatalogRehearsalPartner"
+                              : "demoCatalogBrowseOnly",
+                          )}
+                        </>
+                      )}
+                    </p>
+                    <div className={home.recommendedSkills}>
+                      <span aria-label={t("demoWorkspaceYouLearn")}>
+                        <SkillChip skill={candidate.learn} tone="learn" />
+                      </span>
+                      {candidate.teach && (
+                        <span aria-label={t("demoWorkspaceYouTeach")}>
+                          <SkillChip skill={candidate.teach} tone="offer" />
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </header>
-                <MatchDirections candidate={candidate} />
-                <Link
-                  className={styles.textAction}
-                  href={`/demo?view=explore&profile=${encodeURIComponent(candidate.id)}`}
-                >
-                  {t("demoWorkspaceProfile")}{" "}
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               </li>
@@ -124,16 +151,14 @@ export function DemoRewardShortcut() {
     return () => abort.abort();
   }, []);
   return (
-    <section className={styles.rewardBand} aria-labelledby="home-rewards-title">
-      <span className={styles.coinStamp} aria-hidden="true">
-        SC
-      </span>
+    <section className={home.rewards} aria-labelledby="home-rewards-title">
+      <SkillCoinMark size={24} />
       <div>
         <h2 id="home-rewards-title">{t("demoRewardTitle")}</h2>
         <p>{t(ready ? "demoHomeRewardReady" : "demoHomeRewardProgress")}</p>
       </div>
-      <Link className={styles.secondary} href="/demo?view=rewards">
-        {t("demoHomeEarn")}
+      <Link className={home.textAction} href="/demo?view=rewards">
+        {t("demoHomeEarn")} <ArrowRight size={18} aria-hidden="true" />
       </Link>
     </section>
   );

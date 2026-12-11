@@ -1,8 +1,21 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  Clock3,
+  GraduationCap,
+  Info,
+  Send,
+  Sparkles,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type { DemoLearningResult } from "@/src/contracts/demo-ai";
 import type { DemoMatchCandidate } from "@/src/contracts/demo-match";
 import {
   exchangeRules,
@@ -10,29 +23,115 @@ import {
   type DemoExchangeInput,
 } from "@/src/contracts/demo-exchanges";
 import { economy } from "@/src/contracts/demo-economy";
-import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
-import { useTranslations } from "@/src/i18n/provider";
+import { useLanguage } from "@/src/i18n/provider";
 import {
-  ExchangeSlots,
+  formatKazakhstanTime,
+  kazakhstanLocalTimeToUtc,
+} from "@/src/domain/time";
+import { ArtPortrait, classifyDemoDiscipline, SkillChip } from "./demo-art";
+import { disciplineNames } from "./demo-discovery-copy";
+import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
+import {
   exchangeError,
   exchangeHref,
   parseExchangeSlots,
 } from "./demo-exchange-fields";
-import fields from "./demo-profiles.module.css";
+import { useOfferCopy } from "./demo-offer-copy";
+import {
+  DemoDatePicker,
+  type DatePickerSlot,
+  type DatePickerSlots,
+} from "./demo-offer-date-picker";
+import styles from "./demo-offer.module.css";
 import workspace from "./demo-workspace.module.css";
-import styles from "./demo-exchange.module.css";
 
 type Choice = { partnerId: string; skill: string; matchId: string };
-type OfferResult = {
-  request: string;
-  attempt: number;
-} & (
-  | { status: "ready"; candidate: DemoMatchCandidate; suggestedSlots: string[] }
-  | { status: "unavailable" | "error" }
+type Viewer = {
+  name: string;
+  synthetic?: boolean;
+  available: number;
+  specialization?: string;
+};
+type Preview = {
+  candidate: DemoMatchCandidate;
+  viewer?: Viewer;
+  specialization?: string;
+  suggestedSlots: string[];
+  slotOptions?: string[];
+  exceptionSlotOptions?: string[];
+};
+type OfferResult = { request: string; attempt: number } & (
+  { status: "ready"; data: Preview } | { status: "unavailable" | "error" }
 );
+type GoalSuggestion =
+  { state: "waiting" | "error" } | { state: "ready"; outcome: string };
+
+const steps = ["terms", "schedule", "coins", "review"] as const;
+type Step = (typeof steps)[number];
+
+function offerReturnHref(value: string | null, skill: string) {
+  const fallback =
+    "/demo?" +
+    new URLSearchParams({ view: "match", ...(skill && { q: skill }) });
+  if (!value?.startsWith("/demo?")) return fallback;
+  try {
+    const url = new URL(value, "https://skillswap.invalid");
+    if (
+      url.origin === "https://skillswap.invalid" &&
+      url.pathname === "/demo" &&
+      ["match", "explore"].includes(url.searchParams.get("view") ?? "")
+    ) {
+      return url.pathname + url.search;
+    }
+  } catch {
+    // Direct links can still return to matching.
+  }
+  return fallback;
+}
+
+function groupSlots(regular: readonly string[], exceptions: readonly string[]) {
+  const formatter = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Almaty",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const days = new Map<string, DatePickerSlot[]>();
+  for (const [values, exception] of [
+    [regular, false],
+    [exceptions, true],
+  ] as const) {
+    for (const value of values) {
+      const startsAt = Date.parse(value);
+      if (!Number.isFinite(startsAt)) continue;
+      const formatted = formatter.format(startsAt);
+      const day = formatted.slice(0, 10);
+      const local = day + "T" + formatted.slice(-5);
+      const next = { local, startsAt, exception };
+      const slots = days.get(day);
+      if (slots) slots.push(next);
+      else days.set(day, [next]);
+    }
+  }
+  for (const slots of days.values())
+    slots.sort((a, b) => a.startsAt - b.startsAt);
+  return days as DatePickerSlots;
+}
+
+function selectedSlot(suggestions: DatePickerSlots, slot: string) {
+  return suggestions
+    .get(slot.slice(0, 10))
+    ?.find(({ local }) => slot === local);
+}
 
 export function DemoOffer({ partnerId, skill, matchId }: Choice) {
-  const t = useTranslations();
+  const { translate: t } = useLanguage();
+  const art = useOfferCopy();
+  const params = useSearchParams();
+  const returnHref = offerReturnHref(params.get("return"), skill);
   const request = new URLSearchParams({
     partner: partnerId,
     skill,
@@ -51,7 +150,7 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
     const controller = new AbortController();
     async function load() {
       try {
-        const result = await fetch(`/api/demo/offer-preview?${request}`, {
+        const result = await fetch("/api/demo/offer-preview?" + request, {
           cache: "no-store",
           signal: controller.signal,
         });
@@ -64,18 +163,9 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
             });
           return;
         }
-        const { candidate, suggestedSlots } = (await result.json()) as {
-          candidate: DemoMatchCandidate;
-          suggestedSlots?: string[];
-        };
+        const data = (await result.json()) as Preview;
         if (!controller.signal.aborted)
-          setResponse({
-            request,
-            attempt,
-            status: "ready",
-            candidate,
-            suggestedSlots: suggestedSlots ?? [],
-          });
+          setResponse({ request, attempt, status: "ready", data });
       } catch {
         if (!controller.signal.aborted)
           setResponse({ request, attempt, status: "error" });
@@ -86,25 +176,32 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
   }, [request, hasSelection, attempt]);
 
   return (
-    <section className={fields.screen} aria-labelledby="demo-exchange-offer">
-      <header className={workspace.lead}>
-        <h1 id="demo-exchange-offer">{t("demoOfferTitle")}</h1>
-        <Link className={workspace.secondary} href="/demo?view=match">
-          {t("demoOfferBack")}
+    <section className={styles.screen} aria-labelledby="demo-exchange-offer">
+      <header className={styles.header}>
+        <Link
+          className={styles.iconButton}
+          href={returnHref}
+          aria-label={t("demoOfferBack")}
+        >
+          <ArrowLeft size={21} aria-hidden />
         </Link>
+        <div>
+          <h1 id="demo-exchange-offer">{t("demoOfferTitle")}</h1>
+          <p>{art("subtitle")}</p>
+        </div>
       </header>
       {(!hasSelection || current?.status === "unavailable") && (
-        <div className={workspace.panel}>
+        <div className={styles.notice}>
           <p role="alert">{t("demoOfferUnavailable")}</p>
         </div>
       )}
       {hasSelection && !current && (
-        <div className={workspace.panel}>
+        <div className={styles.notice}>
           <p role="status">{t("loading")}</p>
         </div>
       )}
       {hasSelection && current?.status === "error" && (
-        <div className={workspace.panel}>
+        <div className={styles.notice}>
           <p role="alert">{t("demoOfferError")}</p>
           <button
             className={workspace.secondary}
@@ -116,56 +213,163 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
         </div>
       )}
       {current?.status === "ready" && hasSelection && (
-        <OfferForm
-          key={request}
-          candidate={current.candidate}
-          matchId={matchId}
-          suggestedSlots={current.suggestedSlots}
-        />
+        <OfferForm key={request} preview={current.data} matchId={matchId} />
       )}
     </section>
   );
 }
 
 function OfferForm({
-  candidate,
+  preview,
   matchId,
-  suggestedSlots,
 }: {
-  candidate: DemoMatchCandidate;
+  preview: Preview;
   matchId: string;
-  suggestedSlots: string[];
 }) {
-  const t = useTranslations();
+  const { candidate, viewer } = preview;
+  const { language, translate: t } = useLanguage();
   const copy = useExchangeCopy();
+  const art = useOfferCopy();
   const router = useRouter();
   const [kind, setKind] = useState(candidate.kind);
   const [goal, setGoal] = useState(candidate.learn);
   const [slots, setSlots] = useState(["", ""]);
   const [exception, setException] = useState(false);
+  const [step, setStep] = useState<Step>("terms");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ExchangeMessageKey>();
+  const [suggestion, setSuggestion] = useState<GoalSuggestion>();
   const inFlight = useRef(false);
+  const goalRequest = useRef<AbortController | null>(null);
   const replay = useRef<{ key: string; id: string }>(null);
+  const sectionHeading = useRef<HTMLHeadingElement>(null);
+  const focusStep = useRef(false);
   const canSwap = candidate.kind === "SWAP" && Boolean(candidate.teach);
   const swapping = kind === "SWAP";
+  const current = steps.indexOf(step);
   const lessons = [
     { skill: candidate.learn, role: "learn" },
     ...(swapping && candidate.teach
       ? [{ skill: candidate.teach, role: "teach" } as const]
       : []),
   ] as const;
+  const options = useMemo(
+    () =>
+      groupSlots(
+        preview.slotOptions ?? preview.suggestedSlots ?? [],
+        preview.exceptionSlotOptions ?? [],
+      ),
+    [preview.slotOptions, preview.suggestedSlots, preview.exceptionSlotOptions],
+  );
+  const lessonValues = slots.slice(0, lessons.length);
+  const amount = swapping ? economy.swapGuarantee : economy.lessonPrice;
+  const enough = viewer === undefined || viewer.available >= amount;
+  const usingException = lessonValues.some(
+    (value) => selectedSlot(options, value)?.exception,
+  );
+  const name = viewer?.name ?? copy("demoExchangeYourSide");
+  const lessonName = (role: "learn" | "teach", skill: string) =>
+    t(role === "teach" ? "demoExchangeTeachTime" : "demoExchangeLearnTime") +
+    " · " +
+    skill;
+
+  useEffect(() => () => goalRequest.current?.abort(), []);
+  useEffect(() => {
+    if (focusStep.current) {
+      focusStep.current = false;
+      sectionHeading.current?.focus();
+    }
+  }, [step]);
+
+  function navigate(next: Step) {
+    focusStep.current = true;
+    setError(undefined);
+    setStep(next);
+  }
+
+  function changeGoal(value: string) {
+    goalRequest.current?.abort();
+    setGoal(value);
+    setSuggestion(undefined);
+    setError(undefined);
+  }
+
+  async function suggestGoal() {
+    const cleanGoal = goal.trim();
+    if (goalRequest.current || cleanGoal.length < 2 || cleanGoal.length > 240)
+      return;
+    const controller = new AbortController();
+    goalRequest.current = controller;
+    setSuggestion({ state: "waiting" });
+    try {
+      const result = await fetch("/api/demo/learning", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          kind: "assistant",
+          intent: "prepare",
+          mode: "local",
+          goal: cleanGoal,
+          locale: language,
+        }),
+      });
+      if (!result.ok) throw Error();
+      const data = (await result.json()) as DemoLearningResult;
+      if (!controller.signal.aborted) {
+        setSuggestion({
+          state: "ready",
+          outcome:
+            data.advice?.outcome ??
+            art("goalHelperOutcome").replace("{skill}", candidate.learn),
+        });
+      }
+    } catch {
+      if (!controller.signal.aborted) setSuggestion({ state: "error" });
+    } finally {
+      goalRequest.current = null;
+    }
+  }
+
+  function setAllowException(next: boolean) {
+    setException(next);
+    setError(undefined);
+    if (!next) {
+      setSlots((values) =>
+        values.map((value) =>
+          selectedSlot(options, value)?.exception ? "" : value,
+        ),
+      );
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current || !candidate.bookable) return;
-    const times = parseExchangeSlots(slots.slice(0, lessons.length));
+    if (!goal.trim()) {
+      setError("demoExchangeGoalRequired");
+      return;
+    }
+    if (step === "terms") {
+      navigate("schedule");
+      return;
+    }
+    const times = parseExchangeSlots(lessonValues);
     if ("error" in times) {
+      if (step !== "schedule") navigate("schedule");
       setError(times.error);
       return;
     }
-    if (!goal.trim()) {
-      setError("demoExchangeGoalRequired");
+    if (step === "schedule") {
+      navigate("coins");
+      return;
+    }
+    if (!enough) {
+      setError("demoExchangeFundsError");
+      return;
+    }
+    if (step === "coins") {
+      navigate("review");
       return;
     }
     const body: Omit<DemoExchangeInput, "id"> = {
@@ -174,12 +378,11 @@ function OfferForm({
       match: matchId,
       kind,
       slots: times.slots,
-      allowOutsideAvailability: exception || undefined,
+      allowOutsideAvailability: usingException || undefined,
       goal: goal.trim(),
     };
     const key = JSON.stringify(body);
-    replay.current ??= { key, id: crypto.randomUUID() };
-    if (replay.current.key !== key)
+    if (replay.current?.key !== key)
       replay.current = { key, id: crypto.randomUUID() };
     inFlight.current = true;
     setPending(true);
@@ -197,7 +400,7 @@ function OfferForm({
       const { exchange } = (await response.json()) as {
         exchange: DemoExchange;
       };
-      router.push(exchangeHref(exchange.id));
+      router.push(exchangeHref(exchange.id) + "&sent=1");
     } catch {
       setError("demoExchangeSaveError");
     } finally {
@@ -206,115 +409,409 @@ function OfferForm({
     }
   }
 
+  const money = (value: number) =>
+    new Intl.NumberFormat(language).format(value) + " SC";
+  const reserve = money(amount);
+  const balanceRows = [
+    { label: art("balance"), value: viewer ? money(viewer.available) : "—" },
+    { label: art("reservation"), value: reserve },
+    {
+      label: art("afterReserve"),
+      value: viewer && enough ? money(viewer.available - amount) : "—",
+    },
+  ] as const;
+
   return (
-    <form
-      className={workspace.panel}
-      onSubmit={(event) => void submit(event)}
-      aria-busy={pending}
-    >
-      <h2>{candidate.name}</h2>
-      <fieldset className={fields.fields} disabled={pending}>
-        <fieldset className={fields.optionGroup}>
-          <legend>{t("demoMatchFilter")}</legend>
-          {canSwap ? (
-            <div className={fields.options}>
-              <label className={fields.checkbox}>
-                <input
-                  type="radio"
-                  name="demo-exchange-kind"
-                  checked={swapping}
-                  onChange={() => setKind("SWAP")}
-                />
-                {t("demoMatchSwap")}
-              </label>
-              <label className={fields.checkbox}>
-                <input
-                  type="radio"
-                  name="demo-exchange-kind"
-                  checked={!swapping}
-                  onChange={() => setKind("LESSON")}
-                />
-                {t("demoMatchLesson")}
-              </label>
-            </div>
-          ) : (
-            <p>{t("demoMatchLesson")}</p>
-          )}
-        </fieldset>
-        <dl className={workspace.commitments}>
-          {lessons.map(({ skill, role }) => (
-            <div key={role}>
-              <dt>
-                {t(
-                  role === "teach"
-                    ? "demoWorkspaceYouTeach"
-                    : "demoWorkspaceYouLearn",
-                )}
-              </dt>
-              <dd>{skill}</dd>
-            </div>
-          ))}
-        </dl>
-        <label className={fields.field}>
-          {t("demoMatchGoal")}
-          <textarea
-            rows={2}
-            required
-            maxLength={280}
-            value={goal}
-            onChange={(event) => setGoal(event.currentTarget.value)}
-          />
-        </label>
-        <ExchangeSlots
-          lessons={lessons}
-          values={slots}
-          suggestedSlots={suggestedSlots}
-          allowOutsideAvailability={exception}
-          disabled={pending}
-          onException={setException}
-          onChange={(index, value) => {
-            setException(false);
-            setSlots((current) =>
-              current.map((slot, slotIndex) =>
-                slotIndex === index ? value : slot,
-              ),
-            );
-          }}
-        />
-        <div className={styles.terms}>
-          <p>
-            <strong>
-              {swapping ? economy.swapGuarantee : economy.lessonPrice} SC
-            </strong>{" "}
-            ·{" "}
-            {t(swapping ? "demoExchangePerStudent" : "demoExchangeLessonCost")}
-          </p>
-          <p>
-            {t(swapping ? "demoExchangeSwapTerms" : "demoExchangeLessonTerms")}
-          </p>
-          <p>{t("demoExchangeSendTerms")}</p>
-          <p>
-            {t("demoExchangeOfferWindow").replace(
-              "{hours}",
-              String(exchangeRules.offerHours),
+    <>
+      <section className={styles.openPages} aria-label={art("participants")}>
+        <div className={styles.participant}>
+          <ArtPortrait name={name} synthetic={viewer?.synthetic} size="lg" />
+          <div>
+            <h2>{name}</h2>
+            {viewer?.specialization && (
+              <p>
+                {
+                  disciplineNames[language][
+                    classifyDemoDiscipline(viewer.specialization)
+                  ]
+                }
+              </p>
             )}
-          </p>
+            <span className={styles.skillLabel}>
+              {t(swapping ? "demoWorkspaceTeaches" : "demoWorkspaceLearns")}
+            </span>
+            <SkillChip
+              skill={
+                swapping && candidate.teach ? candidate.teach : candidate.learn
+              }
+              tone={swapping ? "offer" : "learn"}
+            />
+          </div>
         </div>
-        {error && (
-          <p className={fields.error} role="alert">
-            {copy(error)}
-          </p>
-        )}
-        <div className={fields.actions}>
-          {candidate.bookable ? (
-            <button className={workspace.primary} type="submit">
-              {t(pending ? "demoProfileSaving" : "demoExchangeSend")}
-            </button>
+        <span aria-hidden className={styles.exchangeMark}>
+          {swapping ? (
+            <ArrowLeftRight size={24} />
           ) : (
-            <p role="status">{t("demoMatchCatalogOnly")}</p>
+            <GraduationCap size={24} />
           )}
+        </span>
+        <div className={styles.participant}>
+          <ArtPortrait
+            name={candidate.name}
+            synthetic={candidate.synthetic}
+            size="lg"
+          />
+          <div>
+            <h2>{candidate.name}</h2>
+            {preview.specialization && (
+              <p>
+                {
+                  disciplineNames[language][
+                    classifyDemoDiscipline(preview.specialization)
+                  ]
+                }
+              </p>
+            )}
+            <span className={styles.skillLabel}>
+              {t("demoWorkspaceTeaches")}
+            </span>
+            <SkillChip skill={candidate.learn} tone="offer" />
+          </div>
         </div>
-      </fieldset>
-    </form>
+      </section>
+      {!candidate.bookable ? (
+        <p className={styles.notice} role="status">
+          {t("demoMatchCatalogOnly")}
+        </p>
+      ) : (
+        <form
+          className={styles.composer}
+          onSubmit={(event) => void submit(event)}
+          aria-busy={pending}
+        >
+          <nav aria-label={art("steps")} className={styles.navigation}>
+            <ol>
+              {steps.map((item, position) => (
+                <li
+                  key={item}
+                  data-active={step === item}
+                  data-complete={position < current}
+                >
+                  <button
+                    type="button"
+                    disabled={position >= current || pending}
+                    aria-current={step === item ? "step" : undefined}
+                    onClick={() => navigate(item)}
+                  >
+                    <span aria-hidden>
+                      {position < current ? <Check size={16} /> : position + 1}
+                    </span>
+                    {art(item)}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <fieldset disabled={pending} className={styles.builder}>
+            <div className={styles.chapter} key={step}>
+              <h2 ref={sectionHeading} tabIndex={-1}>
+                {art(step)}
+              </h2>
+              {step === "terms" && (
+                <>
+                  <fieldset className={styles.format}>
+                    <legend className={styles.visuallyHidden}>
+                      {t("demoMatchFilter")}
+                    </legend>
+                    {(canSwap
+                      ? (["SWAP", "LESSON"] as const)
+                      : (["LESSON"] as const)
+                    ).map((format) => {
+                      const mutual = format === "SWAP";
+                      const label = t(
+                        mutual ? "demoMatchSwap" : "demoMatchLesson",
+                      );
+                      return (
+                        <label className={styles.formatOption} key={format}>
+                          <input
+                            type="radio"
+                            name="demo-exchange-kind"
+                            checked={kind === format}
+                            aria-label={label}
+                            onChange={() => {
+                              setKind(format);
+                              setError(undefined);
+                            }}
+                          />
+                          {mutual ? (
+                            <ArrowLeftRight size={22} aria-hidden />
+                          ) : (
+                            <GraduationCap size={22} aria-hidden />
+                          )}
+                          <span>
+                            <strong>{label}</strong>
+                            <small>
+                              {art(mutual ? "mutual" : "individual")}
+                            </small>
+                          </span>
+                          {kind === format && (
+                            <Check
+                              className={styles.formatCheck}
+                              size={18}
+                              aria-hidden
+                            />
+                          )}
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                  <div className={styles.goal}>
+                    <div className={styles.goalLabel}>
+                      <label htmlFor="offer-learning-goal">
+                        {t("demoMatchGoal")}
+                      </label>
+                      <button
+                        type="button"
+                        className={styles.quietButton}
+                        disabled={
+                          suggestion?.state === "waiting" ||
+                          goal.trim().length < 2 ||
+                          goal.trim().length > 240
+                        }
+                        onClick={() => void suggestGoal()}
+                      >
+                        <Sparkles size={16} aria-hidden /> {art("goalHelper")}
+                      </button>
+                    </div>
+                    <textarea
+                      rows={3}
+                      required
+                      maxLength={280}
+                      id="offer-learning-goal"
+                      aria-describedby="offer-goal-hint"
+                      value={goal}
+                      onChange={(event) =>
+                        changeGoal(event.currentTarget.value)
+                      }
+                    />
+                    <p id="offer-goal-hint" className={styles.muted}>
+                      {art("goalHint")}
+                    </p>
+                    {suggestion?.state === "waiting" && (
+                      <p className={styles.muted} role="status">
+                        {art("goalHelperPending")}
+                      </p>
+                    )}
+                    {suggestion?.state === "error" && (
+                      <p className={styles.muted} role="alert">
+                        {art("goalHelperError")}
+                      </p>
+                    )}
+                    {suggestion?.state === "ready" && (
+                      <div className={styles.suggestion}>
+                        <div>
+                          <strong>{art("goalHelperLocal")}</strong>
+                          <p>{suggestion.outcome}</p>
+                        </div>
+                        <button
+                          type="button"
+                          className={styles.quietButton}
+                          onClick={() => changeGoal(suggestion.outcome)}
+                        >
+                          {art("applyGoal")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+              {step === "schedule" && (
+                <>
+                  <p className={styles.muted}>
+                    {t("demoProfileTimeZone")}{" "}
+                    {t("demoExchangeTimeWindow").replace(
+                      "{days}",
+                      String(exchangeRules.fulfillmentHours / 24),
+                    )}
+                  </p>
+                  <div className={styles.dateRows}>
+                    {lessons.map(({ role, skill }, index) => (
+                      <DemoDatePicker
+                        key={role}
+                        label={lessonName(role, skill)}
+                        value={slots[index]}
+                        slots={options}
+                        allowException={exception}
+                        otherTime={
+                          swapping
+                            ? kazakhstanLocalTimeToUtc(
+                                slots[1 - index],
+                              )?.getTime()
+                            : undefined
+                        }
+                        onChange={(value) => {
+                          setError(undefined);
+                          setSlots((previous) =>
+                            previous.map((slot, position) =>
+                              position === index ? value : slot,
+                            ),
+                          );
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <label className={styles.exception}>
+                    <input
+                      type="checkbox"
+                      checked={exception}
+                      onChange={(event) =>
+                        setAllowException(event.currentTarget.checked)
+                      }
+                    />
+                    <span>
+                      <strong>{copy("demoScheduleException")}</strong>
+                      <small>{copy("demoScheduleExceptionHint")}</small>
+                    </span>
+                  </label>
+                </>
+              )}
+              {step === "coins" && (
+                <section
+                  className={styles.balance}
+                  aria-label={art(swapping ? "guaranteeTitle" : "lessonTitle")}
+                >
+                  <div className={styles.balanceArt}>
+                    <Image
+                      src="/pearl/satin-pearl.webp"
+                      alt=""
+                      width={112}
+                      height={112}
+                      loading="eager"
+                      unoptimized
+                    />
+                    <div>
+                      <h3>
+                        {art(swapping ? "guaranteeTitle" : "lessonTitle")}
+                      </h3>
+                      <strong>{reserve}</strong>
+                    </div>
+                  </div>
+                  <dl className={styles.balanceRows}>
+                    {balanceRows.map(({ label, value }) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className={styles.coinNotes}>
+                    <p>{art(swapping ? "return" : "transfer")}</p>
+                    {swapping && (
+                      <p>
+                        {art("reward").replace(
+                          "{bonus}",
+                          String(economy.swapBonus),
+                        )}
+                      </p>
+                    )}
+                    {!enough && (
+                      <p className={styles.error} role="alert">
+                        {t("demoExchangeFundsError")}
+                      </p>
+                    )}
+                  </div>
+                </section>
+              )}
+              {step === "review" && (
+                <div className={styles.review}>
+                  <p className={styles.reviewFormat}>
+                    <span>
+                      {t(swapping ? "demoMatchSwap" : "demoMatchLesson")}
+                    </span>
+                    <span>
+                      <Clock3 size={16} aria-hidden />
+                      {t("demoSessionDuration")}
+                    </span>
+                  </p>
+                  <dl className={styles.reviewFacts}>
+                    <div>
+                      <dt>{art("goalValue")}</dt>
+                      <dd>{goal}</dd>
+                    </div>
+                    {lessons.map(({ role, skill }, index) => {
+                      const date = kazakhstanLocalTimeToUtc(slots[index]);
+                      return (
+                        <div key={role}>
+                          <dt>{lessonName(role, skill)}</dt>
+                          <dd>
+                            {date ? (
+                              <time dateTime={date.toISOString()}>
+                                {formatKazakhstanTime(date, language)}
+                              </time>
+                            ) : (
+                              "—"
+                            )}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                    <div>
+                      <dt>{art("reservation")}</dt>
+                      <dd>{reserve}</dd>
+                    </div>
+                  </dl>
+                  <div className={styles.reviewNote}>
+                    <Info size={18} aria-hidden />
+                    <div>
+                      <p>{t("demoExchangeSendTerms")}</p>
+                      <p>
+                        {art("waiting")}{" "}
+                        {t("demoExchangeOfferWindow").replace(
+                          "{hours}",
+                          String(exchangeRules.offerHours),
+                        )}
+                      </p>
+                      {usingException && (
+                        <p>{copy("demoScheduleExceptionHint")}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            {error && (
+              <p className={styles.error} role="alert">
+                {copy(error)}
+              </p>
+            )}
+            <div className={styles.actions}>
+              {current > 0 && (
+                <button
+                  type="button"
+                  className={styles.quietButton}
+                  onClick={() => navigate(steps[current - 1])}
+                >
+                  <ArrowLeft size={17} aria-hidden />
+                  {art("previous")}
+                </button>
+              )}
+              <button className={workspace.primary} type="submit">
+                {step === "review" ? (
+                  <>
+                    {t(pending ? "demoProfileSaving" : "demoExchangeSend")}
+                    <Send size={17} aria-hidden />
+                  </>
+                ) : (
+                  <>
+                    {art("next")}
+                    <ArrowRight size={18} aria-hidden />
+                  </>
+                )}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+    </>
   );
 }

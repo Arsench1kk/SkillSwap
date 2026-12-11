@@ -426,7 +426,7 @@
 
 .topbar {
   background: var(--course-paper);
-  border-color: var(--ink);
+  border-color: var(--line);
 }
 
 .topbarInner,
@@ -497,277 +497,6 @@
   text-wrap: balance;
 }
 
-.dashboardHero {
-  gap: var(--space-2);
-  padding-block: var(--space-4) var(--space-3);
-}
-
-.homeIdentity {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.homeIdentity p {
-  overflow-wrap: anywhere;
-}
-
-.homeNotice,
-.homeStage,
-.homeProgress {
-  margin-bottom: var(--space-4);
-  padding: var(--space-4);
-  min-width: 0;
-  border: var(--course-border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-
-.homeNotice,
-.homeStage,
-.homeStageCopy,
-.homeSettlement {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.homeStage {
-  background: var(--course-paper);
-}
-
-.homeStage[data-home-state="new"],
-.homeStage[data-home-state="idle"] {
-  align-items: center;
-}
-
-.homeStage[data-home-state="upcoming"],
-.homeStage[data-home-state="active"] {
-  border-color: var(--accent-border);
-}
-
-.homeStage[data-home-state="completed"] {
-  background: var(--course-mint);
-}
-
-.homeStage h2,
-.homeProgress h2,
-.dashboardStrip h2 {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--type-section-title-size);
-  line-height: var(--type-section-title-line);
-  overflow-wrap: anywhere;
-}
-
-.homeStage h2 {
-  font-size: var(--pearl-page-title);
-  line-height: var(--pearl-page-line);
-  text-wrap: balance;
-}
-
-.homeStageCopy > p {
-  max-width: 54ch;
-  color: var(--ink-muted);
-}
-
-.homeStageCopy .eyebrow,
-.homeCoinLine,
-.homeSessionMeta > span,
-.homeProgressText {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.homeStageCopy .eyebrow > svg {
-  flex: none;
-  color: var(--accent);
-}
-
-.homeSessionMeta {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.homeSessionMeta time,
-.homeProgressText strong,
-.homeCoinLine strong {
-  color: var(--ink);
-  font-weight: var(--type-semibold);
-}
-
-.homeActions,
-.homeProgress,
-.homeProgressStats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.homeActions > a {
-  max-width: 100%;
-}
-
-.homePages {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  align-self: stretch;
-  min-width: 0;
-}
-
-.homePages li {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-  padding: var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--surface-subtle);
-  overflow-wrap: anywhere;
-}
-
-.homePages li[data-role="learn"] {
-  background: var(--accent-tint);
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-
-.homePages li[data-role="teach"] {
-  background: var(--course-mint);
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-}
-
-.homePages span,
-.homePages p,
-.homeProgressStats dt,
-.homeCoinStats dt,
-.homeTeaching > span {
-  color: var(--ink-muted);
-}
-
-.homePages p {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.homePages p svg {
-  flex: none;
-  color: var(--course-mint-ink);
-}
-
-.homePages strong {
-  font-size: var(--type-section-title-size);
-  line-height: var(--type-section-title-line);
-}
-
-.homeProgress {
-  justify-content: space-between;
-  column-gap: var(--space-4);
-}
-
-.homeProgressStats {
-  flex: 1 1 auto;
-  margin: 0;
-}
-
-.homeProgressStats > div,
-.homeCoinStats > div {
-  display: flex;
-  gap: var(--space-2);
-  align-items: baseline;
-}
-
-.homeProgressStats dd,
-.homeCoinStats dd {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--type-section-title-size);
-  font-weight: var(--type-semibold);
-  white-space: nowrap;
-}
-
-.homeCoinStats {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.homeCoinStats > div {
-  justify-content: space-between;
-  padding-bottom: var(--space-2);
-  border-bottom: var(--course-border);
-}
-
-.dashboardStrip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-  gap: var(--space-4);
-  align-items: stretch;
-  margin-bottom: var(--space-4);
-}
-
-.dashboardBalance,
-.dashboardGoals,
-.rewardBand,
-.courseSection {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-.dashboardBalance,
-.dashboardGoals {
-  border: var(--course-border);
-  border-radius: var(--radius-card);
-  align-content: start;
-  background: var(--surface);
-}
-
-.dashboardBalance > a {
-  justify-content: space-between;
-  width: 100%;
-}
-
-.dashboardBalance .balances {
-  margin: 0;
-}
-
-.homeTeaching {
-  display: grid;
-  gap: var(--space-1);
-}
-
-@media (min-width: 48rem) {
-  .homeStage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-    gap: var(--space-6);
-    padding: var(--space-6);
-  }
-
-  .homeStage[data-home-state="new"] .homeActions,
-  .homeStage[data-home-state="idle"] .homeActions {
-    justify-content: flex-end;
-  }
-
-  .homePages li {
-    padding: var(--space-4);
-  }
-
-  .homeSettlement {
-    align-self: end;
-  }
-}
-
-.dashboardGoals ul,
 .skillList {
   display: flex;
   flex-wrap: wrap;
@@ -807,34 +536,16 @@
   min-height: 44px;
   color: var(--accent-tint-ink);
   font-weight: var(--type-semibold);
+  text-decoration: none;
+}
+
+.textAction:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
-.courseSection {
-  border-top: var(--course-border);
-  padding-inline: 0;
-}
-
-.recommendations {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 244px), 1fr));
-  gap: var(--space-4);
-}
-
-.recommendations li {
-  background: var(--surface);
-  min-width: 0;
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--ink);
-  display: grid;
-  gap: var(--space-3);
-  overflow-wrap: anywhere;
-}
-
 .personAvatar,
-.personPhoto,
-.coinStamp {
+.personPhoto {
   display: grid;
   place-items: center;
   flex: 0 0 56px;
@@ -854,15 +565,9 @@
   background: var(--course-mint);
 }
 
-.personAvatar[data-tone="2"],
-.coinStamp {
+.personAvatar[data-tone="2"] {
   color: var(--course-gold-ink);
   background: var(--course-gold);
-}
-
-.coinStamp {
-  border-radius: 50%;
-  border: 2px solid var(--course-gold-ink);
 }
 
 .personPhoto {
@@ -877,17 +582,6 @@
 
 .personPhoto[data-portrait="arsen"] {
   background-position: 93% 29%;
-}
-
-.rewardBand {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  background: var(--course-mint);
-}
-
-.rewardBand div {
-  flex: 1 1 220px;
 }
 
 .accountHero .personAvatar,

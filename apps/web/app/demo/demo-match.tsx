@@ -28,6 +28,7 @@ import {
 } from "./demo-art";
 import { aiArt, type AiArtKey } from "./demo-match-art-copy";
 import { days } from "./demo-profile-labels";
+import { DemoCompanionLauncher } from "./demo-companion";
 import workspace from "./demo-workspace.module.css";
 import styles from "./demo-match.module.css";
 
@@ -214,6 +215,7 @@ export function DemoMatch({
         <div className={styles.intro}>
           <h1 id="demo-match-title">{a("title")}</h1>
           {editing && <p>{a("subtitle")}</p>}
+          <DemoCompanionLauncher liveAi={configured} />
         </div>
         <div className={styles.water}>
           <KoiMotion

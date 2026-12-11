@@ -204,10 +204,12 @@ export function TrustCircle({
   confirmed,
   total,
   label,
+  showCount = true,
 }: {
   confirmed: number;
   total: number;
   label: string;
+  showCount?: boolean;
 }) {
   const complete = confirmed >= total && total > 0;
   return (
@@ -221,9 +223,11 @@ export function TrustCircle({
         single={total === 1}
         phase={complete ? "released" : confirmed > 0 ? "closing" : "held"}
       />
-      <span className={styles.trustCaption} aria-hidden="true">
-        {confirmed}/{total}
-      </span>
+      {showCount && (
+        <span className={styles.trustCaption} aria-hidden="true">
+          {confirmed}/{total}
+        </span>
+      )}
     </span>
   );
 }

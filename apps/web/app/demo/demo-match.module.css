@@ -165,7 +165,11 @@
 }
 
 .studio[data-compact="true"] .water > * {
-  max-width: 11rem;
+  max-width: 8rem;
+}
+
+.intro button {
+  justify-self: start;
 }
 
 .studioForm {
@@ -281,8 +285,9 @@
 .loadingRow {
   justify-content: space-between;
   min-height: var(--pearl-target);
-  padding-inline-start: var(--space-3);
-  border-inline-start: var(--space-1) solid var(--accent);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
   color: var(--art-deep);
 }
 .manualSkill {

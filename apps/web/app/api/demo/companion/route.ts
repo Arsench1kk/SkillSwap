@@ -1,0 +1,99 @@
+import { and, eq, lt } from "drizzle-orm";
+import { db } from "@/src/db/client";
+import { demoLibrarySaves } from "@/src/db/demo-workspace-schema";
+import {
+  companionInput,
+  companionResponse,
+  type CompanionReply,
+} from "@/src/contracts/demo-companion";
+import { requireAccountSession } from "@/src/lib/account-session";
+import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { getExchange } from "@/src/services/demo/exchanges";
+import { demoExchangeError } from "@/src/services/demo/exchange-http";
+import { demoJson } from "@/src/services/demo/http";
+import { demoAiJson, isSafeLearningText } from "@/src/services/demo/deepseek";
+import {
+  localCompanion,
+  type LessonPhase,
+} from "@/src/services/demo/companion-copy";
+
+export async function POST(request: Request) {
+  if (!isProductDemoDatabase()) return demoJson({ error: "unavailable" }, 404);
+  try {
+    const { authUserId } = await requireAccountSession(request.headers);
+    const input = companionInput.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (
+      !input.success ||
+      ![input.data.prompt, ...input.data.previous].every(isSafeLearningText)
+    )
+      return demoJson({ error: "invalid" }, 400);
+    const { context, locale, mode, prompt, previous } = input.data;
+    let phase: LessonPhase = "between";
+    let skill: string | undefined;
+    if (context) {
+      const agreement = await getExchange(authUserId, context.exchange);
+      const lesson = agreement.lessons.find(({ id }) => id === context.lesson);
+      if (!lesson) return demoJson({ error: "not_found" }, 404);
+      phase =
+        lesson.status === "scheduled"
+          ? "before"
+          : lesson.status === "started"
+            ? "during"
+            : "after";
+      skill = isSafeLearningText(lesson.skill) ? lesson.skill : undefined;
+    }
+
+    const result = await demoAiJson({
+      accountId: authUserId,
+      locale,
+      mode,
+      instruction:
+        'Be a peer-learning companion. Answer the latest request, use earlier learner turns only to understand follow-ups. Choose kind checklist, practice, explanation, mindmap, flowchart, or cards. Return a short title, one actionable paragraph, and 2–5 short items. For board items, use a label or step per item. Example {"title":"Try one example","body":"Explain your choice after testing it","kind":"practice","items":["Try a new input","Compare results"]}.',
+      data: { prompt, previous, phase, skill },
+      schema: companionResponse,
+    });
+    const content =
+      result.mode === "live"
+        ? result.value
+        : localCompanion(
+            locale,
+            phase,
+            prompt,
+            `${skill ?? ""} ${previous.join(" ")} ${prompt}`,
+          );
+    const fallback = result.mode === "local" ? result.fallback : undefined;
+    await db
+      .delete(demoLibrarySaves)
+      .where(
+        and(
+          eq(demoLibrarySaves.accountId, authUserId),
+          eq(demoLibrarySaves.saved, false),
+          lt(
+            demoLibrarySaves.addedAt,
+            new Date(Date.now() - 24 * 60 * 60 * 1000),
+          ),
+        ),
+      );
+    const [reply] = await db
+      .insert(demoLibrarySaves)
+      .values({
+        accountId: authUserId,
+        title: content.title,
+        text: [content.body, ...content.items].join("\n"),
+        skill: skill ?? "",
+        source: fallback ? "fallback" : result.mode,
+      })
+      .returning({ id: demoLibrarySaves.id });
+    return demoJson({
+      ...content,
+      id: reply.id,
+      mode: result.mode,
+      fallback,
+      skill,
+    } satisfies CompanionReply);
+  } catch (error) {
+    return demoExchangeError(error);
+  }
+}

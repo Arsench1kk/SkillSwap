@@ -13,6 +13,7 @@ import {
   Gift,
   Home,
   LogOut,
+  LibraryBig,
   MessageCircle,
   PanelLeft,
   Settings,
@@ -187,6 +188,11 @@ export function PearlShell({
     label: t("demoMessageTitle"),
     icon: MessageCircle,
   };
+  const library: Nav = {
+    id: "library",
+    label: labels.library,
+    icon: LibraryBig,
+  };
   const studentGroups: Nav[][] = [
     [home, explore, match],
     [
@@ -228,10 +234,16 @@ export function PearlShell({
           .flat()
           .filter((item) => !tabs.some((tab) => tab.id === item.id)),
         ...(studentTools
-          ? [{ id: "me", label: t("prototypeNavProfile"), icon: UserRound }]
+          ? [
+              library,
+              { id: "me", label: t("prototypeNavProfile"), icon: UserRound },
+            ]
           : []),
       ];
-  const routeLabel = groups.flat().find((item) => item.id === current)?.label;
+  const routeLabel =
+    current === "library"
+      ? labels.library
+      : groups.flat().find((item) => item.id === current)?.label;
   const brand = (className: string) => (
     <Link
       className={className}

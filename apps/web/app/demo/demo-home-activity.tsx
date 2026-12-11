@@ -29,6 +29,7 @@ import {
   SkillChip,
   TrustCircle,
 } from "./demo-art";
+import { presentedLessonTitle } from "./demo-lesson-title";
 import { demoHomeCopy } from "./demo-home-art-copy";
 import styles from "./demo-workspace.module.css";
 import home from "./demo-home.module.css";
@@ -406,7 +407,7 @@ function HomeStage({
             <CalendarDays size={18} aria-hidden="true" />{" "}
             {t("demoHomeNextSession")}
           </p>
-          <h2 id="demo-home-focus">{lesson.skill}</h2>
+          <h2 id="demo-home-focus">{presentedLessonTitle(lesson.skill)}</h2>
           <p className={home.role}>
             {t(exchange.kind === "SWAP" ? "demoMatchSwap" : "demoMatchLesson")}{" "}
             ·{" "}
@@ -426,7 +427,7 @@ function HomeStage({
           />
           <strong>{exchange.partner}</strong>
           <SkillChip
-            skill={lesson.skill}
+            skill={presentedLessonTitle(lesson.skill)}
             tone={lesson.role === "learn" ? "learn" : "offer"}
           />
         </div>
@@ -528,7 +529,8 @@ function ActiveExchange({
         {next && (
           <p className={home.nextLesson}>
             <span>
-              {copy.supportedNext} <strong>{next.skill}</strong>
+              {copy.supportedNext}{" "}
+              <strong>{presentedLessonTitle(next.skill)}</strong>
             </span>
             <UpcomingTime lesson={next} />
           </p>
@@ -578,6 +580,7 @@ function ActiveExchange({
                 confirmed={progress}
                 total={exchange.lessons.length}
                 label={copy.progress}
+                showCount={false}
               />
               <p>
                 <strong>{copy.progress}</strong>
@@ -598,7 +601,9 @@ function ActiveExchange({
           />
           <strong>{exchange.partner}</strong>
           {exchange.lessons[0] && (
-            <SkillChip skill={exchange.lessons[0].skill} />
+            <SkillChip
+              skill={presentedLessonTitle(exchange.lessons[0].skill)}
+            />
           )}
         </div>
       )}
@@ -636,7 +641,7 @@ function ExchangePages({
                 {t(isMine ? "demoWorkspaceYouTeach" : "demoWorkspaceYouLearn")}
               </span>
               <SkillChip
-                skill={lesson.skill}
+                skill={presentedLessonTitle(lesson.skill)}
                 tone={isMine ? "offer" : "learn"}
               />
               {exchange.status !== "proposed" && (
@@ -791,7 +796,10 @@ function LearningProgress({
               >
                 {learned.map((skill) => (
                   <li key={skill}>
-                    <SkillChip skill={skill} tone="learn" />
+                    <SkillChip
+                      skill={presentedLessonTitle(skill)}
+                      tone="learn"
+                    />
                   </li>
                 ))}
               </ul>
@@ -808,7 +816,7 @@ function LearningProgress({
             <CalendarDays size={20} aria-hidden="true" />
             <span>
               <small>{copy.supportedNext}</small>
-              <strong>{upcoming.lesson.skill}</strong>
+              <strong>{presentedLessonTitle(upcoming.lesson.skill)}</strong>
             </span>
             <ArrowRight size={17} aria-hidden="true" />
           </Link>

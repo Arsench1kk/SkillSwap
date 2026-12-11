@@ -27,6 +27,9 @@ import { DemoFeedback } from "./demo-feedback";
 import { DemoRewards } from "./demo-rewards";
 import { DemoAnalytics } from "./demo-analytics";
 import { DemoLearning } from "./demo-learning";
+import { DemoLibrary } from "./demo-library";
+import { DemoCompanionLauncher } from "./demo-companion";
+import { shellLabels } from "./pearl-shell-copy";
 import { DemoHomeActivity, HomePrompt } from "./demo-home-activity";
 import { ArtPortrait, SkillChip } from "./demo-art";
 import { demoHomeCopy } from "./demo-home-art-copy";
@@ -117,6 +120,7 @@ export function DemoWorkspace({
   const sessions =
     persistedProfiles && Boolean(accountId) && view === "sessions";
   const room = persistedProfiles && Boolean(accountId) && view === "room";
+  const library = persistedProfiles && Boolean(accountId) && view === "library";
   const disputes =
     persistedProfiles && Boolean(accountId) && view === "disputes";
   const [adminOwner, setAdminOwner] = useState<string>();
@@ -332,6 +336,8 @@ export function DemoWorkspace({
         />
       ) : exchanges ? (
         <DemoExchanges id={params.get("id") ?? undefined} />
+      ) : library ? (
+        <DemoLibrary />
       ) : sessions ? (
         <DemoSessions
           key={params.get("scope")}
@@ -552,6 +558,13 @@ function PersonalizedHome({
             </section>
           )}
           <div className={home.assistant}>
+            <div className={home.studyShortcuts}>
+              <Link className={styles.secondary} href="/demo?view=library">
+                {shellLabels(language).library}
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <DemoCompanionLauncher liveAi={liveAi} />
+            </div>
             <DemoLearning
               configured={liveAi}
               context={{ kind: "assistant" }}

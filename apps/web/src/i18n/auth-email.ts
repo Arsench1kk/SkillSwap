@@ -37,7 +37,10 @@ export function authEmailContent(
   const ignore = t(verify ? "authEmailVerifyIgnore" : "authEmailResetIgnore");
   const expiry = verify ? copy.expiryVerify : copy.expiryReset;
   const safeUrl = escapeHtml(input.url);
-  const mark = escapeHtml(new URL("/pearl/koi-a.svg", input.url).href);
+  const markPath = "/pearl/koi-a.svg";
+  const mark = URL.canParse(markPath, input.url)
+    ? `<img src="${escapeHtml(new URL(markPath, input.url).href)}" alt="" width="32" height="32" style="vertical-align:middle;margin-right:8px">`
+    : "";
 
   return {
     subject,
@@ -55,7 +58,7 @@ export function authEmailContent(
 <body style="margin:0;padding:24px;background:#f5f7fa;color:#182b3e;font-family:Arial,sans-serif;line-height:1.5">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border:1px solid #dce4ed;border-radius:14px"><tr><td style="padding:28px">
-<p style="margin:0 0 20px;font-weight:bold;font-size:18px;color:#182b3e"><img src="${mark}" alt="" width="32" height="32" style="vertical-align:middle;margin-right:8px">SkillSwap</p>
+<p style="margin:0 0 20px;font-weight:bold;font-size:18px;color:#182b3e">${mark}SkillSwap</p>
 <h1 style="margin:0 0 12px;color:#182b3e;font-size:24px;line-height:1.25">${escapeHtml(subject)}</h1>
 <p>${escapeHtml(greeting)}</p>
 <p>${escapeHtml(expiry)}</p>

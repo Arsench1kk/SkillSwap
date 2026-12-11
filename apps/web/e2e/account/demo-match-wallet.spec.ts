@@ -186,6 +186,12 @@ test("offline semantic matching and the assistant work on mobile without a provi
     exact: true,
   });
   const aisha = page.getByRole("heading", { name: "Aisha Demo", exact: true });
+  // On a phone the refinement starts collapsed below the result.
+  await expect(refine).toBeHidden();
+  await page
+    .getByRole("button", { name: "Refine your search", exact: true })
+    .click();
+  await expect(refine).toBeFocused();
   await refine.fill("I can only meet in the morning.");
   await update.click();
   await expect(aisha).toHaveCount(0);
@@ -252,6 +258,10 @@ test("an unrecognized goal leads to the skill field without losing the goal", as
   await skill.fill("Figma");
   await page.getByRole("button", { name: "Find matches", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Aisha Demo" })).toBeVisible();
+  // A reload of the same tab keeps the goal and the result.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Aisha Demo" })).toBeVisible();
+  await expect(page.getByText(goal, { exact: true })).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);

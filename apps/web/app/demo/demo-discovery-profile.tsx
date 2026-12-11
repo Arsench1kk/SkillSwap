@@ -276,21 +276,6 @@ export function CatalogPerson({
         <RehearsalLabel profile={profile} />
         {profile.bio && <p className={styles.cardBio}>{profile.bio}</p>}
         <div>
-          {Boolean(profile.medals?.length) && (
-            <section className={styles.profileSection}>
-              <h2>{studioCopy[language].showcase}</h2>
-              <ul className={styles.achievements}>
-                {profile.medals?.map(({ id }) => (
-                  <li key={id}>
-                    <DemoMedal id={id} size={56} />
-                    <span>
-                      {medalsCopy[language].names[medalIds.indexOf(id)]}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           {hasMutualFit(profile) && (
             <p className={styles.fitLabel}>
               <ArrowLeftRight size={17} aria-hidden="true" />
@@ -674,6 +659,21 @@ export function CatalogPublicProfile({
             </section>
           )}
           <Projects profile={profile} />
+          {Boolean(profile.medals?.length) && (
+            <section className={styles.profileSection}>
+              <h2>{studioCopy[language].showcase}</h2>
+              <ul className={styles.achievements}>
+                {profile.medals?.map(({ id }) => (
+                  <li key={id}>
+                    <DemoMedal id={id} size={56} />
+                    <span>
+                      {medalsCopy[language].names[medalIds.indexOf(id)]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
         <div>
           <Availability availability={profile.availability} />

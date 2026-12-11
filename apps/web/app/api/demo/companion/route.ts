@@ -13,7 +13,11 @@ import { isProductDemoDatabase } from "@/src/services/demo/environment";
 import { getExchange } from "@/src/services/demo/exchanges";
 import { demoExchangeError } from "@/src/services/demo/exchange-http";
 import { demoJson } from "@/src/services/demo/http";
-import { demoAiJson, isSafeLearningText } from "@/src/services/demo/deepseek";
+import {
+  demoAiJson,
+  isSafeLearningText,
+  persistAiMaterial,
+} from "@/src/services/demo/deepseek";
 import {
   localCompanion,
   type LessonPhase,
@@ -77,11 +81,12 @@ export async function POST(request: Request) {
       : [];
     const priorAnswer = prior?.text.slice(0, 1000);
     const result = await demoAiJson({
+      flow: "companion",
       accountId: authUserId,
       locale,
       mode,
       instruction:
-        'Be a peer-learning companion. Answer the latest request. Use earlier learner turns and the previous Companion answer only to understand follow-ups. For an explicit diagram or flowchart request, use flowchart with one short label for each step in order. Choose kind checklist, practice, explanation, mindmap, flowchart, or cards. Return exactly title, body, kind and items, without markdown or extra keys. Title: up to 85 characters. Body: one actionable paragraph up to 360 characters. Items: 2–5 separate labels up to 125 characters each. For board items, use a label or step per item. Example {"title":"Try one example","body":"Explain your choice after testing it","kind":"practice","items":["Try a new input","Compare results"]}.',
+        'Be a peer-learning companion. Answer the latest request. Use earlier learner turns and the previous Companion answer only to understand follow-ups. For an explicit diagram or flowchart request, use flowchart with one short label for each step in order. Choose kind checklist, practice, explanation, mindmap, flowchart, or cards. Return exactly title, body, kind and items, without markdown or extra keys. Title: up to 85 characters. Body: one actionable paragraph up to 360 characters. Items: 2–5 separate labels up to 125 characters each. For board items, use a label or step per item. Example JSON {"title":"Try one example","body":"Explain your choice after testing it","kind":"practice","items":["Try a new input","Compare results"]}.',
       data: {
         prompt,
         previous,
@@ -104,28 +109,34 @@ export async function POST(request: Request) {
             `${skill ?? ""} ${previous.join(" ")} ${prompt}`,
           );
     const fallback = result.mode === "local" ? result.fallback : undefined;
-    await db
-      .delete(demoLibrarySaves)
-      .where(
-        and(
-          eq(demoLibrarySaves.accountId, authUserId),
-          eq(demoLibrarySaves.saved, false),
-          lt(
-            demoLibrarySaves.addedAt,
-            new Date(Date.now() - 24 * 60 * 60 * 1000),
-          ),
-        ),
-      );
-    const [reply] = await db
-      .insert(demoLibrarySaves)
-      .values({
-        accountId: authUserId,
-        title: content.title,
-        text: [content.body, ...content.items].join("\n"),
-        skill: skill ?? "",
-        source: fallback ? "fallback" : result.mode,
-      })
-      .returning({ id: demoLibrarySaves.id });
+    const reply = await persistAiMaterial("companion", "generate", () =>
+      db.transaction(async (tx) => {
+        await tx
+          .delete(demoLibrarySaves)
+          .where(
+            and(
+              eq(demoLibrarySaves.accountId, authUserId),
+              eq(demoLibrarySaves.saved, false),
+              lt(
+                demoLibrarySaves.addedAt,
+                new Date(Date.now() - 24 * 60 * 60 * 1000),
+              ),
+            ),
+          );
+        const [created] = await tx
+          .insert(demoLibrarySaves)
+          .values({
+            accountId: authUserId,
+            title: content.title,
+            text: [content.body, ...content.items].join("\n"),
+            skill: skill ?? "",
+            source: fallback ? "fallback" : result.mode,
+          })
+          .returning({ id: demoLibrarySaves.id });
+        if (!created) throw new Error("Companion write returned no row");
+        return created;
+      }),
+    );
     return demoJson({
       ...content,
       id: reply.id,

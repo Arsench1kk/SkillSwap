@@ -127,6 +127,7 @@ export async function findDemoMatches(
   const live =
     offered.length && (!input.skill || fixedSkill) && !input.partner
       ? await demoAiJson({
+          flow: "match",
           accountId,
           mode: input.mode,
           locale: input.locale,

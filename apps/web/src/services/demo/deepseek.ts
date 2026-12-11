@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/src/db/client";
-import { containsContactData } from "@/src/domain/events";
 import { allowRateLimitedAttempt } from "@/src/domain/rate-limit";
 import type { DemoAiFallback, DemoAiMode } from "@/src/contracts/demo-ai";
 import type { Locale } from "@/src/i18n/config";
 import { isDemoLiveAiConfigured } from "./ai-mode";
+import { inspectDeepSeekCompletion } from "./deepseek-completion";
+
+export { isSafeLearningText } from "./deepseek-completion";
 
 const endpoint = "https://api.deepseek.com/chat/completions";
 const model = "deepseek-flash";
@@ -13,14 +15,6 @@ const requestTimeoutMs = 15_000;
 const maxContextBytes = 8_192;
 const cacheLifetimeMs = 10 * 60 * 1000;
 const cacheCapacity = 128;
-const responseSchema = z.object({
-  choices: z.tuple([
-    z.object({
-      finish_reason: z.literal("stop"),
-      message: z.object({ content: z.string().trim().min(1).max(6000) }),
-    }),
-  ]),
-});
 const languages: Record<Locale, string> = {
   en: "English",
   ru: "Russian",
@@ -33,11 +27,15 @@ type ProviderResult<T> =
 const cache = new Map<string, { value: unknown; until: number }>();
 const pending = new Map<string, Promise<ProviderResult<unknown>>>();
 
-export function isSafeLearningText(value: string): boolean {
-  return !containsContactData(value) && !/(?:https?:\/\/|www\.)/i.test(value);
-}
+type Flow =
+  | "match"
+  | "learning-plan"
+  | "learning-next"
+  | "learning-assistant"
+  | "companion";
 
 type RequestContext<T> = {
+  flow: Flow;
   accountId: string;
   mode?: DemoAiMode;
   locale: Locale;
@@ -46,26 +44,53 @@ type RequestContext<T> = {
   schema: z.ZodType<T>;
 };
 
-type ProviderFailure =
-  "http" | "envelope" | "json" | "contract" | "content" | "request";
-
 function unavailable(
-  stage: ProviderFailure,
-  status?: number,
+  flow: Flow,
+  reason: string,
+  details: {
+    status?: number;
+    metadata?: ReturnType<typeof inspectDeepSeekCompletion>["metadata"];
+    issues?: { code: string; path: (number | string)[] }[];
+  } = {},
 ): ProviderResult<never> {
-  console.warn("[demo-ai] provider fallback", { stage, status });
+  const { metadata, ...rest } = details;
+  console.warn("[demo-ai] provider fallback", {
+    flow,
+    model,
+    reason,
+    ...metadata,
+    ...rest,
+  });
   return { mode: "local", fallback: "unavailable" };
+}
+
+export async function persistAiMaterial<T>(
+  flow: Exclude<Flow, "match" | "learning-assistant">,
+  operation: "generate" | "edit",
+  write: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    console.warn("[demo-ai] material write failed", {
+      flow,
+      operation,
+      reason: "PERSISTENCE_FAILED",
+    });
+    throw error;
+  }
 }
 
 async function requestJson<T>(
   context: RequestContext<T>,
   apiKey: string,
 ): Promise<ProviderResult<T>> {
-  try {
-    const userContext = JSON.stringify(context.data);
-    if (Buffer.byteLength(userContext, "utf8") > maxContextBytes)
-      return { mode: "local", fallback: "unavailable" };
+  const { flow } = context;
+  const userContext = JSON.stringify(context.data);
+  if (Buffer.byteLength(userContext, "utf8") > maxContextBytes)
+    return unavailable(flow, "CONTEXT_TOO_LARGE");
 
+  try {
     const now = new Date();
     const accountAllowed = await allowRateLimitedAttempt(
       db,
@@ -85,8 +110,14 @@ async function requestJson<T>(
       ))
     )
       return { mode: "local", fallback: "limit" };
+  } catch {
+    return unavailable(flow, "RATE_LIMIT_UNAVAILABLE");
+  }
 
-    const response = await fetch(endpoint, {
+  const signal = AbortSignal.timeout(requestTimeoutMs);
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -94,7 +125,7 @@ async function requestJson<T>(
       },
       redirect: "error",
       cache: "no-store",
-      signal: AbortSignal.timeout(requestTimeoutMs),
+      signal,
       body: JSON.stringify({
         model,
         thinking: { type: "disabled" },
@@ -115,25 +146,45 @@ async function requestJson<T>(
         ],
       }),
     });
-    if (!response.ok) return unavailable("http", response.status);
-    const envelope = responseSchema.safeParse(
-      await response.json().catch(() => null),
-    );
-    if (!envelope.success) return unavailable("envelope");
-    let json: unknown;
-    try {
-      json = JSON.parse(envelope.data.choices[0].message.content);
-    } catch {
-      return unavailable("json");
-    }
-    const value = context.schema.safeParse(json);
-    if (!value.success) return unavailable("contract");
-    if (!isSafeLearningText(JSON.stringify(value.data)))
-      return unavailable("content");
-    return { mode: "live", value: value.data };
-  } catch {
-    return unavailable("request");
+  } catch (error) {
+    return unavailable(flow, requestFailure(signal, error));
   }
+  if (!response.ok)
+    return unavailable(flow, "PROVIDER_ERROR", { status: response.status });
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch (error) {
+    return unavailable(
+      flow,
+      error instanceof SyntaxError
+        ? "INVALID_ENVELOPE"
+        : requestFailure(signal, error),
+      { status: response.status },
+    );
+  }
+  const inspected = inspectDeepSeekCompletion(payload, context.schema);
+  if ("reason" in inspected) {
+    return unavailable(flow, inspected.reason, {
+      status: response.status,
+      metadata: inspected.metadata,
+      issues: inspected.issues,
+    });
+  }
+  console.info("[demo-ai] accepted structured response", {
+    flow,
+    model,
+    ...inspected.metadata,
+  });
+  return { mode: "live", value: inspected.value };
+}
+
+function requestFailure(signal: AbortSignal, error: unknown) {
+  return signal.aborted ||
+    (error instanceof Error && error.name === "TimeoutError")
+    ? "REQUEST_TIMEOUT"
+    : "PROVIDER_ERROR";
 }
 
 export async function demoAiJson<T>(
@@ -151,6 +202,7 @@ export async function demoAiJson<T>(
     .update(
       JSON.stringify([
         context.accountId,
+        context.flow,
         context.locale,
         context.instruction,
         context.data,

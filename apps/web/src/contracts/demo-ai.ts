@@ -50,6 +50,10 @@ export const demoLearningAdvice = z.strictObject({
   ]),
   outcome: z.string().trim().min(1).max(180).optional(),
 });
+// Existing stored and user-edited plans keep their optional outcome.
+export const demoGeneratedLearningAdvice = demoLearningAdvice.required({
+  outcome: true,
+});
 export const demoLearningEdit = demoLearningAdvice.extend({
   exchange: z.uuid(),
   lesson: z.uuid(),

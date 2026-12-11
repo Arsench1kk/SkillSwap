@@ -24,6 +24,7 @@ export type StoredLesson = {
   skill: string;
   teacher: "initiator" | "partner";
   startsAt: string;
+  startedAt?: string;
   status: DemoLessonStatus;
   confirmedAt?: string;
   outsideAvailability?: boolean;

@@ -56,6 +56,53 @@ const copy = {
     "Прежде чем принять предложение, подтвердите согласие на исключение.",
     "Ұсынысты қабылдамас бұрын ерекше уақытқа келісіміңізді растаңыз.",
   ],
+  demoExchangeTrustTitle: ["Circle of Trust", "Круг доверия", "Сенім шеңбері"],
+  demoExchangeTrustHeld: ["Reserved", "В резерве", "Резервте"],
+  demoExchangeTrustFirst: [
+    "First lesson confirmed",
+    "Первое занятие подтверждено",
+    "Бірінші сабақ расталды",
+  ],
+  demoExchangeTrustSecond: [
+    "Second lesson confirmed",
+    "Второе занятие подтверждено",
+    "Екінші сабақ расталды",
+  ],
+  demoExchangeTrustReturn: [
+    "Guarantee returned",
+    "Гарантия возвращена",
+    "Кепіл қайтарылды",
+  ],
+  demoExchangeTrustLesson: [
+    "Lesson confirmed",
+    "Занятие подтверждено",
+    "Сабақ расталды",
+  ],
+  demoExchangeTrustPaid: [
+    "Payment settled",
+    "Оплата проведена",
+    "Төлем аяқталды",
+  ],
+  demoExchangeMore: [
+    "More exchange actions",
+    "Другие действия с обменом",
+    "Алмасудың басқа әрекеттері",
+  ],
+  demoExchangeReadPlan: [
+    "Open the learning plan",
+    "Открыть учебный план",
+    "Оқу жоспарын ашу",
+  ],
+  demoExchangeLeaveFeedback: [
+    "Leave feedback",
+    "Оставить отзыв",
+    "Пікір қалдыру",
+  ],
+  demoExchangeFindNext: [
+    "Find your next skill",
+    "Выбрать следующий навык",
+    "Келесі дағдыны таңдау",
+  ],
   demoExchangeYourSide: ["You", "Вы", "Сіз"],
   demoExchangePartnerSide: ["Partner", "Партнёр", "Серіктес"],
   demoExchangeNext: ["Next step", "Следующий шаг", "Келесі қадам"],

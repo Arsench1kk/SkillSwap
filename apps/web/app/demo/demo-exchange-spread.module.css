@@ -1,0 +1,351 @@
+.agreement {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-button);
+}
+
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-4);
+}
+
+.intro > div {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.kind,
+.status {
+  width: fit-content;
+  color: var(--accent-tint-ink);
+  font-size: var(--type-meta-size);
+  font-weight: var(--type-semibold);
+  line-height: var(--type-meta-line);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kind svg {
+  flex-shrink: 0;
+}
+
+.agreement .goal {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--ink);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+  font-weight: var(--type-semibold);
+}
+
+.status {
+  flex-shrink: 0;
+  max-width: 38%;
+  padding: var(--space-1) var(--space-2);
+  background: var(--accent-tint);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+
+.status[data-status="completed"],
+.status[data-status="resolved"] {
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.status[data-status="disputed"] {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 1fr) minmax(0, 1fr);
+  grid-template-areas: "self trust partner";
+  align-items: start;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.person {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  text-align: center;
+}
+
+.person[data-side="self"] {
+  grid-area: self;
+}
+
+.person[data-side="partner"] {
+  grid-area: partner;
+}
+
+.person h2,
+.trust h2,
+.outcome h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+  font-weight: var(--type-semibold);
+  overflow-wrap: anywhere;
+}
+
+.taught {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+}
+
+.hold {
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.hold strong {
+  color: var(--ink);
+}
+
+.trust {
+  grid-area: trust;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.pond {
+  width: min(100%, 11rem);
+  aspect-ratio: 144 / 128;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+}
+
+.pond::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -5%;
+  border-radius: 50%;
+  background: center / cover no-repeat url("/pearl/koi-pond.webp");
+  opacity: 0.45;
+  mask-image: radial-gradient(ellipse, #000 8%, transparent 72%);
+}
+
+.pond[data-release]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 9%;
+  border: 1px solid var(--pearl-action);
+  border-radius: 50%;
+  animation: trust-ripple 900ms var(--art-motion) both;
+}
+
+@keyframes trust-ripple {
+  from {
+    opacity: 0.45;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+.wake {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke: var(--accent-border);
+  stroke-width: 1.6;
+  stroke-dasharray: 0.02 0.035;
+  stroke-linecap: round;
+}
+
+.wake [data-complete="true"] {
+  stroke: var(--pearl-action);
+  stroke-dasharray: 1;
+  transition: stroke-dasharray 280ms var(--art-motion);
+}
+
+.trust[data-phase="closed"] .wake {
+  stroke-width: 2;
+}
+
+.pond .coins {
+  --pearl-size: clamp(2.7rem, 5vw, 4.5rem);
+}
+
+.milestoneRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--line);
+}
+
+.milestones {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestones li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.milestones li[data-complete="true"] {
+  color: var(--ink);
+  font-weight: var(--type-semibold);
+}
+
+.milestones svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.wallet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  width: max-content;
+  max-width: 100%;
+  color: var(--accent-tint-ink);
+  font-weight: var(--type-semibold);
+  text-decoration: none;
+}
+
+.wallet:hover {
+  text-decoration: underline;
+}
+
+.outcome {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+}
+
+.outcome dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.outcome dl div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.outcome dt {
+  font-size: var(--type-meta-size);
+  color: var(--ink-muted);
+}
+
+.outcome dd {
+  margin: 0;
+  font-weight: var(--type-semibold);
+}
+
+@media (max-width: 740px) {
+  .spread {
+    grid-template-columns: minmax(0, 1fr) minmax(4.25rem, 0.72fr) minmax(0, 1fr);
+    grid-template-areas: "self trust partner";
+    gap: var(--space-1);
+    align-items: start;
+    padding: var(--space-3) var(--space-1);
+  }
+
+  .person {
+    gap: var(--space-1);
+  }
+
+  .person > span[data-portrait-size] {
+    --portrait-size: clamp(3.5rem, 18vw, 4.75rem);
+  }
+
+  .person h2,
+  .trust h2 {
+    font-size: var(--type-label-size);
+    line-height: var(--type-label-line);
+  }
+
+  .trust {
+    align-self: center;
+  }
+
+  .pond {
+    width: min(100%, 6.25rem);
+  }
+
+  .pond .coins {
+    --pearl-size: 2.45rem;
+  }
+
+  .milestoneRow {
+    align-items: flex-end;
+  }
+}
+
+@media (max-width: 420px) {
+  .agreement {
+    padding: var(--space-3);
+  }
+
+  .milestones {
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .wallet {
+    max-width: 30%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wake [data-complete="true"],
+  .pond[data-release]::after {
+    animation: none;
+    transition: none;
+  }
+}

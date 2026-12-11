@@ -121,10 +121,19 @@ function dto(row: Agreement, owner: string): DemoExchange {
     expiresAt: row.expiresAt.toISOString(),
     deadlineAt: row.deadlineAt?.toISOString() ?? null,
     lessons: row.lessons.map(
-      ({ id, skill, startsAt, status, teacher, outsideAvailability }) => ({
+      ({
         id,
         skill,
         startsAt,
+        startedAt,
+        status,
+        teacher,
+        outsideAvailability,
+      }) => ({
+        id,
+        skill,
+        startsAt,
+        startedAt,
         status,
         role: (teacher === "initiator") === isInitiator ? "teach" : "learn",
         outsideAvailability,
@@ -220,46 +229,59 @@ async function detail(row: Agreement, owner: string): Promise<DemoExchange> {
     exchange.needsDecision ||
     (["scheduled", "in_progress"].includes(exchange.status) &&
       allUndelivered(row));
-  const [suggestedSlots, history, entries] = await Promise.all([
-    canEditTimes
-      ? getExchangeSuggestions(row.initiatorId, row.partnerId, row.id)
-      : Promise.resolve([]),
-    db
-      .select({
-        id: demoEvents.id,
-        event: demoEvents.eventName,
-        occurredAt: demoEvents.occurredAt,
-        properties: demoEvents.properties,
-      })
-      .from(demoEvents)
-      .where(
-        and(
-          eq(demoEvents.dataset, "observed_demo"),
-          sql`${demoEvents.properties}->>'agreementId' = ${row.id}`,
-          inArray(demoEvents.eventName, [...demoExchangeMilestones]),
+  const [suggestedSlots, history, entries, syntheticProfiles] =
+    await Promise.all([
+      canEditTimes
+        ? getExchangeSuggestions(row.initiatorId, row.partnerId, row.id)
+        : Promise.resolve([]),
+      db
+        .select({
+          id: demoEvents.id,
+          event: demoEvents.eventName,
+          occurredAt: demoEvents.occurredAt,
+          properties: demoEvents.properties,
+        })
+        .from(demoEvents)
+        .where(
+          and(
+            eq(demoEvents.dataset, "observed_demo"),
+            sql`${demoEvents.properties}->>'agreementId' = ${row.id}`,
+            inArray(demoEvents.eventName, [...demoExchangeMilestones]),
+          ),
+        )
+        .orderBy(asc(demoEvents.occurredAt), asc(demoEvents.id)),
+      terminal.has(exchange.status)
+        ? db
+            .select({
+              kind: demoWalletEntries.kind,
+              available: demoWalletEntries.availableDelta,
+              reserved: demoWalletEntries.reservedDelta,
+            })
+            .from(demoWalletEntries)
+            .innerJoin(
+              demoWallets,
+              eq(demoWallets.id, demoWalletEntries.walletId),
+            )
+            .where(
+              and(
+                eq(demoWallets.ownerId, owner),
+                eq(demoWalletEntries.referenceId, row.id),
+              ),
+            )
+        : Promise.resolve([]),
+      db
+        .select({ accountId: demoProfiles.accountId })
+        .from(demoProfiles)
+        .where(
+          and(
+            inArray(demoProfiles.accountId, [row.initiatorId, row.partnerId]),
+            eq(demoProfiles.synthetic, true),
+          ),
         ),
-      )
-      .orderBy(asc(demoEvents.occurredAt), asc(demoEvents.id)),
-    terminal.has(exchange.status)
-      ? db
-          .select({
-            kind: demoWalletEntries.kind,
-            available: demoWalletEntries.availableDelta,
-            reserved: demoWalletEntries.reservedDelta,
-          })
-          .from(demoWalletEntries)
-          .innerJoin(
-            demoWallets,
-            eq(demoWallets.id, demoWalletEntries.walletId),
-          )
-          .where(
-            and(
-              eq(demoWallets.ownerId, owner),
-              eq(demoWalletEntries.referenceId, row.id),
-            ),
-          )
-      : Promise.resolve([]),
-  ]);
+    ]);
+  const syntheticAccounts = new Set(
+    syntheticProfiles.map(({ accountId }) => accountId),
+  );
   const financialResult = entries.length
     ? {
         returned: entries
@@ -281,6 +303,10 @@ async function detail(row: Agreement, owner: string): Promise<DemoExchange> {
     : undefined;
   return {
     ...exchange,
+    selfSynthetic: syntheticAccounts.has(owner),
+    partnerSynthetic: syntheticAccounts.has(
+      exchange.isInitiator ? row.partnerId : row.initiatorId,
+    ),
     suggestedSlots,
     history: history
       .sort(
@@ -797,6 +823,10 @@ async function applyAction(
           ? {
               ...lesson,
               status: next,
+              startedAt:
+                next === "started"
+                  ? new Date().toISOString()
+                  : lesson.startedAt,
               confirmedAt:
                 next === "confirmed"
                   ? new Date().toISOString()

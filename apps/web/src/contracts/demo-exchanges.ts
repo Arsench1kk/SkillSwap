@@ -124,6 +124,7 @@ export type DemoExchange = {
   partner: string;
   partnerSynthetic?: boolean;
   self?: string;
+  selfSynthetic?: boolean;
   isInitiator: boolean;
   needsDecision: boolean;
   cost: number;
@@ -136,6 +137,7 @@ export type DemoExchange = {
     skill: string;
     role: "teach" | "learn";
     startsAt: string;
+    startedAt?: string;
     status: DemoLessonStatus;
     outsideAvailability?: boolean;
   }[];

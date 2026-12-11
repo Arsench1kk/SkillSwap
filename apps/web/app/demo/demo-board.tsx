@@ -8,11 +8,20 @@ import {
   useState,
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
 } from "react";
 import {
   ArrowUpRight,
   Circle,
+  Crosshair,
+  CopyPlus,
+  LayoutTemplate,
+  Ellipsis,
+  Palette,
+  Shapes,
+  SlidersHorizontal,
+  X,
   Eraser,
   Expand,
   Hand,
@@ -65,6 +74,14 @@ const icons = [
   Type,
   Square,
   Circle,
+  Crosshair,
+  CopyPlus,
+  LayoutTemplate,
+  Ellipsis,
+  Palette,
+  Shapes,
+  SlidersHorizontal,
+  X,
   ArrowUpRight,
   StickyNote,
 ];
@@ -77,13 +94,75 @@ type Edit = {
   after: BoardObject | null;
   version: number;
 };
+type Corner = "nw" | "ne" | "sw" | "se" | "first" | "last";
 type Drag = {
   start: Point;
   original?: BoardEntry;
   draft?: BoardObject;
-  view?: View;
+  view: View;
+  pan?: boolean;
+  handle?: Corner;
 };
 const base: View = { x: 0, y: 0, scale: 1 };
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+const boardCoordinate = (value: number) =>
+  clamp(Math.round(value), -4000, 8000);
+const dimension = (value: number) => clamp(Math.round(value), 8, 4000);
+const zoomLevel = (value: number) => clamp(value, 0.15, 3.5);
+const handles = ["nw", "ne", "sw", "se"] as const;
+const midPoint = ([a, b]: Point[]): Point => [
+  (a[0] + b[0]) / 2,
+  (a[1] + b[1]) / 2,
+];
+const span = ([a, b]: Point[]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+function resizeObject(
+  object: BoardObject,
+  handle: Corner,
+  dx: number,
+  dy: number,
+): BoardObject {
+  if ((handle === "first" || handle === "last") && object.points) {
+    const points = object.points.map(([x, y]): Point => [
+      x + object.x,
+      y + object.y,
+    ]);
+    const index = handle === "first" ? 0 : points.length - 1;
+    points[index] = [
+      boardCoordinate(points[index][0] + dx),
+      boardCoordinate(points[index][1] + dy),
+    ];
+    const x = Math.min(...points.map(([x]) => x));
+    const y = Math.min(...points.map(([, y]) => y));
+    return {
+      ...object,
+      x,
+      y,
+      width: dimension(Math.max(...points.map(([u]) => u)) - x),
+      height: dimension(Math.max(...points.map(([, v]) => v)) - y),
+      points: points.map(([u, v]) => [
+        boardCoordinate(u - x),
+        boardCoordinate(v - y),
+      ]),
+    };
+  }
+  const west = handle.endsWith("w"),
+    north = handle.startsWith("n");
+  const width = dimension(object.width + (west ? -dx : dx));
+  const height = dimension(object.height + (north ? -dy : dy));
+  return {
+    ...object,
+    width,
+    height,
+    x: boardCoordinate(west ? object.x + object.width - width : object.x),
+    y: boardCoordinate(north ? object.y + object.height - height : object.y),
+    points: object.points?.map(([x, y]) => [
+      boardCoordinate((x * width) / object.width),
+      boardCoordinate((y * height) / object.height),
+    ]),
+  };
+}
 
 export function DemoBoard({
   reference,
@@ -109,6 +188,21 @@ export function DemoBoard({
   const [view, setView] = useState(base);
   const [draft, setDraft] = useState<BoardObject>();
   const [inspecting, setInspecting] = useState(false);
+  const [editing, setEditing] = useState<{
+    id: string;
+    version: number;
+    object: BoardObject;
+    text: string;
+  }>();
+  const [failedEdit, setFailedEdit] = useState<BoardChange[]>();
+  const contacts = useRef(new Map<number, Point>());
+  const pinch = useRef<{ fingers: Point[]; view: View } | undefined>(undefined);
+  const panPointer = useRef<number | undefined>(undefined);
+  const gallery = useRef<HTMLDialogElement>(null);
+  const galleryOpener = useRef<HTMLButtonElement>(null);
+  const precision = useRef<HTMLDialogElement>(null);
+  const textInput = useRef<HTMLTextAreaElement>(null);
+  const textDialog = useRef<HTMLDialogElement>(null);
   const [past, setPast] = useState<Edit[][]>([]);
   const [future, setFuture] = useState<Edit[][]>([]);
   const drag = useRef<Drag | null>(null);
@@ -117,7 +211,7 @@ export function DemoBoard({
   const surface = useRef<SVGSVGElement>(null);
   const current = useRef<BoardSnapshot | undefined>(undefined);
   const marker = useId().replaceAll(":", "");
-  const ready = snapshot?.editable && status !== "saving";
+  const ready = snapshot?.editable && status !== "saving" && !failedEdit;
   const objects = (snapshot?.entries ?? []).filter((entry) => entry.object);
   const active = objects.find((entry) => entry.id === selected);
 
@@ -172,11 +266,13 @@ export function DemoBoard({
       });
       if (!response.ok && response.status !== 409) throw Error();
       const value: BoardSnapshot = await response.json();
+      setFailedEdit(undefined);
       current.current = value;
       setSnapshot(value);
       setStatus(response.ok ? "saved" : "conflict");
       return response.ok ? value : undefined;
     } catch {
+      setFailedEdit(changes);
       setStatus("failed");
     } finally {
       request.current = false;
@@ -277,54 +373,127 @@ export function DemoBoard({
     return stored;
   }
 
-  function panZoom(scale: number) {
-    setView((previous) => ({
-      ...previous,
-      scale: Math.max(0.28, Math.min(3, previous.scale * scale)),
-    }));
+  function panZoom(factor: number) {
+    const bounds = surface.current?.getBoundingClientRect();
+    const px = (bounds?.width ?? 0) / 2,
+      py = (bounds?.height ?? 0) / 2;
+    setView((previous) => {
+      const scale = zoomLevel(previous.scale * factor);
+      return {
+        scale,
+        x: previous.x + px / previous.scale - px / scale,
+        y: previous.y + py / previous.scale - py / scale,
+      };
+    });
   }
+
   function fit() {
-    if (!objects.length) {
+    const bounds = surface.current?.getBoundingClientRect();
+    if (!objects.length || !bounds?.width || !bounds.height) {
       setView(base);
       return;
     }
     const items = objects.map(({ object }) => object!);
-    const x = Math.min(...items.map((o) => o.x)) - 28;
-    const y = Math.min(...items.map((o) => o.y)) - 28;
-    const w = Math.max(...items.map((o) => o.x + o.width)) - x + 28;
-    const h = Math.max(...items.map((o) => o.y + o.height)) - y + 28;
-    const bounds = surface.current!.getBoundingClientRect();
-    const canvasW = bounds.width > 0 ? bounds.width : 720;
-    setView({ x, y, scale: Math.min(1, canvasW / w, 500 / h) });
+    const x = Math.min(
+      ...items.map(
+        (o) => o.x + Math.min(0, ...(o.points?.map((point) => point[0]) ?? [])),
+      ),
+    );
+    const y = Math.min(
+      ...items.map(
+        (o) => o.y + Math.min(0, ...(o.points?.map((point) => point[1]) ?? [])),
+      ),
+    );
+    const right = Math.max(
+      ...items.map(
+        (o) =>
+          o.x +
+          Math.max(o.width, ...(o.points?.map((point) => point[0]) ?? [])),
+      ),
+    );
+    const bottom = Math.max(
+      ...items.map(
+        (o) =>
+          o.y +
+          Math.max(o.height, ...(o.points?.map((point) => point[1]) ?? [])),
+      ),
+    );
+    const scale = zoomLevel(
+      Math.min(
+        1,
+        (bounds.width - 44) / (right - x),
+        (bounds.height - 100) / (bottom - y),
+      ),
+    );
+    setView({
+      x: (x + right - bounds.width / scale) / 2,
+      y: (y + bottom - bounds.height / scale) / 2,
+      scale,
+    });
   }
 
-  function point(event: PointerEvent<SVGSVGElement>, viewport = view): Point {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return [
-      viewport.x + (event.clientX - rect.left) / viewport.scale,
-      viewport.y + (event.clientY - rect.top) / viewport.scale,
-    ];
+  function centerSelection(object: BoardObject) {
+    const bounds = surface.current?.getBoundingClientRect();
+    if (!bounds) return;
+    setView((previous) => {
+      const scale = Math.max(0.8, previous.scale);
+      return {
+        scale,
+        x: object.x + object.width / 2 - bounds.width / (2 * scale),
+        y: object.y + object.height / 2 - bounds.height / (2 * scale),
+      };
+    });
+  }
+
+  function localPoint(event: PointerEvent<SVGSVGElement>): Point {
+    const { left, top } = event.currentTarget.getBoundingClientRect();
+    return [event.clientX - left, event.clientY - top];
+  }
+
+  function world([x, y]: Point, viewport: View): Point {
+    return [viewport.x + x / viewport.scale, viewport.y + y / viewport.scale];
   }
 
   function start(event: PointerEvent<SVGSVGElement>) {
-    if (event.button !== 0 || (!ready && tool !== "hand" && tool !== "select"))
-      return;
-    const id = (event.target as Element)
-      .closest("[data-board-id]")
-      ?.getAttribute("data-board-id");
+    if (event.button !== 0) return;
+    const local = localPoint(event);
+    if (event.pointerType === "touch") {
+      contacts.current.set(event.pointerId, local);
+      event.currentTarget.setPointerCapture(event.pointerId);
+      if (contacts.current.size >= 2) {
+        if (contacts.current.size === 2)
+          pinch.current = { fingers: [...contacts.current.values()], view };
+        drag.current = null;
+        setDraft(undefined);
+        panPointer.current = undefined;
+        return;
+      }
+    }
+    if (!ready && tool !== "hand" && tool !== "select") return;
+    const target = event.target as Element;
+    const id = target.closest("[data-board-id]")?.getAttribute("data-board-id");
     const entry = objects.find((row) => row.id === id);
-    const start = point(event);
+    const handle = target.getAttribute("data-resize-handle") as Corner | null;
+    const origin = world(local, view);
     if (tool === "eraser") {
       if (entry) void remove(entry);
       return;
     }
-    if (tool === "hand") {
-      drag.current = { start, view };
+    if (
+      tool === "hand" ||
+      (tool === "select" && !entry && event.pointerType === "touch")
+    ) {
+      drag.current = { start: origin, view, pan: true };
     } else if (tool === "select") {
       setSelected(entry?.id);
       if (!entry || !ready) return;
-      setInspecting(false);
-      drag.current = { start, original: entry, draft: entry.object! };
+      drag.current = {
+        start: origin,
+        view,
+        original: entry,
+        draft: entry.object!,
+        handle: handle ?? undefined,
+      };
     } else {
       setSelected(undefined);
       const kind = tool;
@@ -332,8 +501,8 @@ export function DemoBoard({
         kind,
         color,
         stroke,
-        x: start[0],
-        y: start[1],
+        x: origin[0],
+        y: origin[1],
         width: 8,
         height: 8,
         ...(kind === "pen" || kind === "arrow"
@@ -345,76 +514,104 @@ export function DemoBoard({
             }
           : {}),
       };
-      drag.current = { start, draft };
+      drag.current = { start: origin, view, draft };
       setDraft(draft);
     }
+    panPointer.current = event.pointerId;
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function move(event: PointerEvent<SVGSVGElement>) {
+    const local = localPoint(event);
+    if (contacts.current.has(event.pointerId))
+      contacts.current.set(event.pointerId, local);
+    if (pinch.current) {
+      if (contacts.current.size === 2) {
+        const { fingers, view: initial } = pinch.current;
+        const next = [...contacts.current.values()];
+        const scale = zoomLevel(
+          (initial.scale * span(next)) / Math.max(1, span(fingers)),
+        );
+        const [anchorX, anchorY] = world(midPoint(fingers), initial);
+        const [x, y] = midPoint(next);
+        setView({ x: anchorX - x / scale, y: anchorY - y / scale, scale });
+      }
+      return;
+    }
     const moving = drag.current;
-    if (!moving) return;
-    const target = point(event, moving.view ?? view);
+    if (!moving || panPointer.current !== event.pointerId) return;
+    const target = world(local, moving.view);
     const dx = target[0] - moving.start[0],
       dy = target[1] - moving.start[1];
-    if (moving.view) {
+    if (moving.pan) {
       setView({ ...moving.view, x: moving.view.x - dx, y: moving.view.y - dy });
       return;
     }
     const object = moving.draft!;
     if (moving.original?.object) {
       const original = moving.original.object;
-      moving.draft = {
-        ...object,
-        x: Math.round(original.x + dx),
-        y: Math.round(original.y + dy),
-      };
+      moving.draft = moving.handle
+        ? resizeObject(original, moving.handle, dx, dy)
+        : {
+            ...original,
+            x: boardCoordinate(original.x + dx),
+            y: boardCoordinate(original.y + dy),
+          };
     } else if (tool === "pen") {
       const points = object.points!;
       const [lastX, lastY] = points.at(-1)!;
       if (points.length < 400 && Math.hypot(lastX - dx, lastY - dy) > 2) {
-        const next: [number, number][] = [
-          ...points,
-          [Math.round(dx), Math.round(dy)],
-        ];
         moving.draft = {
           ...object,
-          width: Math.max(8, Math.abs(dx), object.width),
-          height: Math.max(8, Math.abs(dy), object.height),
-          points: next,
+          width: dimension(Math.max(Math.abs(dx), object.width)),
+          height: dimension(Math.max(Math.abs(dy), object.height)),
+          points: [...points, [boardCoordinate(dx), boardCoordinate(dy)]],
         };
       }
     } else if (tool === "arrow") {
       moving.draft = {
         ...object,
-        width: Math.max(8, Math.abs(dx)),
-        height: Math.max(8, Math.abs(dy)),
+        width: dimension(Math.abs(dx)),
+        height: dimension(Math.abs(dy)),
         points: [
           [0, 0],
-          [Math.round(dx), Math.round(dy)],
+          [boardCoordinate(dx), boardCoordinate(dy)],
         ],
       };
     } else {
       moving.draft = {
         ...object,
-        x: Math.min(target[0], moving.start[0]),
-        y: Math.min(target[1], moving.start[1]),
-        width: Math.max(8, Math.abs(dx)),
-        height: Math.max(8, Math.abs(dy)),
+        x: boardCoordinate(Math.min(target[0], moving.start[0])),
+        y: boardCoordinate(Math.min(target[1], moving.start[1])),
+        width: dimension(Math.abs(dx)),
+        height: dimension(Math.abs(dy)),
       };
     }
     setDraft(moving.draft);
   }
 
-  function stop() {
+  function stop(event: PointerEvent<SVGSVGElement>, cancel = false) {
+    contacts.current.delete(event.pointerId);
+    if (pinch.current) {
+      if (!contacts.current.size) pinch.current = undefined;
+      return;
+    }
+    if (panPointer.current !== event.pointerId) return;
+    panPointer.current = undefined;
     const moving = drag.current;
     drag.current = null;
     setDraft(undefined);
-    if (!moving?.draft) return;
+    if (cancel || !moving?.draft) return;
     const object = moving.draft;
     if (moving.original) {
       const { id, version, object: before } = moving.original;
-      if (object.x !== before!.x || object.y !== before!.y)
+      if (
+        object.x !== before!.x ||
+        object.y !== before!.y ||
+        object.width !== before!.width ||
+        object.height !== before!.height ||
+        object.points !== before!.points
+      )
         void edit([{ id, version, object }]);
       return;
     }
@@ -426,11 +623,73 @@ export function DemoBoard({
     void edit([{ id, version: 0, object }]).then((stored) => {
       if (stored) {
         setSelected(id);
-        if (object.kind === "text" || object.kind === "sticky")
-          setInspecting(true);
         setTool("select");
       }
     });
+  }
+
+  function beginText(entry: BoardEntry) {
+    if (
+      !ready ||
+      !entry.object ||
+      entry.object.kind === "pen" ||
+      entry.object.kind === "arrow"
+    )
+      return;
+    setSelected(entry.id);
+    if (status === "conflict") setStatus("saved");
+    setEditing({
+      id: entry.id,
+      version: entry.version,
+      object: entry.object,
+      text: entry.object.text ?? "",
+    });
+    textDialog.current?.showModal();
+    requestAnimationFrame(() => textInput.current?.focus());
+  }
+
+  function activateText(event: MouseEvent<SVGSVGElement>) {
+    const objectSelector = "[data-board-id]";
+    const object =
+      (event.target as Element).closest(objectSelector) ??
+      document
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest(objectSelector);
+    const id = object?.getAttribute("data-board-id");
+    const entry = objects.find((row) => row.id === id);
+    if (entry) beginText(entry);
+  }
+
+  async function updateText(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing) return;
+    const { id, version, object, text } = editing;
+    if (await edit([{ id, version, object: { ...object, text } }]))
+      textDialog.current?.close();
+  }
+
+  function selectColor(next: BoardObject["color"]) {
+    setColor(next);
+    if (!active?.object) return;
+    void edit([
+      {
+        id: active.id,
+        version: active.version,
+        object: { ...active.object, color: next },
+      },
+    ]);
+  }
+
+  function selectStroke(next: number) {
+    setStroke(next);
+    if (!active?.object) return;
+    void edit([
+      {
+        id: active.id,
+        version: active.version,
+        object: { ...active.object, stroke: next },
+      },
+    ]);
   }
 
   function handleKey(event: KeyboardEvent<SVGSVGElement>) {
@@ -477,6 +736,11 @@ export function DemoBoard({
       return;
     }
     if (!active?.object || !ready) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      beginText(active);
+      return;
+    }
     if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
       void remove(active);
@@ -497,8 +761,8 @@ export function DemoBoard({
           version: active.version,
           object: {
             ...active.object,
-            x: active.object.x + delta[0],
-            y: active.object.y + delta[1],
+            x: boardCoordinate(active.object.x + delta[0]),
+            y: boardCoordinate(active.object.y + delta[1]),
           },
         },
       ]);
@@ -526,20 +790,37 @@ export function DemoBoard({
           y: Number(data.get("y")),
           width,
           height,
-          color: data.get("color") as BoardObject["color"],
-          stroke: Number(data.get("stroke")),
-          text: String(data.get("text") ?? ""),
           points,
         },
       },
-    ]);
+    ]).then((saved) => {
+      if (saved) precision.current?.close();
+    });
   }
 
-  function paint(object: BoardObject, id?: string, index?: number) {
+  function paint(
+    object: BoardObject,
+    id?: string,
+    index?: number,
+    branch = "preview",
+  ) {
     const { x, y, width, height, points, kind, text, stroke, color } = object;
-    const chosen = id === selected;
+    const chosen = Boolean(id && id === selected);
+    const coords: [Corner, Point][] =
+      kind === "arrow" && points
+        ? [
+            ["first", points[0]],
+            ["last", points.at(-1)!],
+          ]
+        : handles.map((handle) => [
+            handle,
+            [
+              handle.endsWith("w") ? 0 : width,
+              handle.startsWith("n") ? 0 : height,
+            ],
+          ]);
     const lines = text
-      ?.split(" ")
+      ?.split(/\s+/)
       .reduce<string[]>(
         (rows, word) => {
           if (
@@ -593,7 +874,7 @@ export function DemoBoard({
             strokeLinejoin="round"
             markerEnd={
               kind === "arrow"
-                ? `url(#arrow-${marker}${index === undefined ? "" : "-preview"})`
+                ? `url(#arrow-${marker}${index === undefined ? "" : `-${branch}`})`
                 : undefined
             }
           />
@@ -606,11 +887,116 @@ export function DemoBoard({
             {line}
           </text>
         ))}
-        {id && chosen && (
-          <rect width={width} height={height} className={style.outline} />
+        {chosen && (
+          <>
+            <rect width={width} height={height} className={style.outline} />
+            {ready &&
+              tool === "select" &&
+              coords.map(([handle, [cx, cy]]) => (
+                <g key={handle}>
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={18 / view.scale}
+                    fill="transparent"
+                    className={style.resizeTarget}
+                    data-resize-handle={handle}
+                  />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={4.5 / view.scale}
+                    className={style.resizeDot}
+                    pointerEvents="none"
+                  />
+                </g>
+              ))}
+          </>
         )}
       </g>
     );
+  }
+
+  function diagram(items: BoardObject[], suffix: string) {
+    const right = Math.max(130, ...items.map((item) => item.x + item.width));
+    const bottom = Math.max(90, ...items.map((item) => item.y + item.height));
+    return (
+      <svg
+        className={style.previewDiagram}
+        viewBox={`10 14 ${right + 18} ${bottom + 12}`}
+        aria-hidden="true"
+      >
+        <defs>
+          <marker
+            id={`arrow-${marker}-${suffix}`}
+            refX="8"
+            refY="4"
+            markerWidth="8"
+            markerHeight="8"
+            orient="auto"
+          >
+            <path d="M0 0L8 4L0 8" fill="context-stroke" />
+          </marker>
+        </defs>
+        {items.map((object, index) => paint(object, undefined, index, suffix))}
+      </svg>
+    );
+  }
+
+  function toolButton(name: Tool) {
+    const index = tools.indexOf(name),
+      Icon = icons[index];
+    return (
+      <button
+        type="button"
+        className={style.icon}
+        key={name}
+        aria-label={copy.tools[index]}
+        title={copy.tools[index]}
+        aria-pressed={tool === name}
+        disabled={!ready && name !== "hand" && name !== "select"}
+        onClick={() => {
+          setTool(name);
+          const open = document.activeElement?.closest("details");
+          if (open) open.open = false;
+        }}
+      >
+        <Icon size={19} aria-hidden="true" />
+      </button>
+    );
+  }
+
+  function visualPalette() {
+    return (
+      <div className={style.samples} role="group" aria-label={copy.color}>
+        {boardColors.map((name, index) => (
+          <button
+            type="button"
+            className={style.colorSample}
+            key={name}
+            data-color={name}
+            aria-label={copy.colors[index]}
+            title={copy.colors[index]}
+            aria-pressed={(active?.object?.color ?? color) === name}
+            disabled={!ready}
+            onClick={() => selectColor(name)}
+          >
+            <span aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  async function duplicate(entry: BoardEntry) {
+    if (!entry.object) return;
+    const id = crypto.randomUUID(),
+      object = {
+        ...entry.object,
+        x: boardCoordinate(entry.object.x + 24),
+        y: boardCoordinate(entry.object.y + 24),
+      };
+    if (await edit([{ id, version: 0, object }])) setSelected(id);
   }
 
   function renderControl(
@@ -633,53 +1019,61 @@ export function DemoBoard({
     );
   }
 
+  const templateShapes =
+    tool === "ellipse" || tool === "rectangle" || tool === "arrow";
+  const shapeIcon = templateShapes ? icons[tools.indexOf(tool)] : Shapes;
+  const ShapeIcon = shapeIcon;
+  const hasSelection = Boolean(active?.object && ready);
   return (
-    <section className={style.board} aria-labelledby="demo-board-title">
+    <section
+      className={style.board}
+      aria-labelledby="demo-board-title"
+      data-skill-board=""
+      data-read-only={snapshot && !snapshot.editable ? "true" : undefined}
+    >
       <header className={style.heading}>
-        <div>
+        <div className={style.boardTitle}>
           <h2 id="demo-board-title">{copy.title}</h2>
-          <p>{snapshot && !snapshot.editable ? copy.archive : copy.shared}</p>
+          <span>
+            {snapshot && !snapshot.editable ? copy.archive : copy.shared}
+          </span>
         </div>
-        <p className={style.save} role="status">
-          {copy[status === "loading" ? "connecting" : status]}
-        </p>
-        {status === "failed" &&
-          renderControl(copy.retry, Redo2, () => void read())}
+        <div
+          className={style.sync}
+          data-status={failedEdit ? "failed" : status}
+        >
+          <span className={style.signal} aria-hidden="true" />
+          <p className={style.save} role="status">
+            {failedEdit
+              ? copy.queued
+              : copy[status === "loading" ? "connecting" : status]}
+          </p>
+          {(failedEdit || status === "failed") &&
+            renderControl(copy.retry, Redo2, () =>
+              failedEdit ? void edit(failedEdit) : void read(),
+            )}
+        </div>
       </header>
+
       {proposal && (
         <section className={style.preview} aria-label={copy.preview}>
-          <h3>{copy.preview}</h3>
-          <strong>{proposal.title}</strong>
-          <svg
-            className={style.previewDiagram}
-            viewBox={`0 0 510 ${Math.max(220, ...objectsForProposal(proposal).map(({ y, height }) => y + height + 16))}`}
-            aria-hidden="true"
-          >
-            <defs>
-              <marker
-                id={`arrow-${marker}-preview`}
-                refX="8"
-                refY="4"
-                markerWidth="8"
-                markerHeight="8"
-                orient="auto"
-              >
-                <path d="M0 0L8 4L0 8" fill="context-stroke" />
-              </marker>
-            </defs>
-            {objectsForProposal(proposal).map((object, index) =>
-              paint(object, undefined, index),
-            )}
-          </svg>
-          <ol className={style.sr}>
-            {proposal.items.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ol>
+          <div className={style.previewText}>
+            <div>
+              <h3>{copy.preview}</h3>
+              <strong>{proposal.title}</strong>
+            </div>
+            <p>{copy.insertionHelp}</p>
+            <ol className={style.sr}>
+              {proposal.items.map((item, index) => (
+                <li key={index}>{item}</li>
+              ))}
+            </ol>
+          </div>
+          {diagram(objectsForProposal(proposal), "preview")}
           <div className={style.actions}>
             <button
-              type="button"
               className={workspace.primary}
+              type="button"
               disabled={!ready}
               onClick={() =>
                 void addBoardObjects(objectsForProposal(proposal)).then(
@@ -692,8 +1086,8 @@ export function DemoBoard({
               {copy.insert}
             </button>
             <button
-              type="button"
               className={workspace.secondary}
+              type="button"
               onClick={onProposal}
             >
               {copy.dismiss}
@@ -701,74 +1095,193 @@ export function DemoBoard({
           </div>
         </section>
       )}
+
       <div className={style.workbench}>
-        <div className={style.toolbar}>
-          {icons.map((Icon, index) => {
-            const name = tools[index];
-            return (
-              <button
-                className={style.icon}
-                key={name}
-                type="button"
-                aria-label={copy.tools[index]}
-                title={copy.tools[index]}
-                aria-pressed={tool === name}
-                onClick={() => setTool(name)}
-                disabled={name !== "select" && name !== "hand" && !ready}
-              >
-                <Icon size={18} aria-hidden="true" />
-              </button>
-            );
-          })}
+        <div className={style.toolbar} role="group" aria-label={copy.controls}>
+          {toolButton("select")}
+          {toolButton("hand")}
+          {toolButton("pen")}
+          {toolButton("sticky")}
+          <details className={style.menu}>
+            <summary
+              className={style.icon}
+              aria-label={copy.shapes}
+              title={copy.shapes}
+              data-active={templateShapes}
+            >
+              <ShapeIcon size={18} aria-hidden="true" />
+            </summary>
+            <div className={style.menuPanel}>
+              {toolButton("rectangle")}
+              {toolButton("ellipse")}
+              {toolButton("arrow")}
+              {toolButton("text")}
+              {toolButton("eraser")}
+            </div>
+          </details>
           <span className={style.separator} />
-          <label className={style.swatch} title={copy.color}>
-            <span className={style.sr}>{copy.color}</span>
-            <select
-              value={color}
-              onChange={(event) =>
-                setColor(event.currentTarget.value as BoardObject["color"])
-              }
-              data-color={color}
-              disabled={!ready}
+          <details className={style.menu}>
+            <summary
+              className={style.icon}
+              aria-label={copy.color}
+              title={copy.color}
             >
-              {boardColors.map((name, index) => (
-                <option value={name} key={name}>
-                  {copy.colors[index]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={style.thickness} title={copy.stroke}>
-            <span className={style.sr}>{copy.stroke}</span>
-            <select
-              value={stroke}
-              onChange={(event) => setStroke(Number(event.currentTarget.value))}
-              disabled={!ready}
+              <Palette size={19} aria-hidden="true" />
+            </summary>
+            <div className={style.palettePanel}>
+              {visualPalette()}
+              <label className={style.thickness}>
+                {copy.stroke}
+                <select
+                  aria-label={copy.stroke}
+                  value={active?.object?.stroke ?? stroke}
+                  onChange={(event) =>
+                    selectStroke(Number(event.currentTarget.value))
+                  }
+                  disabled={!ready}
+                >
+                  {[1, 2, 3, 5, 8, 12].map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+          <span className={style.separator} />
+          <div className={`${style.history} ${style.desktopOnly}`}>
+            {renderControl(
+              copy.undo,
+              Undo2,
+              () => void history("undo"),
+              !past.length || !ready,
+            )}
+            {renderControl(
+              copy.redo,
+              Redo2,
+              () => void history("redo"),
+              !future.length || !ready,
+            )}
+          </div>
+          <button
+            type="button"
+            className={`${style.icon} ${style.desktopOnly}`}
+            aria-label={copy.more}
+            title={copy.more}
+            ref={galleryOpener}
+            onClick={() => gallery.current?.showModal()}
+            disabled={!ready}
+          >
+            <LayoutTemplate size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`${style.icon} ${style.desktopOnly}`}
+            aria-label={copy.editing}
+            title={copy.editing}
+            onClick={() => setInspecting((value) => !value)}
+            aria-expanded={inspecting}
+          >
+            <SlidersHorizontal size={18} aria-hidden="true" />
+          </button>
+          <details className={`${style.menu} ${style.mobileOnly}`}>
+            <summary
+              className={style.icon}
+              aria-label={copy.extra}
+              title={copy.extra}
             >
-              {[1, 2, 3, 5, 8, 12].map((number) => (
-                <option key={number}>{number}</option>
-              ))}
-            </select>
-          </label>
-          {renderControl(
-            copy.undo,
-            Undo2,
-            () => void history("undo"),
-            !past.length || !ready,
+              <Ellipsis size={19} aria-hidden="true" />
+            </summary>
+            <div className={style.morePanel}>
+              <button
+                type="button"
+                className={style.precise}
+                disabled={!past.length || !ready}
+                onClick={() => void history("undo")}
+              >
+                <Undo2 size={17} aria-hidden="true" />
+                {copy.undo}
+              </button>
+              <button
+                type="button"
+                className={style.precise}
+                disabled={!future.length || !ready}
+                onClick={() => void history("redo")}
+              >
+                <Redo2 size={17} aria-hidden="true" />
+                {copy.redo}
+              </button>
+              <button
+                type="button"
+                className={style.precise}
+                disabled={!ready}
+                onClick={() => gallery.current?.showModal()}
+              >
+                <LayoutTemplate size={17} aria-hidden="true" />
+                {copy.more}
+              </button>
+              <button
+                type="button"
+                className={style.precise}
+                onClick={() => setInspecting((value) => !value)}
+              >
+                <SlidersHorizontal size={17} aria-hidden="true" />
+                {copy.editing}
+              </button>
+            </div>
+          </details>
+        </div>
+        <div className={style.context} inert={!hasSelection && !inspecting}>
+          {hasSelection ? (
+            <>
+              <b>{copy.tools[tools.indexOf(active!.object!.kind)]}</b>
+              {active!.object!.kind !== "pen" &&
+                active!.object!.kind !== "arrow" &&
+                renderControl(copy.changeText, Type, () => beginText(active!))}
+              {renderControl(
+                copy.duplicate,
+                CopyPlus,
+                () => void duplicate(active!),
+              )}
+              {renderControl(copy.locate, Crosshair, () =>
+                centerSelection(active!.object!),
+              )}
+              {renderControl(copy.delete, Trash2, () => void remove(active!))}
+            </>
+          ) : null}
+          {inspecting && (
+            <label className={style.inspectSelect}>
+              <span className={style.sr}>{copy.objects}</span>
+              <select
+                value={selected ?? ""}
+                onChange={(event) => {
+                  const value = event.currentTarget.value || undefined;
+                  setSelected(value);
+                  const object = objects.find(
+                    (row) => row.id === value,
+                  )?.object;
+                  if (object) centerSelection(object);
+                }}
+              >
+                <option value="">{copy.choose}</option>
+                {objects.map((item, index) => (
+                  <option key={item.id} value={item.id}>
+                    {item.object?.text ||
+                      `${copy.tools[tools.indexOf(item.object!.kind)]} ${index + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
-          {renderControl(
-            copy.redo,
-            Redo2,
-            () => void history("redo"),
-            !future.length || !ready,
-          )}
-          {renderControl(
-            copy.delete,
-            Trash2,
-            () => {
-              if (active) void remove(active);
-            },
-            !active || !ready,
+          {inspecting && hasSelection && (
+            <button
+              className={style.precise}
+              type="button"
+              onClick={() => precision.current?.showModal()}
+            >
+              {copy.precision}
+            </button>
           )}
         </div>
         <div className={style.canvas}>
@@ -784,10 +1297,8 @@ export function DemoBoard({
             onPointerDown={start}
             onPointerMove={move}
             onPointerUp={stop}
-            onPointerCancel={() => {
-              drag.current = null;
-              setDraft(undefined);
-            }}
+            onPointerCancel={(event) => stop(event, true)}
+            onDoubleClick={activateText}
             onKeyDown={handleKey}
           >
             <defs>
@@ -824,122 +1335,153 @@ export function DemoBoard({
           </div>
         </div>
       </div>
-      <div className={style.under}>
-        <details className={style.tools}>
-          <summary>{copy.more}</summary>
-          <p>{copy.templateHelp}</p>
-          <div className={style.actions}>
-            {boardTemplates.map((template, index) => (
+
+      <dialog
+        ref={gallery}
+        className={style.dialog}
+        aria-label={copy.more}
+        onClose={() => galleryOpener.current?.focus()}
+      >
+        <div className={style.dialogHeader}>
+          <h3>{copy.more}</h3>
+          {renderControl(copy.dismiss, X, () => gallery.current?.close())}
+        </div>
+        <p>{copy.templateHelp}</p>
+        <div className={style.gallery}>
+          {boardTemplates.map((template, index) => {
+            const label = copy.templates[index];
+            const items =
+              template === "blank"
+                ? []
+                : objectsForTemplate(template, label, [
+                    ...copy.examples[index],
+                  ]);
+            return (
               <button
-                key={template}
                 type="button"
-                className={workspace.secondary}
-                disabled={!ready}
+                className={style.template}
+                key={template}
                 onClick={() => {
                   if (template === "blank") {
                     setView(base);
                     setSelected(undefined);
                     setTool("select");
+                    gallery.current?.close();
                     return;
                   }
-                  void addBoardObjects(
-                    objectsForTemplate(template, copy.templates[index], [
-                      ...copy.examples[index],
-                    ]),
-                  );
+                  void addBoardObjects(items).then((saved) => {
+                    if (saved) gallery.current?.close();
+                  });
                 }}
+                disabled={!ready}
               >
-                {copy.templates[index]}
-              </button>
-            ))}
-          </div>
-        </details>
-        <details
-          className={style.tools}
-          open={inspecting}
-          onToggle={(event) => setInspecting(event.currentTarget.open)}
-        >
-          <summary>{copy.editing}</summary>
-          <label className={style.inspectSelect}>
-            {copy.objects}
-            <select
-              value={selected ?? ""}
-              onChange={(event) =>
-                setSelected(event.currentTarget.value || undefined)
-              }
-            >
-              <option value="">{copy.choose}</option>
-              {objects.map((item, index) => (
-                <option key={item.id} value={item.id}>
-                  {item.object?.text ||
-                    `${copy.tools[tools.indexOf(item.object!.kind)]} ${index + 1}`}
-                </option>
-              ))}
-            </select>
-          </label>
-          {active?.object && ready && (
-            <form
-              className={style.properties}
-              key={`${active.id}-${active.version}`}
-              onSubmit={properties}
-            >
-              {active.object.kind !== "pen" &&
-                active.object.kind !== "arrow" && (
-                  <label className={style.full}>
-                    {copy.editText}
-                    <textarea
-                      name="text"
-                      maxLength={400}
-                      defaultValue={active.object.text}
-                    />
-                  </label>
+                {items.length > 0 ? (
+                  diagram(items, template)
+                ) : (
+                  <span className={style.templateBlank} aria-hidden="true" />
                 )}
-              {[
-                [copy.x, "x", active.object.x, -4000, 8000],
-                [copy.y, "y", active.object.y, -4000, 8000],
-                [copy.width, "width", active.object.width, 8, 4000],
-                [copy.height, "height", active.object.height, 8, 4000],
-              ].map(([label, name, value, min, max]) => (
-                <label key={name}>
-                  {label}
-                  <input
-                    type="number"
-                    name={String(name)}
-                    defaultValue={Math.round(Number(value))}
-                    min={min}
-                    max={max}
-                    required
-                  />
-                </label>
-              ))}
-              <label>
-                {copy.color}
-                <select name="color" defaultValue={active.object.color}>
-                  {boardColors.map((name, index) => (
-                    <option value={name} key={name}>
-                      {copy.colors[index]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {copy.stroke}
+                <strong>{label}</strong>
+              </button>
+            );
+          })}
+        </div>
+      </dialog>
+
+      <dialog
+        ref={textDialog}
+        className={style.dialog}
+        aria-label={copy.changeText}
+        onClose={() => {
+          setEditing(undefined);
+          surface.current?.focus({ preventScroll: true });
+        }}
+      >
+        <div className={style.dialogHeader}>
+          <h3>{copy.changeText}</h3>
+          {renderControl(copy.dismiss, X, () => textDialog.current?.close())}
+        </div>
+        {editing && (
+          <form className={style.textForm} onSubmit={updateText}>
+            <label>
+              {copy.editText}
+              <textarea
+                ref={textInput}
+                maxLength={400}
+                value={editing.text}
+                onChange={(event) =>
+                  setEditing({ ...editing, text: event.currentTarget.value })
+                }
+              />
+            </label>
+            {status === "conflict" && <p role="alert">{copy.conflict}</p>}
+            {failedEdit ? (
+              <button
+                type="button"
+                className={workspace.primary}
+                onClick={() =>
+                  void edit(failedEdit).then((saved) => {
+                    if (saved) textDialog.current?.close();
+                  })
+                }
+              >
+                {copy.retry}
+              </button>
+            ) : (
+              <button
+                type="submit"
+                className={workspace.primary}
+                disabled={!ready || status === "conflict"}
+              >
+                {copy.apply}
+              </button>
+            )}
+          </form>
+        )}
+      </dialog>
+
+      <dialog
+        ref={precision}
+        className={style.dialog}
+        aria-label={copy.precision}
+      >
+        <div className={style.dialogHeader}>
+          <h3>{copy.precision}</h3>
+          {renderControl(copy.dismiss, X, () => precision.current?.close())}
+        </div>
+        {active?.object && (
+          <form
+            className={style.properties}
+            key={`${active.id}-${active.version}`}
+            onSubmit={properties}
+          >
+            {[
+              [copy.x, "x", active.object.x, -4000, 8000],
+              [copy.y, "y", active.object.y, -4000, 8000],
+              [copy.width, "width", active.object.width, 8, 4000],
+              [copy.height, "height", active.object.height, 8, 4000],
+            ].map(([label, name, value, min, max]) => (
+              <label key={name}>
+                {label}
                 <input
-                  name="stroke"
                   type="number"
-                  min="1"
-                  max="12"
-                  defaultValue={active.object.stroke}
+                  name={String(name)}
+                  defaultValue={Math.round(Number(value))}
+                  min={min}
+                  max={max}
                   required
                 />
               </label>
-              <button className={workspace.primary} type="submit">
-                {copy.apply}
-              </button>
-            </form>
-          )}
-        </details>
-      </div>
+            ))}
+            <button
+              className={workspace.primary}
+              type="submit"
+              disabled={!ready}
+            >
+              {copy.apply}
+            </button>
+          </form>
+        )}
+      </dialog>
     </section>
   );
 }

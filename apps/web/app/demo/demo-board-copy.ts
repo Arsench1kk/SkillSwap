@@ -2,6 +2,17 @@ import type { Locale } from "@/src/i18n/config";
 
 const en = {
   title: "SkillSwap Board",
+  controls: "Board tools",
+  extra: "More board actions",
+  shapes: "Shapes and drawing tools",
+  locate: "Center selected object",
+  duplicate: "Duplicate selected object",
+  changeText: "Edit object text",
+  precision: "Exact position and size",
+  insertionHelp:
+    "These editable objects will be added to this lesson’s board. Your existing work stays in place.",
+  queued: "Your last edit is waiting to sync.",
+
   shared: "Shared with your lesson partner",
   archive: "This lesson’s board is saved. It is read only.",
   tools: [
@@ -74,6 +85,17 @@ type Copy = {
 };
 const ru: Copy = {
   title: "Доска SkillSwap",
+  controls: "Инструменты доски",
+  extra: "Другие действия на доске",
+  shapes: "Фигуры и инструменты рисования",
+  locate: "Показать выбранный объект",
+  duplicate: "Дублировать выбранный объект",
+  changeText: "Изменить текст объекта",
+  precision: "Точное положение и размер",
+  insertionHelp:
+    "Эти объекты появятся на доске занятия. Текущая работа сохранится.",
+  queued: "Последняя правка ожидает синхронизации.",
+
   shared: "Общая доска с партнёром по занятию",
   archive: "Доска сохранена. Доступен просмотр.",
   tools: [
@@ -138,6 +160,17 @@ const ru: Copy = {
 };
 const kk: Copy = {
   title: "SkillSwap тақтасы",
+  controls: "Тақта құралдары",
+  extra: "Тақтадағы басқа әрекеттер",
+  shapes: "Пішіндер мен сызу құралдары",
+  locate: "Таңдалған нысанды ортаға қою",
+  duplicate: "Таңдалған нысанды көшіру",
+  changeText: "Нысан мәтінін өңдеу",
+  precision: "Нақты орын мен өлшем",
+  insertionHelp:
+    "Бұл өңделетін нысандар сабақ тақтасына қосылады. Қазіргі жұмыс сақталады.",
+  queued: "Соңғы өзгеріс синхрондалуды күтіп тұр.",
+
   shared: "Сабақтағы серігіңізбен ортақ тақта",
   archive: "Тақта сақталды. Оны көруге болады.",
   tools: [

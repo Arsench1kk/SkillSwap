@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   Bell,
@@ -32,6 +33,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -53,7 +55,7 @@ import type {
 import { formatKazakhstanTime } from "@/src/domain/time";
 import { intlLocale, type Locale } from "@/src/i18n/config";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
-import { ArtPortrait } from "./demo-art";
+import { ArtPortrait, SkillChip } from "./demo-art";
 import { exchangeHref } from "./demo-exchange-fields";
 import { messagesCopy } from "./demo-messages-copy";
 import styles from "./demo-messages.module.css";
@@ -91,6 +93,7 @@ type Thread = Omit<ThreadRow, "id" | "unread"> & {
   muted?: boolean;
   reason?: "blocked" | "unavailable" | null;
   messages: Message[];
+  teaches?: string[];
   nextLesson?: { href: string; skill: string; scheduledAt: string };
 };
 type Result = {
@@ -757,6 +760,8 @@ function Conversation({
   const picker = useRef<HTMLDialogElement>(null);
   const replay = useRef<{ key: string; id: string }>(null);
   const keepEnd = useRef(true);
+  const beforeSearch = useRef<number | null>(null);
+  const [historyAway, setHistoryAway] = useState(false);
   const sending = useRef(false);
   const incoming =
     thread.state === "pending" && thread.direction === "incoming";
@@ -787,31 +792,45 @@ function Conversation({
             .includes(needle),
       )
     : messages;
-  const latest = messages.at(-1);
-  const last = latest?.id;
+  const last = messages.at(-1)?.id;
   const pinned = [...messages]
     .reverse()
     .find((entry) => entry.pinned && !entry.deleted);
 
-  useEffect(() => {
-    if (!needle && history.current && (latest?.mine || keepEnd.current))
-      history.current.scrollTop = history.current.scrollHeight;
-  }, [last, latest?.mine, needle]);
+  useLayoutEffect(() => {
+    const scroller = history.current;
+    if (!scroller) return;
+    if (needle) {
+      scroller.scrollTop = 0;
+    } else if (keepEnd.current) {
+      scroller.scrollTop = scroller.scrollHeight;
+    } else if (beforeSearch.current !== null) {
+      scroller.scrollTop = beforeSearch.current;
+    }
+    if (!needle) beforeSearch.current = null;
+  }, [last, needle]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport || !pane) return;
-    function adjust() {
-      const height = viewport?.height;
-      if (height)
-        pane?.style.setProperty(
-          "--message-viewport",
-          Math.floor(height) + "px",
-        );
-    }
+    const scroller = history.current;
+    if (!pane || !scroller) return;
+    const adjust = () => {
+      if (!viewport) return;
+      pane.style.setProperty("--message-viewport", `${viewport.height}px`);
+    };
+    const resize = new ResizeObserver(() => {
+      if (keepEnd.current && beforeSearch.current === null)
+        scroller.scrollTop = scroller.scrollHeight;
+    });
     adjust();
-    viewport.addEventListener("resize", adjust);
-    return () => viewport.removeEventListener("resize", adjust);
+    resize.observe(scroller);
+    viewport?.addEventListener("resize", adjust);
+    window.addEventListener("resize", adjust);
+    return () => {
+      resize.disconnect();
+      viewport?.removeEventListener("resize", adjust);
+      window.removeEventListener("resize", adjust);
+    };
   }, [pane]);
 
   function closeDecision() {
@@ -906,6 +925,8 @@ function Conversation({
       setReply(undefined);
       setAttached(undefined);
       replay.current = null;
+      keepEnd.current = true;
+      setHistoryAway(false);
       onUpdate(data.message, data.threadId);
     } catch {
       setFailure(t("demoMessageSendError"));
@@ -1044,7 +1065,12 @@ function Conversation({
             aria-label={copy.searchHere}
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (!needle && next.trim() && history.current)
+                beforeSearch.current = history.current.scrollTop;
+              setSearch(next);
+            }}
             placeholder={copy.searchHere}
           />
         </label>
@@ -1077,9 +1103,12 @@ function Conversation({
         ref={history}
         className={styles.scrollHistory}
         onScroll={(event) => {
+          if (needle) return;
           const node = event.currentTarget;
-          keepEnd.current =
-            node.scrollHeight - node.clientHeight - node.scrollTop < 72;
+          const atEnd =
+            node.scrollHeight - node.clientHeight - node.scrollTop < 48;
+          keepEnd.current = atEnd;
+          setHistoryAway(!atEnd);
         }}
       >
         {shown.length > 0 ? (
@@ -1281,7 +1310,16 @@ function Conversation({
           </ol>
         ) : (
           <div className={styles.historyEmpty}>
-            <MessageCircle size={29} aria-hidden="true" />
+            {!existing && !needle ? (
+              <ArtPortrait
+                name={thread.partner}
+                image={thread.avatar}
+                synthetic={thread.synthetic}
+                size="lg"
+              />
+            ) : (
+              <MessageCircle size={29} aria-hidden="true" />
+            )}
             <strong>
               {needle
                 ? copy.noSearchResults
@@ -1289,10 +1327,66 @@ function Conversation({
                   ? t("demoMessageThreadEmpty")
                   : copy.newTitle}
             </strong>
-            {!existing && !needle && <p>{copy.newHint}</p>}
+            {!existing && !needle && (
+              <>
+                <span className={styles.introName}>{thread.partner}</span>
+                {thread.teaches?.length ? (
+                  <div className={styles.introSkills}>
+                    {thread.teaches.map((skill) => (
+                      <SkillChip key={skill} skill={skill} />
+                    ))}
+                  </div>
+                ) : null}
+                {canSend && (
+                  <>
+                    <p>{copy.newHint}</p>
+                    <div className={styles.icebreakers}>
+                      {[copy.introLearning, copy.introSwap].map(
+                        (suggestion) => (
+                          <button
+                            key={suggestion}
+                            type="button"
+                            className={styles.action}
+                            onClick={() => {
+                              setDraft((previous) =>
+                                [previous.trim(), suggestion]
+                                  .filter(Boolean)
+                                  .join("\n")
+                                  .slice(0, 800),
+                              );
+                              field.current?.focus();
+                            }}
+                          >
+                            {suggestion}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
           </div>
         )}
       </div>
+      {historyAway && !needle && (
+        <div className={styles.historyActions}>
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => {
+              const scroller = history.current;
+              if (!scroller) return;
+              scroller.scrollTop = scroller.scrollHeight;
+              keepEnd.current = true;
+              setHistoryAway(false);
+            }}
+          >
+            <ArrowDown size={16} aria-hidden="true" />
+            {copy.latest}
+          </button>
+        </div>
+      )}
       {(failure || feedback || networkError) && (
         <p
           className={styles.status}

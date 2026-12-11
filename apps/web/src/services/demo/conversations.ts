@@ -339,6 +339,9 @@ export async function listConversations(
       preview = {
         id: null,
         publicId: profile?.visible ? profile.id : undefined,
+        teaches: profile?.visible
+          ? profile.details.teachSkills.slice(0, 2).map(({ name }) => name)
+          : undefined,
         partner:
           profile?.details.displayName ??
           (policy.relationship?.initiatorId === peer

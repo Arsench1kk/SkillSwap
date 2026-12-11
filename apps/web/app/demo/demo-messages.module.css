@@ -403,31 +403,43 @@
   scrollbar-color: var(--pearl-line) transparent;
 }
 
-.scrollHistory::before {
-  position: sticky;
-  inset-block-start: 0;
-  display: block;
-  height: 100%;
-  margin-block-end: -100%;
-  z-index: -1;
-  background: url("/pearl/koi-pond.webp") center center / cover no-repeat;
-  opacity: 0.095;
-  filter: grayscale(90%);
-  content: "";
-  pointer-events: none;
-}
-
 .history {
-  display: flex;
-  min-height: 100%;
-  flex-direction: column;
+  display: grid;
   gap: var(--space-2);
+  margin: 0;
   padding: var(--space-3) var(--space-4) var(--space-4);
+  list-style: none;
 }
 
-.history::before {
-  margin-block-start: auto;
-  content: "";
+.historyActions {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: var(--space-1) var(--space-2);
+  background: var(--pearl-canvas);
+}
+
+.historyActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.introName {
+  color: var(--pearl-ink);
+  font-weight: var(--type-semibold);
+}
+
+.introSkills,
+.icebreakers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.icebreakers button {
+  white-space: normal;
 }
 
 .entry {
@@ -833,11 +845,11 @@
 @media (width < 768px) {
   .screen {
     grid-template-columns: minmax(0, 1fr);
-    height: auto;
-    min-height: min(
-      32rem,
+    height: max(
+      20rem,
       calc(100dvh - var(--header) - var(--mobile-strip) - 7rem)
     );
+    min-height: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -858,12 +870,14 @@
   }
 
   .screen[data-thread-open="true"] {
+    height: auto;
     min-height: 0;
     background: var(--pearl-paper);
   }
 
-  .conversation {
-    height: var(--message-viewport, 100dvh);
+  .conversation,
+  .blank {
+    height: min(100dvh, var(--message-viewport, 100dvh));
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
       env(safe-area-inset-bottom) env(safe-area-inset-left);
   }

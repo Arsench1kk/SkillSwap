@@ -1388,3 +1388,79 @@ test("message consent applies to direct links and new proposals", async ({
     await Promise.all([a.ctx.close(), b.ctx.close(), stranger.ctx.close()]);
   }
 });
+
+test("mobile Messages keeps older messages in place while new replies arrive", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b } = await pair(browser, baseURL);
+  try {
+    const profileResponse = await b.api.get("/api/demo/profile");
+    await expect(profileResponse).toBeOK();
+    const { profile } = await profileResponse.json();
+    const page = await a.ctx.newPage();
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/demo?view=messages&partner=${profile.id}`);
+    const composer = page.getByRole("textbox", {
+      name: "Message",
+      exact: true,
+    });
+    await page
+      .getByRole("button", { name: "Would you like to discuss a skill swap?" })
+      .click();
+    await expect(composer).toHaveValue(
+      "Would you like to discuss a skill swap?",
+    );
+    await page
+      .getByRole("button", { name: "Send request", exact: true })
+      .click();
+    await expect(page).toHaveURL(/thread=/);
+    const threadId = new URL(page.url()).searchParams.get("thread");
+    expect(threadId).toBeTruthy();
+    await expect(
+      await b.api.patch("/api/demo/messages", {
+        data: { threadId, action: "accept" },
+      }),
+    ).toBeOK();
+    const send = (body: string) =>
+      b.api.post("/api/demo/messages", {
+        data: { threadId, id: randomUUID(), body },
+      });
+
+    const exercise = "Review the spacing before changing the settings layout.";
+    for (let index = 0; index < 12; index += 1) {
+      await expect(
+        await send(`Practice message ${index + 1}. ${exercise.repeat(4)}`),
+      ).toBeOK();
+    }
+
+    const log = page.getByRole("log", { name: "Message history" });
+    await expect(log.getByText(/^Practice message 12/)).toBeInViewport();
+    const scroll = log.locator("..");
+    await scroll.hover();
+    await page.mouse.wheel(0, -4000);
+    await expect(log.getByText(/^Practice message 1\./)).toBeInViewport();
+    await expect(
+      await send("New reply while you read older messages."),
+    ).toBeOK();
+    await expect(
+      log.getByText("New reply while you read older messages."),
+    ).toBeAttached();
+    await expect(log.getByText(/^Practice message 1\./)).toBeInViewport();
+
+    await page.getByRole("button", { name: "Latest messages" }).click();
+    await expect(
+      log.getByText("New reply while you read older messages."),
+    ).toBeInViewport();
+    await page.setViewportSize({ width: 390, height: 660 });
+    await expect(composer).toBeInViewport();
+    await page.reload();
+    await expect(
+      log.getByText("New reply while you read older messages."),
+    ).toBeInViewport();
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});

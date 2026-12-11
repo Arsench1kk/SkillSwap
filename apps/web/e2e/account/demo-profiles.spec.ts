@@ -203,6 +203,10 @@ test("profile endpoints deny guests and reject foreign fields and contact detail
       data: { ...profile, bio: "name@example.test" },
     });
     expect(contact.status()).toBe(400);
+    const invalidPortfolio = await context.request.put("/api/demo/profile", {
+      data: { ...profile, portfolio: [{ title: "Project", url: "not a URL" }] },
+    });
+    expect(invalidPortfolio.status()).toBe(400);
     const saved = await context.request.get("/api/demo/profile");
     expect((await saved.json()).profile).toBeNull();
   } finally {

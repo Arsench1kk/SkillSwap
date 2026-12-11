@@ -34,8 +34,12 @@ const portfolioItem = z.strictObject({
     .url({ protocol: /^https$/ })
     .max(240)
     .refine((input) => {
-      const url = new URL(input);
-      return !url.username && !url.password && !url.search && !url.hash;
+      try {
+        const url = new URL(input);
+        return !url.username && !url.password && !url.search && !url.hash;
+      } catch {
+        return false;
+      }
     }),
 });
 

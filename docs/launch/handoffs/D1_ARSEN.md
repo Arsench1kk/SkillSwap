@@ -1457,3 +1457,11 @@ D2 использует `/api/account/requests/:id`, D3 —
 - Арсен / D1 → D2–D6. Статус Draft. [PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, базовый SHA `430f8dd53289e49b8fab53be162dfa65110fe1ce`. Текущий head и CI указаны в PR.
 - D3/D6: применить миграцию 0028 перед запуском. Черновик первого входа использует `/api/demo/onboarding` и привязан к аккаунту. Подтверждение email и recovery опираются на Better Auth. Настройки публичного origin и почты в [DEPLOYMENT_READINESS.md](../../product-demo/DEPLOYMENT_READINESS.md).
 - D4/D5/D6: reviewer `/demo?view=trust` и действующая очередь `/demo?view=disputes`. За финансовый предпросмотр и его актуальность отвечает сервер. PATCH решения использует `previewToken` из GET того же дела и варианта. Чужая сессия или конфликт интересов закрывают доступ. Документы передачи доступны в этом Draft PR, E11 открыт.
+
+<a id="d1-h059"></a>
+
+## D1-H059 — Final Product Polish
+
+- Арсен / D1 → D2–D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база Part IV `c9249e4b5a4bd1fdf1ba0df1c9ba8168ae1cd02f`. Рабочий head и CI указаны в PR.
+- D3/D6: применить миграцию 0029. `POST /api/locale` сохраняет выбор интерфейса в аккаунте Better Auth при наличии сессии и в cookie устройства. Повторный вход выбирает язык аккаунта. Ссылки и гостевые страницы читают локаль через существующий переводчик.
+- D2/D4/D5/D6: пользовательские переключатели заменены единым входом Settings → Language. Reviewer открывает его через меню своего кабинета. На промежуточных ширинах Trust Center показывает очередь или дело с обратной ссылкой. Входы, права и финансовые правила сохранены. Визуальные доказательства и проверенные сценарии перечислены в архиве приёмки. Запись передана через Draft PR, E11 открыт.

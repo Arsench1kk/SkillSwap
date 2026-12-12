@@ -22,13 +22,13 @@ browser matrix.
 
 ## Automated gates
 
-| Gate | Where | Command |
-| --- | --- | --- |
-| Format, lint, types | CI | `npm run format:check`, `npm run lint`, `npm run typecheck` |
-| Catalog coverage | CI | `npm run i18n:check -- --require ru,kk` |
-| Catalog-only copy | CI (Vitest) | `npm test -- src/i18n` |
-| Language switch and redirect guard | CI (Playwright) | `npm run e2e -- e2e/i18n.spec.ts` |
-| Locale and width matrix | Local, demo DB | see below |
+| Gate                               | Where           | Command                                                     |
+| ---------------------------------- | --------------- | ----------------------------------------------------------- |
+| Format, lint, types                | CI              | `npm run format:check`, `npm run lint`, `npm run typecheck` |
+| Catalog coverage                   | CI              | `npm run i18n:check -- --require ru,kk`                     |
+| Catalog-only copy                  | CI (Vitest)     | `npm test -- src/i18n`                                      |
+| Language switch and redirect guard | CI (Playwright) | `npm run e2e -- e2e/i18n.spec.ts`                           |
+| Locale and width matrix            | Local, demo DB  | see below                                                   |
 
 CI does not enable the product demo, so the demo matrix runs locally on an
 isolated database as in [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md#e03-persistent-profile-rehearsal),
@@ -49,13 +49,13 @@ fallback and never scroll horizontally.
 
 ## Browser and device matrix
 
-| Browser | Widths | How | Status |
-| --- | --- | --- | --- |
-| Chromium (Playwright) | 360, 390, 768, 1440 | Automated matrix, EN/RU/KK, reduced motion: 36 runs | Passing |
-| Chromium | 360, 1440 | Keyboard-only path through the screen under review | Per screen PR |
-| Safari (macOS) | 390 (responsive mode), 1440 | Manual: main path, focus ring, language switch | To agree with D1 |
-| Firefox | 1440 | Manual: main path, focus ring, language switch | To agree with D1 |
-| Owner's defense device | Native | Manual: the defense script in [DEFENSE.md](DEFENSE.md) | Before E11 |
+| Browser                | Widths                      | How                                                    | Status           |
+| ---------------------- | --------------------------- | ------------------------------------------------------ | ---------------- |
+| Chromium (Playwright)  | 360, 390, 768, 1440         | Automated matrix, EN/RU/KK, reduced motion: 36 runs    | Passing          |
+| Chromium               | 360, 1440                   | Keyboard-only path through the screen under review     | Per screen PR    |
+| Safari (macOS)         | 390 (responsive mode), 1440 | Manual: main path, focus ring, language switch         | To agree with D1 |
+| Firefox                | 1440                        | Manual: main path, focus ring, language switch         | To agree with D1 |
+| Owner's defense device | Native                      | Manual: the defense script in [DEFENSE.md](DEFENSE.md) | Before E11       |
 
 Record manual runs in the PR with browser and version, window size, the
 account used (synthetic only), screenshots and any limitation.

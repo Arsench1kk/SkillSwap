@@ -6,6 +6,7 @@ import { rateLimitCounters } from "@/src/db/schema";
 import { allowRateLimitedAttempt } from "@/src/domain/rate-limit";
 import type { ApplicationDatabase } from "@/src/db/types";
 import { isSafeLearningText } from "./deepseek-completion";
+import type { HostedAiAccountAdmission } from "./ai-mode";
 
 export const deepSeekOutputLimit = 650;
 const inputTokenCeiling = 1_100_000;
@@ -34,15 +35,22 @@ export function isSafeHostedAiContext(value: string): boolean {
 
 export async function canUseHostedLiveAi(
   accountId: string,
-  accounts: readonly string[],
+  { accounts, newAccountsSince }: HostedAiAccountAdmission,
 ): Promise<boolean> {
-  if (!accounts.includes(accountId)) return false;
+  const listed = accounts.includes(accountId);
+  if (!listed && !newAccountsSince) return false;
   const [account] = await db
-    .select({ verified: authUsers.emailVerified })
+    .select({
+      verified: authUsers.emailVerified,
+      createdAt: authUsers.createdAt,
+    })
     .from(authUsers)
     .where(eq(authUsers.id, accountId))
     .limit(1);
-  return account?.verified === true;
+  return Boolean(
+    account?.verified &&
+    (listed || (newAccountsSince && account.createdAt >= newAccountsSince)),
+  );
 }
 
 /** Reserve an attempt and its maximum tariff cost before the provider call. */

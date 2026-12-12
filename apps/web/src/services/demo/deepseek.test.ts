@@ -537,12 +537,44 @@ describe("hosted DeepSeek admission", () => {
       mode: "local",
       fallback: "configuration",
     });
-    expect(mock.hostedAccess).toHaveBeenCalledExactlyOnceWith("not-approved", [
-      "approved-test",
-    ]);
+    expect(mock.hostedAccess).toHaveBeenCalledExactlyOnceWith(
+      "not-approved",
+      expect.objectContaining({
+        accounts: ["approved-test"],
+        newAccountsSince: undefined,
+      }),
+    );
     expect(mock.hostedReserve).not.toHaveBeenCalled();
     expect(mock.fetch).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["public", "2026-12-12T06:54:03Z", new Date("2026-12-12T06:54:03Z")],
+    ["public", "invalid", undefined],
+    ["invite-only", "2026-12-12T06:54:03Z", undefined],
+  ])(
+    "uses the new-account cutoff only for valid public signup configuration (%s, %s)",
+    async (signup, cutoff, expected) => {
+      hosted();
+      vi.stubEnv("SKILLSWAP_HOSTED_SIGNUP", signup);
+      vi.stubEnv("SKILLSWAP_HOSTED_AI_NEW_ACCOUNTS_SINCE", cutoff);
+      mock.hostedReserve.mockResolvedValueOnce(false);
+      const input = { ...base, accountId: "public-signup-fixture" };
+      await expect(demoAiJson(input)).resolves.toEqual({
+        mode: "local",
+        fallback: "limit",
+      });
+      expect(mock.hostedAccess).toHaveBeenCalledExactlyOnceWith(
+        input.accountId,
+        expect.objectContaining({
+          accounts: ["approved-test"],
+          newAccountsSince: expected,
+        }),
+      );
+      expect(mock.hostedReserve).toHaveBeenCalledTimes(1);
+      expect(mock.fetch).not.toHaveBeenCalled();
+    },
+  );
 
   it("sends a paid attempt once and reconciles validated provider usage once", async () => {
     hosted();

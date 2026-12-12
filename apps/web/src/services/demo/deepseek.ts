@@ -260,7 +260,7 @@ export async function demoAiJson<T>(
     )
       return { mode: "local", fallback: "configuration" };
     try {
-      if (!(await canUseHostedLiveAi(context.accountId, hosted.accounts)))
+      if (!(await canUseHostedLiveAi(context.accountId, hosted)))
         return { mode: "local", fallback: "configuration" };
     } catch {
       return unavailable(context.flow, "HOSTED_ACCESS_UNAVAILABLE");

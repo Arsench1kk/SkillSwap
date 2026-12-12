@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { isHostedPublicSignup } from "@/src/lib/pilot-signup";
 import {
   hostedCourseDatabaseUrl,
   isRehearsalDemoDatabase,
@@ -5,6 +7,10 @@ import {
 
 const hostedFeatures = ["match", "learning-plan"] as const;
 export type HostedLiveAiFeature = (typeof hostedFeatures)[number];
+export type HostedAiAccountAdmission = {
+  accounts: readonly string[];
+  newAccountsSince?: Date;
+};
 
 export function isHostedLiveAiFeature(
   feature: string,
@@ -33,7 +39,14 @@ export function hostedLiveAiConfiguration(env = process.env) {
   ) {
     return;
   }
-  return { accounts, callLimit: Number(callLimit), features };
+  const cutoff = z.iso
+    .datetime()
+    .safeParse(env.SKILLSWAP_HOSTED_AI_NEW_ACCOUNTS_SINCE);
+  const newAccountsSince =
+    isHostedPublicSignup(env) && cutoff.success
+      ? new Date(cutoff.data)
+      : undefined;
+  return { accounts, newAccountsSince, callLimit: Number(callLimit), features };
 }
 
 export function isDemoLiveAiConfigured(env = process.env): boolean {

@@ -7,6 +7,7 @@ import {
   Compass,
   Search,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -209,6 +210,37 @@ export function DemoCatalog({
     applyFilters({ ...emptyFilters });
   }
 
+  // Applied filters stay visible even when the filter panel is closed.
+  const labelOf = <T extends string>(
+    list: readonly (readonly [T, Parameters<typeof t>[0]])[],
+    value: string,
+  ) => {
+    const entry = list.find(([key]) => key === value);
+    return entry ? t(entry[1]) : value;
+  };
+  const activeFilters: [keyof Filters, string][] = [];
+  if (filters.q) activeFilters.push(["q", `“${filters.q}”`]);
+  if (filters.category)
+    activeFilters.push(["category", names[filters.category]]);
+  if (filters.side)
+    activeFilters.push([
+      "side",
+      filters.side === "teach" ? copy.teaches : copy.goals,
+    ]);
+  if (filters.city) activeFilters.push(["city", labelOf(cities, filters.city)]);
+  if (filters.language)
+    activeFilters.push(["language", labelOf(languages, filters.language)]);
+  if (filters.day) activeFilters.push(["day", labelOf(days, filters.day)]);
+  if (filters.saved) activeFilters.push(["saved", copy.saved]);
+  if (filters.mutual)
+    activeFilters.push(["mutual", t("demoCatalogMutualOnly")]);
+  if (filters.sort === "reviews")
+    activeFilters.push(["sort", t("demoCatalogReviewCountOrder")]);
+
+  function removeFilter(key: keyof Filters) {
+    applyFilters(Object.assign({}, filters, { [key]: emptyFilters[key] }));
+  }
+
   async function toggleSaved(profile: DemoPublicProfile) {
     if (!signedIn || mutationInFlight.current) return;
     const saved = !profile.saved;
@@ -275,13 +307,12 @@ export function DemoCatalog({
       {profileId ? (
         <div className={styles.backRow}>
           <Link
-            className={styles.iconButton}
+            className={styles.control}
             href={matchId ? matchHref : searchHref}
             scroll={Boolean(matchId)}
-            aria-label={matchId ? copy.matchBack : t("demoCatalogBack")}
-            title={matchId ? copy.matchBack : t("demoCatalogBack")}
           >
-            <ArrowLeft size={22} aria-hidden="true" />
+            <ArrowLeft size={20} aria-hidden="true" />
+            {matchId ? copy.matchBack : t("demoCatalogBack")}
           </Link>
           {!profiles?.length && (
             <h1 id="demo-catalog-title">{t("demoProfilePartnerTitle")}</h1>
@@ -542,6 +573,49 @@ export function DemoCatalog({
         </form>
       )}
 
+      {!profileId && (activeFilters.length > 0 || !!profiles?.length) && (
+        <div className={styles.activeBar}>
+          {!!profiles?.length && (
+            <p className={styles.resultCount} role="status">
+              {copy.resultCount.replace("{count}", String(profiles.length))}
+            </p>
+          )}
+          {activeFilters.length > 0 && (
+            <ul
+              className={styles.activeFilters}
+              aria-label={copy.activeFilters}
+            >
+              {activeFilters.map(([key, label]) => (
+                <li key={key}>
+                  <button
+                    type="button"
+                    className={`${styles.control} ${styles.activeChip}`}
+                    disabled={saving !== null}
+                    aria-label={`${copy.removeFilter}: ${label}`}
+                    onClick={() => removeFilter(key)}
+                  >
+                    {label}
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+              {activeFilters.length > 1 && (
+                <li>
+                  <button
+                    type="button"
+                    className={styles.textAction}
+                    disabled={saving !== null}
+                    onClick={clear}
+                  >
+                    {copy.resetAll}
+                  </button>
+                </li>
+              )}
+            </ul>
+          )}
+        </div>
+      )}
+
       {saveError && (
         <p className={styles.stateError} role="alert">
           {t("demoCatalogSaveError")}
@@ -582,9 +656,30 @@ export function DemoCatalog({
           {!profileId && (
             <>
               <p>{copy.noResults}</p>
-              <button type="button" className={styles.control} onClick={clear}>
-                {copy.reset}
-              </button>
+              <div className={styles.stateActions}>
+                <button
+                  type="button"
+                  className={styles.control}
+                  onClick={clear}
+                >
+                  {copy.reset}
+                </button>
+                {signedIn && filters.q && (
+                  <Link
+                    className={styles.control}
+                    href={
+                      "/demo?" +
+                      new URLSearchParams({
+                        view: "match",
+                        q: filters.q.slice(0, 100),
+                      })
+                    }
+                  >
+                    {copy.askAi}
+                    <ArrowRight aria-hidden="true" size={17} />
+                  </Link>
+                )}
+              </div>
             </>
           )}
         </div>

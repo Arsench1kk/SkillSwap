@@ -1,0 +1,41 @@
+.product-header,
+.product-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.product-header {
+  justify-content: flex-end;
+}
+.product-header a,
+.product-access a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+.product-support {
+  padding-block: clamp(32px, 6vw, 80px);
+  scroll-margin-top: 20px;
+}
+.product-support details {
+  border-bottom: 1px solid currentColor;
+  padding-block: 12px;
+}
+.product-support p {
+  max-width: 68ch;
+}
+.product-support summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .header:has(.product-header) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .product-header {
+    gap: 8px;
+  }
+}

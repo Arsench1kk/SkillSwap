@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#111d28">
+  <title>The Promise · SkillSwap</title>
+  <link rel="icon" href="../../site/assets/identity/koi-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../site/brand/tokens.css">
+  <link rel="stylesheet" href="promise.css">
+  <script type="importmap">
+    {"imports":{"three":"../../site/vendor/build/three.module.js","three/addons/":"../../site/vendor/examples/jsm/"}}
+  </script>
+  <script type="module" src="promise-direction.js"></script>
+</head>
+<body>
+  <main class="promise" data-experience data-phase="available" data-render="pending">
+    <div data-driver>
+      <div class="promise-stage" data-stage>
+        <header class="promise-header">
+          <div class="wrap masthead">
+            <a class="brand" href="../../site/">
+              <img src="../../source/identity/koi-reverse.svg" width="32" height="32" alt="">
+              SkillSwap
+            </a>
+            <a class="comparison" href="clear-exchange.html">Clear Exchange <span aria-hidden="true">↗</span></a>
+          </div>
+        </header>
+
+        <div class="wrap experience-grid">
+          <section class="story" aria-labelledby="promise-title">
+            <h1 id="promise-title">The Promise</h1>
+
+            <div class="phase" aria-labelledby="phase-title">
+              <span class="phase-label" data-phase-label>Available</span>
+              <h2 id="phase-title" data-phase-title>300 SC each</h2>
+              <p data-phase-copy>Arsen and Aisha each start with 300 SC available. Nothing is reserved.</p>
+            </div>
+
+            <ul class="lessons" aria-label="Lesson confirmations">
+              <li data-lesson="1" data-complete="false">
+                <span class="lesson-check" aria-hidden="true"></span>
+                <span class="lesson-subject"><strong>Python</strong><span>Arsen teaches</span></span>
+                <small data-lesson-status>Pending</small>
+              </li>
+              <li data-lesson="2" data-complete="false">
+                <span class="lesson-check" aria-hidden="true"></span>
+                <span class="lesson-subject"><strong>Figma</strong><span>Aisha teaches</span></span>
+                <small data-lesson-status>Pending</small>
+              </li>
+            </ul>
+          </section>
+
+          <div class="visual">
+            <div class="water-view" data-art aria-hidden="true">
+              <div class="fallback" data-fallback>
+                <img data-fallback-coin src="../../site/assets/coins/a-front.webp" alt="">
+                <img data-fallback-coin src="../../site/assets/coins/a-front.webp" alt="">
+              </div>
+              <canvas></canvas>
+            </div>
+            <div class="ledger" aria-label="Illustrative SkillCoin balances">
+              <div class="balance balance-arsen">
+                <div class="owner"><span class="owner-dot" aria-hidden="true"></span><strong>Arsen</strong></div>
+                <dl>
+                  <div><dt>Available</dt><dd><strong data-available>300</strong> SC</dd></div>
+                  <div><dt>Reserved</dt><dd><strong data-reserved>0</strong> SC</dd></div>
+                </dl>
+                <div class="reward"><strong data-reward-amount>0</strong> SC bonus</div>
+              </div>
+              <div class="balance balance-aisha">
+                <div class="owner"><span class="owner-dot" aria-hidden="true"></span><strong>Aisha</strong></div>
+                <dl>
+                  <div><dt>Available</dt><dd><strong data-available>300</strong> SC</dd></div>
+                  <div><dt>Reserved</dt><dd><strong data-reserved>0</strong> SC</dd></div>
+                </dl>
+                <div class="reward"><strong data-reward-amount>0</strong> SC bonus</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phase-tools">
+            <div class="stage-switch" role="group" aria-label="Exchange phase">
+              <button type="button" data-stage-button="available" aria-pressed="true">Available</button>
+              <button type="button" data-stage-button="promise" aria-pressed="false">Reserve</button>
+              <button type="button" data-stage-button="lessons" aria-pressed="false">Lessons</button>
+              <button type="button" data-stage-button="release" aria-pressed="false">Return</button>
+              <button type="button" data-stage-button="reward" aria-pressed="false">Reward</button>
+            </div>
+            <div class="playback">
+              <button type="button" class="pause" data-pause aria-pressed="false">Pause</button>
+              <label class="eligibility"><input type="checkbox" data-reward-toggle checked> Include eligible reward</label>
+            </div>
+            <span class="sr-only" role="status" data-announcement></span>
+          </div>
+        </div>
+        <noscript>
+          <section class="wrap static-story" aria-label="The exchange in five steps">
+            <h2>How the guarantee works</h2>
+            <ol>
+              <li>Arsen and Aisha each have 300 SC available.</li>
+              <li>After both agree, each reserves 100 SC and has 200 SC available.</li>
+              <li>They confirm Python and Figma lessons in turn. Both guarantees stay reserved.</li>
+              <li>After both lessons are confirmed, each guarantee returns to its owner for a balance of 300 SC.</li>
+              <li>Each eligible participant can earn 10 SC separately for a balance of 310 SC.</li>
+            </ol>
+          </section>
+        </noscript>
+      </div>
+    </div>
+    <footer class="wrap promise-footer">
+      <a href="../../site/">Back to SkillSwap</a>
+      <a href="clear-exchange.html">Compare Clear Exchange <span aria-hidden="true">↗</span></a>
+    </footer>
+  </main>
+</body>
+</html>

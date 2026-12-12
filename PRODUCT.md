@@ -1,5 +1,21 @@
 # PRODUCT.md
 
+## Course prototype
+
+The product-demo branch serves a university Product Analytics defense. One
+student account can teach and learn. Students discover a partner through a
+catalog or locally explainable AI-style matching, then agree on a reciprocal
+exchange or a one-way SkillCoin lesson. A reciprocal exchange reserves equal
+guarantees and returns them after both lessons. A confirmed failure to fulfill a
+commitment can compensate the student who taught. Matching, checkout and meeting
+simulations and synthetic analytics history are labeled in the demo.
+
+The [master plan](SKILLSWAP_MASTER_PLAN.md) and
+[demo decisions](docs/product-demo/DECISIONS.md) define the active prototype.
+The original interview evidence, voice constraints and pilot scope follow.
+
+## Original manual pilot
+
 Input for design and coding agents. Facts marked `R` come from the team's three interviews (12 September 2026); `H` means hypothesis. Sections marked TEAM must be edited by humans before real use.
 
 ## What it is

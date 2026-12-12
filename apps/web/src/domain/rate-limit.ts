@@ -19,6 +19,8 @@ const rateLimitScopeSchema = z.enum([
   "learner-status-account-action",
   "learner-request-ip",
   "learner-request-account",
+  "demo-ai-account",
+  "demo-ai-global",
 ]);
 export type RateLimitScope = z.infer<typeof rateLimitScopeSchema>;
 

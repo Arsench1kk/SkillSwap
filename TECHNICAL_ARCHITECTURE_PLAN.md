@@ -1,6 +1,6 @@
 # SkillSwap Technical Architecture Plan
 
-> Status: this phased recommendation predates the platform-first direction in `docs/decisions/ADR-002-web-platform-first.md`. Use ADR-002 and `docs/PROMPTS.md` for current implementation sequencing; retain the privacy, manual-override and evidence-validity constraints below.
+> This phased plan is historical. See [ADR-002](docs/decisions/ADR-002-web-platform-first.md) for the platform-first pilot decision and the [course demo architecture](docs/product-demo/ARCHITECTURE.md) for the implementation in `codex/product-demo`.
 
 ## Architecture thesis
 

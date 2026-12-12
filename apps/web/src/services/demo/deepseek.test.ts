@@ -1,0 +1,380 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { demoGeneratedLearningAdvice } from "@/src/contracts/demo-ai";
+import { companionResponse } from "@/src/contracts/demo-companion";
+
+const mock = vi.hoisted(() => ({ limit: vi.fn(), fetch: vi.fn() }));
+vi.mock("@/src/db/client", () => ({ db: {} }));
+vi.mock("@/src/domain/rate-limit", () => ({
+  allowRateLimitedAttempt: mock.limit,
+}));
+
+import { demoAiJson } from "./deepseek";
+import { inspectDeepSeekCompletion } from "./deepseek-completion";
+import { interpretLearningGoal } from "./matching";
+
+const schema = z.strictObject({ skill: z.enum(["Figma", "SQL"]) });
+const base = {
+  flow: "match" as const,
+  locale: "en" as const,
+  mode: "live" as const,
+  instruction: "Return a JSON catalog skill.",
+  data: { goal: "Design an app screen", skills: ["Figma", "SQL"] },
+  schema,
+};
+
+function envelope(content: unknown, finish = "stop") {
+  return {
+    model: "deepseek-flash",
+    usage: { prompt_tokens: 267, completion_tokens: 210, total_tokens: 477 },
+    choices: [
+      {
+        finish_reason: finish,
+        message: { content, reasoning_content: "private reasoning marker" },
+      },
+    ],
+  };
+}
+
+function completion(content: unknown, finish = "stop") {
+  return Response.json(envelope(content, finish));
+}
+
+const plan = {
+  focus: "Build a component",
+  steps: ["Prepare", "Create one variant", "Verify"],
+  outcome: "Demonstrate the two states",
+};
+const planRequest = {
+  ...base,
+  flow: "learning-plan" as const,
+  schema: demoGeneratedLearningAdvice,
+};
+const diagram = {
+  title: "Component states",
+  body: "Draw these steps in order.",
+  kind: "flowchart",
+  items: ["Create the component", "Add a variant"],
+};
+
+beforeEach(() => {
+  vi.stubEnv("DEEPSEEK_API_KEY", "unit-key");
+  vi.stubEnv("SKILLSWAP_AI_MODE", "live");
+  vi.stubEnv("SKILLSWAP_PRODUCT_DEMO", "true");
+  vi.stubEnv("SKILLSWAP_HOSTED_COURSE", "false");
+  vi.stubEnv("SKILLSWAP_DATA_ORIGIN", "rehearsal");
+  vi.stubEnv(
+    "DATABASE_URL",
+    "postgres://fixture@127.0.0.1:55498/skillswap_demo_test_mock",
+  );
+  vi.stubGlobal("fetch", mock.fetch);
+  mock.fetch.mockReset();
+  mock.limit.mockReset().mockResolvedValue(true);
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "info").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("DeepSeek JSON Output for the course demo", () => {
+  it("asks for bounded JSON and coalesces cached requests within the same account", async () => {
+    mock.fetch.mockResolvedValueOnce(completion('{"skill":"Figma"}'));
+    const request = { ...base, accountId: "cache-account" };
+    const result = { mode: "live", value: { skill: "Figma" } };
+    expect(
+      await Promise.all([demoAiJson(request), demoAiJson(request)]),
+    ).toEqual([result, result]);
+    expect(await demoAiJson(request)).toEqual(result);
+    expect(mock.limit).toHaveBeenCalledTimes(2);
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+    const [url, options] = mock.fetch.mock.calls[0];
+    expect(url).toBe("https://api.deepseek.com/chat/completions");
+    expect(options.headers.Authorization).toBe("Bearer unit-key");
+    expect(options.body).not.toContain("unit-key");
+    expect(options.body).not.toContain("cache-account");
+    expect(JSON.parse(options.body)).toMatchObject({
+      model: "deepseek-flash",
+      response_format: { type: "json_object" },
+      max_tokens: 650,
+      thinking: { type: "disabled" },
+    });
+    mock.fetch.mockResolvedValueOnce(completion('{"skill":"SQL"}'));
+    expect(
+      await demoAiJson({ ...request, accountId: "different-account" }),
+    ).toEqual({ mode: "live", value: { skill: "SQL" } });
+  });
+
+  it("accepts a complete plan using the final content only", async () => {
+    const body = JSON.stringify(plan);
+    mock.fetch.mockResolvedValueOnce(completion(body));
+    expect(
+      await demoAiJson({ ...planRequest, accountId: "valid-plan" }),
+    ).toEqual({
+      mode: "live",
+      value: plan,
+    });
+    expect(console.info).toHaveBeenCalledWith(
+      "[demo-ai] accepted structured response",
+      {
+        flow: "learning-plan",
+        model: "deepseek-flash",
+        providerModel: "deepseek-flash",
+        finishReason: "stop",
+        contentBytes: Buffer.byteLength(body),
+        usage: {
+          prompt_tokens: 267,
+          completion_tokens: 210,
+          total_tokens: 477,
+        },
+      },
+    );
+    expect(JSON.stringify(vi.mocked(console.info).mock.calls)).not.toContain(
+      "private reasoning marker",
+    );
+  });
+
+  it.each([
+    ["spaces", "   ", "stop", "EMPTY_RESPONSE"],
+    ["null", null, "stop", "EMPTY_RESPONSE"],
+    ["invalid JSON", "private-answer-marker {", "stop", "INVALID_JSON"],
+    ["cut off", '{"focus":"partial', "length", "TRUNCATED_RESPONSE"],
+    ["valid prefix", JSON.stringify(plan), "length", "TRUNCATED_RESPONSE"],
+    [
+      "missing steps",
+      JSON.stringify({ focus: plan.focus }),
+      "stop",
+      "SCHEMA_VALIDATION_FAILED",
+    ],
+    [
+      "missing outcome",
+      JSON.stringify({ focus: plan.focus, steps: plan.steps }),
+      "stop",
+      "SCHEMA_VALIDATION_FAILED",
+    ],
+    [
+      "wrong type",
+      JSON.stringify({ ...plan, steps: "first step" }),
+      "stop",
+      "SCHEMA_VALIDATION_FAILED",
+    ],
+    [
+      "wrong count",
+      JSON.stringify({ ...plan, steps: ["Step 1", "Step 2"] }),
+      "stop",
+      "SCHEMA_VALIDATION_FAILED",
+    ],
+    [
+      "oversized step",
+      JSON.stringify({
+        ...plan,
+        steps: ["Prepare", "private-answer-marker ".repeat(12), "Verify"],
+      }),
+      "stop",
+      "SCHEMA_VALIDATION_FAILED",
+    ],
+    [
+      "unknown private field",
+      JSON.stringify({ ...plan, "private-answer-marker": true }),
+      "stop",
+      "SCHEMA_VALIDATION_FAILED",
+    ],
+    [
+      "unsafe text",
+      JSON.stringify({
+        ...plan,
+        outcome: "https://example.invalid/private-answer-marker",
+      }),
+      "stop",
+      "UNSUPPORTED_CONTENT",
+    ],
+    ["content filtered", null, "content_filter", "UNSUPPORTED_CONTENT"],
+    [
+      "unexpected finish",
+      JSON.stringify(plan),
+      "tool_calls",
+      "INCOMPLETE_RESPONSE",
+    ],
+  ])("reports local fallback for %s", async (label, value, finish, reason) => {
+    mock.fetch.mockResolvedValueOnce(completion(value, finish));
+    expect(await demoAiJson({ ...planRequest, accountId: label })).toEqual({
+      mode: "local",
+      fallback: "unavailable",
+    });
+    expect(console.warn).toHaveBeenCalledWith(
+      "[demo-ai] provider fallback",
+      expect.objectContaining({
+        flow: "learning-plan",
+        model: "deepseek-flash",
+        reason,
+        finishReason: finish,
+      }),
+    );
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain(
+      "private-answer-marker",
+    );
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs known validation paths without text, unexpected keys or raw values", () => {
+    expect(
+      inspectDeepSeekCompletion(
+        envelope(JSON.stringify({ ...plan, steps: ["First", 7, "Third"] })),
+        demoGeneratedLearningAdvice,
+      ),
+    ).toMatchObject({
+      reason: "SCHEMA_VALIDATION_FAILED",
+      issues: [{ code: "invalid_type", path: ["steps", 1] }],
+    });
+    expect(
+      inspectDeepSeekCompletion({ choices: [] }, demoGeneratedLearningAdvice),
+    ).toMatchObject({ reason: "EMPTY_RESPONSE" });
+  });
+
+  it.each([
+    ["no final content", null, "EMPTY_RESPONSE"],
+    [
+      "unsupported kind",
+      JSON.stringify({ ...diagram, kind: "html" }),
+      "SCHEMA_VALIDATION_FAILED",
+    ],
+    [
+      "invalid items",
+      JSON.stringify({ ...diagram, items: [12, null] }),
+      "SCHEMA_VALIDATION_FAILED",
+    ],
+    [
+      "unsafe board label",
+      JSON.stringify({ ...diagram, items: ["@private", "Add a variant"] }),
+      "UNSUPPORTED_CONTENT",
+    ],
+  ])("rejects Companion or Board output with %s", (_, content, reason) => {
+    expect(
+      inspectDeepSeekCompletion(envelope(content), companionResponse),
+    ).toMatchObject({ reason });
+  });
+
+  it("validates a Companion answer and a Board Proposal under the shared schema", () => {
+    const answer = { ...diagram, kind: "explanation" };
+    for (const value of [answer, diagram]) {
+      expect(
+        inspectDeepSeekCompletion(
+          envelope(JSON.stringify(value)),
+          companionResponse,
+        ),
+      ).toMatchObject({ value });
+    }
+  });
+
+  it("protects the budget and skips requests when forced offline", async () => {
+    mock.limit.mockResolvedValueOnce(false);
+    expect(await demoAiJson({ ...base, accountId: "over-limit" })).toEqual({
+      mode: "local",
+      fallback: "limit",
+    });
+    expect(
+      await demoAiJson({ ...base, accountId: "opted-local", mode: "local" }),
+    ).toEqual({ mode: "local" });
+    vi.stubEnv("SKILLSWAP_AI_MODE", "demo");
+    expect(await demoAiJson({ ...base, accountId: "forced-local" })).toEqual({
+      mode: "local",
+      fallback: "configuration",
+    });
+    expect(mock.fetch).not.toHaveBeenCalled();
+    expect(mock.limit).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires explicit rehearsal mode and rejects oversized contexts before calling the provider", async () => {
+    expect(
+      await demoAiJson({
+        ...base,
+        accountId: "oversized",
+        data: { goal: "x".repeat(8_193) },
+      }),
+    ).toEqual({ mode: "local", fallback: "unavailable" });
+    vi.stubEnv("SKILLSWAP_AI_MODE", "");
+    expect(await demoAiJson({ ...base, accountId: "no-opt-in" })).toEqual({
+      mode: "local",
+      fallback: "configuration",
+    });
+    vi.stubEnv("SKILLSWAP_AI_MODE", "live");
+    vi.stubEnv("SKILLSWAP_HOSTED_COURSE", "true");
+    expect(await demoAiJson({ ...base, accountId: "hosted" })).toEqual({
+      mode: "local",
+      fallback: "configuration",
+    });
+    expect(mock.limit).not.toHaveBeenCalled();
+    expect(mock.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "request timeout",
+      () =>
+        Promise.reject(
+          new DOMException("private timeout detail", "TimeoutError"),
+        ),
+      "REQUEST_TIMEOUT",
+    ],
+    [
+      "transport failure",
+      () => Promise.reject(new Error("private transport detail")),
+      "PROVIDER_ERROR",
+    ],
+    [
+      "unavailable provider",
+      () =>
+        Promise.resolve(new Response("private error body", { status: 503 })),
+      "PROVIDER_ERROR",
+    ],
+    [
+      "invalid envelope",
+      () => Promise.resolve(new Response("private error body")),
+      "INVALID_ENVELOPE",
+    ],
+    [
+      "timeout reading envelope",
+      () =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.reject(
+              new DOMException("private timeout detail", "TimeoutError"),
+            ),
+        }),
+      "REQUEST_TIMEOUT",
+    ],
+  ])("falls back once for %s", async (label, implementation, reason) => {
+    mock.fetch.mockImplementationOnce(implementation);
+    expect(await demoAiJson({ ...base, accountId: label })).toEqual({
+      mode: "local",
+      fallback: "unavailable",
+    });
+    expect(console.warn).toHaveBeenCalledWith(
+      "[demo-ai] provider fallback",
+      expect.objectContaining({ reason }),
+    );
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain(
+      "private",
+    );
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports demo aliases only for skills in the current catalog", () => {
+    expect(
+      interpretLearningGoal("I teach Python and want to design an app screen", [
+        "Python",
+        "Figma",
+      ]),
+    ).toBe("Figma");
+    expect(
+      interpretLearningGoal("I teach Python and want to design an app screen", [
+        "Python",
+      ]),
+    ).toBeNull();
+  });
+});

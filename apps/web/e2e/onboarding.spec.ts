@@ -1,33 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-test("welcome explains SkillSwap and preserves the no-account request path", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/");
-
-  await expect(
-    page.getByRole("heading", {
-      name: "Get unstuck on the task in front of you.",
-    }),
-  ).toBeVisible();
-  await expect(page.getByText(/team reviews it/i)).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "A clear next step, together" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("An example of a two-way skill exchange"),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("navigation", { name: "Main navigation" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: /send a request/i }),
-  ).toHaveAttribute("href", "/request");
-  await page.getByRole("link", { name: "Create an account" }).click();
-  await expect(page).toHaveURL(/\/signup$/);
-});
-
 test("signup validates locally and shows verification state after Better Auth succeeds", async ({
   page,
 }) => {

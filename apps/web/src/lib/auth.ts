@@ -3,8 +3,15 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { z } from "zod";
 import { db } from "@/db/client";
-import { authEmailContent } from "../i18n/auth-email";
+import {
+  isProductDemoDatabase,
+  isRehearsalDemoDatabase,
+} from "@/src/services/demo/environment";
+import { recordDemoSignup } from "@/src/services/demo/rewards";
+import { authEmailContent, authLinkLifetimeSeconds } from "../i18n/auth-email";
+import { isLocale, locales } from "../i18n/config";
 import { localeFromHeaders } from "../i18n/resolve";
+import { isPilotSignupAllowed } from "./pilot-signup";
 import {
   authAccounts,
   authSessions,
@@ -21,12 +28,15 @@ const localEmailBypass =
   process.env.AUTH_DEV_SKIP_EMAIL_VERIFICATION === "true" &&
   ["localhost", "127.0.0.1", "[::1]"].includes(new URL(authBaseUrl).hostname);
 const requireEmailVerification =
-  process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== "false" && !localEmailBypass;
+  process.env.SKILLSWAP_HOSTED_COURSE === "true" ||
+  (process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== "false" &&
+    !localEmailBypass);
 
 async function sendResendEmail(input: {
   to: string;
   subject: string;
   html: string;
+  text: string;
 }) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.AUTH_EMAIL_FROM;
@@ -71,8 +81,34 @@ export const auth = betterAuth({
       verification: authVerifications,
     },
   }),
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          if (!isPilotSignupAllowed(user.email)) {
+            throw APIError.fromStatus("FORBIDDEN", {
+              message: "Registration is unavailable.",
+            });
+          }
+        },
+        after: async (user, context) => {
+          if (!isProductDemoDatabase()) return;
+          const code = z
+            .uuid()
+            .safeParse(context?.request?.headers.get("x-skillswap-referral"));
+          await recordDemoSignup(user.id, code.data);
+        },
+      },
+    },
+  },
   user: {
     additionalFields: {
+      uiLocale: {
+        type: "string",
+        required: false,
+        input: false,
+        validator: { input: z.enum(locales) },
+      },
       activeRole: {
         type: "string",
         required: false,
@@ -87,10 +123,27 @@ export const auth = betterAuth({
     requireEmailVerification,
     minPasswordLength: 8,
     maxPasswordLength: 128,
-    sendResetPassword: async ({ user, url }, request) => {
+    resetPasswordTokenExpiresIn: authLinkLifetimeSeconds,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url, token }, request) => {
+      // The hosted router can redact query parameters. Keep the token out
+      // of the request path and let Better Auth validate it on form submit.
+      if (process.env.SKILLSWAP_HOSTED_COURSE === "true") {
+        const callback = new URL(url).searchParams.get("callbackURL");
+        const reset = new URL("/reset-password", authBaseUrl);
+        if (
+          callback &&
+          new URL(callback, authBaseUrl).searchParams.get("entry") === "demo"
+        )
+          reset.searchParams.set("entry", "demo");
+        reset.searchParams.set("token", token);
+        url = reset.href;
+      }
       const content = authEmailContent(
         "reset-password",
-        localeFromHeaders(request?.headers),
+        "uiLocale" in user && isLocale(user.uiLocale)
+          ? user.uiLocale
+          : localeFromHeaders(request?.headers),
         { url },
       );
       await sendResendEmail({ to: user.email, ...content });
@@ -98,7 +151,8 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: requireEmailVerification,
-    sendOnSignIn: requireEmailVerification,
+    sendOnSignIn: false,
+    expiresIn: authLinkLifetimeSeconds,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }, request) => {
       const content = authEmailContent(
@@ -107,6 +161,23 @@ export const auth = betterAuth({
         { url, name: user.name },
       );
       await sendResendEmail({ to: user.email, ...content });
+    },
+  },
+  rateLimit: {
+    // The local course rehearsal also exercises the hosted throttles.
+    enabled: process.env.NODE_ENV === "production" || isRehearsalDemoDatabase(),
+    customRules: {
+      "/send-verification-email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 5 },
+      ...(isRehearsalDemoDatabase() &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(
+        new URL(authBaseUrl).hostname,
+      )
+        ? {
+            "/sign-up/email": { window: 10, max: 60 },
+            "/sign-in/email": { window: 10, max: 60 },
+          }
+        : {}),
     },
   },
   trustedOrigins: [authBaseUrl],

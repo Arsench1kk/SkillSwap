@@ -243,13 +243,17 @@ test("a new learner sees only account identity and empty account sections", asyn
   ).toBeLessThanOrEqual(360);
 });
 
-test("the prototype language switcher translates and persists after reload", async ({
+test("a language chosen in Settings translates the prototype after reload", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 850 });
   await page.goto("/prototype");
 
-  await page.getByRole("button", { name: "RU", exact: true }).click();
+  await expect(page.locator('button[name="locale"]')).toHaveCount(0);
+  await page.goto("/demo?view=settings&section=language");
+  await page.getByRole("button", { name: "Русский", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Язык сохранён");
+  await page.goto("/prototype");
   await expect(
     page.getByRole("heading", {
       name: "С какой задачей нужна помощь?",
@@ -257,7 +261,10 @@ test("the prototype language switcher translates and persists after reload", asy
   ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 
-  await page.getByRole("button", { name: "KK", exact: true }).click();
+  await page.goto("/demo?view=settings&section=language");
+  await page.getByRole("button", { name: "Қазақша", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Тіл сақталды");
+  await page.goto("/prototype");
   await expect(
     page.getByRole("heading", {
       name: "Қай тапсырма бойынша көмек керек?",

@@ -3,7 +3,7 @@ name: web-ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex/product-demo]
 
 concurrency:
   group: web-ci-${{ github.ref }}

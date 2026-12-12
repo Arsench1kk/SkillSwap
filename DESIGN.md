@@ -95,6 +95,31 @@ components:
 
 # Design System: SkillSwap
 
+## Course prototype scope
+
+The course prototype keeps Source Sans 3, the cool gray surfaces, clear action
+blue, and flat bordered cards from the pilot. Landing pairs a short value
+proposition with a side-by-side example. The two profiles show teach and learn
+skills in the same order, with the guarantee below both. Auth shares the same
+brand and clear field labels. The workspace uses a compact top bar, left
+navigation on desktop and an inline navigation row on mobile. Keep the legacy
+private-link layout where those pages are retained.
+
+Use the same paired commitments in the exchange timeline and the same visible
+available/reserved labels in the wallet. Show the active dataset ahead of
+analytics. Maintain readable navigation, keyboard focus, and meaningful text
+on all state indicators. The course prototype is designed at 360 px and
+checked at 390, 768 and 1440 px.
+
+- Present filters beside the catalog and keep reset within the results view.
+  [Airbnb search filters](https://www.airbnb.com/help/article/479)
+- Show available and reserved balances together, in SC.
+  [Stripe balance states](https://docs.stripe.com/payments/balances)
+- Arrange confirmed and pending obligations chronologically by session.
+  [GitHub timeline events](https://docs.github.com/en/rest/issues/timeline)
+- Use one scale for ordered funnel steps and keep dataset selection visible.
+  [PostHog funnels](https://posthog.com/docs/product-analytics/funnels)
+
 ## Overview
 
 **Creative North Star: "Familiar Learning Clarity"**
@@ -229,3 +254,16 @@ Controls use gently rounded 8px corners; cards and notices use 14px corners. Car
 - **Don't** introduce social feeds, follows, likes, or other social mechanics. Public student profiles and search are approved product surfaces; keep them grounded in verified facts and specified privacy rules.
 - **Don't** use color as the only signal for state or meaning.
 - **Don't** place global navigation on private link pages.
+
+## E10.1 · Course demo polish
+
+The demo uses a scoped paper canvas, indigo controls, mint for learning and
+gold for SkillCoins. The dashboard starts with the next learning action.
+Marketplace and matching rows start with the person and show both skill
+directions. Browse-only samples are labelled separately from synthetic
+rehearsal accounts. Generated portrait illustrations are local and refer to
+fictional rehearsal participants. The Wallet shows the balance as a single
+ledger view with visible checkout and earn routes. Analytics keeps data origin
+and window controls above comparable funnel and time-series views. These
+tokens apply to the course routes. The existing pilot remains reachable from
+v2 Settings.

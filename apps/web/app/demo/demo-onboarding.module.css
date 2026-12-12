@@ -1,0 +1,702 @@
+.credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+
+.creditIcon,
+.stepMarker {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+}
+
+.creditIcon {
+  background: var(--course-gold, var(--warn-tint));
+  color: var(--course-gold-ink, var(--ink));
+}
+
+.credit div {
+  flex: 1 0 min(12rem, 100%);
+  min-width: 0;
+}
+
+.credit strong {
+  color: var(--ink);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+  overflow-wrap: anywhere;
+}
+
+.stepMarker {
+  width: var(--space-6);
+  height: var(--space-6);
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.step[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+}
+
+.step[aria-current="step"] .stepMarker {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.step[data-completed="true"] .stepMarker {
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.suggestions {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  cursor: pointer;
+}
+
+.suggestion:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+}
+
+.suggestion:disabled {
+  border-color: var(--line);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+@media (min-width: 720px) {
+  .step {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--space-3);
+  }
+}
+
+.chapter {
+  min-block-size: 100dvh;
+  color: var(--pearl-ink);
+  background: var(--pearl-paper);
+}
+
+.chapterHeader,
+.chapterBody {
+  max-inline-size: 75rem;
+  margin-inline: auto;
+  padding-inline: max(var(--space-4), env(safe-area-inset-left))
+    max(var(--space-4), env(safe-area-inset-right));
+}
+
+.chapterHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding-block: max(var(--space-2), env(safe-area-inset-top)) var(--space-2);
+  border-block-end: 1px solid var(--pearl-line);
+}
+
+.wordmark,
+.chapterActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wordmark {
+  min-block-size: var(--pearl-target);
+  color: var(--pearl-ink);
+  font-weight: var(--type-semibold);
+  text-decoration: none;
+  padding-inline-end: var(--space-1);
+}
+
+.chapterActions {
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.chapterBody {
+  padding-block: var(--space-6) max(var(--space-8), env(safe-area-inset-bottom));
+}
+
+.chapterProgress {
+  display: grid;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--pearl-line);
+}
+
+.chapterProgress > p {
+  margin: 0;
+  color: var(--pearl-action-hover);
+  font-weight: var(--type-semibold);
+}
+
+.chapterProgress > ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chapterProgress li {
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  min-width: 0;
+  gap: var(--space-1);
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  overflow-wrap: anywhere;
+}
+
+.chapterProgress li > span {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  border-radius: 50%;
+  background: var(--pearl-subtle);
+  color: var(--pearl-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chapterProgress li[aria-current="step"] {
+  color: var(--pearl-action-hover);
+  font-weight: var(--type-semibold);
+}
+
+.chapterProgress li[aria-current="step"] > span {
+  color: var(--pearl-paper);
+  background: var(--pearl-action);
+}
+
+.chapterProgress li[data-complete="true"] > span {
+  color: var(--pearl-action-hover);
+  background: var(--pearl-selected);
+}
+
+.chapterGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  margin-block-start: var(--space-6);
+}
+
+.chapterFormSection {
+  min-width: 0;
+}
+
+.chapterFormSection h1,
+.chapterWelcome h1 {
+  margin: 0;
+  max-inline-size: 18ch;
+  font-size: var(--type-page-title-size);
+  line-height: var(--type-page-title-line);
+  letter-spacing: -0.02em;
+  font-weight: var(--type-semibold);
+  text-wrap: balance;
+}
+
+.chapterIntro {
+  max-inline-size: 48ch;
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--pearl-muted);
+  text-wrap: pretty;
+}
+
+.chapterFields,
+.chapterLanguages {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.chapterField {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--pearl-ink);
+  font-weight: var(--type-semibold);
+}
+
+.chapterField :is(input, select, textarea) {
+  min-inline-size: 0;
+  width: 100%;
+  min-height: var(--pearl-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--pearl-control);
+  border-radius: var(--pearl-control-radius);
+  background: var(--pearl-paper);
+  color: var(--pearl-ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.chapterLanguages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.chapterLanguages legend {
+  font-weight: var(--type-semibold);
+  padding: 0;
+  margin-block-end: var(--space-1);
+}
+
+.chapterLanguages label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--pearl-target);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--pearl-line);
+  border-radius: var(--pearl-control-radius);
+}
+
+.chapterLanguages label:has(:checked) {
+  border-color: var(--pearl-action);
+  background: var(--pearl-selected);
+}
+
+.chapter input[type="checkbox"] {
+  flex: none;
+  accent-color: var(--pearl-action);
+}
+
+.chapterOptional {
+  border-block: 1px solid var(--pearl-line);
+}
+
+.chapterOptional summary {
+  min-block-size: var(--pearl-target);
+  align-content: center;
+  cursor: pointer;
+  color: var(--pearl-action-hover);
+}
+
+.chapterOptional label {
+  margin-block-end: var(--space-3);
+}
+
+.chapterFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+
+.chapterFooter button {
+  min-inline-size: min(7rem, 100%);
+  text-wrap: balance;
+}
+
+.chapterFooter [data-variant="quiet"] {
+  margin-inline-end: auto;
+}
+
+.chapterError,
+.chapterSave,
+.chapterHint,
+.timezone,
+.chapterRetry,
+.chapterLoading {
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.chapterError,
+.chapterRetry {
+  margin-block: var(--space-2) 0;
+  color: var(--pearl-danger);
+}
+
+.chapterRetry p {
+  margin: 0 0 var(--space-2);
+}
+
+.chapterSave {
+  min-block-size: var(--type-meta-line);
+  margin-block: var(--space-1) 0;
+  text-align: end;
+}
+
+.chapterHint,
+.timezone,
+.privacy p {
+  margin: 0;
+  color: var(--pearl-muted);
+}
+
+.chapterPreview {
+  align-self: start;
+  display: grid;
+  min-width: 0;
+  padding-bottom: var(--space-3);
+  border: 1px solid var(--pearl-line);
+  border-radius: var(--radius-card);
+  background: var(--pearl-paper);
+  overflow: hidden;
+}
+
+.previewCover {
+  position: relative;
+  min-height: var(--space-12);
+  aspect-ratio: 3.2;
+  background: var(--pearl-selected);
+  overflow: hidden;
+}
+
+.previewCover > img {
+  object-fit: cover;
+}
+
+.previewCover > div {
+  position: absolute;
+  inset: 0;
+}
+
+.chapterIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-inline: var(--space-3);
+  margin-block-start: calc(-1 * var(--space-3));
+  z-index: 0;
+}
+
+.chapterPlaceholder {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-12);
+  block-size: var(--space-12);
+  flex: none;
+  border: var(--space-1) solid var(--pearl-paper);
+  border-radius: 50%;
+  background: var(--pearl-selected);
+  color: var(--pearl-action-hover);
+}
+
+.chapterPerson {
+  display: grid;
+  min-width: 0;
+  padding-block-start: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.chapterPerson strong {
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+}
+
+.chapterPerson > span,
+.previewFacts > div > span {
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+}
+
+.chapterMedia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-3) 0;
+}
+
+.previewFacts {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-3) 0;
+}
+
+.previewFacts > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.previewFacts ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  border-block-start: 1px solid var(--pearl-line);
+  padding: var(--space-2) 0 0;
+  list-style: none;
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+}
+
+.previewFacts li span {
+  color: var(--pearl-ink);
+  font-weight: var(--type-semibold);
+}
+
+.chapterBook {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--pearl-line);
+  border-radius: var(--radius-card);
+}
+
+.chapterPage {
+  min-width: 0;
+  padding: var(--space-2);
+}
+
+.chapterPage p {
+  color: var(--pearl-muted);
+  font-size: var(--type-meta-size);
+  margin: 0;
+}
+
+.privacy {
+  display: grid;
+  gap: var(--space-1);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--pearl-line);
+}
+
+.privacy label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--pearl-target);
+  font-weight: var(--type-semibold);
+}
+
+.chapterWelcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  margin-block-start: var(--space-6);
+  border: 1px solid var(--pearl-line);
+  border-radius: var(--radius-card);
+}
+
+.welcomePearl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  min-height: var(--space-12);
+  background-color: var(--pearl-selected);
+  background-image:
+    linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--pearl-paper) 60%, transparent),
+      color-mix(in srgb, var(--pearl-selected) 82%, transparent)
+    ),
+    url("/pearl/koi-pond.webp");
+  background-position: center;
+  background-size: cover;
+}
+
+.welcomePearl > figure {
+  inline-size: min(55%, 16rem);
+  margin-inline: auto;
+}
+
+.welcomeCopy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3);
+  min-width: 0;
+}
+
+.welcomeCopy p {
+  margin: 0;
+  color: var(--pearl-muted);
+}
+
+.chapterGrants {
+  display: grid;
+  gap: var(--space-1);
+  width: min(100%, 24rem);
+  margin-block: var(--space-1);
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--pearl-line);
+}
+
+.chapterGrants > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+
+.chapterGrants dd,
+.chapterMedal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-weight: var(--type-semibold);
+}
+
+.welcomeCopy > button {
+  margin-block-start: var(--space-1);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 52rem) {
+  .chapterBody {
+    padding-block-start: var(--space-8);
+  }
+
+  .chapterProgress {
+    grid-template-columns: minmax(9rem, 0.4fr) minmax(0, 1fr);
+  }
+
+  .chapterProgress li {
+    display: flex;
+    gap: var(--space-2);
+    font-size: var(--type-body-size);
+  }
+
+  .chapterGrid {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+    gap: var(--space-8);
+    margin-block-start: var(--space-8);
+  }
+
+  .chapterPreview {
+    position: sticky;
+    top: var(--space-4);
+  }
+
+  .chapterWelcome {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    min-block-size: 25rem;
+    margin-block-start: var(--space-8);
+  }
+
+  .welcomePearl > figure {
+    inline-size: min(76%, 25rem);
+  }
+
+  .welcomeCopy {
+    padding: var(--space-8);
+  }
+
+  .chapterPage {
+    padding: var(--space-3);
+  }
+}
+
+@media (max-width: 51.99rem) {
+  .chapterGrid[data-step="0"] .chapterPreview {
+    grid-row: 1;
+  }
+
+  .chapterGrid[data-step="0"] .previewCover {
+    aspect-ratio: 5.5;
+  }
+
+  .chapterGrid[data-step="0"] .chapterIdentity [data-portrait-size="lg"] {
+    --portrait-size: var(--space-12);
+  }
+}
+
+@media (max-width: 28rem) {
+  .chapterBook {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chapterBook::before,
+  .chapterBook::after {
+    width: 100%;
+    height: 50%;
+    border-radius: var(--radius-card);
+    box-shadow: none;
+  }
+
+  .chapterBook::before {
+    inset-block: 0 auto;
+  }
+
+  .chapterBook::after {
+    inset-block: auto 0;
+  }
+
+  .chapterPage + .chapterPage {
+    border-block-start: 1px solid var(--pearl-line);
+  }
+}

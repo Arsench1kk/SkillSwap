@@ -566,7 +566,7 @@
 }
 .dayChooser {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--pearl-target), 1fr));
   gap: var(--space-1);
 }
 .dayButton {
@@ -598,6 +598,16 @@
   border: 1px solid var(--pearl-line);
   border-radius: var(--pearl-control-radius);
 }
+.dayWindows .iconAction {
+  max-inline-size: 100%;
+  text-align: start;
+}
+
+.dayWindows .iconAction:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 .timeFields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

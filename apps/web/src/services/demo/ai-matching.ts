@@ -9,7 +9,11 @@ import type {
   DemoPublicProfile,
 } from "@/src/contracts/demo-profile";
 import { demoAiJson, isSafeLearningText } from "./deepseek";
-import { interpretLearningGoal, rankDemoMatches } from "./matching";
+import {
+  interpretLearningGoal,
+  matchSkillKey,
+  rankDemoMatches,
+} from "./matching";
 
 export function catalogLearningSkills(
   catalog: readonly DemoPublicProfile[],
@@ -31,6 +35,7 @@ export function catalogLearningSkills(
 const matchInstruction = [
   "Extract the requested learning skill and a short focus. Prefer what the learner wants to do over tools they already used, skills they teach or their profile interests.",
   "Choose only a skill from the supplied catalog. If selectedSkill is present, return it unchanged. Without a selection, use JSON null when no listed skill fits. Return null for unknown level.",
+  "Recognize Excel and spreadsheet terms in English, Russian and Kazakh. If Excel is the requested skill, copy its supplied catalog label.",
   "Refinements are in chronological order. Use the latest learner clarification when it conflicts with earlier ones.",
   "Return a JSON object with only skill, focus and level. Never return people, profile IDs or recommendations.",
   'Example: {"skill":"Figma","focus":"Make a reusable layout for one screen.","level":"beginner"}. Use the example shape and the supplied catalog labels.',
@@ -46,9 +51,15 @@ function matchResponse(offered: string[], selectedSkill?: string) {
     if (typeof value !== "string" || allowedSkills.includes(value))
       return value;
     const normalized = normalizeSkillLabel(value);
-    const matches = allowedSkills.filter(
+    const exact = allowedSkills.filter(
       (skill) => normalizeSkillLabel(skill) === normalized,
     );
+    if (exact.length === 1) return exact[0];
+    const key = matchSkillKey(value);
+    const matches =
+      key === "excel"
+        ? allowedSkills.filter((skill) => matchSkillKey(skill) === key)
+        : [];
     return matches.length === 1 ? matches[0] : value;
   }, z.enum(allowedSkills));
 

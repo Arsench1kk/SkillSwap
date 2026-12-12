@@ -531,12 +531,15 @@ export const translations = {
     demoAiModeLabel: "Режим рекомендаций",
     demoAiDemo: "Деморежим · локальные рекомендации",
     demoAiLive: "AI онлайн · DeepSeek",
-    demoAiMissing: "На этом сервере доступен локальный режим.",
+    demoAiMissing: "Онлайн-ИИ недоступен для этого аккаунта или функции.",
+    demoAiInvalidResponse:
+      "DeepSeek вернул некорректный ответ. Показан локальный подбор.",
     demoAiPrivacy:
       "Цель отправляется в DeepSeek. Укажите только учебную задачу, без имён, ссылок и контактов.",
     demoAiLocalHint:
       "Рекомендации используют текущий каталог SkillSwap и работают без интернета.",
-    demoAiUnavailable: "DeepSeek не ответил. Показаны локальные рекомендации.",
+    demoAiUnavailable:
+      "Онлайн-ИИ временно недоступен. Показаны локальные рекомендации.",
     demoAiLimited:
       "Достигнут лимит онлайн AI. Показаны локальные рекомендации.",
     demoAiGoalExample:
@@ -765,6 +768,8 @@ export const translations = {
     demoProfileSkillDuplicate:
       "В каждом списке укажите каждый навык только один раз.",
     demoProfileWindowOverlap: "Укажите интервалы, которые не пересекаются.",
+    demoProfileWindowDayLimit:
+      "На один день можно добавить до трёх интервалов.",
     demoWorkspaceNotificationsPreview:
       "В этом деморежиме уведомления пока недоступны.",
     demoWorkspaceSkip: "Перейти к содержимому кабинета",
@@ -2072,13 +2077,15 @@ export const translations = {
     demoAiModeLabel: "Ұсыныс режимі",
     demoAiDemo: "Демо режимі · жергілікті ұсыныстар",
     demoAiLive: "Онлайн AI · DeepSeek",
-    demoAiMissing: "Бұл серверде жергілікті режим қолжетімді.",
+    demoAiMissing: "Бұл аккаунтқа немесе функцияға онлайн ЖИ қолжетімсіз.",
+    demoAiInvalidResponse:
+      "DeepSeek жарамсыз жауап берді. Жергілікті нәтижелер көрсетілді.",
     demoAiPrivacy:
       "Мақсатыңыз DeepSeek жүйесіне жіберіледі. Тек оқу міндетін жазыңыз, аты-жөнін, сілтемелер мен байланыс деректерін қоспаңыз.",
     demoAiLocalHint:
       "Ұсыныстар қазіргі SkillSwap каталогын пайдаланады және интернетсіз жұмыс істейді.",
     demoAiUnavailable:
-      "DeepSeek жауап бере алмады. Жергілікті ұсыныстар көрсетілді.",
+      "Онлайн ЖИ уақытша қолжетімсіз. Жергілікті ұсыныстар көрсетілді.",
     demoAiLimited: "Онлайн AI лимитіне жетті. Жергілікті ұсыныстар көрсетілді.",
     demoAiGoalExample:
       "Python білемін және қолданбамның алғашқы экранын жобалағым келеді.",
@@ -2302,6 +2309,8 @@ export const translations = {
     demoProfileNameRequired: "Басқа студенттер көретін есіміңізді енгізіңіз.",
     demoProfileSkillDuplicate: "Әр тізімде әр дағдыны бір рет қана көрсетіңіз.",
     demoProfileWindowOverlap: "Қабаттаспайтын уақыт аралықтарын таңдаңыз.",
+    demoProfileWindowDayLimit:
+      "Бір күнге үш уақыт аралығына дейін қосуға болады.",
     demoWorkspaceNotificationsPreview:
       "Бұл демода хабарландырулар әзірге қолжетімсіз.",
     demoWorkspaceSkip: "Жұмыс кеңістігінің мазмұнына өту",

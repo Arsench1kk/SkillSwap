@@ -65,6 +65,8 @@ const skills = z
   });
 
 const localTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+export const maxAvailabilityWindowsPerDay = 3;
+
 const window = z
   .strictObject({
     day: z.enum(demoWeekdays),
@@ -93,7 +95,14 @@ export const demoProfileInput = z
     availability: z
       .array(window)
       .min(1)
-      .max(3)
+      .max(demoWeekdays.length * maxAvailabilityWindowsPerDay)
+      .refine((values) =>
+        demoWeekdays.every(
+          (day) =>
+            values.filter((window) => window.day === day).length <=
+            maxAvailabilityWindowsPerDay,
+        ),
+      )
       .refine((values) =>
         values.every(({ day, start, end }, index) =>
           values

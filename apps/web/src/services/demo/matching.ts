@@ -13,6 +13,29 @@ function normalized(value: string): string {
     .trim();
 }
 
+const excelNames = new Set([
+  "excel",
+  "microsoft excel",
+  "эксель",
+  "ексель",
+  "майкрософт эксель",
+  "майкрософт ексель",
+  "микрософт эксель",
+]);
+
+export function matchSkillKey(value: string) {
+  const key = normalized(value);
+  return excelNames.has(key) ? "excel" : key;
+}
+
+const excelIntent = [
+  / (?:excel|[эе]ксел[ьяею]) /u,
+  / (?:spreadsheets?|pivot tables?|tables and formula(?:s|e)?) /u,
+  / (?:электронн(?:ая|ые|ых|ыми)|сводн(?:ая|ые|ых)) таблиц(?:а|ы|ах|ами)? /u,
+  / таблиц[ыау]? и формул[ыау]? /u,
+  / (?:электронд(?:ық|ы) кесте[\p{L}]*|кесте[\p{L}]* мен формула[\p{L}]*) /u,
+];
+
 const skillAliases: ReadonlyMap<string, readonly string[]> = new Map([
   [
     "figma",
@@ -23,16 +46,6 @@ const skillAliases: ReadonlyMap<string, readonly string[]> = new Map([
       "экран приложения",
       "макет интерфейса",
       "қолданба экраны",
-    ],
-  ],
-  [
-    "excel",
-    [
-      "spreadsheets",
-      "pivot table",
-      "сводная таблица",
-      "электронная таблица",
-      "электрондық кесте",
     ],
   ],
   [
@@ -52,13 +65,17 @@ export function interpretLearningGoal(
 ): string | null {
   const intentSeparator =
     /(?:→|->|\b(?:want|need|hope) to\b|\bto learn\b|\blearn\b|\bstudy\b|хочу изучить|хочу |изучить|освоить|үйренгім келеді|үйрену)/giu;
-  const segments = goal.split(intentSeparator);
-  const target = ` ${normalized(segments.at(-1) ?? goal)} `;
+  const segments = goal.split(intentSeparator).map(normalized).filter(Boolean);
+  const target = ` ${segments.at(-1) ?? ""} `;
   const skills = [...new Set(knownSkills)].sort((a, b) => b.length - a.length);
   const explicitSkill = skills.find((skill) =>
     target.includes(` ${normalized(skill)} `),
   );
   if (explicitSkill) return explicitSkill;
+  if (excelIntent.some((term) => term.test(target))) {
+    const excel = skills.find((skill) => matchSkillKey(skill) === "excel");
+    if (excel) return excel;
+  }
   return (
     skills.find((skill) =>
       skillAliases
@@ -75,20 +92,21 @@ export function rankDemoMatches(
   accepts: (candidate: DemoMatchCandidate) => boolean = () => true,
 ): DemoMatchCandidate[] {
   const goal = normalized(learningSkill);
+  const goalKey = matchSkillKey(goal);
   const canTeach = new Map(
-    profile.teachSkills.map(({ name }) => [normalized(name), name]),
+    profile.teachSkills.map(({ name }) => [matchSkillKey(name), name]),
   );
   const candidates: DemoMatchCandidate[] = [];
   for (const partner of catalog) {
     if (partner.id === profile.id || partner.availability.length === 0)
       continue;
-    const lesson = partner.teachSkills.find(
-      ({ name }) => normalized(name) === goal,
-    );
+    const lesson =
+      partner.teachSkills.find(({ name }) => normalized(name) === goal) ??
+      partner.teachSkills.find(({ name }) => matchSkillKey(name) === goalKey);
     if (!lesson) continue;
     const reciprocal =
       partner.learnSkills
-        .map(({ name }) => canTeach.get(normalized(name)))
+        .map(({ name }) => canTeach.get(matchSkillKey(name)))
         .find((skill) => skill !== undefined) ?? null;
     const toMinute = (clock: string) =>
       Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));

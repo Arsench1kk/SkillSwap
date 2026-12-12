@@ -82,6 +82,37 @@
   `skillswap_demo_*`. `home.spec.ts:41` падает в Demo Mode и на чистой
   базе `2e9483c` одинаково (ожидает гостевой каталог) — не связано.
 
+<a id="d3-h003"></a>
+
+## D3-H003 — D3-02 Onboarding: обязательные поля и ошибки рядом с полем
+
+- Автор: D3 / Амир, изменение подготовлено Claude Code в пакете D3.
+  Адресаты: D6, D2 (для сведения). Проверено 12.12.2026, Алматы.
+- Статус: Draft [PR #108](https://github.com/Arsench1kk/SkillSwap/pull/108)
+  в `codex/product-demo` для [#73](https://github.com/Arsench1kk/SkillSwap/issues/73). Ветка
+  `codex/d3-redesign/s03-onboarding`, head
+  `cd2cceaa0690f42bdc2687d69fe930ccdfd02d35`.
+- База и зависимости: `codex/product-demo` @
+  `2e9483c3c7ee1884fcb49d3eaddd486bdb0107c6` (D1-H050). С Draft #103
+  (D3-01) общих файлов нет. Draft #98 @ `6be4b638…` меняет середину
+  первого теста `e2e/account/demo-profiles.spec.ts`, а сценарий D3-02
+  добавлен в конец файла. Ожидается только соседнее текстовое слияние.
+- Контракт: `apps/web/app/demo/profile-editor.tsx` (`DemoProfileEditor`).
+  Пропы, `onSaved`, PUT `/api/demo/profile`, схема
+  `src/contracts/demo-profile.ts` и маршруты не менялись. Форма теперь
+  `noValidate` и проверяет шаги сама. Доступные имена полей прежние.
+- Строки (D6): ключи `demoProfileWindowRequired`,
+  `demoProfileRequiredMark`, `demoProfileRequiredNote`,
+  `demoProfileOptionalDetails`, `demoProfileFinishHint` (EN/RU/KK) находятся
+  в D3-файле `apps/web/app/demo/demo-onboarding-copy.ts` по образцу
+  `demo-exchange-copy.ts`. Общие каталоги не менялись.
+- Действие получателя: D6 — вычитать RU/KK и при желании перенести ключи
+  в общий каталог. D2 — Home не менялся, профиль после сохранения
+  передаётся прежним `onSaved`.
+- Проверки: **локально не выполнялись** — у исполнителя нет Node.js.
+  Lint, typecheck, Playwright и снимки 360/1440 ожидаются из CI PR #108 и
+  повторного прогона D3. Новый e2e-сценарий описан в PR.
+
 ## Прочитанные и применённые передачи
 
 - D2-H002 @ `29e81b1f409e21933c3ff39b3879409d519182b7` — reviewed в PR №50.
@@ -91,3 +122,5 @@
 - D1-H051 / Draft #98 @ `6be4b638587b88c8b44638321bdd20ef5f5a5f7d` —
   reviewed: P06 (вид course Auth) и P03 (контейнер профиля) не дублируются в
   D3-01; пересечение в `auth-concept.tsx` описано в D3-H002. 12.12.2026.
+- D1-H050 @ `2e9483c3c7ee1884fcb49d3eaddd486bdb0107c6` — adopted: база
+  D3-02 (D3-H003). 12.12.2026.

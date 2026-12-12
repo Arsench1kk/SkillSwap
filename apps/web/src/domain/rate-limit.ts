@@ -23,6 +23,7 @@ const rateLimitScopeSchema = z.enum([
   "learner-status-account-action",
   "learner-request-ip",
   "learner-request-account",
+  "hosted-public-signup",
   "demo-ai-account",
   "demo-ai-global",
   "demo-ai-hosted-account",

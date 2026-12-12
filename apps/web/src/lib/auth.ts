@@ -3,6 +3,7 @@ import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { z } from "zod";
 import { db } from "@/db/client";
+import { allowRateLimitedAttempt } from "@/src/domain/rate-limit";
 import {
   isProductDemoDatabase,
   isRehearsalDemoDatabase,
@@ -11,7 +12,7 @@ import { recordDemoSignup } from "@/src/services/demo/rewards";
 import { authEmailContent, authLinkLifetimeSeconds } from "../i18n/auth-email";
 import { isLocale, locales } from "../i18n/config";
 import { localeFromHeaders } from "../i18n/resolve";
-import { isPilotSignupAllowed } from "./pilot-signup";
+import { isHostedPublicSignup, isPilotSignupAllowed } from "./pilot-signup";
 import {
   authAccounts,
   authSessions,
@@ -32,12 +33,10 @@ const requireEmailVerification =
   (process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== "false" &&
     !localEmailBypass);
 
-async function sendResendEmail(input: {
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-}) {
+async function sendResendEmail(
+  input: { to: string; subject: string; html: string; text: string },
+  verification = false,
+) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.AUTH_EMAIL_FROM;
   if (!apiKey || !from) {
@@ -59,6 +58,14 @@ async function sendResendEmail(input: {
   if (!response.ok) {
     // Provider bodies may echo recipient addresses or private action links.
     throw new Error(`Email provider returned ${response.status}`);
+  }
+  if (verification) {
+    const receipt = await response.json().catch(() => null);
+    const id = z.uuid().safeParse(receipt?.id);
+    console.info("[auth-email] verification accepted by Resend", {
+      status: response.status,
+      ...(id.success && { id: id.data }),
+    });
   }
 }
 
@@ -88,6 +95,19 @@ export const auth = betterAuth({
           if (!isPilotSignupAllowed(user.email)) {
             throw APIError.fromStatus("FORBIDDEN", {
               message: "Registration is unavailable.",
+            });
+          }
+          if (
+            isHostedPublicSignup() &&
+            !(await allowRateLimitedAttempt(
+              db,
+              "hosted-public-signup",
+              "all",
+              10,
+            ))
+          ) {
+            throw APIError.fromStatus("TOO_MANY_REQUESTS", {
+              message: "Registration is temporarily unavailable.",
             });
           }
         },
@@ -160,7 +180,7 @@ export const auth = betterAuth({
         localeFromHeaders(request?.headers),
         { url, name: user.name },
       );
-      await sendResendEmail({ to: user.email, ...content });
+      await sendResendEmail({ to: user.email, ...content }, true);
     },
   },
   rateLimit: {

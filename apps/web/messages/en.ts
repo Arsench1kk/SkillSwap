@@ -1933,11 +1933,12 @@ export const messages = {
   authSubmitting: "Please wait…",
   authCheckEmailTitle: "Check your email",
   authCheckEmailText:
-    "We sent a verification link to the address below. Open it to verify your email before signing in.",
+    "If this address can be registered, you'll receive a verification link. Open it before signing in.",
   authLoginNeedsVerification:
-    "This account needs email verification. We sent a fresh link; open it to continue.",
+    "Verify your email before signing in. Open the verification link or request a new one below.",
   authResendVerification: "Resend verification email",
-  authVerificationResent: "A new verification email has been sent.",
+  authVerificationResent:
+    "If this address needs verification, a link is on its way.",
   authVerificationResendError:
     "We could not resend the verification email. Check the email setup or try again.",
   authRequestSentTitle: "If the address is registered, a link is on its way",

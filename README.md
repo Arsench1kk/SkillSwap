@@ -88,10 +88,14 @@ npm run dev -- --hostname 127.0.0.1 --port 3124
 
 The rehearsal script applies `npm run db:migrate` before seeding synthetic profiles and accounts. Visit [the local rehearsal page](http://localhost:3124/demo?view=launch) and use a listed account with the locally generated password. Use a new suffix if you seed again. [Environment variable reference](apps/web/.env.example).
 
-In a shell with the same environment, from `apps/web`, use a separate disposable database for tests.
+In a second terminal, run these commands from `apps/web`. The test database is separate from the seeded rehearsal.
 
 ```sh
 export TEST_DATABASE_URL=postgres://skillswap@127.0.0.1:55467/skillswap_test
+export BETTER_AUTH_SECRET="$(openssl rand -hex 32)"
+export SKILLSWAP_DATA_ORIGIN=rehearsal SKILLSWAP_PRODUCT_DEMO=false
+export SKILLSWAP_HOSTED_COURSE=false SKILLSWAP_AI_MODE=demo
+unset DEEPSEEK_API_KEY RESEND_API_KEY AUTH_EMAIL_FROM
 npm run format:check
 npm run lint
 npm run typecheck
@@ -102,7 +106,16 @@ npx playwright install chromium
 npm run e2e
 ```
 
-Stop the dev server before testing the production build on that port.
+Run the opt-in course checks in that test terminal with a disposable demo database.
+
+```sh
+export TEST_DATABASE_URL=postgres://skillswap@127.0.0.1:55467/skillswap_demo_course_test
+export SKILLSWAP_PRODUCT_DEMO=true AUTH_REQUIRE_EMAIL_VERIFICATION=false
+npm run db:test:prepare
+npm run e2e -- e2e/account/demo-exchanges.spec.ts e2e/account/demo-match-wallet.spec.ts e2e/account/demo-onboarding.spec.ts e2e/account/demo-profiles.spec.ts e2e/account/pearl-shell.spec.ts --workers=2
+```
+
+Use the first terminal for a local production build. Stop its dev server before starting the production server on the same port.
 
 ```sh
 npm run build

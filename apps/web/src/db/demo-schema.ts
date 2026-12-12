@@ -1,3 +1,4 @@
+import type { DemoAiFallback } from "@/src/contracts/demo-ai";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -108,7 +109,7 @@ export type DemoEventProperties = {
   beneficiaryId?: string;
   candidateIds?: string[];
   engineMode?: "local" | "live";
-  engineFallback?: "unavailable" | "configuration" | "limit";
+  engineFallback?: DemoAiFallback;
   offerKind?: "SWAP" | "LESSON";
   transactionId?: string;
   amount?: number;

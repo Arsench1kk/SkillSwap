@@ -400,6 +400,7 @@ export function DemoWorkspace({
             <DemoMatch
               key={initialQuery}
               configured={liveMatch}
+              showLocalAccessReason={!rehearsalTools}
               initialSkill={initialQuery}
               sharedReturn={params.get("resume") === "1"}
               viewer={

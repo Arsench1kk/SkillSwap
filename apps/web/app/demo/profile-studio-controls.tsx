@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   demoDisciplines,
   demoProfileInput,
+  maxAvailabilityWindowsPerDay,
   profileSkillKey,
   type DemoDiscipline,
   type DemoProfileInput,
@@ -484,10 +485,16 @@ export function StudioAvailability({
   const [day, setDay] = useState<Window["day"]>(rows[0]?.day ?? "mon");
   const [editing, setEditing] = useState<Row<Window> | null>(null);
   const [error, setError] = useState<
-    "demoProfileWindowOrder" | "demoProfileWindowOverlap"
+    | "demoProfileWindowOrder"
+    | "demoProfileWindowOverlap"
+    | "demoProfileWindowDayLimit"
   >();
   const modal = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const selectedWindows = rows.filter((row) => row.day === day);
+  const fullDay = (selected: Window["day"]) =>
+    rows.filter((row) => row.day === selected).length >=
+    maxAvailabilityWindowsPerDay;
   const allMinutes = rows
     .flatMap(({ start, end }) => [minutes(start), minutes(end)])
     .filter(Number.isFinite);
@@ -522,6 +529,14 @@ export function StudioAvailability({
     if (!editing) return;
     if (!editing.start || !editing.end || editing.start >= editing.end) {
       setError("demoProfileWindowOrder");
+      return;
+    }
+    if (
+      rows.filter(
+        (row) => row.day === editing.day && row.rowKey !== editing.rowKey,
+      ).length >= maxAvailabilityWindowsPerDay
+    ) {
+      setError("demoProfileWindowDayLimit");
       return;
     }
     const next = rows.some(({ rowKey }) => rowKey === editing.rowKey)
@@ -561,7 +576,7 @@ export function StudioAvailability({
                 type="button"
                 className={styles.gridAdd}
                 aria-label={`${t("demoProfileAddWindow")} · ${t(label)}`}
-                disabled={rows.length >= 3}
+                disabled={fullDay(value)}
                 onClick={(event) => {
                   const bounds = event.currentTarget.getBoundingClientRect();
                   const at = event.detail
@@ -621,24 +636,12 @@ export function StudioAvailability({
       <div className={styles.dayWindows}>
         <div className={styles.sectionTop}>
           <h3>{dayLabel(day)}</h3>
-          {rows.length < 3 && (
-            <button
-              type="button"
-              className={styles.iconAction}
-              aria-label={t("demoProfileAddWindow")}
-              title={t("demoProfileAddWindow")}
-              onClick={() => open(day)}
-            >
-              <Plus size={20} aria-hidden="true" />
-            </button>
-          )}
         </div>
-        {!rows.some((row) => row.day === day) && (
+        {selectedWindows.length === 0 && (
           <p className={profile.hint}>{copy.noWindows}</p>
         )}
         <ul className={styles.skillList}>
-          {rows
-            .filter((row) => row.day === day)
+          {selectedWindows
             .sort((a, b) => a.start.localeCompare(b.start))
             .map((row) => (
               <li key={row.rowKey}>
@@ -656,6 +659,18 @@ export function StudioAvailability({
               </li>
             ))}
         </ul>
+        <button
+          type="button"
+          className={styles.iconAction}
+          disabled={fullDay(day)}
+          onClick={() => open(day)}
+        >
+          <Plus size={20} aria-hidden="true" />
+          {t("demoProfileAddWindow")}
+        </button>
+        {fullDay(day) && (
+          <p className={profile.hint}>{t("demoProfileWindowDayLimit")}</p>
+        )}
       </div>
       <dialog
         className={styles.studioDialog}

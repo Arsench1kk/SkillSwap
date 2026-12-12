@@ -520,13 +520,15 @@ export const messages = {
   demoAiModeLabel: "Recommendation mode",
   demoAiDemo: "Demo Mode · local recommendations",
   demoAiLive: "Live AI · DeepSeek",
-  demoAiMissing: "Live AI is unavailable on this rehearsal server.",
+  demoAiMissing: "Live AI is unavailable for this account or feature.",
+  demoAiInvalidResponse:
+    "DeepSeek returned an invalid result. Showing local matches.",
   demoAiPrivacy:
     "Your goal goes to DeepSeek. Leave out names, links and contact details.",
   demoAiLocalHint:
     "Recommendations use the current SkillSwap catalog and work offline.",
   demoAiUnavailable:
-    "DeepSeek could not respond. Showing local recommendations.",
+    "Live AI is temporarily unavailable. Showing local recommendations.",
   demoAiLimited:
     "Live AI has reached its current limit. Showing local recommendations.",
   demoAiGoalExample: "I know Python and want to design my first app screen.",
@@ -744,6 +746,7 @@ export const messages = {
   demoProfileNameRequired: "Enter your display name.",
   demoProfileSkillDuplicate: "Enter each skill only once per list.",
   demoProfileWindowOverlap: "Choose times that do not overlap.",
+  demoProfileWindowDayLimit: "You can add up to three intervals per day.",
   demoWorkspaceNotificationsPreview:
     "Notifications are unavailable in this preview.",
   demoWorkspaceSkip: "Skip to workspace content",

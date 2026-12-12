@@ -1,3 +1,4 @@
+import type { DemoAiFallback } from "@/src/contracts/demo-ai";
 import { z } from "zod";
 import { demoAiInput } from "./demo-ai";
 import { locales } from "@/src/i18n/config";
@@ -34,7 +35,7 @@ export type CompanionContent = z.infer<typeof companionResponse>;
 export type CompanionReply = CompanionContent & {
   id: string;
   mode: "live" | "local";
-  fallback?: "configuration" | "limit" | "unavailable";
+  fallback?: DemoAiFallback;
   localOnly?: true;
   limited?: true;
   skill?: string;

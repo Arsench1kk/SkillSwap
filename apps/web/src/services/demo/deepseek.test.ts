@@ -374,7 +374,8 @@ describe("DeepSeek JSON Output for the course demo", () => {
     mock.fetch.mockImplementationOnce(implementation);
     expect(await demoAiJson({ ...base, accountId: label })).toEqual({
       mode: "local",
-      fallback: "unavailable",
+      fallback:
+        reason === "INVALID_ENVELOPE" ? "invalid_response" : "unavailable",
     });
     expect(console.warn).toHaveBeenCalledWith(
       "[demo-ai] provider fallback",
@@ -614,7 +615,7 @@ describe("hosted DeepSeek admission", () => {
         accountId: "approved-test",
         data: { goal: "unexpected model fixture" },
       }),
-    ).resolves.toEqual({ mode: "local", fallback: "unavailable" });
+    ).resolves.toEqual({ mode: "local", fallback: "invalid_response" });
     expect(mock.hostedReserve).toHaveBeenCalledTimes(1);
     expect(mock.fetch).toHaveBeenCalledTimes(1);
     expect(mock.reconcile).not.toHaveBeenCalled();
@@ -713,7 +714,7 @@ describe("Match provider contract and catalog grounding", () => {
     const result = await run();
     expect(result).toMatchObject({
       engine: "local",
-      fallback: "unavailable",
+      fallback: "invalid_response",
       interpretedSkill: "Swift",
       candidates: [{ id: teacher.id }],
     });
@@ -733,9 +734,97 @@ describe("Match provider contract and catalog grounding", () => {
     });
     await expect(run({ skill: "Swift" })).resolves.toMatchObject({
       engine: "local",
-      fallback: "unavailable",
+      fallback: "invalid_response",
       candidates: [{ id: teacher.id }],
     });
+  });
+
+  const excelTeacher: DemoPublicProfile = {
+    ...teacher,
+    teachSkills: [{ name: "Microsoft Excel", level: "advanced" }],
+  };
+  const unrelatedTeacher: DemoPublicProfile = {
+    ...teacher,
+    id: "9771e6f2-4fa6-4a20-b389-44ecb8ba2463",
+    teachSkills: [{ name: "Google Sheets", level: "advanced" }],
+  };
+  const excelGoals = [
+    ["en", "Excel"],
+    ["en", "I want to learn Microsoft Excel"],
+    ["en", "Help me make spreadsheets"],
+    ["ru", "Научите меня Эксель"],
+    [
+      "ru",
+      "Я хочу научиться составлять таблицы в майкрософт ексель, какие люди могут мне в этом помочь",
+    ],
+    ["ru", "Электронные таблицы"],
+    ["ru", "Создание таблиц и формул"],
+    ["kk", "Электрондық кестелермен жұмыс"],
+    ["kk", "Кестелер мен формулаларды үйрену"],
+  ] as const;
+
+  it.each(excelGoals)(
+    "grounds a local Excel goal (%s): %s",
+    async (locale, goal) => {
+      await expect(
+        run({ locale, goal, mode: "local" }, [unrelatedTeacher, excelTeacher]),
+      ).resolves.toMatchObject({
+        engine: "local",
+        interpretedSkill: "Microsoft Excel",
+        candidates: [{ id: excelTeacher.id, learn: "Microsoft Excel" }],
+      });
+      await expect(
+        run({ locale, goal, mode: "local" }, [unrelatedTeacher]),
+      ).resolves.toMatchObject({ interpretedSkill: null, candidates: [] });
+      expect(mock.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["en", "I want to build an Excel spreadsheet", "Excel"],
+    ["ru", "Майкрософт Ексель", "Эксель"],
+    ["kk", "Электрондық кестелерді үйрену", "Microsoft Excel"],
+  ])(
+    "accepts a catalog-grounded modeled Excel response in %s",
+    async (locale, goal, skill) => {
+      mock.fetch.mockResolvedValueOnce(
+        completion(JSON.stringify({ skill, focus })),
+      );
+      await expect(
+        run({ locale, goal }, [unrelatedTeacher, excelTeacher]),
+      ).resolves.toMatchObject({
+        engine: "live",
+        interpretedSkill: "Microsoft Excel",
+        candidates: [{ id: excelTeacher.id, learn: "Microsoft Excel" }],
+      });
+      expect(mock.fetch).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("distinguishes a disabled feature, admission limit and provider error", async () => {
+    vi.stubEnv("SKILLSWAP_AI_MODE", "demo");
+    await expect(run()).resolves.toMatchObject({
+      engine: "local",
+      fallback: "configuration",
+    });
+    vi.stubEnv("SKILLSWAP_AI_MODE", "live");
+    mock.limit.mockResolvedValueOnce(false);
+    await expect(run()).resolves.toMatchObject({
+      engine: "local",
+      fallback: "limit",
+    });
+    expect(mock.fetch).not.toHaveBeenCalled();
+
+    mock.fetch.mockResolvedValueOnce(new Response(null, { status: 429 }));
+    await expect(run()).resolves.toMatchObject({
+      engine: "local",
+      fallback: "unavailable",
+    });
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(
+      "[demo-ai] provider fallback",
+      expect.objectContaining({ reason: "PROVIDER_ERROR", status: 429 }),
+    );
   });
 
   it("diagnoses missing versus null fields without recording their values", async () => {

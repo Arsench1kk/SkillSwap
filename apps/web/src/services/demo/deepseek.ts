@@ -77,7 +77,22 @@ function unavailable(
     ...metadata,
     ...rest,
   });
-  return { mode: "local", fallback: "unavailable" };
+  const invalidMatchResponse =
+    flow === "match" &&
+    [
+      "INVALID_ENVELOPE",
+      "EMPTY_RESPONSE",
+      "INVALID_JSON",
+      "SCHEMA_VALIDATION_FAILED",
+      "TRUNCATED_RESPONSE",
+      "INCOMPLETE_RESPONSE",
+      "UNSUPPORTED_CONTENT",
+      "HOSTED_MODEL_UNVERIFIED",
+    ].includes(reason);
+  return {
+    mode: "local",
+    fallback: invalidMatchResponse ? "invalid_response" : "unavailable",
+  };
 }
 
 export async function persistAiMaterial<T>(

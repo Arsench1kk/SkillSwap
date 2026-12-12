@@ -112,6 +112,8 @@ Run the opt-in course checks in that test terminal with a disposable demo databa
 export TEST_DATABASE_URL=postgres://skillswap@127.0.0.1:55467/skillswap_demo_course_test
 export SKILLSWAP_PRODUCT_DEMO=true AUTH_REQUIRE_EMAIL_VERIFICATION=false
 npm run db:test:prepare
+DATABASE_URL="$TEST_DATABASE_URL" node --import tsx scripts/demo/seed-profiles.ts
+DATABASE_URL="$TEST_DATABASE_URL" node --import tsx scripts/demo/seed-analytics.ts
 npm run e2e -- e2e/account/demo-exchanges.spec.ts e2e/account/demo-match-wallet.spec.ts e2e/account/demo-onboarding.spec.ts e2e/account/demo-profiles.spec.ts e2e/account/pearl-shell.spec.ts --workers=2
 ```
 

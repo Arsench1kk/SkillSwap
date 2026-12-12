@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createEmailVerificationToken } from "better-auth/api";
 import { eq, inArray } from "drizzle-orm";
 import {
@@ -12,6 +12,8 @@ import {
 } from "vitest";
 import { db, pool } from "@/db/client";
 import { authUsers, authVerifications } from "@/db/auth-schema";
+import { rateLimitCounters } from "@/db/schema";
+import { allowRateLimitedAttempt } from "@/src/domain/rate-limit";
 
 describe.skipIf(!process.env.DATABASE_URL)(
   "Better Auth verification and recovery",
@@ -168,6 +170,92 @@ describe.skipIf(!process.env.DATABASE_URL)(
         });
         expect(returned.status).toBe(200);
       } finally {
+        if (previousInvites === undefined)
+          delete process.env.SKILLSWAP_PILOT_INVITE_EMAILS;
+        else process.env.SKILLSWAP_PILOT_INVITE_EMAILS = previousInvites;
+      }
+    });
+
+    it("opens hosted signup only in public mode, requires verification, and caps new accounts", async () => {
+      const previousHosted = process.env.SKILLSWAP_HOSTED_COURSE;
+      const previousMode = process.env.SKILLSWAP_HOSTED_SIGNUP;
+      const previousInvites = process.env.SKILLSWAP_PILOT_INVITE_EMAILS;
+      const scope = "hosted-public-signup";
+      const counter = eq(
+        rateLimitCounters.keyHash,
+        createHash("sha256").update(`${scope}:all`).digest("hex"),
+      );
+      const create = (email: string) =>
+        auth.api.signUpEmail({
+          body: { name: "Public pilot test", email, password },
+          asResponse: true,
+        });
+      const newEmail = () => `${randomUUID()}@example.test`;
+      process.env.SKILLSWAP_HOSTED_COURSE = "true";
+      delete process.env.SKILLSWAP_PILOT_INVITE_EMAILS;
+      try {
+        process.env.SKILLSWAP_HOSTED_SIGNUP = "invalid";
+        const closedEmail = newEmail();
+        const closed = await create(closedEmail);
+        expect(closed.status).toBe(200);
+        expect((await closed.json()).token).toBeNull();
+        expect(
+          await db
+            .select()
+            .from(authUsers)
+            .where(eq(authUsers.email, closedEmail)),
+        ).toEqual([]);
+        expect(fetchMail).not.toHaveBeenCalled();
+
+        process.env.SKILLSWAP_HOSTED_SIGNUP = "public";
+        const admitted = newEmail();
+        const signup = await create(admitted);
+        expect(signup.status).toBe(200);
+        const created = await signup.json();
+        accountIds.push(created.user.id);
+        expect(created.token).toBeNull();
+        expect(created.user.emailVerified).toBe(false);
+        expect(signup.headers.getSetCookie()).toEqual([]);
+        expect(mail).toHaveLength(1);
+        expect(mail[0].to).toEqual([admitted]);
+
+        const denied = await auth.api.signInEmail({
+          body: { email: admitted, password },
+          asResponse: true,
+        });
+        expect(denied.status).toBe(403);
+        expect((await denied.json()).code).toBe("EMAIL_NOT_VERIFIED");
+        await verify();
+        const session = await auth.api.signInEmail({
+          body: { email: admitted, password },
+          asResponse: true,
+        });
+        expect(session.status).toBe(200);
+        expect((await session.json()).user.emailVerified).toBe(true);
+
+        for (let i = 0; i < 9; i += 1) {
+          expect(await allowRateLimitedAttempt(db, scope, "all", 10)).toBe(
+            true,
+          );
+        }
+        const cappedEmail = newEmail();
+        const capped = await create(cappedEmail);
+        expect(capped.status).toBe(429);
+        expect(
+          await db
+            .select()
+            .from(authUsers)
+            .where(eq(authUsers.email, cappedEmail)),
+        ).toEqual([]);
+        expect(mail).toHaveLength(1);
+      } finally {
+        await db.delete(rateLimitCounters).where(counter);
+        if (previousHosted === undefined)
+          delete process.env.SKILLSWAP_HOSTED_COURSE;
+        else process.env.SKILLSWAP_HOSTED_COURSE = previousHosted;
+        if (previousMode === undefined)
+          delete process.env.SKILLSWAP_HOSTED_SIGNUP;
+        else process.env.SKILLSWAP_HOSTED_SIGNUP = previousMode;
         if (previousInvites === undefined)
           delete process.env.SKILLSWAP_PILOT_INVITE_EMAILS;
         else process.env.SKILLSWAP_PILOT_INVITE_EMAILS = previousInvites;

@@ -189,3 +189,124 @@ test("profile endpoints deny guests and reject foreign fields and contact detail
     await context.close();
   }
 });
+
+test("onboarding marks required fields, shows errors beside them and keeps input across a failed save", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("The demo needs a local base URL.");
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 360, height: 850 },
+  });
+  context.setDefaultTimeout(7000);
+  const marker = randomUUID().slice(0, 8);
+  const name = `Onboarding Student ${marker}`;
+  const goal = `Statistics ${marker}`;
+  try {
+    await createAccount(context.request, baseURL, name);
+    const page = await context.newPage();
+    await page.goto("/demo?view=profile");
+    await expect(
+      page.getByRole("heading", { name: "Set up your profile" }),
+    ).toBeVisible();
+    await expect(page.getByText("Optional details")).toBeVisible();
+
+    const displayName = page.getByLabel("Display name", { exact: true });
+    await expect(displayName).toHaveAttribute("required", "");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(displayName).toBeFocused();
+    await expect(displayName).toHaveAttribute("aria-invalid", "true");
+    await expect(displayName).toHaveAccessibleDescription(
+      "Enter your display name.",
+    );
+
+    await displayName.fill(name);
+    await expect(displayName).not.toHaveAttribute("aria-invalid", "true");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    const english = page.getByRole("checkbox", { name: "English" });
+    await expect(english).toBeFocused();
+    await expect(
+      page.getByRole("group", { name: "Languages" }),
+    ).toHaveAccessibleDescription("Choose at least one language.");
+    await english.check();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+
+    await page.getByLabel("Skill to teach 1").fill("Figma");
+    await page.getByRole("button", { name: "Add a skill to teach" }).click();
+    await page.getByLabel("Skill to teach 2").fill("figma ");
+    await page.getByLabel("Skill to learn 1").fill(goal);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    const duplicate = page.getByLabel("Skill to teach 2");
+    await expect(duplicate).toBeFocused();
+    await expect(duplicate).toHaveAccessibleDescription(
+      "Enter each skill only once per list.",
+    );
+    await page.getByRole("button", { name: "Remove 2" }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+
+    await page.getByLabel("Start time 1").fill("18:00");
+    await page.getByLabel("End time 1").fill("17:00");
+    await expect(
+      page.getByText("After saving, Home shows your learning goals."),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+    const end = page.getByLabel("End time 1");
+    await expect(end).toBeFocused();
+    await expect(end).toHaveAccessibleDescription(
+      "Set each end time after its start time.",
+    );
+    await page.getByLabel("Start time 1").fill("17:00");
+    await end.fill("18:00");
+
+    let failed = false;
+    await page.route("**/api/demo/profile", async (route) => {
+      if (route.request().method() === "PUT" && !failed) {
+        failed = true;
+        await route.fulfill({ status: 503, body: "{}" });
+        return;
+      }
+      await route.continue();
+    });
+    await page
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+    await expect(
+      page.getByRole("alert").filter({ hasText: /\S/ }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Start time 1")).toHaveValue("17:00");
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByLabel("Display name", { exact: true })).toHaveValue(
+      name,
+    );
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByLabel("Skill to learn 1")).toHaveValue(goal);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Save profile", exact: true })
+      .click();
+
+    const goals = page.getByRole("region", { name: "Your learning goals" });
+    await expect(goals.getByRole("link", { name: goal })).toBeVisible();
+    await page.reload();
+    await expect(goals.getByRole("link", { name: goal })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+    const { profile } = await (
+      await context.request.get("/api/demo/profile")
+    ).json();
+    expect(profile).toMatchObject({
+      displayName: name,
+      languages: ["en"],
+      teachSkills: [{ name: "Figma" }],
+      learnSkills: [{ name: goal }],
+      availability: [{ day: "mon", start: "17:00", end: "18:00" }],
+    });
+  } finally {
+    await context.close();
+  }
+});

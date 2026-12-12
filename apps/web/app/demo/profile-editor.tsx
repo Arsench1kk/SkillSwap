@@ -15,6 +15,7 @@ import polish from "./demo-onboarding.module.css";
 import workspace from "./demo-workspace.module.css";
 import styles from "./demo-profiles.module.css";
 import { cities, days, languages, levels } from "./demo-profile-labels";
+import { useOnboardingCopy } from "./demo-onboarding-copy";
 
 type Skill = DemoProfileInput["teachSkills"][number];
 type Window = DemoProfileInput["availability"][number];
@@ -29,11 +30,80 @@ type Draft = Omit<
   availability: WindowDraft[];
 };
 type SaveStatus = "idle" | "saving" | "saved" | "invalid" | "error";
+type StepErrorKey =
+  | "demoProfileNameRequired"
+  | "demoProfileLanguagesRequired"
+  | "demoProfileSkillRequired"
+  | "demoProfileWindowRequired"
+  | "demoProfileWindowOrder"
+  | "demoProfileWindowOverlap"
+  | "demoProfileSkillDuplicate";
+/** A validation message and the id of the control it belongs to. */
+type StepError = { key: StepErrorKey; target: string };
 
 const suggestedSkills = ["Figma", "Python", "SQL", "Excel"] as const;
 
 const emptySkill: Skill = { name: "", level: "beginner" };
 const emptyWindow: Window = { day: "mon", start: "", end: "" };
+const nameId = "demo-profile-name";
+const languagesId = "demo-profile-languages";
+const skillId = (rowKey: string) => `demo-profile-skill-${rowKey}`;
+const windowId = (rowKey: string, field: "start" | "end") =>
+  `demo-profile-window-${rowKey}-${field}`;
+const errorId = (target: string) => `${target}-error`;
+
+function firstDuplicate(rows: SkillDraft[]) {
+  const seen = new Set<string>();
+  return rows.find(({ name }) => {
+    const key = name.trim().toLowerCase();
+    if (seen.has(key)) return true;
+    seen.add(key);
+    return false;
+  });
+}
+
+function firstOverlap(rows: WindowDraft[]) {
+  return rows.find(({ day, start, end }, index) =>
+    rows
+      .slice(0, index)
+      .some(
+        (other) => other.day === day && other.end > start && end > other.start,
+      ),
+  );
+}
+
+/** Visible marker; the control's own `required` attribute is announced. */
+function RequiredMark() {
+  const t = useOnboardingCopy();
+  return (
+    <span className={polish.required} aria-hidden="true">
+      {t("demoProfileRequiredMark")}
+    </span>
+  );
+}
+
+function FieldError({
+  error,
+  target,
+}: {
+  error: StepError | null;
+  target: string;
+}) {
+  const t = useOnboardingCopy();
+  if (error?.target !== target) return null;
+  return (
+    <p id={errorId(target)} className={polish.fieldError}>
+      {t(error.key)}
+    </p>
+  );
+}
+
+function invalidProps(error: StepError | null, target: string) {
+  return error?.target === target
+    ? { "aria-invalid": true as const, "aria-describedby": errorId(target) }
+    : {};
+}
+
 const steps = [
   "demoProfileIdentity",
   "demoProfileSkills",
@@ -67,7 +137,8 @@ export function DemoProfileEditor({
   onSaved?: (profile: DemoProfile) => void;
   wallet?: DemoWalletSnapshot;
 }) {
-  const { language, translate: t } = useLanguage();
+  const { language } = useLanguage();
+  const t = useOnboardingCopy();
   const copy = demoPolishCopy[language];
   const welcome = !initialProfile
     ? wallet?.history.find(
@@ -77,15 +148,7 @@ export function DemoProfileEditor({
   const [draft, setDraft] = useState(() => initialDraft(initialProfile));
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState<SaveStatus>("idle");
-  const [stepError, setStepError] = useState<
-    | "demoProfileNameRequired"
-    | "demoProfileLanguagesRequired"
-    | "demoProfileSkillRequired"
-    | "demoProfileWindowOrder"
-    | "demoProfileWindowOverlap"
-    | "demoProfileSkillDuplicate"
-    | null
-  >(null);
+  const [stepError, setStepError] = useState<StepError | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const rowCount = useRef(0);
   const inFlight = useRef(false);
@@ -93,6 +156,12 @@ export function DemoProfileEditor({
   useEffect(() => {
     if (step > 0) heading.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    if (!stepError) return;
+    const target = document.getElementById(stepError.target);
+    (target?.querySelector<HTMLElement>("input") ?? target)?.focus();
+  }, [stepError]);
 
   function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -116,20 +185,24 @@ export function DemoProfileEditor({
     event.preventDefault();
     if (inFlight.current) return;
     if (step === 0 && !draft.displayName.trim()) {
-      setStepError("demoProfileNameRequired");
+      setStepError({ key: "demoProfileNameRequired", target: nameId });
       return;
     }
     if (step === 0 && !draft.languages.length) {
-      setStepError("demoProfileLanguagesRequired");
+      setStepError({
+        key: "demoProfileLanguagesRequired",
+        target: languagesId,
+      });
       return;
     }
-    if (
-      step === 1 &&
-      [...draft.teachSkills, ...draft.learnSkills].some(
-        ({ name }) => !name.trim(),
-      )
-    ) {
-      setStepError("demoProfileSkillRequired");
+    const blankSkill = [...draft.teachSkills, ...draft.learnSkills].find(
+      ({ name }) => !name.trim(),
+    );
+    if (step === 1 && blankSkill) {
+      setStepError({
+        key: "demoProfileSkillRequired",
+        target: skillId(blankSkill.rowKey),
+      });
       return;
     }
     const teachSkills = draft.teachSkills.map(({ name, level }) => ({
@@ -140,20 +213,48 @@ export function DemoProfileEditor({
       name: name.trim(),
       level,
     }));
-    if (
-      step === 1 &&
-      (!demoProfileInput.shape.teachSkills.safeParse(teachSkills).success ||
-        !demoProfileInput.shape.learnSkills.safeParse(learnSkills).success)
-    ) {
-      setStepError("demoProfileSkillDuplicate");
+    const duplicate =
+      firstDuplicate(draft.teachSkills) ?? firstDuplicate(draft.learnSkills);
+    if (step === 1 && duplicate) {
+      setStepError({
+        key: "demoProfileSkillDuplicate",
+        target: skillId(duplicate.rowKey),
+      });
       return;
     }
     if (step < steps.length - 1) {
       moveStep(step + 1);
       return;
     }
-    if (draft.availability.some(({ start, end }) => start >= end)) {
-      setStepError("demoProfileWindowOrder");
+    const missingTime = draft.availability.find(
+      ({ start, end }) => !start || !end,
+    );
+    if (missingTime) {
+      setStepError({
+        key: "demoProfileWindowRequired",
+        target: windowId(
+          missingTime.rowKey,
+          missingTime.start ? "end" : "start",
+        ),
+      });
+      return;
+    }
+    const outOfOrder = draft.availability.find(
+      ({ start, end }) => start >= end,
+    );
+    if (outOfOrder) {
+      setStepError({
+        key: "demoProfileWindowOrder",
+        target: windowId(outOfOrder.rowKey, "end"),
+      });
+      return;
+    }
+    const overlap = firstOverlap(draft.availability);
+    if (overlap) {
+      setStepError({
+        key: "demoProfileWindowOverlap",
+        target: windowId(overlap.rowKey, "start"),
+      });
       return;
     }
 
@@ -162,8 +263,12 @@ export function DemoProfileEditor({
       start,
       end,
     }));
-    if (!demoProfileInput.shape.availability.safeParse(availability).success) {
-      setStepError("demoProfileWindowOverlap");
+    if (
+      !demoProfileInput.shape.teachSkills.safeParse(teachSkills).success ||
+      !demoProfileInput.shape.learnSkills.safeParse(learnSkills).success ||
+      !demoProfileInput.shape.availability.safeParse(availability).success
+    ) {
+      setStatus("invalid");
       return;
     }
 
@@ -248,6 +353,7 @@ export function DemoProfileEditor({
         className={workspace.panel}
         onSubmit={(event) => void submit(event)}
         aria-busy={status === "saving"}
+        noValidate
       >
         <h2 className={styles.stepTitle} ref={heading} tabIndex={-1}>
           <span className={styles.stepCount}>
@@ -255,22 +361,30 @@ export function DemoProfileEditor({
           </span>
           {t(steps[step])}
         </h2>
+        <p className={styles.hint}>{t("demoProfileRequiredNote")}</p>
 
         <fieldset className={styles.fields} disabled={status === "saving"}>
           {step === 0 && (
             <>
               <div className={styles.fieldGrid}>
-                <label className={styles.field}>
-                  {t("prototypeDisplayName")}
+                <div className={styles.field}>
+                  <label className={polish.label} htmlFor={nameId}>
+                    {t("prototypeDisplayName")}
+                    <RequiredMark />
+                  </label>
                   <input
+                    id={nameId}
                     required
                     value={draft.displayName}
                     maxLength={80}
+                    autoComplete="name"
+                    {...invalidProps(stepError, nameId)}
                     onChange={(event) =>
                       update("displayName", event.target.value)
                     }
                   />
-                </label>
+                  <FieldError error={stepError} target={nameId} />
+                </div>
                 <label className={styles.field}>
                   {t("mentorProfileCity")}
                   <select
@@ -287,25 +401,19 @@ export function DemoProfileEditor({
                   </select>
                 </label>
               </div>
-              <label className={styles.field}>
-                {t("demoProfileUniversity")}
-                <input
-                  value={draft.university}
-                  maxLength={120}
-                  onChange={(event) => update("university", event.target.value)}
-                />
-              </label>
-              <label className={styles.field}>
-                {t("demoProfileBio")}
-                <textarea
-                  value={draft.bio}
-                  rows={3}
-                  maxLength={320}
-                  onChange={(event) => update("bio", event.target.value)}
-                />
-              </label>
-              <fieldset className={styles.optionGroup}>
-                <legend>{t("demoProfileLanguages")}</legend>
+              <fieldset
+                className={styles.optionGroup}
+                id={languagesId}
+                aria-describedby={
+                  stepError?.target === languagesId
+                    ? errorId(languagesId)
+                    : undefined
+                }
+              >
+                <legend className={polish.label}>
+                  {t("demoProfileLanguages")}
+                  <RequiredMark />
+                </legend>
                 <div className={styles.options}>
                   {languages.map(([value, label]) => (
                     <label className={styles.checkbox} key={value}>
@@ -327,6 +435,31 @@ export function DemoProfileEditor({
                     </label>
                   ))}
                 </div>
+                <FieldError error={stepError} target={languagesId} />
+              </fieldset>
+              <fieldset className={polish.optional}>
+                <legend>{t("demoProfileOptionalDetails")}</legend>
+                <div className={styles.fields}>
+                  <label className={styles.field}>
+                    {t("demoProfileUniversity")}
+                    <input
+                      value={draft.university}
+                      maxLength={120}
+                      onChange={(event) =>
+                        update("university", event.target.value)
+                      }
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    {t("demoProfileBio")}
+                    <textarea
+                      value={draft.bio}
+                      rows={3}
+                      maxLength={320}
+                      onChange={(event) => update("bio", event.target.value)}
+                    />
+                  </label>
+                </div>
               </fieldset>
             </>
           )}
@@ -338,12 +471,14 @@ export function DemoProfileEditor({
                 rows={draft.teachSkills}
                 onChange={(rows) => update("teachSkills", rows)}
                 addRowKey={addRowKey}
+                error={stepError}
               />
               <SkillRows
                 kind="learn"
                 rows={draft.learnSkills}
                 onChange={(rows) => update("learnSkills", rows)}
                 addRowKey={addRowKey}
+                error={stepError}
               />
             </>
           )}
@@ -379,16 +514,27 @@ export function DemoProfileEditor({
                     </select>
                   </label>
                   {(["start", "end"] as const).map((field) => (
-                    <label className={styles.field} key={field}>
-                      {t(
-                        field === "start"
-                          ? "demoProfileStart"
-                          : "demoProfileEnd",
-                      )}{" "}
-                      {index + 1}
+                    <div className={styles.field} key={field}>
+                      <label
+                        className={polish.label}
+                        htmlFor={windowId(window.rowKey, field)}
+                      >
+                        {t(
+                          field === "start"
+                            ? "demoProfileStart"
+                            : "demoProfileEnd",
+                        )}{" "}
+                        {index + 1}
+                        <RequiredMark />
+                      </label>
                       <input
+                        id={windowId(window.rowKey, field)}
                         required
                         type="time"
+                        {...invalidProps(
+                          stepError,
+                          windowId(window.rowKey, field),
+                        )}
                         value={window[field]}
                         onChange={(event) =>
                           update(
@@ -401,7 +547,11 @@ export function DemoProfileEditor({
                           )
                         }
                       />
-                    </label>
+                      <FieldError
+                        error={stepError}
+                        target={windowId(window.rowKey, field)}
+                      />
+                    </div>
                   ))}
                   {draft.availability.length > 1 && (
                     <button
@@ -450,10 +600,11 @@ export function DemoProfileEditor({
             </>
           )}
 
-          {stepError && (
-            <p className={styles.error} role="alert">
-              {t(stepError)}
-            </p>
+          <p className={polish.srOnly} role="alert">
+            {stepError ? t(stepError.key) : ""}
+          </p>
+          {!initialProfile && step === steps.length - 1 && (
+            <p className={styles.hint}>{t("demoProfileFinishHint")}</p>
           )}
           {status === "invalid" && (
             <p className={styles.error} role="alert">
@@ -501,13 +652,16 @@ function SkillRows({
   rows,
   onChange,
   addRowKey,
+  error,
 }: {
   kind: "teach" | "learn";
   rows: SkillDraft[];
   onChange: (rows: SkillDraft[]) => void;
   addRowKey: () => string;
+  error: StepError | null;
 }) {
-  const { language, translate: t } = useLanguage();
+  const { language } = useLanguage();
+  const t = useOnboardingCopy();
   const copy = demoPolishCopy[language];
   const teaching = kind === "teach";
   const blank = rows.findIndex(({ name }) => !name.trim());
@@ -533,11 +687,18 @@ function SkillRows({
       <div className={styles.fields}>
         {rows.map((row, index) => (
           <div className={styles.skillRow} key={row.rowKey}>
-            <label className={styles.field}>
-              {t(teaching ? "demoProfileTeachSkill" : "demoProfileLearnSkill")}{" "}
-              {index + 1}
+            <div className={styles.field}>
+              <label className={polish.label} htmlFor={skillId(row.rowKey)}>
+                {t(
+                  teaching ? "demoProfileTeachSkill" : "demoProfileLearnSkill",
+                )}{" "}
+                {index + 1}
+                <RequiredMark />
+              </label>
               <input
+                id={skillId(row.rowKey)}
                 required
+                {...invalidProps(error, skillId(row.rowKey))}
                 value={row.name}
                 maxLength={50}
                 onChange={(event) =>
@@ -550,7 +711,8 @@ function SkillRows({
                   )
                 }
               />
-            </label>
+              <FieldError error={error} target={skillId(row.rowKey)} />
+            </div>
             <label className={styles.field}>
               {t("demoProfileLevel")} {index + 1}
               <select

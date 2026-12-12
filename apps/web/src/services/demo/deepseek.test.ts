@@ -490,6 +490,26 @@ describe("hosted DeepSeek admission", () => {
     expect(mock.fetch.mock.calls[0][1].body).not.toContain("approved-test");
   });
 
+  it("holds the entire reserve when the hosted response omits a recognized Flash model", async () => {
+    hosted();
+    mock.fetch.mockResolvedValueOnce(
+      Response.json({
+        ...envelope('{"skill":"Figma"}'),
+        model: "deepseek-v4-pro",
+      }),
+    );
+    await expect(
+      demoAiJson({
+        ...base,
+        accountId: "approved-test",
+        data: { goal: "unexpected model fixture" },
+      }),
+    ).resolves.toEqual({ mode: "local", fallback: "unavailable" });
+    expect(mock.hostedReserve).toHaveBeenCalledTimes(1);
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+    expect(mock.reconcile).not.toHaveBeenCalled();
+  });
+
   it("holds the reservation after timeout and does not retry automatically", async () => {
     hosted();
     mock.fetch.mockRejectedValueOnce(

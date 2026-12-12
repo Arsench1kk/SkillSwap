@@ -1,5 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { inArray } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as schema from "@/src/db/schema";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { authUsers } from "@/src/db/auth-schema";
 import { db, pool } from "@/src/db/client";
@@ -35,6 +38,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
       return reconcileHostedAiAttempt(db, {
         prompt_tokens: 800,
         completion_tokens: 200,
+        total_tokens: 1000,
+        completion_tokens_details: { reasoning_tokens: 40, safety_tokens: 10 },
       });
     }
 
@@ -82,7 +87,36 @@ describe.skipIf(!process.env.DATABASE_URL)(
       );
       expect(admission.filter(Boolean)).toHaveLength(3);
       await reconcileHostedAiAttempt(db);
+      await reconcileHostedAiAttempt(db, {
+        prompt_tokens: 800,
+        completion_tokens: 200,
+      });
+      await reconcileHostedAiAttempt(db, {
+        prompt_tokens: 800,
+        completion_tokens: 200,
+        total_tokens: 1000,
+        completion_tokens_details: { reasoning_tokens: 201 },
+      });
       await expect(reserve(account, randomUUID(), 5)).resolves.toBe(false);
+      const secondPool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+      });
+      try {
+        const restarted = drizzle(secondPool, { schema });
+        const reconnectAttempt = randomUUID();
+        fixtures.add(hash("demo-ai-hosted-duplicate:" + reconnectAttempt));
+        await expect(
+          reserveHostedAiAttempt(
+            restarted,
+            account,
+            reconnectAttempt,
+            5,
+            nextDay,
+          ),
+        ).resolves.toBe(false);
+      } finally {
+        await secondPool.end();
+      }
       await settle();
       const attempt = randomUUID();
       const concurrent = await Promise.all([
@@ -113,6 +147,19 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await expect(reserve(account, randomUUID(), 5, nextDay)).resolves.toBe(
         false,
       );
+    });
+
+    it("shares a maximum of 30 daily attempts across accounts", async () => {
+      for (const account of Array.from({ length: 3 }, () => randomUUID())) {
+        for (let index = 0; index < 10; index++) {
+          await expect(reserve(account, randomUUID())).resolves.toBe(true);
+          await settle();
+        }
+      }
+      await expect(reserve(randomUUID(), randomUUID())).resolves.toBe(false);
+      await expect(
+        reserve(randomUUID(), randomUUID(), 30, nextDay),
+      ).resolves.toBe(false);
     });
   },
 );

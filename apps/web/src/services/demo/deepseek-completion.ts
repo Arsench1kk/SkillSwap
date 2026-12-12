@@ -18,6 +18,12 @@ const completion = z.object({
       total_tokens: z.number().int().nonnegative().optional(),
       prompt_cache_hit_tokens: z.number().int().nonnegative().optional(),
       prompt_cache_miss_tokens: z.number().int().nonnegative().optional(),
+      completion_tokens_details: z
+        .object({
+          reasoning_tokens: z.number().int().nonnegative().optional(),
+          safety_tokens: z.number().int().nonnegative().optional(),
+        })
+        .optional(),
     })
     .optional()
     .catch(undefined),
@@ -76,7 +82,10 @@ export function inspectDeepSeekCompletion<T>(
   if (!parsed.success) return { reason: "INVALID_ENVELOPE", metadata: {} };
   const { model, usage } = parsed.data;
   const metadata: Metadata = {
-    providerModel: model === "deepseek-flash" ? model : undefined,
+    providerModel:
+      model === "deepseek-flash" || model === "DeepSeek-V4.1-Flash-1017"
+        ? model
+        : undefined,
     usage,
   };
   const parsedChoices = responseChoices.safeParse(parsed.data.choices);

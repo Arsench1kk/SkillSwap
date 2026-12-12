@@ -117,15 +117,32 @@ export async function reserveHostedAiAttempt(
 /** Call once after a provider envelope. Retain the reserve when cost is unknown. */
 export async function reconcileHostedAiAttempt(
   database: ApplicationDatabase,
-  usage?: { prompt_tokens?: number; completion_tokens?: number },
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+    completion_tokens_details?: {
+      reasoning_tokens?: number;
+      safety_tokens?: number;
+    };
+  },
 ): Promise<void> {
   const prompt = usage?.prompt_tokens;
   const output = usage?.completion_tokens;
+  // DeepSeek reports reasoning and safety as a breakdown of completion tokens.
+  const reasoning = usage?.completion_tokens_details?.reasoning_tokens ?? 0;
+  const safety = usage?.completion_tokens_details?.safety_tokens ?? 0;
   if (
     prompt === undefined ||
     output === undefined ||
     !Number.isSafeInteger(prompt) ||
     !Number.isSafeInteger(output) ||
+    !Number.isSafeInteger(reasoning) ||
+    !Number.isSafeInteger(safety) ||
+    reasoning < 0 ||
+    safety < 0 ||
+    reasoning + safety > output ||
+    usage?.total_tokens !== prompt + output ||
     prompt <= 0 ||
     output < 0 ||
     prompt > inputTokenCeiling ||

@@ -193,6 +193,10 @@ async function requestJson<T>(
   }
   const inspected = inspectDeepSeekCompletion(payload, context.schema);
   if (hostedCallLimit !== undefined) {
+    if (!inspected.metadata.providerModel)
+      return unavailable(flow, "HOSTED_MODEL_UNVERIFIED", {
+        status: response.status,
+      });
     try {
       await reconcileHostedAiAttempt(db, inspected.metadata.usage);
     } catch {

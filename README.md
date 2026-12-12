@@ -8,7 +8,9 @@ SkillSwap helps university students in Almaty and Astana teach a skill, learn fr
 
 ## Live product
 
-[Open SkillSwap](https://skill-swap.app). The current hosted technical pilot runs on **Heroku v9**, built from [`4f828378144cb5dfaddd87f966d4287fa1bea311`](https://github.com/Arsench1kk/SkillSwap/commit/4f828378144cb5dfaddd87f966d4287fa1bea311). The landing page is public. Workspace access is invite-only. If you already have an approved account, [sign in](https://skill-swap.app/login?entry=demo). New accounts require a maintainer-issued invitation and email verification.
+[Open SkillSwap](https://skill-swap.app). The hosted technical pilot runs on **Heroku v27** from [`71fec4ed545ea94b857318093208797f070bfe61`](https://github.com/Arsench1kk/SkillSwap/commit/71fec4ed545ea94b857318093208797f070bfe61). Registration is public and the workspace requires email verification. [Create an account](https://skill-swap.app/signup?entry=demo) or [sign in](https://skill-swap.app/login?entry=demo).
+
+[**v2.0.1 · Mobile & Accessibility Update**](https://github.com/Arsench1kk/SkillSwap/releases/tag/v2.0.1) is the technical prerelease. It improves multilingual Excel recognition and restores availability editing on mobile.
 
 ## Product experience
 
@@ -43,15 +45,15 @@ flowchart LR
     W --> P["PostgreSQL · Drizzle · agreements, Board and ledger"]
     A --> P
     A --> R["Resend · verification and recovery"]
-    W --> D["AI adapter · hosted Demo Mode"]
-    D -. "Isolated Live verification" .-> L["DeepSeek"]
+    W --> D["AI adapter · Selective Live and local fallback"]
+    D -. "Eligible Match and Learning Plan requests" .-> L["DeepSeek"]
 ```
 
 TypeScript, React, Next.js, Tailwind CSS, Zod, Better Auth, PostgreSQL and Drizzle. Vitest exercises domain and database behavior. Playwright covers the browser journeys. Heroku serves the app from `apps/web`. Resend delivers account email. [Architecture and deployment record](docs/README.md#operations).
 
 ## AI integration
 
-The hosted workspace uses **Demo Mode** for AI Match, learning plans and Companion. It can demonstrate the experience without sending prompts to DeepSeek. Earlier isolated Live acceptance recorded successful DeepSeek responses for a learning plan, an initial Companion turn and a structured Board proposal. A Companion follow-up was rejected outside the active lesson context. Board suggestions require preview and participant confirmation before saving. Review AI output before using it in a lesson. [Release evidence](docs/README.md#ai-verification).
+**Selective Live** is available to verified accounts for AI Match and Learning Plan, subject to the existing attempt and budget limits. The interface identifies the source of each response, including local fallback. Companion provides local guidance. The Shared Board supports manual editing and peer sync. [Release evidence](docs/README.md#ai-verification).
 
 ## SkillCoins and trust
 
@@ -64,7 +66,7 @@ Use Git, **Node.js 24** with npm, **PostgreSQL 16+** with its command-line tools
 ```sh
 git clone https://github.com/Arsench1kk/SkillSwap.git
 cd SkillSwap
-git switch --detach 4f828378144cb5dfaddd87f966d4287fa1bea311
+git switch --detach v2.0.1
 cd apps/web
 npm ci
 
@@ -141,7 +143,9 @@ Assigned scope and implementation credit are recorded in the [contribution log](
 
 ## Project status
 
-Heroku v9 is available as an invite-only technical pilot. RR03 is complete in the reduced scope the owner approved. RR04 still requires 3–5 real target users. Physical Android, Safari Board, the iPhone hotspot DNS issue, ET-L1, E11 and academic acceptance remain open. The Product Analytics Dashboard is outside the current scope. The app retains diagnostic events and logs. [Release status and limitations](docs/README.md#current-release).
+Public registration and email verification passed hosted checks before and after the mobile patch. Browser checks covered adding, editing, deleting and saving up to three non-overlapping availability intervals per day. The project owner reported a successful retest on a physical iPhone. [Main CI](https://github.com/Arsench1kk/SkillSwap/actions/runs/48949211469) passed all four jobs, with 510 Vitest passes, 101 Playwright passes and 22 configured skips.
+
+E11, Student Pilot, ET-L1 and final academic acceptance remain open, along with physical Android, Safari Board and hotspot DNS checks. The Product Analytics Dashboard is outside the current scope. The app retains diagnostic events and logs. [Release status and limitations](docs/README.md#current-release).
 
 ## Academic context
 

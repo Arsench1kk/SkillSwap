@@ -96,10 +96,9 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
   const hostedEligible =
     hostedAi &&
     hostedSession &&
-    (await canUseHostedLiveAi(
-      hostedSession.authUserId,
-      hostedAi.accounts,
-    ).catch(() => false));
+    (await canUseHostedLiveAi(hostedSession.authUserId, hostedAi).catch(
+      () => false,
+    ));
   return (
     <DemoWorkspace
       hasSessionCookie={hasSessionCookie}

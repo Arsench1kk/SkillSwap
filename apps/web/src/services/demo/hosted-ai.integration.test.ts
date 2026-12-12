@@ -59,29 +59,53 @@ describe.skipIf(!process.env.DATABASE_URL)(
     });
     afterAll(() => pool.end());
 
-    it("requires both an explicit eligible account and a verified identity", async () => {
-      const verified = randomUUID();
+    it("admits verified accounts in the public cohort or explicit roster", async () => {
+      const existing = randomUUID();
+      const newVerified = randomUUID();
       const pending = randomUUID();
-      users.add(verified);
+      const newAccountsSince = new Date("2026-12-12T06:54:03Z");
+      users.add(existing);
+      users.add(newVerified);
       users.add(pending);
       await db.insert(authUsers).values([
         {
-          id: verified,
-          name: "Synthetic verified student",
-          email: verified + "@example.test",
+          id: existing,
+          name: "Existing verified student",
+          email: existing + "@example.test",
           emailVerified: true,
+          createdAt: new Date(newAccountsSince.getTime() - 1),
+        },
+        {
+          id: newVerified,
+          name: "New verified student",
+          email: newVerified + "@example.test",
+          emailVerified: true,
+          createdAt: newAccountsSince,
         },
         {
           id: pending,
-          name: "Synthetic unverified student",
+          name: "New unverified student",
           email: pending + "@example.test",
+          createdAt: newAccountsSince,
         },
       ]);
-      await expect(canUseHostedLiveAi(verified, [])).resolves.toBe(false);
-      await expect(canUseHostedLiveAi(pending, [pending])).resolves.toBe(false);
-      await expect(canUseHostedLiveAi(verified, [verified])).resolves.toBe(
-        true,
+
+      const cohort = { accounts: [], newAccountsSince };
+      await expect(canUseHostedLiveAi(newVerified, cohort)).resolves.toBe(true);
+      await expect(canUseHostedLiveAi(existing, cohort)).resolves.toBe(false);
+      await expect(canUseHostedLiveAi(pending, cohort)).resolves.toBe(false);
+      await expect(canUseHostedLiveAi(randomUUID(), cohort)).resolves.toBe(
+        false,
       );
+      await expect(
+        canUseHostedLiveAi(newVerified, { accounts: [] }),
+      ).resolves.toBe(false);
+      await expect(
+        canUseHostedLiveAi(pending, { accounts: [pending] }),
+      ).resolves.toBe(false);
+      await expect(
+        canUseHostedLiveAi(existing, { accounts: [existing] }),
+      ).resolves.toBe(true);
     });
 
     it("leaves existing budget and manual Board editing independent of selective Live", async () => {

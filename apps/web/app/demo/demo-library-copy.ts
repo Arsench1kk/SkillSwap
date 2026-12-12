@@ -86,7 +86,7 @@ export const libraryCopy = {
     },
     sources: {
       live: "Live AI · DeepSeek",
-      local: "Demo Mode",
+      local: "Local material",
       fallback: "Local fallback",
     },
   },
@@ -136,7 +136,7 @@ export const libraryCopy = {
     },
     sources: {
       live: "Live AI · DeepSeek",
-      local: "Демо",
+      local: "Локальный материал",
       fallback: "Локальный ответ",
     },
   },
@@ -185,7 +185,7 @@ export const libraryCopy = {
     },
     sources: {
       live: "Live AI · DeepSeek",
-      local: "Демо режимі",
+      local: "Жергілікті материал",
       fallback: "Жергілікті жауап",
     },
   },

@@ -68,6 +68,7 @@ export function DemoRoomWorkspace({
   exchange,
   lesson,
   liveAi,
+  livePlan,
   primary,
   feedback,
   report,
@@ -76,6 +77,7 @@ export function DemoRoomWorkspace({
   exchange: DemoExchange;
   lesson: Lesson;
   liveAi: boolean;
+  livePlan: boolean;
   primary: ReactNode;
   feedback: ReactNode;
   report: ReactNode;
@@ -459,7 +461,7 @@ export function DemoRoomWorkspace({
                           reference={reference}
                           skill={skill}
                           goal={agreedGoal}
-                          liveAi={liveAi}
+                          liveAi={livePlan}
                           canGenerate={canGenerate}
                           notebook={book.notebook ?? null}
                           save={book.save}

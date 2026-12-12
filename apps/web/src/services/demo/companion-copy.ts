@@ -1,4 +1,7 @@
-import type { CompanionContent } from "@/src/contracts/demo-companion";
+import {
+  companionStarterPrompts,
+  type CompanionContent,
+} from "@/src/contracts/demo-companion";
 import type { Locale } from "@/src/i18n/config";
 
 export type LessonPhase = "between" | "before" | "during" | "after";
@@ -232,4 +235,47 @@ export function localCompanion(
         ? "practice"
         : "checklist";
   return { title, body, items, kind };
+}
+
+const restricted = {
+  en: [
+    "Companion can offer guided practice",
+    "Custom questions, follow-ups and generated diagrams are unavailable in local mode. Choose a guided prompt, or build your diagram on Shared Board.",
+  ],
+  ru: [
+    "Companion предлагает готовые упражнения",
+    "В локальном режиме недоступны ответы на произвольные вопросы, уточнения и генерация схем. Выберите готовую подсказку или соберите схему на общей доске.",
+  ],
+  kk: [
+    "Companion дайын жаттығулар ұсынады",
+    "Жергілікті режим еркін сұрақтарға, нақтылауларға және сызба құруға жауап бермейді. Дайын кеңесті таңдаңыз немесе сызбаны ортақ тақтада жасаңыз.",
+  ],
+} as const;
+
+export function hostedLocalCompanion(
+  locale: Locale,
+  prompt: string,
+  skill?: string,
+) {
+  const [prepare, practice] = companionStarterPrompts[locale];
+  if (prompt === prepare || prompt === practice)
+    return {
+      content: localCompanion(
+        locale,
+        "between",
+        prompt === prepare ? "prepare" : "practice",
+        skill ?? "",
+      ),
+    };
+
+  const [title, body] = restricted[locale];
+  return {
+    content: {
+      title,
+      body,
+      kind: "explanation",
+      items: [],
+    } satisfies CompanionContent,
+    limited: true as const,
+  };
 }

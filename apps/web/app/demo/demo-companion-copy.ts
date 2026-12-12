@@ -1,3 +1,4 @@
+import { companionStarterPrompts } from "@/src/contracts/demo-companion";
 import type { Locale } from "@/src/i18n/config";
 
 const en = {
@@ -33,7 +34,8 @@ const en = {
   live: "Live AI · DeepSeek",
   demo: "Demo Mode",
   fallback: "Local fallback",
-  starters: ["Help me prepare", "Suggest a practice task", "Make a flowchart"],
+  local: "Local guidance",
+  starters: companionStarterPrompts.en,
 } as const;
 type Copy = {
   [K in keyof typeof en]: K extends "starters" ? readonly string[] : string;
@@ -71,11 +73,8 @@ const ru: Copy = {
   live: "Live AI · DeepSeek",
   demo: "Демо-режим",
   fallback: "Локальный ответ при сбое",
-  starters: [
-    "Помоги подготовиться",
-    "Предложи упражнение",
-    "Сделай блок-схему",
-  ],
+  local: "Локальные подсказки",
+  starters: companionStarterPrompts.ru,
 };
 const kk: Copy = {
   title: "SkillSwap Companion",
@@ -109,6 +108,7 @@ const kk: Copy = {
   live: "Live AI · DeepSeek",
   demo: "Демо режимі",
   fallback: "Жергілікті жауап",
-  starters: ["Дайындалуға көмектес", "Жаттығу ұсын", "Блок-схема жаса"],
+  local: "Жергілікті кеңес",
+  starters: companionStarterPrompts.kk,
 };
 export const companionCopy: Record<Locale, Copy> = { en, ru, kk };

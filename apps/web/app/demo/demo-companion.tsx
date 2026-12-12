@@ -253,7 +253,9 @@ export function DemoCompanion({
                   ? copy.live
                   : result.fallback
                     ? copy.fallback
-                    : copy.demo}
+                    : result.localOnly
+                      ? copy.local
+                      : copy.demo}
               </p>
               <h3>{result.title}</h3>
               <p>{result.body}</p>
@@ -285,22 +287,25 @@ export function DemoCompanion({
                 >
                   <Clipboard size={18} aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  aria-pressed={saved.has(result.id)}
-                  aria-label={copy.save}
-                  title={copy.save}
-                  className={css.icon}
-                  disabled={saved.has(result.id)}
-                  onClick={() => void save(result)}
-                >
-                  {saved.has(result.id) ? (
-                    <Check size={18} aria-hidden="true" />
-                  ) : (
-                    <Bookmark size={18} aria-hidden="true" />
-                  )}
-                </button>
+                {!result.limited && (
+                  <button
+                    type="button"
+                    aria-pressed={saved.has(result.id)}
+                    aria-label={copy.save}
+                    title={copy.save}
+                    className={css.icon}
+                    disabled={saved.has(result.id)}
+                    onClick={() => void save(result)}
+                  >
+                    {saved.has(result.id) ? (
+                      <Check size={18} aria-hidden="true" />
+                    ) : (
+                      <Bookmark size={18} aria-hidden="true" />
+                    )}
+                  </button>
+                )}
                 {onBoard &&
+                  !result.localOnly &&
                   (result.kind === "mindmap" ||
                     result.kind === "flowchart" ||
                     result.kind === "cards" ||

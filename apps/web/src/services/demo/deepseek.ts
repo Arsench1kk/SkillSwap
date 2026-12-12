@@ -4,7 +4,11 @@ import { db } from "@/src/db/client";
 import { allowRateLimitedAttempt } from "@/src/domain/rate-limit";
 import type { DemoAiFallback, DemoAiMode } from "@/src/contracts/demo-ai";
 import type { Locale } from "@/src/i18n/config";
-import { hostedLiveAiConfiguration, isDemoLiveAiConfigured } from "./ai-mode";
+import {
+  hostedLiveAiConfiguration,
+  isDemoLiveAiConfigured,
+  isHostedLiveAiFeature,
+} from "./ai-mode";
 import {
   canUseHostedLiveAi,
   deepSeekOutputLimit,
@@ -37,12 +41,14 @@ type ProviderResult<T> =
 const cache = new Map<string, { value: unknown; until: number }>();
 const pending = new Map<string, Promise<ProviderResult<unknown>>>();
 
-type Flow =
-  | "match"
-  | "learning-plan"
-  | "learning-next"
-  | "learning-assistant"
-  | "companion";
+const flows = [
+  "match",
+  "learning-plan",
+  "learning-next",
+  "learning-assistant",
+  "companion",
+] as const;
+type Flow = (typeof flows)[number];
 
 type RequestContext<T> = {
   flow: Flow;
@@ -235,6 +241,8 @@ export async function demoAiJson<T>(
   context: RequestContext<T>,
 ): Promise<ProviderResult<T>> {
   if (context.mode === "local") return { mode: "local" };
+  if (!flows.includes(context.flow))
+    return { mode: "local", fallback: "configuration" };
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
   if (!apiKey || !isDemoLiveAiConfigured())
     return {
@@ -242,11 +250,15 @@ export async function demoAiJson<T>(
       fallback: context.mode ? "configuration" : undefined,
     };
 
-  const hosted =
-    process.env.SKILLSWAP_HOSTED_COURSE === "true"
-      ? hostedLiveAiConfiguration()
-      : undefined;
-  if (hosted) {
+  const isHosted = process.env.SKILLSWAP_HOSTED_COURSE === "true";
+  const hosted = isHosted ? hostedLiveAiConfiguration() : undefined;
+  if (isHosted) {
+    if (
+      !hosted ||
+      !isHostedLiveAiFeature(context.flow) ||
+      !hosted.features.includes(context.flow)
+    )
+      return { mode: "local", fallback: "configuration" };
     try {
       if (!(await canUseHostedLiveAi(context.accountId, hosted.accounts)))
         return { mode: "local", fallback: "configuration" };

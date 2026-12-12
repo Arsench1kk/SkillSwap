@@ -23,6 +23,7 @@ import {
   persistAiMaterial,
 } from "@/src/services/demo/deepseek";
 import {
+  hostedLocalCompanion,
   localCompanion,
   type LessonPhase,
 } from "@/src/services/demo/companion-copy";
@@ -71,8 +72,25 @@ export async function POST(request: Request) {
       skill = isSafeLearningText(lesson.skill) ? lesson.skill : undefined;
     }
 
+    const localOnly =
+      process.env.SKILLSWAP_HOSTED_COURSE === "true" &&
+      process.env.SKILLSWAP_AI_MODE === "live";
+    const guidance = localOnly
+      ? hostedLocalCompanion(locale, prompt, skill)
+      : null;
+    if (guidance?.limited) {
+      return demoJson({
+        ...guidance.content,
+        id: crypto.randomUUID(),
+        mode: "local",
+        localOnly: true,
+        limited: true,
+        skill,
+      } satisfies CompanionReply);
+    }
+
     const [prior] =
-      previousReply && previous.length > 0
+      !localOnly && previousReply && previous.length > 0
         ? await db
             .select({
               text: demoLibrarySaves.text,
@@ -96,7 +114,7 @@ export async function POST(request: Request) {
       flow: "companion",
       accountId: authUserId,
       locale,
-      mode,
+      mode: localOnly ? "local" : mode,
       instruction: companionProviderInstruction({ prompt, previous, skill }),
       data: {
         latestQuestion: prompt,
@@ -109,12 +127,13 @@ export async function POST(request: Request) {
     const content =
       result.mode === "live"
         ? companionReplyContent(result.value)
-        : localCompanion(
+        : (guidance?.content ??
+          localCompanion(
             locale,
             phase,
             prompt,
             `${skill ?? ""} ${previous.join(" ")} ${prompt}`,
-          );
+          ));
     const fallback = result.mode === "local" ? result.fallback : undefined;
     const reply = await persistAiMaterial("companion", "generate", () =>
       db.transaction(async (tx) => {
@@ -149,6 +168,7 @@ export async function POST(request: Request) {
       id: reply.id,
       mode: result.mode,
       fallback,
+      ...(localOnly && { localOnly: true as const }),
       skill,
     } satisfies CompanionReply);
   } catch (error) {

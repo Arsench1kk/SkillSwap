@@ -216,6 +216,48 @@ describe("AI material persistence", () => {
     expect(body).not.toHaveProperty("outcome");
   });
 
+  it.each([
+    ["Now predict what changes after an override", "en"],
+    ["Сделай блок-схему", "ru"],
+    ["Блок-схема жаса", "kk"],
+  ] as const)(
+    "returns an honest local limitation for %s even with mode live",
+    async (prompt, locale) => {
+      vi.stubEnv("SKILLSWAP_HOSTED_COURSE", "true");
+      vi.stubEnv("SKILLSWAP_AI_MODE", "live");
+      const response = await askCompanion(
+        input({ prompt, locale, context: { exchange, lesson } }),
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        mode: "local",
+        localOnly: true,
+        limited: true,
+        kind: "explanation",
+        items: [],
+      });
+      expect(mock.fetch).not.toHaveBeenCalled();
+      expect(mock.transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps the hosted guided preparation shortcut local and saveable", async () => {
+    vi.stubEnv("SKILLSWAP_HOSTED_COURSE", "true");
+    vi.stubEnv("SKILLSWAP_AI_MODE", "live");
+    mock.transaction.mockResolvedValueOnce({ id: crypto.randomUUID() });
+    const response = await askCompanion(
+      input({ prompt: "Help me prepare", context: { exchange, lesson } }),
+    );
+    expect(await response.json()).toMatchObject({
+      mode: "local",
+      localOnly: true,
+      kind: "checklist",
+      title: "Prepare for your lesson",
+    });
+    expect(mock.fetch).not.toHaveBeenCalled();
+    expect(mock.transaction).toHaveBeenCalledTimes(1);
+  });
+
   it("reports Companion write failure without returning a Board Proposal id", async () => {
     respond({
       title: "Component states",

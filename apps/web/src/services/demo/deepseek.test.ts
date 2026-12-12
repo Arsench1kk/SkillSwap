@@ -3,10 +3,23 @@ import { z } from "zod";
 import { demoGeneratedLearningAdvice } from "@/src/contracts/demo-ai";
 import { companionResponse } from "@/src/contracts/demo-companion";
 
-const mock = vi.hoisted(() => ({ limit: vi.fn(), fetch: vi.fn() }));
+const mock = vi.hoisted(() => ({
+  limit: vi.fn(),
+  fetch: vi.fn(),
+  hostedAccess: vi.fn(),
+  hostedReserve: vi.fn(),
+  reconcile: vi.fn(),
+}));
 vi.mock("@/src/db/client", () => ({ db: {} }));
 vi.mock("@/src/domain/rate-limit", () => ({
   allowRateLimitedAttempt: mock.limit,
+}));
+
+vi.mock("./hosted-ai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./hosted-ai")>()),
+  canUseHostedLiveAi: mock.hostedAccess,
+  reserveHostedAiAttempt: mock.hostedReserve,
+  reconcileHostedAiAttempt: mock.reconcile,
 }));
 
 import { demoAiJson } from "./deepseek";
@@ -70,6 +83,9 @@ beforeEach(() => {
   vi.stubGlobal("fetch", mock.fetch);
   mock.fetch.mockReset();
   mock.limit.mockReset().mockResolvedValue(true);
+  mock.hostedAccess.mockReset().mockResolvedValue(true);
+  mock.hostedReserve.mockReset().mockResolvedValue(true);
+  mock.reconcile.mockReset().mockResolvedValue(undefined);
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
@@ -376,5 +392,137 @@ describe("DeepSeek JSON Output for the course demo", () => {
         "Python",
       ]),
     ).toBeNull();
+  });
+});
+
+describe("hosted DeepSeek admission", () => {
+  function hosted() {
+    for (const [name, value] of Object.entries({
+      NODE_ENV: "production",
+      SKILLSWAP_HOSTED_COURSE: "true",
+      SKILLSWAP_DATA_ORIGIN: "real_pilot",
+      AUTH_REQUIRE_EMAIL_VERIFICATION: "true",
+      AUTH_DEV_SKIP_EMAIL_VERIFICATION: "false",
+      BETTER_AUTH_SECRET: "test-only-placeholder".repeat(2),
+      BETTER_AUTH_URL: "https://skillswap.example.test",
+      NEXT_PUBLIC_APP_URL: "https://skillswap.example.test",
+      DATABASE_URL: "postgres://fixture:fixture@postgres.example.test/course",
+      SKILLSWAP_DATABASE_CA_FILE: "/fixture/rds-ca.pem",
+      AUTH_EMAIL_FROM: "no-reply@example.test",
+      RESEND_API_KEY: "fixture",
+      SKILLSWAP_HOSTED_AI_ACCOUNT_IDS: "approved-test",
+      SKILLSWAP_HOSTED_AI_CALL_LIMIT: "5",
+    }))
+      vi.stubEnv(name, value);
+  }
+
+  it("fails closed with no hosted allowlist or an out-of-range ceiling", async () => {
+    hosted();
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_ACCOUNT_IDS", "");
+    const request = { ...base, accountId: "missing-configuration" };
+    await expect(demoAiJson(request)).resolves.toMatchObject({
+      mode: "local",
+      fallback: "configuration",
+    });
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_ACCOUNT_IDS", "approved-test");
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_CALL_LIMIT", "31");
+    await expect(demoAiJson(request)).resolves.toMatchObject({
+      mode: "local",
+      fallback: "configuration",
+    });
+    expect(mock.hostedAccess).not.toHaveBeenCalled();
+    expect(mock.fetch).not.toHaveBeenCalled();
+  });
+
+  it("checks hosted access and request admission before sending anything", async () => {
+    hosted();
+    mock.hostedAccess.mockResolvedValueOnce(false);
+    const request = { ...base, accountId: "approved-test" };
+    await expect(demoAiJson(request)).resolves.toEqual({
+      mode: "local",
+      fallback: "configuration",
+    });
+    expect(mock.hostedReserve).not.toHaveBeenCalled();
+
+    await expect(
+      demoAiJson({
+        ...request,
+        data: { goal: "Use this password: private-local-example" },
+      }),
+    ).resolves.toEqual({ mode: "local", fallback: "unavailable" });
+    expect(mock.hostedReserve).not.toHaveBeenCalled();
+
+    mock.hostedReserve.mockResolvedValueOnce(false);
+    await expect(demoAiJson(request)).resolves.toEqual({
+      mode: "local",
+      fallback: "limit",
+    });
+    expect(mock.hostedReserve).toHaveBeenCalledWith(
+      expect.anything(),
+      "approved-test",
+      expect.stringMatching(/^[a-f0-9]{64}$/),
+      5,
+    );
+    expect(mock.fetch).not.toHaveBeenCalled();
+  });
+
+  it("sends a paid attempt once and reconciles validated provider usage once", async () => {
+    hosted();
+    mock.fetch.mockResolvedValueOnce(completion('{"skill":"Figma"}'));
+    const request = {
+      ...base,
+      accountId: "approved-test",
+      data: { goal: "Design a synthetic activity for learning Figma" },
+    };
+    await expect(
+      Promise.all([demoAiJson(request), demoAiJson(request)]),
+    ).resolves.toEqual([
+      { mode: "live", value: { skill: "Figma" } },
+      { mode: "live", value: { skill: "Figma" } },
+    ]);
+    expect(mock.hostedReserve).toHaveBeenCalledTimes(1);
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+    expect(mock.reconcile).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      prompt_tokens: 267,
+      completion_tokens: 210,
+      total_tokens: 477,
+    });
+    expect(mock.fetch.mock.calls[0][1].body).not.toContain("approved-test");
+  });
+
+  it("holds the entire reserve when the hosted response omits a recognized Flash model", async () => {
+    hosted();
+    mock.fetch.mockResolvedValueOnce(
+      Response.json({
+        ...envelope('{"skill":"Figma"}'),
+        model: "deepseek-v4-pro",
+      }),
+    );
+    await expect(
+      demoAiJson({
+        ...base,
+        accountId: "approved-test",
+        data: { goal: "unexpected model fixture" },
+      }),
+    ).resolves.toEqual({ mode: "local", fallback: "unavailable" });
+    expect(mock.hostedReserve).toHaveBeenCalledTimes(1);
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+    expect(mock.reconcile).not.toHaveBeenCalled();
+  });
+
+  it("holds the reservation after timeout and does not retry automatically", async () => {
+    hosted();
+    mock.fetch.mockRejectedValueOnce(
+      new DOMException("fixture", "TimeoutError"),
+    );
+    await expect(
+      demoAiJson({
+        ...base,
+        accountId: "approved-test",
+        data: { goal: "timeout fixture" },
+      }),
+    ).resolves.toEqual({ mode: "local", fallback: "unavailable" });
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+    expect(mock.reconcile).not.toHaveBeenCalled();
   });
 });

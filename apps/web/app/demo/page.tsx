@@ -11,7 +11,11 @@ import {
   isProductDemoDatabase,
   isRehearsalDemoDatabase,
 } from "@/src/services/demo/environment";
-import { isDemoLiveAiConfigured } from "@/src/services/demo/ai-mode";
+import {
+  hostedLiveAiConfiguration,
+  isDemoLiveAiConfigured,
+} from "@/src/services/demo/ai-mode";
+import { canUseHostedLiveAi } from "@/src/services/demo/hosted-ai";
 import { DemoWorkspace } from "./demo-workspace";
 
 export const metadata: Metadata = {
@@ -81,13 +85,30 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
       redirect("/login?entry=demo");
     }
   }
+  const hostedAi = hasSessionCookie && hostedLiveAiConfiguration();
+  const hostedSession = hostedAi
+    ? await requireAccountSession(requestHeaders).catch((error: unknown) => {
+        if (error instanceof AccountAccessError) return null;
+        throw error;
+      })
+    : null;
+  const liveAi = rehearsalTools
+    ? isDemoLiveAiConfigured()
+    : Boolean(
+        hostedAi &&
+        hostedSession &&
+        (await canUseHostedLiveAi(
+          hostedSession.authUserId,
+          hostedAi.accounts,
+        ).catch(() => false)),
+      );
   return (
     <DemoWorkspace
       hasSessionCookie={hasSessionCookie}
       persistedProfiles={persistedProfiles}
       rehearsalTools={rehearsalTools}
       reviewerAccountId={reviewerAccountId}
-      liveAi={persistedProfiles && isDemoLiveAiConfigured()}
+      liveAi={liveAi}
     />
   );
 }

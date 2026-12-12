@@ -180,6 +180,7 @@ export async function POST(request: Request) {
         goal:
           goal ??
           (kind === "plan" &&
+          process.env.SKILLSWAP_HOSTED_COURSE !== "true" &&
           exchange.isInitiator &&
           lesson.role === "learn" &&
           isSafeLearningText(exchange.goal)

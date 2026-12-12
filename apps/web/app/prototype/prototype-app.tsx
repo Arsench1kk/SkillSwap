@@ -684,8 +684,17 @@ function PrototypeWorkspace({
             </div>
             <button
               className={styles.iconButton}
-              aria-label={t("prototypeNotificationLabel")}
-              onClick={() => notify(t("prototypeCaughtUpToast"))}
+              aria-label={t(
+                role === "learner"
+                  ? "prototypeNavRequests"
+                  : "prototypeNavInvitations",
+              )}
+              title={t(
+                role === "learner"
+                  ? "prototypeNavRequests"
+                  : "prototypeNavInvitations",
+              )}
+              onClick={() => openScreen("requests")}
             >
               <Bell size={19} />
             </button>

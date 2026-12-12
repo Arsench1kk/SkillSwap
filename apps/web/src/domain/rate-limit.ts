@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
 import { lt, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { ApplicationDatabase } from "@/db/types";
+import type { DatabaseExecutor } from "@/db/types";
 import { rateLimitCounters } from "@/db/schema";
 
 const WINDOW_MS = 15 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ALMATY_OFFSET_MS = 5 * 60 * 60 * 1000;
+const PILOT_START = new Date(0);
+const PILOT_EXPIRY = new Date("2100-01-01T00:00:00Z");
 const rateLimitScopeSchema = z.enum([
   "mentor-brief-action",
   "mentor-brief-action-ip",
@@ -21,6 +25,10 @@ const rateLimitScopeSchema = z.enum([
   "learner-request-account",
   "demo-ai-account",
   "demo-ai-global",
+  "demo-ai-hosted-account",
+  "demo-ai-hosted-global",
+  "demo-ai-hosted-pilot",
+  "demo-ai-hosted-duplicate",
 ]);
 export type RateLimitScope = z.infer<typeof rateLimitScopeSchema>;
 
@@ -41,16 +49,23 @@ const rateLimitInputSchema = z.object({
  * attempts. Invalid server configuration and DB errors throw, never allow.
  */
 export async function allowRateLimitedAttempt(
-  database: ApplicationDatabase,
+  database: DatabaseExecutor,
   scope: RateLimitScope,
   value: string,
   maximum: number,
   now = new Date(),
 ): Promise<boolean> {
   rateLimitInputSchema.parse({ scope, value, maximum, now });
-  const windowStartedAt = new Date(
-    Math.floor(now.getTime() / WINDOW_MS) * WINDOW_MS,
-  );
+  const daily =
+    scope === "demo-ai-hosted-account" || scope === "demo-ai-hosted-global";
+  const pilot = scope === "demo-ai-hosted-pilot";
+  const interval = daily ? DAY_MS : WINDOW_MS;
+  const offset = daily ? ALMATY_OFFSET_MS : 0;
+  const windowStartedAt = pilot
+    ? PILOT_START
+    : new Date(
+        Math.floor((now.getTime() + offset) / interval) * interval - offset,
+      );
   const keyHash = createHash("sha256")
     .update(`${scope}:${value}`)
     .digest("hex");
@@ -60,7 +75,9 @@ export async function allowRateLimitedAttempt(
       keyHash,
       windowStartedAt,
       count: 1,
-      expiresAt: new Date(windowStartedAt.getTime() + WINDOW_MS),
+      expiresAt: pilot
+        ? PILOT_EXPIRY
+        : new Date(windowStartedAt.getTime() + interval),
     })
     .onConflictDoUpdate({
       target: [rateLimitCounters.keyHash, rateLimitCounters.windowStartedAt],

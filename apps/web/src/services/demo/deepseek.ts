@@ -4,7 +4,14 @@ import { db } from "@/src/db/client";
 import { allowRateLimitedAttempt } from "@/src/domain/rate-limit";
 import type { DemoAiFallback, DemoAiMode } from "@/src/contracts/demo-ai";
 import type { Locale } from "@/src/i18n/config";
-import { isDemoLiveAiConfigured } from "./ai-mode";
+import { hostedLiveAiConfiguration, isDemoLiveAiConfigured } from "./ai-mode";
+import {
+  canUseHostedLiveAi,
+  deepSeekOutputLimit,
+  isSafeHostedAiContext,
+  reconcileHostedAiAttempt,
+  reserveHostedAiAttempt,
+} from "./hosted-ai";
 import { inspectDeepSeekCompletion } from "./deepseek-completion";
 
 export { isSafeLearningText } from "./deepseek-completion";
@@ -84,32 +91,52 @@ export async function persistAiMaterial<T>(
 async function requestJson<T>(
   context: RequestContext<T>,
   apiKey: string,
+  requestKey: string,
+  hostedCallLimit?: number,
 ): Promise<ProviderResult<T>> {
   const { flow } = context;
   const userContext = JSON.stringify(context.data);
   if (Buffer.byteLength(userContext, "utf8") > maxContextBytes)
     return unavailable(flow, "CONTEXT_TOO_LARGE");
 
+  if (
+    hostedCallLimit !== undefined &&
+    (!isSafeHostedAiContext(userContext) || userContext.includes(apiKey))
+  )
+    return unavailable(flow, "HOSTED_CONTEXT_REJECTED");
+
   try {
-    const now = new Date();
-    const accountAllowed = await allowRateLimitedAttempt(
-      db,
-      "demo-ai-account",
-      context.accountId,
-      5,
-      now,
-    );
-    if (
-      !accountAllowed ||
-      !(await allowRateLimitedAttempt(
+    if (hostedCallLimit !== undefined) {
+      if (
+        !(await reserveHostedAiAttempt(
+          db,
+          context.accountId,
+          requestKey,
+          hostedCallLimit,
+        ))
+      )
+        return { mode: "local", fallback: "limit" };
+    } else {
+      const now = new Date();
+      const accountAllowed = await allowRateLimitedAttempt(
         db,
-        "demo-ai-global",
-        "rehearsal",
-        30,
+        "demo-ai-account",
+        context.accountId,
+        5,
         now,
-      ))
-    )
-      return { mode: "local", fallback: "limit" };
+      );
+      if (
+        !accountAllowed ||
+        !(await allowRateLimitedAttempt(
+          db,
+          "demo-ai-global",
+          "rehearsal",
+          30,
+          now,
+        ))
+      )
+        return { mode: "local", fallback: "limit" };
+    }
   } catch {
     return unavailable(flow, "RATE_LIMIT_UNAVAILABLE");
   }
@@ -130,7 +157,7 @@ async function requestJson<T>(
         model,
         thinking: { type: "disabled" },
         response_format: { type: "json_object" },
-        max_tokens: 650,
+        max_tokens: deepSeekOutputLimit,
         stream: false,
         messages: [
           {
@@ -165,6 +192,16 @@ async function requestJson<T>(
     );
   }
   const inspected = inspectDeepSeekCompletion(payload, context.schema);
+  if (hostedCallLimit !== undefined) {
+    try {
+      await reconcileHostedAiAttempt(db, inspected.metadata.usage);
+    } catch {
+      console.warn("[demo-ai] budget reserve retained", {
+        flow,
+        reason: "RECONCILIATION_FAILED",
+      });
+    }
+  }
   if ("reason" in inspected) {
     return unavailable(flow, inspected.reason, {
       status: response.status,
@@ -198,6 +235,19 @@ export async function demoAiJson<T>(
       fallback: context.mode ? "configuration" : undefined,
     };
 
+  const hosted =
+    process.env.SKILLSWAP_HOSTED_COURSE === "true"
+      ? hostedLiveAiConfiguration()
+      : undefined;
+  if (hosted) {
+    try {
+      if (!(await canUseHostedLiveAi(context.accountId, hosted.accounts)))
+        return { mode: "local", fallback: "configuration" };
+    } catch {
+      return unavailable(context.flow, "HOSTED_ACCESS_UNAVAILABLE");
+    }
+  }
+
   const key = createHash("sha256")
     .update(
       JSON.stringify([
@@ -222,7 +272,7 @@ export async function demoAiJson<T>(
       ? { mode: "live", value: context.schema.parse(result.value) }
       : result;
   }
-  const request = requestJson(context, apiKey);
+  const request = requestJson(context, apiKey, key, hosted?.callLimit);
   pending.set(key, request);
   try {
     const result = await request;

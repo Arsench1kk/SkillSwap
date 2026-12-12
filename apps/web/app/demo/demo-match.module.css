@@ -412,6 +412,10 @@
   text-align: start;
 }
 
+.studio .refineToggle {
+  display: none;
+}
+
 .error,
 .empty {
   display: grid;
@@ -642,6 +646,16 @@
 
   .refinement button {
     justify-self: start;
+  }
+
+  /* On phones the result comes first; refining is one tap away. */
+  .studio .refineToggle {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .refinement[data-open="false"] {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

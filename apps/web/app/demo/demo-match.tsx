@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Pencil,
   Check,
+  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
@@ -44,6 +45,39 @@ type SavedMatch = {
   result: DemoMatchResult;
 };
 let lastMatch: SavedMatch | undefined;
+
+// The latest result also survives a reload of the same tab. It is keyed by
+// account, holds only what the match API returned to this viewer, and is
+// cleared when the tab closes.
+const storageKey = (viewer: string) => `skillswap:demo-match:${viewer}`;
+
+function rememberMatch(saved: SavedMatch) {
+  lastMatch = saved;
+  try {
+    sessionStorage.setItem(storageKey(saved.viewer), JSON.stringify(saved));
+  } catch {
+    // Storage can be full or disabled; the in-memory copy still works.
+  }
+}
+
+function storedMatch(viewer: string, entry: string) {
+  try {
+    const raw = sessionStorage.getItem(storageKey(viewer));
+    const saved = raw ? (JSON.parse(raw) as Partial<SavedMatch>) : undefined;
+    if (
+      saved?.viewer === viewer &&
+      saved.entry === entry &&
+      typeof saved.goal === "string" &&
+      typeof saved.skill === "string" &&
+      Array.isArray(saved.turns) &&
+      Array.isArray(saved.result?.candidates)
+    )
+      return saved as SavedMatch;
+  } catch {
+    // Ignore unreadable or outdated entries.
+  }
+  return undefined;
+}
 
 const formats = [
   ["all", "demoMatchAllFormats"],
@@ -91,6 +125,7 @@ export function DemoMatch({
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [editing, setEditing] = useState(!previous);
   const [showSkill, setShowSkill] = useState(Boolean(initialSkill));
+  const [refineOpen, setRefineOpen] = useState(false);
   const request = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const skillInput = useRef<HTMLInputElement>(null);
@@ -99,6 +134,24 @@ export function DemoMatch({
   const pending = status === "loading";
 
   useEffect(() => () => request.current?.abort(), []);
+
+  const viewerId = viewer?.id;
+  useEffect(() => {
+    if (previous || !viewerId) return;
+    const saved = storedMatch(viewerId, initialSkill);
+    if (!saved) return;
+    lastMatch = saved;
+    // Restoring browser-only state after hydration keeps server and client
+    // markup identical on first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setGoal(saved.goal);
+    setSkill(saved.skill);
+    setTurns(saved.turns);
+    setResult(saved.result);
+    setEditing(false);
+    // Only the first render decides whether a stored result applies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function search(nextClarification?: string) {
     if (request.current) return;
@@ -148,14 +201,14 @@ export function DemoMatch({
         ? [...turns.slice(-maxPriorMatchClarifications), clause]
         : [];
       if (viewer) {
-        lastMatch = {
+        rememberMatch({
           viewer: viewer.id,
           entry: initialSkill,
           goal: cleanGoal,
           skill: cleanSkill,
           turns: nextTurns,
           result: nextResult,
-        };
+        });
       }
       setFormat("all");
       setGoal(cleanGoal);
@@ -181,15 +234,18 @@ export function DemoMatch({
     );
   }
 
-  function editGoal(selectedSkill?: string) {
-    if (selectedSkill) {
-      setSkill(selectedSkill);
-      setShowSkill(true);
-    }
+  function editGoal(
+    selectedSkill?: string,
+    focusSkill = Boolean(selectedSkill),
+  ) {
+    if (selectedSkill) setSkill(selectedSkill);
+    // The unknown-skill state asks for the skill field, so it must be shown
+    // even when the search started without a skill.
+    if (focusSkill) setShowSkill(true);
     setEditing(true);
     setStatus("idle");
     requestAnimationFrame(() =>
-      (selectedSkill ? skillInput : input).current?.focus(),
+      (focusSkill ? skillInput : input).current?.focus(),
     );
   }
 
@@ -317,8 +373,25 @@ export function DemoMatch({
               <p>{turns.at(-1)}</p>
             </div>
           )}
+          {!refineOpen && status === "idle" && (
+            <button
+              type="button"
+              className={`${workspace.secondary} ${styles.refineToggle}`}
+              aria-expanded="false"
+              aria-controls="match-refinement-form"
+              onClick={() => {
+                setRefineOpen(true);
+                requestAnimationFrame(() => refineInput.current?.focus());
+              }}
+            >
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              {a("refine")}
+            </button>
+          )}
           <form
+            id="match-refinement-form"
             className={styles.refinement}
+            data-open={refineOpen || status !== "idle"}
             aria-busy={pending}
             onSubmit={(event) => {
               event.preventDefault();
@@ -412,6 +485,7 @@ export function DemoMatch({
             entry={initialSkill}
             language={language}
             onEdit={editGoal}
+            onEnterSkill={() => editGoal(undefined, true)}
           />
         )}
     </section>
@@ -424,6 +498,7 @@ function MatchResults({
   format,
   onFormat,
   onEdit,
+  onEnterSkill,
   viewer,
   entry,
   language,
@@ -433,6 +508,7 @@ function MatchResults({
   format: Format;
   onFormat: (format: Format) => void;
   onEdit: (skill: string) => void;
+  onEnterSkill: () => void;
   viewer?: Viewer;
   entry: string;
   language: Locale;
@@ -497,6 +573,15 @@ function MatchResults({
                   : "demoMatchEmpty",
             )}
           </p>
+          {!result.interpretedSkill && (
+            <button
+              type="button"
+              className={workspace.primary}
+              onClick={onEnterSkill}
+            >
+              {t("demoAiEditSkill")}
+            </button>
+          )}
           {format === "SWAP" &&
             result.candidates.some(({ kind }) => kind === "LESSON") && (
               <button
@@ -592,7 +677,10 @@ function MatchCard({
       const stored = lastMatch?.result.candidates.find(
         ({ id }) => id === candidate.id,
       );
-      if (stored) stored.saved = !saved;
+      if (stored && lastMatch) {
+        stored.saved = !saved;
+        rememberMatch(lastMatch);
+      }
     } catch {
       setSaveError(true);
     } finally {

@@ -38,17 +38,20 @@ after `node --import tsx scripts/demo/seed-profiles.ts`:
 E2E_PORT=3131 npm run e2e -- e2e/release/demo-locale-matrix.spec.ts --workers=2
 ```
 
-The matrix signs up a synthetic student for each language and width. It opens
-Home, Explore, Match, Sessions, Exchanges, Messages, Notifications, Wallet,
-Rewards, Profile and Settings with reduced motion. Each view must show its
-heading, keep `html[lang]` in sync, render no raw catalog key and never scroll
-horizontally.
+For each language and width the matrix checks the public entry and auth pages
+(`/`, `/login`, `/signup`, `/forgot-password`), every student view (Home,
+Explore, Match, Sessions, Exchanges, Messages, Notifications, Wallet, Rewards,
+Profile, Settings) and the reviewer views (Trust, Disputes, Analytics) with
+reduced motion. Seed analytics first with
+`node --import tsx scripts/demo/seed-analytics.ts`. Each page must show its
+heading, keep `html[lang]` in sync, render no raw catalog key or ICU date
+fallback and never scroll horizontally.
 
 ## Browser and device matrix
 
 | Browser | Widths | How | Status |
 | --- | --- | --- | --- |
-| Chromium (Playwright) | 360, 390, 768, 1440 | Automated matrix, EN/RU/KK, reduced motion | Passing |
+| Chromium (Playwright) | 360, 390, 768, 1440 | Automated matrix, EN/RU/KK, reduced motion: 36 runs | Passing |
 | Chromium | 360, 1440 | Keyboard-only path through the screen under review | Per screen PR |
 | Safari (macOS) | 390 (responsive mode), 1440 | Manual: main path, focus ring, language switch | To agree with D1 |
 | Firefox | 1440 | Manual: main path, focus ring, language switch | To agree with D1 |

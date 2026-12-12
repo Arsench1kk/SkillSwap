@@ -283,19 +283,20 @@ export function HomePrompt({
           <p>
             {t(setupHref ? "demoHomeWelcomeText" : "demoHomeDiscoveryText")}
           </p>
-          <Link
-            className={styles.primary}
-            href={setupHref ?? "/demo?view=explore"}
-          >
-            {t(
-              setupHref ? "demoWorkspaceStartProfile" : "demoWorkspaceExplore",
-            )}
+          {/* A profile comes first for new accounts. After that, AI Match
+              with the learner's first goal is the main way forward; Explore
+              stays one tap away in the recommendations below and the nav. */}
+          <Link className={styles.primary} href={setupHref ?? matchHref}>
+            {!setupHref && <WandSparkles size={18} aria-hidden="true" />}
+            {t(setupHref ? "demoWorkspaceStartProfile" : "demoMatchSubmit")}
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </div>
         <div className={home.promptArt}>
           <KoiMotion pending={false} />
-          <AiShortcut matchHref={matchHref} label={copy.improveMatch} />
+          {setupHref && (
+            <AiShortcut matchHref={matchHref} label={copy.improveMatch} />
+          )}
         </div>
       </section>
       {setupHref && <CatalogStarter />}

@@ -417,6 +417,7 @@ describe("hosted DeepSeek admission", () => {
       AUTH_EMAIL_FROM: "no-reply@example.test",
       RESEND_API_KEY: "fixture",
       SKILLSWAP_HOSTED_AI_ACCOUNT_IDS: "approved-test",
+      SKILLSWAP_HOSTED_AI_FEATURES: "match,learning-plan",
       SKILLSWAP_HOSTED_AI_CALL_LIMIT: "5",
     }))
       vi.stubEnv(name, value);
@@ -469,6 +470,77 @@ describe("hosted DeepSeek admission", () => {
       expect.stringMatching(/^[a-f0-9]{64}$/),
       5,
     );
+    expect(mock.fetch).not.toHaveBeenCalled();
+  });
+
+  it("admits the configured plan, and skips the same plan when omitted", async () => {
+    hosted();
+    const request = { ...planRequest, accountId: "approved-test" };
+    mock.fetch.mockResolvedValueOnce(completion(JSON.stringify(plan)));
+    await expect(demoAiJson(request)).resolves.toEqual({
+      mode: "live",
+      value: plan,
+    });
+
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_FEATURES", "match");
+    await expect(demoAiJson(request)).resolves.toEqual({
+      mode: "local",
+      fallback: "configuration",
+    });
+    expect(mock.hostedReserve).toHaveBeenCalledTimes(1);
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+    expect(mock.reconcile).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["companion"],
+    ["learning-next"],
+    ["learning-assistant"],
+    ["unknown-feature"],
+  ])(
+    "keeps %s away from cache, paid reservation, and the provider",
+    async (flow) => {
+      hosted();
+      const request = { ...base, accountId: "approved-test" };
+      const input = { ...request, flow } as typeof request;
+      await expect(demoAiJson(input)).resolves.toEqual({
+        mode: "local",
+        fallback: "configuration",
+      });
+      expect(mock.hostedAccess).not.toHaveBeenCalled();
+      expect(mock.hostedReserve).not.toHaveBeenCalled();
+      expect(mock.fetch).not.toHaveBeenCalled();
+      expect(mock.reconcile).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["", "match,companion", "match,unknown-feature"])(
+    "fails closed for missing or unsupported feature configuration %s",
+    async (features) => {
+      hosted();
+      vi.stubEnv("SKILLSWAP_HOSTED_AI_FEATURES", features);
+      await expect(
+        demoAiJson({ ...base, accountId: "approved-test" }),
+      ).resolves.toEqual({ mode: "local", fallback: "configuration" });
+      expect(mock.hostedAccess).not.toHaveBeenCalled();
+      expect(mock.hostedReserve).not.toHaveBeenCalled();
+      expect(mock.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("requires account eligibility as well as the enabled feature", async () => {
+    hosted();
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_CALL_LIMIT", "20");
+    mock.hostedAccess.mockResolvedValueOnce(false);
+    const request = { ...base, accountId: "not-approved" };
+    await expect(demoAiJson(request)).resolves.toEqual({
+      mode: "local",
+      fallback: "configuration",
+    });
+    expect(mock.hostedAccess).toHaveBeenCalledExactlyOnceWith("not-approved", [
+      "approved-test",
+    ]);
+    expect(mock.hostedReserve).not.toHaveBeenCalled();
     expect(mock.fetch).not.toHaveBeenCalled();
   });
 

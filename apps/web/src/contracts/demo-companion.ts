@@ -3,6 +3,12 @@ import { demoAiInput } from "./demo-ai";
 import { locales } from "@/src/i18n/config";
 import { lessonReference } from "./learning-workspace";
 
+export const companionStarterPrompts = {
+  en: ["Help me prepare", "Suggest a practice task", "Make a flowchart"],
+  ru: ["Помоги подготовиться", "Предложи упражнение", "Сделай блок-схему"],
+  kk: ["Дайындалуға көмектес", "Жаттығу ұсын", "Блок-схема жаса"],
+} as const satisfies Record<(typeof locales)[number], readonly string[]>;
+
 export const companionInput = z.strictObject({
   ...demoAiInput,
   prompt: z.string().trim().min(2).max(360),
@@ -29,6 +35,8 @@ export type CompanionReply = CompanionContent & {
   id: string;
   mode: "live" | "local";
   fallback?: "configuration" | "limit" | "unavailable";
+  localOnly?: true;
+  limited?: true;
   skill?: string;
 };
 

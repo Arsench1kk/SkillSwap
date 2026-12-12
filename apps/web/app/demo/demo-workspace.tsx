@@ -93,12 +93,16 @@ export function DemoWorkspace({
   persistedProfiles,
   rehearsalTools,
   liveAi,
+  liveMatch,
+  livePlan,
   reviewerAccountId,
 }: {
   hasSessionCookie: boolean;
   persistedProfiles: boolean;
   rehearsalTools: boolean;
   liveAi: boolean;
+  liveMatch: boolean;
+  livePlan: boolean;
   reviewerAccountId?: string;
 }) {
   const t = useTranslations();
@@ -395,7 +399,7 @@ export function DemoWorkspace({
           ) : matching ? (
             <DemoMatch
               key={initialQuery}
-              configured={liveAi}
+              configured={liveMatch}
               initialSkill={initialQuery}
               sharedReturn={params.get("resume") === "1"}
               viewer={
@@ -428,6 +432,7 @@ export function DemoWorkspace({
           ) : room ? (
             <DemoSessionRoom
               liveAi={liveAi}
+              livePlan={livePlan}
               exchangeId={params.get("exchange") ?? ""}
               lessonId={params.get("lesson") ?? ""}
             />

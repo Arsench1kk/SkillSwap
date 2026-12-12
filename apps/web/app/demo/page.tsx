@@ -92,23 +92,29 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
         throw error;
       })
     : null;
-  const liveAi = rehearsalTools
-    ? isDemoLiveAiConfigured()
-    : Boolean(
-        hostedAi &&
-        hostedSession &&
-        (await canUseHostedLiveAi(
-          hostedSession.authUserId,
-          hostedAi.accounts,
-        ).catch(() => false)),
-      );
+  const rehearsalLive = rehearsalTools && isDemoLiveAiConfigured();
+  const hostedEligible =
+    hostedAi &&
+    hostedSession &&
+    (await canUseHostedLiveAi(
+      hostedSession.authUserId,
+      hostedAi.accounts,
+    ).catch(() => false));
   return (
     <DemoWorkspace
       hasSessionCookie={hasSessionCookie}
       persistedProfiles={persistedProfiles}
       rehearsalTools={rehearsalTools}
       reviewerAccountId={reviewerAccountId}
-      liveAi={liveAi}
+      liveAi={rehearsalLive}
+      liveMatch={
+        rehearsalLive ||
+        Boolean(hostedEligible && hostedAi.features.includes("match"))
+      }
+      livePlan={
+        rehearsalLive ||
+        Boolean(hostedEligible && hostedAi.features.includes("learning-plan"))
+      }
     />
   );
 }

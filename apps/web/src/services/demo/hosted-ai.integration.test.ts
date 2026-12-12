@@ -1,10 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@/src/db/schema";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { authUsers } from "@/src/db/auth-schema";
+import { demoAgreements } from "@/src/db/demo-exchange-schema";
+import { boardChange } from "@/src/contracts/learning-workspace";
+import { demoAiJson } from "./deepseek";
+import { readBoard, updateBoard } from "./study";
 import { db, pool } from "@/src/db/client";
 import { rateLimitCounters } from "@/src/db/schema";
 import {
@@ -78,6 +82,138 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await expect(canUseHostedLiveAi(verified, [verified])).resolves.toBe(
         true,
       );
+    });
+
+    it("leaves existing budget and manual Board editing independent of selective Live", async () => {
+      const learner = randomUUID();
+      const partner = randomUUID();
+      users.add(learner);
+      users.add(partner);
+      await db.insert(authUsers).values(
+        [learner, partner].map((id) => ({
+          id,
+          name: "Board participant",
+          email: id + "@example.test",
+          emailVerified: true,
+        })),
+      );
+      const ref = { exchange: randomUUID(), lesson: randomUUID() };
+      await db.insert(demoAgreements).values({
+        id: ref.exchange,
+        initiatorId: learner,
+        partnerId: partner,
+        initiatorName: "Learner",
+        partnerName: "Partner",
+        kind: "LESSON",
+        status: "scheduled",
+        goal: "Compare component variants",
+        authorId: learner,
+        cost: 100,
+        expiresAt: nextDay,
+        lessons: [
+          {
+            id: ref.lesson,
+            skill: "Figma",
+            startsAt: day.toISOString(),
+            teacher: "partner",
+            status: "scheduled",
+          },
+        ],
+      });
+      const config = {
+        NODE_ENV: "production",
+        SKILLSWAP_PRODUCT_DEMO: "true",
+        SKILLSWAP_HOSTED_COURSE: "true",
+        SKILLSWAP_DATA_ORIGIN: "real_pilot",
+        SKILLSWAP_AI_MODE: "live",
+        SKILLSWAP_HOSTED_AI_FEATURES: "match,learning-plan",
+        SKILLSWAP_HOSTED_AI_ACCOUNT_IDS: learner,
+        SKILLSWAP_HOSTED_AI_CALL_LIMIT: "20",
+        AUTH_REQUIRE_EMAIL_VERIFICATION: "true",
+        AUTH_DEV_SKIP_EMAIL_VERIFICATION: "false",
+        BETTER_AUTH_SECRET: "test-only-placeholder".repeat(2),
+        BETTER_AUTH_URL: "https://skillswap.example.test",
+        NEXT_PUBLIC_APP_URL: "https://skillswap.example.test",
+        DATABASE_URL: "postgres://fixture:fixture@postgres.example.test/course",
+        SKILLSWAP_DATABASE_CA_FILE: "/fixture/rds-ca.pem",
+        AUTH_EMAIL_FROM: "no-reply@example.test",
+        DEEPSEEK_API_KEY: "mock-only",
+        RESEND_API_KEY: "mock-only",
+      };
+      const provider = vi
+        .fn()
+        .mockRejectedValue(new Error("Unexpected provider call"));
+      try {
+        await expect(reserve(learner, randomUUID(), 20)).resolves.toBe(true);
+        await settle();
+        const counters = () =>
+          db
+            .select()
+            .from(rateLimitCounters)
+            .where(
+              inArray(rateLimitCounters.keyHash, [...shared, ...fixtures]),
+            );
+        const before = await counters();
+        expect(before).toHaveLength(5);
+        for (const [name, value] of Object.entries(config))
+          vi.stubEnv(name, value);
+        vi.stubGlobal("fetch", provider);
+
+        await expect(
+          demoAiJson({
+            flow: "companion",
+            accountId: learner,
+            mode: "live",
+            locale: "en",
+            instruction: "Generate a diagram.",
+            data: { goal: "A practice diagram" },
+            schema: boardChange,
+          }),
+        ).resolves.toEqual({ mode: "local", fallback: "configuration" });
+
+        const first = boardChange.parse({
+          id: randomUUID(),
+          version: 0,
+          object: {
+            kind: "sticky",
+            x: 0,
+            y: 0,
+            width: 96,
+            height: 48,
+            color: "blue",
+            stroke: 1,
+            text: "Default",
+          },
+        });
+        await expect(updateBoard(learner, ref, [first])).resolves.toMatchObject(
+          { conflict: false },
+        );
+        await expect(readBoard(partner, ref)).resolves.toMatchObject({
+          editable: true,
+          entries: [{ ...first, version: 1 }],
+        });
+        const edited = boardChange.parse({
+          ...first,
+          version: 1,
+          object: { ...first.object, text: "Hover" },
+        });
+        await expect(
+          updateBoard(partner, ref, [edited]),
+        ).resolves.toMatchObject({ conflict: false });
+        await expect(readBoard(learner, ref)).resolves.toMatchObject({
+          editable: true,
+          entries: [{ ...edited, version: 2 }],
+        });
+        expect(provider).not.toHaveBeenCalled();
+        expect(await counters()).toEqual(expect.arrayContaining(before));
+        expect(await counters()).toHaveLength(before.length);
+      } finally {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+        await db
+          .delete(demoAgreements)
+          .where(eq(demoAgreements.id, ref.exchange));
+      }
     });
 
     it("reserves budget before concurrent calls and retains it when usage is unknown", async () => {

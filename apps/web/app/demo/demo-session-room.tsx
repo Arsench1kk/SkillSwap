@@ -36,10 +36,12 @@ function nextLessonAction(
 
 export function DemoSessionRoom({
   liveAi,
+  livePlan,
   exchangeId,
   lessonId,
 }: {
   liveAi: boolean;
+  livePlan: boolean;
   exchangeId: string;
   lessonId: string;
 }) {
@@ -47,6 +49,7 @@ export function DemoSessionRoom({
     <SessionRoom
       key={`${exchangeId}/${lessonId}`}
       liveAi={liveAi}
+      livePlan={livePlan}
       exchangeId={exchangeId}
       lessonId={lessonId}
     />
@@ -55,10 +58,12 @@ export function DemoSessionRoom({
 
 function SessionRoom({
   liveAi,
+  livePlan,
   exchangeId,
   lessonId,
 }: {
   liveAi: boolean;
+  livePlan: boolean;
   exchangeId: string;
   lessonId: string;
 }) {
@@ -237,6 +242,7 @@ function SessionRoom({
       exchange={exchange}
       lesson={lesson}
       liveAi={liveAi}
+      livePlan={livePlan}
       onRefresh={refresh}
       primary={
         lessonAction ? (

@@ -12,7 +12,10 @@ import {
   reconcileHostedAiAttempt,
   reserveHostedAiAttempt,
 } from "./hosted-ai";
-import { inspectDeepSeekCompletion } from "./deepseek-completion";
+import {
+  inspectDeepSeekCompletion,
+  type ProviderValidationIssue,
+} from "./deepseek-completion";
 
 export { isSafeLearningText } from "./deepseek-completion";
 
@@ -57,7 +60,7 @@ function unavailable(
   details: {
     status?: number;
     metadata?: ReturnType<typeof inspectDeepSeekCompletion>["metadata"];
-    issues?: { code: string; path: (number | string)[] }[];
+    issues?: ProviderValidationIssue[];
   } = {},
 ): ProviderResult<never> {
   const { metadata, ...rest } = details;

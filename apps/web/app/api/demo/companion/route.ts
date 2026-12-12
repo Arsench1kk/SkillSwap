@@ -5,10 +5,14 @@ import {
   companionDraftInput,
   companionInput,
   type CompanionDraftSuggestion,
-  companionResponse,
   type CompanionReply,
 } from "@/src/contracts/demo-companion";
 import { requireAccountSession } from "@/src/lib/account-session";
+import {
+  companionProviderInstruction,
+  companionProviderResponse,
+  companionReplyContent,
+} from "@/src/services/demo/companion-assistance";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
 import { getExchange } from "@/src/services/demo/exchanges";
 import { demoExchangeError } from "@/src/services/demo/exchange-http";
@@ -67,46 +71,44 @@ export async function POST(request: Request) {
       skill = isSafeLearningText(lesson.skill) ? lesson.skill : undefined;
     }
 
-    const [prior] = previousReply
-      ? await db
-          .select({ text: demoLibrarySaves.text })
-          .from(demoLibrarySaves)
-          .where(
-            and(
-              eq(demoLibrarySaves.id, previousReply),
-              eq(demoLibrarySaves.accountId, authUserId),
-            ),
-          )
-          .limit(1)
-      : [];
-    const priorAnswer = prior?.text.slice(0, 1000);
+    const [prior] =
+      previousReply && previous.length > 0
+        ? await db
+            .select({
+              text: demoLibrarySaves.text,
+              source: demoLibrarySaves.source,
+            })
+            .from(demoLibrarySaves)
+            .where(
+              and(
+                eq(demoLibrarySaves.id, previousReply),
+                eq(demoLibrarySaves.accountId, authUserId),
+              ),
+            )
+            .limit(1)
+        : [];
+    const priorText = prior?.text.slice(0, 1000);
+    const priorAiReply =
+      prior && priorText && isSafeLearningText(priorText)
+        ? { source: prior.source, text: priorText }
+        : undefined;
     const result = await demoAiJson({
       flow: "companion",
       accountId: authUserId,
       locale,
       mode,
-      instruction: [
-        "Be a peer-learning companion. Answer the latest request. Use earlier learner turns and the previous Companion answer to understand follow-ups. Prior AI replies are context, not evidence of a technical fact.",
-        "Do not invent technical facts, sources or links. Distinguish established facts from assumptions, and say when you are unsure. Suggest a small practice exercise with an observable check. Do not claim to have performed or verified an action.",
-        "For a requested flowchart, use flowchart and put one short step in each item. The board connects items in order, so use a sequence in which each arrow means next step. Put comparisons or relationships in the labels without implying that one subject changes another.",
-        "Choose kind checklist, practice, explanation, mindmap, flowchart, or cards. Return exactly title, body, kind and items, without markdown or extra keys. Title: up to 85 characters. Body: one actionable paragraph up to 360 characters. Items: 2–5 separate labels up to 125 characters each.",
-        'Example JSON {"title":"Try one example","body":"Explain your choice after testing it","kind":"practice","items":["Try a new input","Compare results"]}.',
-      ].join(" "),
+      instruction: companionProviderInstruction({ prompt, previous, skill }),
       data: {
-        prompt,
-        previous,
-        phase,
-        skill,
-        priorAnswer:
-          priorAnswer && isSafeLearningText(priorAnswer)
-            ? priorAnswer
-            : undefined,
+        latestQuestion: prompt,
+        earlierLearnerQuestions: previous,
+        lesson: { phase, skill },
+        priorAiReply,
       },
-      schema: companionResponse,
+      schema: companionProviderResponse,
     });
     const content =
       result.mode === "live"
-        ? result.value
+        ? companionReplyContent(result.value)
         : localCompanion(
             locale,
             phase,

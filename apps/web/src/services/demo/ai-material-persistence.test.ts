@@ -150,7 +150,7 @@ describe("AI material persistence", () => {
     const prior = "Changes to a CSS class affect elements using that class.";
     const earlierPrompt = "Explain how CSS classes are applied.";
     mock.account.mockResolvedValueOnce({ authUserId: ownerId });
-    mock.priorLimit.mockResolvedValueOnce([{ text: prior }]);
+    mock.priorLimit.mockResolvedValueOnce([{ text: prior, source: "live" }]);
     mock.transaction.mockResolvedValueOnce({ id: crypto.randomUUID() });
     respond({
       title: "Test two classes",
@@ -176,14 +176,44 @@ describe("AI material persistence", () => {
     const [, options] = mock.fetch.mock.calls[0];
     const request = JSON.parse(options.body);
     expect(JSON.parse(request.messages[1].content)).toMatchObject({
-      priorAnswer: prior,
-      previous: [earlierPrompt],
-      phase: "before",
+      latestQuestion: "How can I verify which elements change?",
+      earlierLearnerQuestions: [earlierPrompt],
+      priorAiReply: { text: prior, source: "live" },
+      lesson: { phase: "before", skill: "Figma" },
     });
     expect(request.messages[0].content).toContain(
       "Prior AI replies are context, not evidence of a technical fact.",
     );
     expect(request.messages[0].content).toContain("an observable check");
+  });
+
+  it("places the expected observation last without changing the Board API", async () => {
+    mock.transaction.mockResolvedValueOnce({ id: crypto.randomUUID() });
+    const draft = {
+      title: "Compare two icon sizes",
+      body: "Edit only the small icon main variant and inspect both instances.",
+      kind: "flowchart",
+      items: [
+        "Place an instance of each size",
+        "Change the small icon padding",
+      ],
+      outcome: "Only the small instance inherits the new padding.",
+    };
+    respond(draft);
+    const response = await askCompanion(
+      input({
+        prompt: "Make a Figma flowchart for comparing small and large icons.",
+        context: { exchange, lesson },
+      }),
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({
+      mode: "live",
+      kind: "flowchart",
+      items: [...draft.items, draft.outcome],
+    });
+    expect(body).not.toHaveProperty("outcome");
   });
 
   it("reports Companion write failure without returning a Board Proposal id", async () => {
@@ -192,6 +222,7 @@ describe("AI material persistence", () => {
       body: "Draw two steps.",
       kind: "flowchart",
       items: ["Create a component", "Add one variant"],
+      outcome: "Two linked instances show the two states.",
     });
     mock.transaction.mockRejectedValueOnce(new Error("private write marker"));
     const response = await askCompanion(input({ prompt: "Make a flowchart" }));

@@ -25,6 +25,12 @@ vi.mock("./hosted-ai", async (importOriginal) => ({
 import { demoAiJson } from "./deepseek";
 import { inspectDeepSeekCompletion } from "./deepseek-completion";
 import { interpretLearningGoal } from "./matching";
+import { findDemoMatches } from "./ai-matching";
+import { demoMatchInput } from "@/src/contracts/demo-match";
+import type {
+  DemoProfile,
+  DemoPublicProfile,
+} from "@/src/contracts/demo-profile";
 
 const schema = z.strictObject({ skill: z.enum(["Figma", "SQL"]) });
 const base = {
@@ -524,5 +530,134 @@ describe("hosted DeepSeek admission", () => {
     ).resolves.toEqual({ mode: "local", fallback: "unavailable" });
     expect(mock.fetch).toHaveBeenCalledTimes(1);
     expect(mock.reconcile).not.toHaveBeenCalled();
+  });
+});
+
+describe("Match provider contract and catalog grounding", () => {
+  const learner: DemoProfile = {
+    id: "6744ed5b-e02c-4472-b071-7b4695e53abd",
+    displayName: "Test learner",
+    city: "almaty",
+    university: "",
+    bio: "",
+    languages: ["en"],
+    availability: [{ day: "mon", start: "17:00", end: "19:00" }],
+    teachSkills: [{ name: "Figma", level: "intermediate" }],
+    learnSkills: [{ name: "Swift", level: "beginner" }],
+    synthetic: true,
+    visible: true,
+  };
+  const teacher: DemoPublicProfile = {
+    ...learner,
+    id: "18e794e2-b713-4c9b-b2ba-d7048cc873e5",
+    displayName: "Catalog learner",
+    teachSkills: [{ name: "Swift", level: "advanced" }],
+    learnSkills: [],
+    bookable: true,
+    canSave: true,
+    saved: false,
+    reputation: null,
+  };
+  const focus = "Implement one reusable button.";
+  const run = (input: object = {}, catalog = [teacher]) =>
+    findDemoMatches(
+      crypto.randomUUID(),
+      learner,
+      catalog,
+      demoMatchInput.parse({
+        mode: "live",
+        locale: "en",
+        goal: "I have a Figma mockup and want to implement its mobile screen in Swift. Help me build a reusable SwiftUI button for the screen.",
+        ...input,
+      }),
+    );
+
+  it("accepts harmless format variation while ignoring generated IDs and profile fields", async () => {
+    mock.fetch.mockResolvedValueOnce(
+      completion(
+        JSON.stringify({
+          skill: "  swift ",
+          focus,
+          profileId: "11111111-1111-4111-8111-111111111111",
+          candidates: [{ name: "Invented partner" }],
+        }),
+      ),
+    );
+    const result = await run();
+    expect(result).toMatchObject({
+      engine: "live",
+      interpretedSkill: "Swift",
+      intent: { focus, level: null },
+      candidates: [
+        { id: teacher.id, name: teacher.displayName, learn: "Swift" },
+      ],
+    });
+    expect(result.candidates).toHaveLength(1);
+    const messages = JSON.parse(mock.fetch.mock.calls[0][1].body).messages;
+    expect(messages[0].content).toContain("only skill, focus and level");
+    expect(messages[1].content).not.toContain(teacher.id);
+    expect(messages[1].content).not.toContain(teacher.displayName);
+  });
+
+  it.each([
+    ["unknown skill", { skill: "Mystery framework", focus }],
+    ["missing skill", { focus }],
+    ["missing focus", { skill: "Swift", level: "beginner" }],
+    ["invalid level", { skill: "Swift", focus, level: "expert" }],
+  ])("falls back when required output is invalid: %s", async (_, response) => {
+    mock.fetch.mockResolvedValueOnce(completion(JSON.stringify(response)));
+    const result = await run();
+    expect(result).toMatchObject({
+      engine: "local",
+      fallback: "unavailable",
+      interpretedSkill: "Swift",
+      candidates: [{ id: teacher.id }],
+    });
+    expect(mock.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("permits an explicit no-match only when there is no selected skill", async () => {
+    mock.fetch
+      .mockResolvedValueOnce(completion(JSON.stringify({ skill: null, focus })))
+      .mockResolvedValueOnce(
+        completion(JSON.stringify({ skill: null, focus })),
+      );
+    await expect(run()).resolves.toMatchObject({
+      engine: "live",
+      interpretedSkill: null,
+      candidates: [],
+    });
+    await expect(run({ skill: "Swift" })).resolves.toMatchObject({
+      engine: "local",
+      fallback: "unavailable",
+      candidates: [{ id: teacher.id }],
+    });
+  });
+
+  it("diagnoses missing versus null fields without recording their values", async () => {
+    mock.fetch.mockResolvedValueOnce(
+      completion(
+        JSON.stringify({
+          skill: "Swift",
+          focus: null,
+          privateMarker: "not a log field",
+        }),
+      ),
+    );
+    await run();
+    expect(console.warn).toHaveBeenCalledWith(
+      "[demo-ai] provider fallback",
+      expect.objectContaining({
+        issues: [
+          { path: ["focus"], code: "invalid_type", receivedType: "null" },
+        ],
+      }),
+    );
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(
+      /privateMarker|not a log field/,
+    );
+    expect(
+      inspectDeepSeekCompletion(envelope(JSON.stringify({})), schema),
+    ).toMatchObject({ issues: [{ path: ["skill"], receivedType: "missing" }] });
   });
 });

@@ -9,8 +9,8 @@ function normalized(value: string): string {
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}+#.]+/gu, " ")
-    .trim()
-    .replace(/\.$/, "");
+    .replace(/\.(?=\s|$)/g, "")
+    .trim();
 }
 
 const skillAliases: ReadonlyMap<string, readonly string[]> = new Map([

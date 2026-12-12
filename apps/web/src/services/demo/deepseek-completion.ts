@@ -48,6 +48,13 @@ const publicFields = new Set([
   "kind",
   "items",
 ]);
+export type ProviderValidationIssue = {
+  code: string;
+  path: (number | string)[];
+  receivedType?: string;
+  unknownFieldCount?: number;
+};
+
 type Metadata = {
   providerModel?: string;
   finishReason?: z.infer<typeof finishReasons> | "unknown";
@@ -67,8 +74,17 @@ type Inspection<T> =
   | {
       reason: Rejection;
       metadata: Metadata;
-      issues?: { code: string; path: (number | string)[] }[];
+      issues?: ProviderValidationIssue[];
     };
+
+function receivedFieldType(json: unknown, key: string) {
+  if (typeof json !== "object" || json === null || Array.isArray(json)) return;
+  const fields = json as Record<string, unknown>;
+  if (!Object.hasOwn(fields, key)) return "missing";
+  const received = fields[key];
+  if (received === null) return "null";
+  return Array.isArray(received) ? "array" : typeof received;
+}
 
 export function isSafeLearningText(value: string): boolean {
   return !containsContactData(value) && !/(?:https?:\/\/|www\.)/i.test(value);
@@ -123,16 +139,30 @@ export function inspectDeepSeekCompletion<T>(
     return {
       reason: "SCHEMA_VALIDATION_FAILED",
       metadata,
-      issues: value.error.issues.slice(0, 8).map(({ code, path }) => ({
-        code,
-        path: path.map((key) =>
-          typeof key === "number"
-            ? key
-            : typeof key === "string" && publicFields.has(key)
+      issues: value.error.issues.slice(0, 8).map((issue) => {
+        const { code, path } = issue;
+        const root = path[0];
+        const receivedType =
+          path.length === 1 &&
+          typeof root === "string" &&
+          publicFields.has(root)
+            ? receivedFieldType(json, root)
+            : undefined;
+        return {
+          code,
+          path: path.map((key) =>
+            typeof key === "number"
               ? key
-              : "*",
-        ),
-      })),
+              : typeof key === "string" && publicFields.has(key)
+                ? key
+                : "*",
+          ),
+          ...(receivedType && { receivedType }),
+          ...(code === "unrecognized_keys" && {
+            unknownFieldCount: issue.keys.length,
+          }),
+        };
+      }),
     };
   }
   if (!isSafeLearningText(JSON.stringify(value.data)))

@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { PearlBadge, PearlButton } from "@/components/pearl/primitives";
+import type { MessageKey } from "@/messages/en";
 import { formatKazakhstanTime } from "@/src/domain/time";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import { exchangeHref } from "./demo-exchange-fields";
 import fields from "./demo-profiles.module.css";
 import workspace from "./demo-workspace.module.css";
-import styles from "./demo-comms.module.css";
+import styles from "./demo-notifications.module.css";
 
 const notificationLabels = {
   offer: "demoInboxOffer",
@@ -18,6 +21,17 @@ const notificationLabels = {
   dispute: "demoInboxDispute",
   resolved: "demoInboxResolved",
 } as const;
+
+/** What the reader can do next on the screen the notification links to. */
+const exchangeActions = {
+  offer: "demoInboxReviewOffer",
+  accepted: "demoInboxViewAgreement",
+  session: "demoInboxViewLessons",
+  dispute: "demoInboxViewDispute",
+  resolved: "demoInboxViewDecision",
+} as const satisfies Partial<
+  Record<keyof typeof notificationLabels, MessageKey>
+>;
 
 type Notification = {
   id: string;
@@ -36,21 +50,37 @@ type InboxResult = {
   inbox?: Inbox;
 };
 
-function notificationDestination(notification: Notification) {
+type Destination = { href: string; label: MessageKey };
+
+/** Targets are the existing screens; only the action wording is specific. */
+export function notificationDestination(
+  notification: Pick<Notification, "kind" | "exchangeId">,
+): Destination | null {
   if (notification.kind === "wallet") {
-    return { href: "/demo?view=wallet", label: "demoWalletTitle" } as const;
+    return { href: "/demo?view=wallet", label: "demoInboxOpenWallet" };
   }
   if (!notification.exchangeId) return null;
   if (notification.kind === "message") {
     return {
       href: `/demo?${new URLSearchParams({ view: "messages", exchange: notification.exchangeId })}`,
       label: "demoInboxOpenMessage",
-    } as const;
+    };
   }
   return {
     href: exchangeHref(notification.exchangeId),
-    label: "demoMessageOpenExchange",
-  } as const;
+    label: exchangeActions[notification.kind],
+  };
+}
+
+/** A plain primary click; new-tab and modified clicks keep browser behavior. */
+function plainClick(event: MouseEvent) {
+  return (
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
 }
 
 export function DemoNotifications({
@@ -60,6 +90,7 @@ export function DemoNotifications({
 }) {
   const t = useTranslations();
   const { language } = useLanguage();
+  const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<InboxResult>();
   const [pending, setPending] = useState(false);
@@ -68,6 +99,8 @@ export function DemoNotifications({
   const inbox = result?.inbox;
   const unread = inbox?.unread;
   const loading = result?.attempt !== attempt;
+  const fresh = inbox?.notifications.filter((item) => !item.readAt) ?? [];
+  const earlier = inbox?.notifications.filter((item) => item.readAt) ?? [];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -105,8 +138,9 @@ export function DemoNotifications({
     setAttempt((value) => value + 1);
   }
 
+  /** Returns false when the change could not be saved. */
   async function markRead(body: { id: string } | { all: true }) {
-    if (saving.current || loading) return;
+    if (saving.current || loading) return false;
     setFailed(false);
     saving.current = true;
     setPending(true);
@@ -119,43 +153,112 @@ export function DemoNotifications({
       if (!response.ok) throw new Error();
       const inbox: Inbox = await response.json();
       setResult({ attempt, status: "ready", inbox });
+      return true;
     } catch {
       setFailed(true);
+      return false;
     } finally {
       saving.current = false;
       setPending(false);
     }
   }
 
+  // Opening an unread notification marks it read first, so the Shell badge
+  // is already correct on the destination. The destination opens either way.
+  async function open(
+    event: MouseEvent<HTMLAnchorElement>,
+    notification: Notification,
+    href: string,
+  ) {
+    if (notification.readAt || !plainClick(event)) return;
+    event.preventDefault();
+    if (saving.current) return;
+    await markRead({ id: notification.id });
+    router.push(href);
+  }
+
+  function renderItem(notification: Notification) {
+    const destination = notificationDestination(notification);
+    const title = t(notificationLabels[notification.kind]);
+    const read = Boolean(notification.readAt);
+    return (
+      <li className={styles.item} data-read={read} key={notification.id}>
+        <div className={styles.evidence}>
+          <div className={styles.heading}>
+            <h3 className={styles.title}>{title}</h3>
+            {!read && (
+              <PearlBadge tone="warning">{t("demoInboxUnread")}</PearlBadge>
+            )}
+          </div>
+          {notification.partner && (
+            <p className={styles.partner}>
+              {t("demoInboxWith").replace("{partner}", notification.partner)}
+            </p>
+          )}
+          <time dateTime={notification.createdAt} className={fields.hint}>
+            {formatKazakhstanTime(new Date(notification.createdAt), language)}
+          </time>
+        </div>
+        {(destination || !read) && (
+          <div className={styles.actions}>
+            {destination && (
+              <Link
+                className={styles.action}
+                data-primary={!read}
+                href={destination.href}
+                onClick={(event) =>
+                  void open(event, notification, destination.href)
+                }
+              >
+                {t(destination.label)}
+              </Link>
+            )}
+            {!read && (
+              <PearlButton
+                variant="quiet"
+                onClick={() => void markRead({ id: notification.id })}
+                disabled={pending || loading}
+              >
+                {t("demoInboxMarkOne")}
+              </PearlButton>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  }
+
   return (
     <section className={fields.screen} aria-labelledby="demo-inbox-title">
-      <header className={workspace.lead}>
-        <div className={styles.conversationHead}>
+      <header className={`${workspace.lead} ${styles.header}`}>
+        <div className={styles.heading}>
           <h1 id="demo-inbox-title">{t("demoInboxTitle")}</h1>
           {unread !== undefined && (
-            <span className={styles.unread} role="status">
-              {t("demoInboxUnreadCount")} · {unread}
+            <span role="status">
+              <PearlBadge tone={unread ? "warning" : "neutral"}>
+                {t("demoInboxUnreadCount")} · {unread}
+              </PearlBadge>
             </span>
           )}
         </div>
-        <div className={fields.actions}>
-          <button
-            className={workspace.secondary}
-            type="button"
+        <div className={styles.actions}>
+          <PearlButton
+            variant="secondary"
             onClick={refresh}
-            disabled={loading || pending}
+            disabled={pending}
+            busy={loading}
           >
             {t("demoInboxRefresh")}
-          </button>
+          </PearlButton>
           {Boolean(unread) && (
-            <button
-              className={workspace.secondary}
-              type="button"
+            <PearlButton
+              variant="secondary"
               onClick={() => void markRead({ all: true })}
-              disabled={pending || loading}
+              disabled={loading}
+              busy={pending}
             >
               {t("demoInboxMarkAll")}
-            </button>
+            </PearlButton>
           )}
         </div>
       </header>
@@ -168,13 +271,9 @@ export function DemoNotifications({
       {!loading && result?.status === "error" && (
         <div className={workspace.panel}>
           <p role="alert">{t("demoInboxLoadError")}</p>
-          <button
-            className={workspace.secondary}
-            type="button"
-            onClick={refresh}
-          >
+          <PearlButton variant="secondary" onClick={refresh}>
             {t("prototypeRetry")}
-          </button>
+          </PearlButton>
         </div>
       )}
       {failed && (
@@ -188,60 +287,36 @@ export function DemoNotifications({
         </div>
       )}
       {inbox && inbox.notifications.length > 0 && (
-        <ul className={styles.notifications} role="list" aria-busy={pending}>
-          {inbox.notifications.map((notification) => {
-            const destination = notificationDestination(notification);
-            return (
-              <li
-                className={`${workspace.panel} ${styles.notification}`}
-                key={notification.id}
-              >
-                <div className={styles.notificationEvidence}>
-                  <div className={styles.conversationHead}>
-                    <h2>{t(notificationLabels[notification.kind])}</h2>
-                    {!notification.readAt && (
-                      <span className={styles.unread}>
-                        {t("demoInboxUnread")}
-                      </span>
-                    )}
-                  </div>
-                  {notification.partner && <p>{notification.partner}</p>}
-                  <time
-                    dateTime={notification.createdAt}
-                    className={fields.hint}
-                  >
-                    {formatKazakhstanTime(
-                      new Date(notification.createdAt),
-                      language,
-                    )}
-                  </time>
-                </div>
-                {(destination || !notification.readAt) && (
-                  <div className={fields.actions}>
-                    {destination && (
-                      <Link
-                        className={workspace.secondary}
-                        href={destination.href}
-                      >
-                        {t(destination.label)}
-                      </Link>
-                    )}
-                    {!notification.readAt && (
-                      <button
-                        className={workspace.secondary}
-                        type="button"
-                        onClick={() => void markRead({ id: notification.id })}
-                        disabled={pending || loading}
-                      >
-                        {t("demoInboxMarkOne")}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div className={styles.groups} aria-busy={pending}>
+          <section
+            className={`${workspace.panel} ${styles.group}`}
+            aria-labelledby="demo-inbox-new"
+          >
+            <h2 id="demo-inbox-new" className={styles.groupTitle}>
+              {t("demoInboxNew")} · {fresh.length}
+            </h2>
+            {fresh.length > 0 ? (
+              <ul className={styles.list} role="list">
+                {fresh.map(renderItem)}
+              </ul>
+            ) : (
+              <p className={fields.hint}>{t("demoInboxAllRead")}</p>
+            )}
+          </section>
+          {earlier.length > 0 && (
+            <section
+              className={`${workspace.panel} ${styles.group}`}
+              aria-labelledby="demo-inbox-earlier"
+            >
+              <h2 id="demo-inbox-earlier" className={styles.groupTitle}>
+                {t("demoInboxEarlier")} · {earlier.length}
+              </h2>
+              <ul className={styles.list} role="list">
+                {earlier.map(renderItem)}
+              </ul>
+            </section>
+          )}
+        </div>
       )}
     </section>
   );

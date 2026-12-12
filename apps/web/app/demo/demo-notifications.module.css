@@ -1,0 +1,111 @@
+/* S19 Notifications (D6): new and earlier groups, each item with the next
+   action. Colours come from the Pearl Flow scope set by PearlShell; spacing and
+   type from the shared tokens. Owned by D6 so demo-comms (D4) stays unchanged. */
+
+.header,
+.groups,
+.group,
+.evidence {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.groupTitle,
+.title {
+  margin: 0;
+  color: var(--pearl-ink);
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+  font-weight: 700;
+}
+
+.title {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 4px solid transparent;
+  overflow-wrap: anywhere;
+}
+
+/* Unread is marked by the badge text; the edge only reinforces it. */
+.item[data-read="false"] {
+  border-inline-start-color: var(--pearl-warning);
+}
+
+.item + .item {
+  border-top: 1px solid var(--pearl-line);
+}
+
+.evidence {
+  gap: var(--space-1);
+}
+
+.partner {
+  margin: 0;
+  color: var(--pearl-ink);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--pearl-target);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--pearl-control);
+  border-radius: var(--pearl-control-radius);
+  color: var(--pearl-ink);
+  font-weight: var(--type-semibold);
+  text-decoration: none;
+}
+
+.action[data-primary="true"] {
+  border-color: var(--pearl-action);
+  background-color: var(--pearl-action);
+  color: var(--pearl-paper);
+}
+
+.action:hover {
+  background-color: var(--pearl-selected);
+}
+
+.action[data-primary="true"]:hover {
+  background-color: var(--pearl-action-hover);
+}
+
+@media (min-width: 960px) {
+  .item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}

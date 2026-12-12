@@ -4,6 +4,29 @@
 Перед работой прочитать все авторские журналы и записи с адресатом `D4` или
 «все». Свой журнал не является единственным источником входящих изменений.
 
+<a id="d4-h009"></a>
+
+## D4-H009 — язык и тема в настройках кабинета
+
+- D4 → D1 и D6, 9 декабря 2026. Изменение общей оболочки согласовано.
+  [PR №55](https://github.com/Arsench1kk/SkillSwap/pull/55), ветка
+  `codex/nurlan-workspace-appearance`, head `4ae5edc15ce663272e9096fa7678dab24ad6269e`,
+  base `main` `bd9de9282db79e857128a632c3e1748f213e3a46`. Статус — на ревью.
+- D1: в кабинете ученика и наставника `LanguageSwitcher` вызывается из настроек.
+  Вход и публичная главная поддерживают выбор языка до входа в кабинет.
+- D6: общая палитра в `app/globals.css` и `DESIGN.md` поддерживает обе темы.
+  `components/theme-setting.tsx` сохраняет выбор для текущего браузера.
+  При проверке переводов включить четыре ключа `appearance*` в EN, RU и KK.
+- Контраст обеих палитр проверяется в `src/lib/design-tokens.test.ts`.
+  Браузерные сценарии находятся в `e2e/prototype.spec.ts`.
+  [Проверки PR](https://github.com/Arsench1kk/SkillSwap/pull/55/checks).
+
+- Дополнение по оболочке для D1: [черновик PR №57](https://github.com/Arsench1kk/SkillSwap/pull/57), ветка
+  `codex/nurlan-workspace-updates`, head `79a94e6be736add15bc57d231d1ba526e99af16a`.
+  На той же базе колокольчик в `prototype-app.tsx` ведёт к заявкам ученика
+  или приглашениям наставника. При совместном ревью проверить обе кнопки с клавиатуры.
+  Проверка — `e2e/workspace-updates.spec.ts`.
+
 ## Состояние D4 на 3 декабря 2026
 
 - [PR №8](https://github.com/Arsench1kk/SkillSwap/pull/8) объединён в `main`.

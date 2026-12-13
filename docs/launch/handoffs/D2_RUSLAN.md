@@ -99,6 +99,29 @@
   R08. Более ранний Playwright-прогон и визуальная проверка выполнялись в
   отдельной копии D2 с приложенным тогда патчем D6.
 
+<a id="d2-h005"></a>
+
+## D2-H005 - сторонний мониторинг: /api/metrics для Grafana Cloud
+
+- Автор: D2 / Руслан. Адресаты: D1 (Heroku, секреты, аккаунт Grafana), D6 (env/config, CI), все (новые event kinds).
+- Проверено: 2026-12-13. Статус: local, PR ещё не открыт.
+- Ветка: `codex/monitoring-grafana`. Код @ `d4714d49fe2d99df2ac5208e890cf2299c781069`. Base: `main` @ `d4d635a`.
+- Контракт: `apps/web/app/api/metrics/route.ts` (GET, Bearer-токен),
+  `apps/web/src/services/monitoring/metrics.ts` (`monitoredEvents`,
+  `collectProductSamples`, `renderPrometheus`), новые env
+  `SKILLSWAP_METRICS_TOKEN`, `SKILLSWAP_METRICS_EXCLUDED_ACCOUNT_IDS`.
+  Схема и миграции не менялись, зависимостей не добавлено.
+- Действие получателя: D1 - задать config vars на Heroku и подключить
+  Grafana Cloud Metrics Endpoint по `docs/product-demo/MONITORING.md`, импортировать
+  `docs/product-demo/monitoring/grafana-dashboard.json`, настроить алерты. D6 - ревью
+  `.env.example` и нового маршрута. Все - при добавлении `DemoEventKind`
+  добавить его в `monitoredEvents` (иначе падает typecheck).
+- Совместимость/ограничения: без токена маршрут отвечает 404, поведение
+  продукта не меняется. Экспортируются только агрегаты, без PII.
+- Проверки: format:check, lint (0 ошибок), typecheck, `npm test` 364 passed;
+  интеграционный тест метрик на локальном Postgres 2 раза; ручной curl:
+  401 без/с неверным токеном, 200 и text/plain 0.0.4 с верным.
+
 ## Прочитанные и применённые передачи
 
 D1-H001–D1-H007 просмотрены как справочные. Автор другого журнала не ставит

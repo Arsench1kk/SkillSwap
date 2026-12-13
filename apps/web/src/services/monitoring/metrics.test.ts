@@ -7,6 +7,8 @@ import {
   runtimeSamples,
 } from "./metrics";
 
+import { productCohort } from "./product-analytics";
+
 const token = "t".repeat(40);
 
 describe("metrics access", () => {
@@ -22,6 +24,32 @@ describe("metrics access", () => {
     expect(isAuthorizedScrape(`Bearer ${token}x`, token)).toBe(false);
     expect(isAuthorizedScrape(`Basic ${token}`, token)).toBe(false);
     expect(isAuthorizedScrape(null, token)).toBe(false);
+  });
+
+  it("withholds the cohort if either provenance setting is invalid", () => {
+    const configured = {
+      SKILLSWAP_METRICS_REAL_ACCOUNT_IDS: "student, student",
+      SKILLSWAP_METRICS_REAL_SINCE: "2026-12-12T00:00:00Z",
+    };
+    expect(productCohort(configured).confirmed).toEqual(["student"]);
+    expect(
+      productCohort({
+        ...configured,
+        SKILLSWAP_METRICS_EXCLUDED_ACCOUNT_IDS: "qa, invalid id",
+      }).confirmed,
+    ).toEqual([]);
+    expect(
+      productCohort({
+        ...configured,
+        SKILLSWAP_METRICS_REAL_SINCE: "2026-12-12",
+      }).confirmed,
+    ).toEqual([]);
+    expect(
+      productCohort({
+        ...configured,
+        SKILLSWAP_METRICS_REAL_ACCOUNT_IDS: "student, invalid id",
+      }).confirmed,
+    ).toEqual([]);
   });
 
   it("keeps only well-formed excluded account ids", () => {

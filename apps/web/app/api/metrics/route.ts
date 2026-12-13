@@ -2,7 +2,6 @@ import { connection } from "next/server";
 import { pool } from "@/src/db/client";
 import {
   collectProductSamples,
-  excludedAccounts,
   isAuthorizedScrape,
   metricsToken,
   renderPrometheus,
@@ -13,7 +12,33 @@ import {
 // Scrapers poll every minute; product numbers are cached briefly so a burst
 // of scrapes costs at most one set of queries.
 const cacheMs = 30_000;
-let cached: { at: number; samples: Sample[]; queryMs: number } | undefined;
+type ProductCache = { at: number; samples: Sample[]; queryMs: number };
+let cached: ProductCache | undefined;
+let refreshing: Promise<ProductCache> | undefined;
+
+async function productSamples(): Promise<ProductCache> {
+  if (cached && Date.now() - cached.at <= cacheMs) return cached;
+  if (!refreshing) {
+    const started = performance.now();
+    refreshing = collectProductSamples(pool)
+      .then((samples) => {
+        cached = {
+          at: Date.now(),
+          samples,
+          queryMs: performance.now() - started,
+        };
+        return cached;
+      })
+      .catch((error: unknown) => {
+        console.error("[metrics] product query failed");
+        throw error;
+      })
+      .finally(() => {
+        refreshing = undefined;
+      });
+  }
+  return refreshing;
+}
 
 const headers = {
   "Cache-Control": "no-store",
@@ -33,21 +58,7 @@ export async function GET(request: Request) {
       headers: { ...headers, "WWW-Authenticate": "Bearer" },
     });
 
-  let databaseUp = 1;
-  if (!cached || Date.now() - cached.at > cacheMs) {
-    const started = performance.now();
-    try {
-      const samples = await collectProductSamples(pool, excludedAccounts());
-      cached = {
-        at: Date.now(),
-        samples,
-        queryMs: performance.now() - started,
-      };
-    } catch {
-      console.error("[metrics] product query failed");
-      databaseUp = 0;
-    }
-  }
+  const product = await productSamples().catch(() => undefined);
 
   const body = renderPrometheus([
     ...runtimeSamples(),
@@ -55,7 +66,7 @@ export async function GET(request: Request) {
       name: "skillswap_database_up",
       help: "1 when the last product query succeeded.",
       type: "gauge",
-      values: [{ value: databaseUp }],
+      values: [{ value: product ? 1 : 0 }],
     },
     {
       name: "skillswap_database_query_seconds",
@@ -63,7 +74,7 @@ export async function GET(request: Request) {
       type: "gauge",
       values: [{ value: (cached?.queryMs ?? 0) / 1000 }],
     },
-    ...(databaseUp && cached ? cached.samples : []),
+    ...(product?.samples ?? []),
   ]);
   return new Response(body, {
     headers: {

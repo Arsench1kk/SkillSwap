@@ -1,8 +1,8 @@
 {
   "__inputs": [],
-  "title": "SkillSwap - product and platform",
+  "title": "SkillSwap - private monitoring",
   "uid": "skillswap-overview",
-  "description": "Aggregates from skill-swap.app /api/metrics. No personal data: counts only.",
+  "description": "Internal product and platform aggregates from /api/metrics. Keep this dashboard and all operational alerts private.",
   "tags": ["skillswap"],
   "timezone": "Asia/Almaty",
   "editable": true,
@@ -76,7 +76,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "skillswap_active_accounts{window=\"1d\"}",
+          "expr": "skillswap_active_accounts{window=\"day\"}",
           "legendFormat": "DAU"
         },
         {
@@ -85,7 +85,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "skillswap_active_accounts{window=\"7d\"}",
+          "expr": "skillswap_active_accounts{window=\"week\"}",
           "legendFormat": "WAU"
         },
         {
@@ -94,7 +94,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "skillswap_active_accounts{window=\"30d\"}",
+          "expr": "skillswap_active_accounts{window=\"month\"}",
           "legendFormat": "MAU"
         }
       ],
@@ -125,12 +125,12 @@
         "justifyMode": "auto",
         "orientation": "auto"
       },
-      "description": "Distinct real accounts with a product event or a session refresh in the rolling window. Team, QA, reviewer and fixture accounts are excluded."
+      "description": "Confirmed students only. Current day, ISO week and calendar month in Asia/Almaty. Coverage begins at the first verified observation."
     },
     {
       "id": 3,
       "type": "stat",
-      "title": "Verified accounts",
+      "title": "Verified accounts in the approved cohort",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -201,7 +201,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "skillswap_active_accounts{window=\"1d\"} / clamp_min(skillswap_active_accounts{window=\"30d\"}, 1)",
+          "expr": "skillswap_active_accounts{window=\"day\"} / ignoring(window) (skillswap_active_accounts{window=\"month\"} > 0)",
           "legendFormat": "DAU/MAU"
         }
       ],
@@ -298,7 +298,7 @@
     {
       "id": 6,
       "type": "bargauge",
-      "title": "AARRR funnel (all time, product events)",
+      "title": "Selected classified events across verified coverage",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -317,7 +317,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"signup_completed\"}",
-          "legendFormat": "Acquisition: signup_completed",
+          "legendFormat": "signup_completed",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -329,7 +329,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"onboarding_completed\"}",
-          "legendFormat": "Activation: onboarding_completed",
+          "legendFormat": "onboarding_completed",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -341,7 +341,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"match_requested\"}",
-          "legendFormat": "Activation: match_requested",
+          "legendFormat": "match_requested",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -353,7 +353,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"offer_sent\"}",
-          "legendFormat": "Activation: offer_sent",
+          "legendFormat": "offer_sent",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -365,7 +365,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"offer_accepted\"}",
-          "legendFormat": "Activation: offer_accepted",
+          "legendFormat": "offer_accepted",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -377,7 +377,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"session_scheduled\"}",
-          "legendFormat": "Activation: session_scheduled",
+          "legendFormat": "session_scheduled",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -389,7 +389,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"exchange_completed\"}",
-          "legendFormat": "Retention: exchange_completed",
+          "legendFormat": "exchange_completed",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -401,7 +401,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"feedback_submitted\"}",
-          "legendFormat": "Retention: feedback_submitted",
+          "legendFormat": "feedback_submitted",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -413,7 +413,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"topup_succeeded\"}",
-          "legendFormat": "Revenue (simulated): topup_succeeded",
+          "legendFormat": "topup_succeeded",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -425,7 +425,7 @@
             "uid": "${datasource}"
           },
           "expr": "skillswap_product_events_total{event=\"referral_qualified\"}",
-          "legendFormat": "Referral: referral_qualified",
+          "legendFormat": "referral_qualified",
           "instant": true,
           "range": false,
           "format": "time_series"
@@ -448,7 +448,7 @@
         },
         "overrides": []
       },
-      "description": "Event counts by AARRR stage. Top-ups are simulated SkillCoin purchases, not real payments."
+      "description": "Independent event volumes. See the academic dashboard for linked conversion cohorts."
     },
     {
       "id": 7,
@@ -471,7 +471,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "skillswap_active_accounts{window=\"1d\"}",
+          "expr": "skillswap_active_accounts{window=\"day\"}",
           "legendFormat": "DAU"
         },
         {
@@ -480,7 +480,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "skillswap_active_accounts{window=\"7d\"}",
+          "expr": "skillswap_active_accounts{window=\"week\"}",
           "legendFormat": "WAU"
         },
         {
@@ -489,7 +489,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "skillswap_active_accounts{window=\"30d\"}",
+          "expr": "skillswap_active_accounts{window=\"month\"}",
           "legendFormat": "MAU"
         }
       ],
@@ -515,12 +515,13 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Confirmed students only. Current day, ISO week and calendar month in Asia/Almaty. Coverage begins at the first verified observation."
     },
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Product events per hour",
+      "title": "Product events in the trailing hour",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -538,7 +539,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (event) (increase(skillswap_product_events_total[1h])) > 0",
+          "expr": "skillswap_product_events_last_hour > 0",
           "legendFormat": "{{event}}"
         }
       ],
@@ -1060,7 +1061,7 @@
     {
       "id": 18,
       "type": "timeseries",
-      "title": "Restarts and deploys",
+      "title": "Process restarts and observed build versions",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1087,8 +1088,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count(changes(skillswap_build_info[1h]) > 0) or vector(0)",
-          "legendFormat": "release changed"
+          "expr": "count(max_over_time(skillswap_build_info[1h]))",
+          "legendFormat": "build versions observed in the last hour"
         }
       ],
       "fieldConfig": {

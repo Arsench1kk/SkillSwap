@@ -1,6 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Pool } from "pg";
 import type { DemoEventKind } from "@/src/db/demo-schema";
+import { productCohort, readProductSnapshot } from "./product-analytics";
+
+export { excludedAccounts } from "./product-analytics";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -49,20 +52,10 @@ type Unmonitored = Exclude<DemoEventKind, (typeof monitoredEvents)[number]>;
 const everyEventMonitored: Unmonitored extends never ? true : false = true;
 void everyEventMonitored;
 
-const accountId = /^[A-Za-z0-9_-]{1,128}$/;
-
 /** The token must be long enough to resist guessing; otherwise the endpoint stays off. */
 export function metricsToken(env: Environment = process.env) {
   const token = env.SKILLSWAP_METRICS_TOKEN?.trim();
   return token && token.length >= 32 ? token : undefined;
-}
-
-/** Accounts of the team, QA and reviewers that must not count as users. */
-export function excludedAccounts(env: Environment = process.env) {
-  return (env.SKILLSWAP_METRICS_EXCLUDED_ACCOUNT_IDS ?? "")
-    .split(",")
-    .map((id) => id.trim())
-    .filter((id) => accountId.test(id));
 }
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
@@ -109,150 +102,119 @@ export function renderPrometheus(samples: Sample[]): string {
   return lines.join("\n") + "\n";
 }
 
-const windows = [
-  ["1d", "1 day"],
-  ["7d", "7 days"],
-  ["30d", "30 days"],
-] as const;
-
-/**
- * Real accounts: verified, not a reviewer, not on the exclusion list and not a
- * synthetic fixture profile. Only aggregate numbers leave this function.
- */
-const realAccounts = `
-  SELECT u.id
-  FROM "user" u
-  WHERE u.email_verified
-    AND NOT (u.id = ANY($1::text[]))
-    AND NOT EXISTS (SELECT 1 FROM demo_admins a WHERE a.account_id = u.id)
-    AND NOT EXISTS (
-      SELECT 1 FROM demo_profiles p WHERE p.account_id = u.id AND p.synthetic
-    )`;
+function gauge(name: string, help: string, value: number): Sample {
+  return { name, help, type: "gauge", values: [{ value }] };
+}
 
 export async function collectProductSamples(
   pool: Pick<Pool, "query">,
-  excluded: string[],
+  cohort = productCohort(),
+  asOf = new Date(),
 ): Promise<Sample[]> {
-  const params = [excluded];
-  const [accounts, active, events, profiles] = await Promise.all([
-    pool.query<{ verified: string; unverified: string }>(
-      `SELECT
-         (SELECT count(*) FROM (${realAccounts}) r) AS verified,
-         (SELECT count(*) FROM "user" u
-            WHERE NOT u.email_verified AND NOT (u.id = ANY($1::text[]))
-         ) AS unverified`,
-      params,
-    ),
-    pool.query<{ window: string; accounts: string }>(
-      `WITH real AS (${realAccounts}),
-       activity AS (
-         SELECT p.account_id AS id, e.occurred_at AS at
-         FROM demo_events e
-         JOIN demo_profiles p ON p.id = e.actor_profile_id
-         WHERE e.dataset = 'observed_demo'
-         UNION ALL
-         SELECT s.user_id, s.updated_at FROM session s
-         UNION ALL
-         SELECT s.user_id, s.created_at FROM session s
-       )
-       SELECT w.label AS window, count(DISTINCT a.id) AS accounts
-       FROM (VALUES ${windows
-         .map(
-           (_, index) =>
-             `($${index * 2 + 2}::text, $${index * 2 + 3}::interval)`,
-         )
-         .join(", ")}) AS w(label, span)
-       LEFT JOIN activity a
-         ON a.at >= now() - w.span AND a.id IN (SELECT id FROM real)
-       GROUP BY w.label`,
-      [excluded, ...windows.flat()],
-    ),
-    pool.query<{ event: string; total: string; last_day: string }>(
-      `WITH real AS (${realAccounts})
-       SELECT e.event_name AS event,
-              count(*) AS total,
-              count(*) FILTER (WHERE e.occurred_at >= now() - interval '1 day')
-                AS last_day
-       FROM demo_events e
-       JOIN demo_profiles p ON p.id = e.actor_profile_id
-       WHERE e.dataset = 'observed_demo'
-         AND p.account_id IN (SELECT id FROM real)
-       GROUP BY e.event_name`,
-      params,
-    ),
-    pool.query<{ profiles: string; visible: string }>(
-      `WITH real AS (${realAccounts})
-       SELECT count(*) AS profiles,
-              count(*) FILTER (WHERE p.visible) AS visible
-       FROM demo_profiles p
-       WHERE p.account_id IN (SELECT id FROM real)`,
-      params,
-    ),
-  ]);
+  const snapshot = await readProductSnapshot(pool, cohort, asOf);
+  const census: Sample = {
+    name: "skillswap_analytics_accounts",
+    help: "Account census for operational review, including unclassified accounts.",
+    type: "gauge",
+    values: [
+      { labels: { class: "registered" }, value: snapshot.registered },
+      { labels: { class: "excluded" }, value: snapshot.excluded },
+      { labels: { class: "confirmed_real" }, value: snapshot.confirmedReal },
+      {
+        labels: { class: "unclassified" },
+        value: snapshot.unclassifiedAccounts,
+      },
+    ],
+  };
+  if (!snapshot.coverageStart) return [census];
 
-  const byWindow = new Map(
-    active.rows.map((row) => [row.window, Number(row.accounts)]),
-  );
-  const byEvent = new Map(events.rows.map((row) => [row.event, row]));
-
+  const at = (name: string, value: number) => ({
+    labels: { window: name },
+    value,
+  });
   return [
+    census,
+    gauge(
+      "skillswap_analytics_coverage_start_seconds",
+      "Start of verified cohort evidence, Unix seconds.",
+      Date.parse(snapshot.coverageStart) / 1000,
+    ),
     {
-      name: "skillswap_accounts",
-      help: "Accounts by email verification. Team, QA, reviewer and fixture accounts are excluded from verified.",
+      name: "skillswap_active_accounts",
+      help: "Distinct confirmed students with meaningful activity in Almaty calendar windows.",
       type: "gauge",
       values: [
-        {
-          labels: { verified: "true" },
-          value: Number(accounts.rows[0]?.verified ?? 0),
-        },
-        {
-          labels: { verified: "false" },
-          value: Number(accounts.rows[0]?.unverified ?? 0),
-        },
+        at("day", snapshot.dau),
+        at("week", snapshot.wau),
+        at("month", snapshot.mau),
+        at("rolling_30d", snapshot.rolling30d),
       ],
     },
     {
-      name: "skillswap_active_accounts",
-      help: "Distinct real accounts with a product event or a session refresh in the rolling window (1d = DAU, 7d = WAU, 30d = MAU).",
+      name: "skillswap_accounts",
+      help: "Current email-verified accounts in the confirmed real cohort.",
       type: "gauge",
-      values: windows.map(([label]) => ({
-        labels: { window: label },
-        value: byWindow.get(label) ?? 0,
-      })),
+      values: [{ labels: { verified: "true" }, value: snapshot.confirmedReal }],
     },
     {
       name: "skillswap_profiles",
-      help: "Profiles of real accounts, total and visible in search.",
+      help: "Profiles of the confirmed real cohort.",
       type: "gauge",
       values: [
-        {
-          labels: { state: "created" },
-          value: Number(profiles.rows[0]?.profiles ?? 0),
-        },
-        {
-          labels: { state: "visible" },
-          value: Number(profiles.rows[0]?.visible ?? 0),
-        },
+        { labels: { state: "created" }, value: snapshot.profiles },
+        { labels: { state: "visible" }, value: snapshot.visibleProfiles },
       ],
     },
     {
-      name: "skillswap_product_events_total",
-      help: "Append-only product events recorded for real accounts since launch.",
-      type: "counter",
-      values: monitoredEvents.map((event) => ({
-        labels: { event },
-        value: Number(byEvent.get(event)?.total ?? 0),
-      })),
+      name: "skillswap_product_registrations",
+      help: "Distinct confirmed cohort registrations this Almaty calendar month.",
+      type: "gauge",
+      values: [{ value: snapshot.registrations }],
     },
+    gauge(
+      "skillswap_product_activations",
+      "Registered this month and subsequently active.",
+      snapshot.activations,
+    ),
     {
-      name: "skillswap_product_events_last_day",
-      help: "Product events recorded for real accounts in the last 24 hours.",
+      name: "skillswap_product_exchange_offers",
+      help: "Distinct offers this month with a complete 24-hour acceptance window.",
+      type: "gauge",
+      values: [
+        { labels: { state: "eligible" }, value: snapshot.offers },
+        { labels: { state: "accepted_within_24h" }, value: snapshot.accepted },
+      ],
+    },
+    gauge(
+      "skillswap_product_lessons_completed",
+      "Distinct confirmed lessons this Almaty calendar month.",
+      snapshot.lessons,
+    ),
+    ...(snapshot.retentionWindowReady && snapshot.retentionEligible > 0
+      ? [
+          gauge(
+            "skillswap_product_offer_retention_ratio",
+            "Share of a mature first observed offer cohort that initiated a different offer within 30 days.",
+            snapshot.retentionReturned / snapshot.retentionEligible,
+          ),
+        ]
+      : []),
+    ...(
+      [
+        ["skillswap_product_events_total", "Covered history", "total"],
+        ["skillswap_product_events_last_day", "Trailing 24 hours", "last_day"],
+        ["skillswap_product_events_last_hour", "Trailing hour", "last_hour"],
+      ] as const
+    ).map(([name, help, field]): Sample => ({
+      name,
+      help: help + " of classified product events.",
+      // Counts can decrease when cohort membership is corrected.
       type: "gauge",
       values: monitoredEvents.map((event) => ({
         labels: { event },
-        value: Number(byEvent.get(event)?.last_day ?? 0),
+        value: snapshot.events[event]?.[field] ?? 0,
       })),
-    },
+    })),
   ];
 }
 

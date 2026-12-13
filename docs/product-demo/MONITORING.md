@@ -1,95 +1,59 @@
-# Monitoring - Grafana Cloud and Prometheus
+# SkillSwap monitoring and product analytics
 
-SkillSwap exposes product and runtime aggregates in the Prometheus text format
-at `GET /api/metrics`. Grafana Cloud (managed Prometheus) scrapes it every
-minute, stores the history and shows the dashboard and alerts. The monitoring
-runs outside the application, so it keeps working and alerting when
-skill-swap.app itself is down.
+Grafana Cloud is the external platform for SkillSwap. Managed Prometheus scrapes `GET /api/metrics` over HTTPS with a Bearer token. Grafana provides a private operational dashboard and a separate academic dashboard.
 
-```
-skill-swap.app /api/metrics  <--- Bearer token ---  Grafana Cloud Metrics Endpoint scrape
-        |                                                   |
-   Postgres (aggregates only)                Prometheus (Mimir) -> dashboard, alerts
-```
+## Cohort and counting rules
 
-## Privacy
+Ruslan’s original exporter uses PostgreSQL events. In the corrected exporter, aliases in `demo_events.actor_profile_id` resolve through account ID, profile ID and wallet ID to one account. Ambiguous ownership is unclassified. The real cohort is an explicit list of verified students with documented non-test use from a verified start time. Keep that evidence privately with the metrics owner. Exclude team, Showcase and QA accounts by ID, in addition to synthetic profiles and reviewer roles. `observed_demo` alone does not prove real usage. Pair-level measures require both participants to be confirmed. Synthetic history, orphaned actors and unclear participation are kept out. Census and diagnostic counts stay internal.
 
-- The endpoint returns counts only: no names, emails, account IDs, profile text
-  or event properties. A test asserts that the output contains no `@` and no
-  fixture marker.
-- `verified` and active-account counts exclude reviewer accounts
-  (`demo_admins`), synthetic fixture profiles and the IDs listed in
-  `SKILLSWAP_METRICS_EXCLUDED_ACCOUNT_IDS` (team and QA accounts).
-- `skillswap_build_info` exposes only the Heroku release number and the first
-  12 characters of the commit. No other environment value is read.
-- Without `SKILLSWAP_METRICS_TOKEN` (at least 32 characters) the route answers 404. With a wrong token it answers 401. Responses are `no-store` and
-  `noindex`.
+| Metric                  | Counting rule and data source                                                                                                                                                                                                                                           | Period                                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| DAU and MAU             | Unique canonical accounts with a search, user-requested Match result, offer sent or accepted, valid lesson confirmation or feedback. Use qualified `demo_events` and `demo_agreements`. Ignore sign-in, signup, simulated top-ups, passive actions and scrape requests. | Calendar day and calendar month to date in `Asia/Almaty`.                                       |
+| WAU and rolling 30 days | Same meaningful activity and account deduplication.                                                                                                                                                                                                                     | ISO week to date and last 30 Almaty calendar dates including today, distinct from calendar MAU. |
+| Registrations           | Unique accounts with a recorded `signup_completed` in the confirmed cohort. The wallet alias works before profile creation.                                                                                                                                             | Current Almaty month.                                                                           |
+| Activation              | This month’s recorded registrants with at least one later meaningful action by the scrape cutoff.                                                                                                                                                                       | Same Almaty month, partial while the month is open.                                             |
+| Exchange conversion     | Distinct offers between confirmed students accepted within 24 hours divided by all distinct qualifying offers sent with a full 24-hour observation window. Link by agreement ID.                                                                                        | Offers sent this Almaty month. Empty denominator yields no ratio.                               |
+| Completed lessons       | Unique agreement and lesson IDs with `session_confirmed` attributable to that lesson’s learner.                                                                                                                                                                         | Confirmations this Almaty month.                                                                |
+| Retention               | Share of first-observed-offer initiators who sent a distinct new offer within 30 days. The cohort comes from days 60–30 before the current Almaty day.                                                                                                                  | Exported with at least 60 days of verified coverage and a nonempty mature cohort.               |
 
-## Exported metrics
+The offer-based measures describe the current SWAP and LESSON product. A13’s denominators for eligible learner requests, accepted matches and new tasks remain separate. A mere account creation, session or lesson confirmation does not establish educational usefulness. Current period figures cover only the portion observed since the verified start. A missing cohort produces no academic series. Zero with sufficient provenance means that no qualifying action was recorded for the observed cohort.
 
-| Metric                                                                              | Type    | Labels                     | Meaning                                                                               |
-| ----------------------------------------------------------------------------------- | ------- | -------------------------- | ------------------------------------------------------------------------------------- |
-| `skillswap_accounts`                                                                | gauge   | `verified`                 | Accounts by email verification                                                        |
-| `skillswap_active_accounts`                                                         | gauge   | `window` = 1d, 7d, 30d     | DAU, WAU, MAU: real accounts with a product event or a session refresh in the window  |
-| `skillswap_profiles`                                                                | gauge   | `state` = created, visible | Demo profiles of real accounts                                                        |
-| `skillswap_product_events_total`                                                    | counter | `event`                    | All observed product events (append-only `demo_events`), zero-filled for all 33 kinds |
-| `skillswap_product_events_last_day`                                                 | gauge   | `event`                    | Same, last 24 hours                                                                   |
-| `skillswap_database_up`                                                             | gauge   |                            | 1 when the last product query succeeded                                               |
-| `skillswap_database_query_seconds`                                                  | gauge   |                            | Duration of the last product query batch                                              |
-| `skillswap_build_info`                                                              | gauge   | `release`, `commit`        | Running Heroku release                                                                |
-| `process_resident_memory_bytes`, `nodejs_heap_used_bytes`, `process_uptime_seconds` | gauge   |                            | Node runtime                                                                          |
+Identities and event properties are used inside PostgreSQL to link rows. Prometheus receives only aggregate numbers and bounded labels. There are no IDs, email addresses, names, messages, goal text, AI prompts or Board data in the payload. Scraping is read-only. One SQL batch shares any in-flight refresh within a dyno. After 30 seconds the next successful refresh updates the cache. With a 60-second scrape, expect one batch per cycle per instance. Review latency and the PostgreSQL plan as history grows.
 
-Product queries are cached for 30 seconds, so frequent scrapes do not load the
-Essential-0 database. A new product event kind fails the typecheck until it is
-added to `monitoredEvents` in `apps/web/src/services/monitoring/metrics.ts`.
+## Metric inventory
 
-## Setup (D1 - Heroku and Grafana account owner)
+- `skillswap_analytics_accounts{class}` is the private census with registered, excluded, confirmed_real and unclassified totals. Verified users outside the approved real cohort remain unclassified. The provenance-window rule governs events separately.
+- `skillswap_active_accounts{window}` has day, week, month and rolling_30d. `skillswap_analytics_coverage_start_seconds` identifies the verified observation boundary.
+- `skillswap_product_registrations`, `skillswap_product_activations`, `skillswap_product_exchange_offers{state}`, `skillswap_product_lessons_completed`, and `skillswap_product_offer_retention_ratio` implement the academic measures above.
+- `skillswap_accounts{verified="true"}`, `skillswap_profiles{state}` and the three `skillswap_product_events_*` families provide private cohort context. The event families include totals since verified coverage, trailing 24 hours and trailing one hour. All 33 event kinds use fixed labels. These aggregates use gauges because removing an account from the cohort can reduce totals.
+- `skillswap_database_up`, `skillswap_database_query_seconds`, `skillswap_build_info`, `process_resident_memory_bytes`, `nodejs_heap_used_bytes` and `process_uptime_seconds` are private operational gauges. Build is labelled with release and short commit only.
 
-1. Create a free Grafana Cloud stack (region EU). Invite the team as Viewers.
-2. Generate a token and set the config vars:
-   ```sh
-   heroku config:set SKILLSWAP_METRICS_TOKEN="$(openssl rand -hex 32)" -a <app>
-   heroku config:set SKILLSWAP_METRICS_EXCLUDED_ACCOUNT_IDS="<id1>,<id2>" -a <app>
-   ```
-   Keep the token only in Heroku and in Grafana. Never commit it or paste it in
-   chat.
-3. Grafana Cloud -> Connections -> Add new connection -> **Metrics Endpoint**.
-   - Scrape job URL: `https://skill-swap.app/api/metrics`
-   - Authentication: Bearer, the same token.
-   - Scrape interval: 1 minute. Use "Test connection", then save.
-4. Dashboards -> New -> Import -> upload
-   [monitoring/grafana-dashboard.json](monitoring/grafana-dashboard.json) and
-   select the Grafana Cloud Prometheus data source.
-5. Optional, recommended:
-   - **Synthetic Monitoring**: an HTTP check of `https://skill-swap.app/` every
-     minute from two probe locations, for external uptime and latency.
-   - **Logs**: Heroku log drain to Grafana Cloud Logs (Loki) via the
-     Heroku integration in Connections. Application logs contain no contact
-     data; do not add request bodies to logs.
-   - Share the dashboard with the instructor via a **public dashboard** link
-     (Dashboard -> Share -> Public dashboard). It shows aggregates only.
+## Heroku rollout
 
-## Alerts
+1. Wait for approved merge commit and successful CI on the exact main source before using the existing Heroku transport. Check the exact app tree. Before configuration the route should return 404.
+2. Enter `SKILLSWAP_METRICS_TOKEN` as a randomly generated 32-byte hex secret via secure Heroku configuration and Grafana’s Bearer secret field. Avoid shell history, CLI output, screenshots and chat. The server accepts a token of at least 32 characters and compares fixed-length digests. Invalid authorization returns 401 before any database query.
+3. Set `SKILLSWAP_METRICS_EXCLUDED_ACCOUNT_IDS` to comma-separated Better Auth IDs for team, QA, Showcase and other controlled accounts. Set `SKILLSWAP_METRICS_REAL_ACCOUNT_IDS` and `SKILLSWAP_METRICS_REAL_SINCE` only when D2 has verified the participant roster and its evidence boundary. The start is an ISO UTC date-time. Missing provenance or malformed roster values withhold academic series. Review the lists as accounts are added.
+4. Config changes create a new release. Verify HTTPS, 401 without a valid Bearer, 200 Prometheus text with valid Bearer, `no-store` and `noindex`. A database failure returns runtime data and `skillswap_database_up 0` with product series withheld. To suspend collection, stop the Grafana scrape and remove the token from Heroku.
 
-Create these in Grafana Alerting with a team email contact point:
+## Grafana Cloud Free
 
-| Alert                  | Query                                                           | For    | Severity |
-| ---------------------- | --------------------------------------------------------------- | ------ | -------- |
-| Site or endpoint down  | `max(up) < 1` or no data                                        | 5 min  | critical |
-| Database unreachable   | `skillswap_database_up < 1`                                     | 5 min  | critical |
-| Memory near dyno limit | `process_resident_memory_bytes > 460e6`                         | 10 min | warning  |
-| Restart loop           | `resets(process_uptime_seconds[30m]) > 2`                       | 0      | warning  |
-| Dispute spike          | `skillswap_product_events_last_day{event="dispute_opened"} > 5` | 0      | warning  |
+1. Use the [Always Free plan](https://grafana.com/pricing/), which retains 14 days of samples. In **Connections → Metrics Endpoint**, enter `https://skill-swap.app/api/metrics`, Bearer authentication and a 60-second scrape interval. Test the connection and confirm at least three successive samples for the SkillSwap job. A 30-day metric can be calculated in PostgreSQL even though Grafana retains its samples for 14 days. Grafana trends begin at the first successful scrape. A separately documented PostgreSQL reconstruction can cover earlier verified events without inserting historical samples.
+2. Import [grafana-dashboard.json](monitoring/grafana-dashboard.json) into a private operations folder, using its Prometheus datasource selector. Keep the original technical panels and the alerts below private. Monitor query duration, database health and scrape continuity. Limit `up` and the alerts to the verified SkillSwap scrape job.
+3. Import [grafana-academic-dashboard.json](monitoring/grafana-academic-dashboard.json) separately. Replace `REPLACE_WITH_PROMETHEUS_UID` and `REPLACE_WITH_SKILLSWAP_JOB` with the fixed Grafana datasource UID and actual job label before import. Before sharing, validate the queries, cohort, live data, coverage and absence of technical metrics. Share only this dashboard externally. Test the instructor link from a signed-out browser and save genuine screenshots and a backup for the live demonstration. If verified coverage or engagement is unavailable, keep the panels in their no-data state. [Grafana externally shared dashboards](https://grafana.com/docs/grafana/latest/visualizations/dashboards/share-dashboards-panels/shared-dashboards/)
+4. Grant Ruslan Viewer after confirming his Grafana account. Use only the authorized SkillSwap stack. An organization Viewer can query available data sources, so an instructor should receive the externally shared dashboard link. [Grafana Viewer permissions](https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/#limit-viewer-query-permissions)
 
-## Local check
+## Private alerts
 
-```sh
-cd apps/web
-export SKILLSWAP_METRICS_TOKEN=$(openssl rand -hex 32)
-npm run dev   # in another terminal with the same token:
-curl -H "Authorization: Bearer $SKILLSWAP_METRICS_TOKEN" localhost:3000/api/metrics
-```
+| Alert                  | Query                                                           | For       |
+| ---------------------- | --------------------------------------------------------------- | --------- |
+| Site or endpoint down  | SkillSwap `up < 1` or no data                                   | 5 min     |
+| Database unreachable   | `skillswap_database_up < 1`                                     | 5 min     |
+| Memory near dyno limit | `process_resident_memory_bytes > 460e6`                         | 10 min    |
+| Restart loop           | `resets(process_uptime_seconds[30m]) > 2`                       | Immediate |
+| Dispute spike          | `skillswap_product_events_last_day{event="dispute_opened"} > 5` | Immediate |
 
-Tests: `src/services/monitoring/metrics.test.ts` (unit) and
-`metrics.integration.test.ts` (needs `DATABASE_URL`; checks exclusions,
-windows and that no personal data leaks).
+Synthetic Monitoring and Loki can be evaluated separately. Keep log drains off until the scope and potential sensitive log fields have been reviewed.
+
+## Ownership and attribution
+
+Ruslan Amrayev (D2, `AmrayevRRtr`) created the original Prometheus exporter, Bearer protection, tests, Grafana dashboard, monitoring guide and D2-H005 handoff. His four commits remain in [PR #113](https://github.com/Arsench1kk/SkillSwap/pull/113). [d4714d4](https://github.com/Arsench1kk/SkillSwap/commit/d4714d49fe2d99df2ac5208e890cf2299c781069), [38c60ca](https://github.com/Arsench1kk/SkillSwap/commit/38c60cad4583c01453a624aab884a07265a8cf82), [3818a94](https://github.com/Arsench1kk/SkillSwap/commit/3818a94f273ae72d917acd22dc84e589bf5485d6), [88d10a6](https://github.com/Arsench1kk/SkillSwap/commit/88d10a6813801c807fca053374acbf4d18493b5e). The post-audit corrections are a separate commit. D2 owns future product metric definitions, cohort verification, Grafana product configuration, interpretation and academic evidence. D1 coordinates release credentials and transport, and D6 reviews CI and configuration.

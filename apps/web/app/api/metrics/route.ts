@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { pool } from "@/src/db/client";
 import {
   collectProductSamples,
@@ -20,6 +21,9 @@ const headers = {
 };
 
 export async function GET(request: Request) {
+  // The token is read at request time. Without this, a build without the
+  // token would prerender the 404 and serve it even after the token is set.
+  await connection();
   const token = metricsToken();
   // Without a configured token the endpoint does not exist.
   if (!token) return new Response(null, { status: 404, headers });

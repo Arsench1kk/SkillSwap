@@ -104,8 +104,8 @@
 ## D2-H005 - сторонний мониторинг: /api/metrics для Grafana Cloud
 
 - Автор: D2 / Руслан. Адресаты: D1 (Heroku, секреты, аккаунт Grafana), D6 (env/config, CI), все (новые event kinds).
-- Проверено: 2026-12-13. Статус: local, PR ещё не открыт.
-- Ветка: `codex/monitoring-grafana`. Код @ `d4714d49fe2d99df2ac5208e890cf2299c781069`. Base: `main` @ `d4d635a`.
+- Проверено: 2026-12-13. Статус: ready, PR открыт, не объединён.
+- PR: https://github.com/Arsench1kk/SkillSwap/pull/113. Ветка: `codex/monitoring-grafana`. Код @ `3818a94f273ae72d917acd22dc84e589bf5485d6`. Base: `main` @ `d4d635a`.
 - Контракт: `apps/web/app/api/metrics/route.ts` (GET, Bearer-токен),
   `apps/web/src/services/monitoring/metrics.ts` (`monitoredEvents`,
   `collectProductSamples`, `renderPrometheus`), новые env
@@ -118,9 +118,11 @@
   добавить его в `monitoredEvents` (иначе падает typecheck).
 - Совместимость/ограничения: без токена маршрут отвечает 404, поведение
   продукта не меняется. Экспортируются только агрегаты, без PII.
-- Проверки: format:check, lint (0 ошибок), typecheck, `npm test` 364 passed;
-  интеграционный тест метрик на локальном Postgres 2 раза; ручной curl:
-  401 без/с неверным токеном, 200 и text/plain 0.0.4 с верным.
+- Проверки (как в CI, Node 24, Postgres 17): format:check, lint (0 ошибок),
+  typecheck, i18n:check ru/kk, `npm test` 516/516 с БД, сборка с нуля
+  (`ƒ /api/metrics`), e2e 101 passed / 0 failed. Production-сборка вручную:
+  404 без токена в конфиге, 401 без/с неверным токеном, 200 с верным,
+  `database_up 0` при недоступной БД.
 
 ## Прочитанные и применённые передачи
 

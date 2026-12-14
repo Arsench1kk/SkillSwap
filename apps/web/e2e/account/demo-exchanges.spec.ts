@@ -1295,7 +1295,7 @@ test("students send a matched swap and confirm both lessons through the browser"
           .getByRole("button", { name: "Build a lesson plan" })
           .click();
         await expect(
-          teacher.getByText("Local matching", { exact: true }),
+          teacher.getByText("Local result", { exact: true }),
         ).toBeVisible();
         await expect(
           teacher.getByRole("heading", { name: "Agree on the task" }),

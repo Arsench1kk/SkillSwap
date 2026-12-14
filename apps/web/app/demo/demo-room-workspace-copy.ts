@@ -1,7 +1,7 @@
 import type { Locale } from "@/src/i18n/config";
 
 const en = {
-  demo: "Demo Session",
+  demo: "Practice lesson",
   before: "Prepare together",
   live: "Work through the lesson",
   recap: "Lesson recap",
@@ -67,7 +67,7 @@ const en = {
 type RoomCopy = Record<keyof typeof en, string>;
 
 const ru: RoomCopy = {
-  demo: "Демо-занятие",
+  demo: "Учебное занятие",
   before: "Подготовка к уроку",
   live: "Работа над уроком",
   recap: "Итоги урока",
@@ -132,7 +132,7 @@ const ru: RoomCopy = {
 };
 
 const kk: RoomCopy = {
-  demo: "Демо-сабақ",
+  demo: "Оқу сабағы",
   before: "Сабаққа дайындық",
   live: "Сабақ үстіндегі жұмыс",
   recap: "Сабақ қорытындысы",

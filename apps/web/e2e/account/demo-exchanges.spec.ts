@@ -1353,7 +1353,7 @@ test("students send a matched swap and confirm both lessons through the browser"
             fullPage: true,
           });
       }
-      await teacher.getByRole("button", { name: "Start demo lesson" }).click();
+      await teacher.getByRole("button", { name: "Start lesson" }).click();
       await teacher
         .getByRole("button", { name: "Mark lesson delivered" })
         .click();

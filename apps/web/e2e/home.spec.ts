@@ -43,7 +43,7 @@ test("the 360px demo opens by keyboard and the sample catalog searches and reset
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
-  const demo = page.getByRole("link", { name: "Try demo", exact: true });
+  const demo = page.getByRole("link", { name: "Open SkillSwap", exact: true });
   await demo.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/demo$/);
@@ -141,7 +141,7 @@ test("the language switcher updates the demo copy and persists its choice", asyn
     page.getByRole("heading", { name: "Үйренудің екі жолы" }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Демоны көру" }).click();
+  await page.getByRole("link", { name: "SkillSwap-ты ашу" }).click();
   await expect(
     page.getByRole("heading", { name: "Дағды алмасатын серіктес табыңыз" }),
   ).toBeVisible();
@@ -189,7 +189,7 @@ test("a new demo account reaches the shared workspace and keeps its session afte
   await expect(menu.getByText("E02 Synthetic Student")).toBeVisible();
   await menu.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole("link", { name: "Try demo", exact: true }).click();
+  await page.getByRole("link", { name: "Open SkillSwap", exact: true }).click();
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
   await expect(page.getByText("E02 Synthetic Student")).toHaveCount(0);
 });

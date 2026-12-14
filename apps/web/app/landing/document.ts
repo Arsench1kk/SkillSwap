@@ -1,15 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { demoPolishCopy } from "../demo-polish-copy";
-import type { MessageKey } from "@/messages/en";
-import { type Locale } from "@/src/i18n/config";
+import type { Locale } from "@/src/i18n/config";
 import type { Translator } from "@/src/i18n/translate";
+import { landingCopy } from "./copy";
 
 const questions = [
   ["demoLandingFaqMatch", "demoLandingFaqMatchAnswer"],
   ["demoLandingFaqMissed", "demoLandingFaqMissedAnswer"],
-  ["demoLandingFaqMoney", "demoLandingFaqMoneyAnswer"],
-] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
+] as const;
 
 const htmlEscapes: Record<string, string> = {
   "&": "&amp;",
@@ -20,87 +18,96 @@ const htmlEscapes: Record<string, string> = {
 };
 
 function escape(value: string) {
-  return value.replace(
-    /[&"<>'\u0000]/g,
-    (character) => htmlEscapes[character] ?? "",
-  );
+  return value.replace(/[&<>"']/g, (character) => htmlEscapes[character]);
 }
 
-function replaceCopy(document: string, name: string, value: string) {
-  return document.replace(
-    new RegExp(
-      `(<[a-z][^<>]*?) data-copy="${name}"([^<>]*>)[^<]*(</[a-z0-9]+>)`,
-      "i",
-    ),
-    (_match, lead: string, rest: string, close: string) =>
-      lead + rest + escape(value) + close,
-  );
-}
-
-export async function landingDocument(locale: Locale, t: Translator) {
-  // This file mirrors the accepted standalone handoff. Adapt only the public
-  // entry, leaving scene CSS, model URLs and the document lifecycle isolated.
+export async function landingDocument(
+  locale: Locale,
+  t: Translator,
+  signedIn: boolean,
+) {
   const approved = await readFile(
     join(process.cwd(), "public/landing/index.html"),
     "utf8",
   );
-  const copy = demoPolishCopy[locale];
-  const destination = `<div class="product-access">
-    <a class="primary" href="/signup?entry=demo">${escape(t("onboardingCreateAccount"))}</a>
-    <a class="text-link" href="/demo?view=launch">${escape(t("demoLaunchTitle"))}</a>
-  </div>`;
+  const copy = landingCopy(locale);
+  const strings: Readonly<Record<string, string>> = {
+    ...Object.fromEntries(
+      Object.entries(copy).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    ),
+    coinOpeningLabel: copy.pages.available[0],
+    coinOpeningTitle: copy.pages.available[1],
+    coinOpeningText: copy.pages.available[2],
+  };
+  const primary = `<a class="primary" href="${signedIn ? "/demo" : "/signup?entry=demo"}" data-landing-primary>${escape(copy.primary)}</a>`;
+  const browse = signedIn
+    ? ""
+    : `<a class="text-link" href="/demo?view=explore">${escape(copy.browse)}</a>`;
+  const access = `<div class="product-access">${primary}${browse}</div>`;
+  const account = signedIn
+    ? ""
+    : `<div class="product-header"><a class="text-link" href="/login?entry=demo">${escape(t("onboardingLogIn"))}</a></div>`;
+  const faq = [
+    ...questions.map(([question, answer]) => [t(question), t(answer)]),
+    [copy.faqMoney, copy.faqMoneyAnswer],
+  ];
   const support = `<section id="questions" class="wrap product-support" aria-labelledby="product-help">
-    <h2 id="product-help">${escape(t("demoLandingFaq"))}</h2>
-    ${questions.map(([question, answer]) => `<details><summary>${escape(t(question))}</summary><p>${escape(t(answer))}</p></details>`).join("")}
-    <p><a class="text-link" href="/request">${escape(t("demoLandingPilotRequest"))}</a></p>
+    <h2 id="product-help">${escape(copy.faqTitle)}</h2>
+    ${faq.map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p></details>`).join("")}
   </section>`;
-  let page = approved
+
+  // The visual handoff stays static. Both server-rendered copy and scripted
+  // chapter transitions use this request's locale.
+  const runtime = JSON.stringify({ ...strings, pages: copy.pages }).replaceAll(
+    "<",
+    "\\u003c",
+  );
+  return approved
     .replace('<html lang="en">', `<html lang="${locale}">`)
     .replace("<head>", '<head><base href="/landing/">')
     .replace(/<title>[^<]+<\/title>/, "<title>SkillSwap</title>")
+    .replace(
+      /(<meta name="description" content=")[^"]*"/,
+      (_match, start: string) => start + escape(copy.description) + '"',
+    )
     .replace(
       "</head>",
       '<link rel="stylesheet" href="/landing-entry.css"></head>',
     )
     .replaceAll('href="#', 'href="/#')
     .replace(
-      '<section class="formats-section',
-      '<section id="formats" class="formats-section',
+      /(<a\s+)href="\/#start"(\s+data-copy="navStart")/,
+      '$1href="/demo?view=explore"$2',
     )
+    .replace("</nav></header>", `</nav>${account}</header>`)
     .replace(
-      '<div class="story"><div class="wrap"><ol class="steps">',
-      '<div id="process" class="story"><div class="wrap"><ol class="steps">',
-    )
-    .replace(
-      "</nav></header>",
-      `</nav><div class="product-header">
-      <a class="text-link" href="/login?entry=demo">${escape(t("onboardingLogIn"))}</a></div></header>`,
-    )
-    .replace(
-      /<a class="primary" href="\/#exchange" data-copy="heroCta">[^<]+<\/a>/,
-      `<a class="primary" href="/demo">${escape(t("demoLandingTry"))}</a>`,
-    )
-    .replace(
-      /<a class="primary" href="\/#exchange" data-copy="closeCta">[^<]+<\/a>/,
-      "",
+      /<a class="primary" href="\/#exchange" data-copy="(?:heroCta|closeCta)">[^<]+<\/a>/g,
+      () => access,
     )
     .replace("</section></main><footer", `</section>${support}</main><footer`)
     .replace(
-      '<div class="closing-actions">',
-      `<div class="closing-actions">${destination}`,
+      /(<([a-z][a-z0-9]*)\b[^<>]*?\sdata-copy="([^"]+)"[^<>]*>)[^<]*(<\/\2>)/gi,
+      (match, open: string, _tag: string, key: string, close: string) =>
+        strings[key] ? open + escape(strings[key]) + close : match,
+    )
+    .replace(
+      /aria-label="(Main navigation|Pause animation|Illustrative match|Lesson confirmations|Illustrative SkillCoin balances|Exchange stages)"/g,
+      (match, label: string) => {
+        const labels: Record<string, string> = {
+          "Main navigation": copy.navigation,
+          "Pause animation": copy.pause,
+          "Illustrative match": copy.matchLabel,
+          "Lesson confirmations": copy.coinLessonsLabel,
+          "Illustrative SkillCoin balances": copy.coinBalancesLabel,
+          "Exchange stages": copy.coinStagesLabel,
+        };
+        return labels[label] ? `aria-label="${escape(labels[label])}"` : match;
+      },
+    )
+    .replace(
+      '<script src="content.js"></script>',
+      () => `<script>window.SkillSwapLandingContent = ${runtime};</script>`,
     );
-  // The approved story narration is in English. Only existing, reviewed
-  // translations are used for the application entry and public navigation.
-  for (const [name, value] of Object.entries({
-    skip: t("demoLandingSkip"),
-    navHow: copy.process,
-    navStart: t("demoWorkspaceExplore"),
-    heroTeach: t("demoLandingHeadlineTeach"),
-    heroLearn: t("demoLandingHeadlineLearn"),
-    ...(locale === "en" ? {} : { heroLead: t("demoLandingLead") }),
-    ...(locale === "en" ? {} : { formatsTitle: t("demoLandingFormats") }),
-  })) {
-    page = replaceCopy(page, name, value);
-  }
-  return page;
 }

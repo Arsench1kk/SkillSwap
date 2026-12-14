@@ -1597,3 +1597,11 @@ D2 использует `/api/account/requests/:id`, D3 —
 - D1 → D2 and D6. Follow-up to D2-H005 for the Final Exam. The source branch is codex/grafana-academic-overview, based on a2efd9c after PR #114. D2 remains the owner of metric interpretation and verified participant evidence.
 - Scope covers additive product aggregates in the existing monitoring exporter, targeted PostgreSQL tests and the academic Grafana model. No schema change. The endpoint and private technical dashboard retain their existing contract.
 - D2 and D1 validate the documented QA subset and private roster evidence using [Monitoring](../../product-demo/MONITORING.md). The academic dashboard uses fixed aggregate queries. D6 reviews CI, env documentation and the release evidence.
+
+## D1-H073 — Final Exam acceptance
+
+- D1 → D2, D3, D4 and D6. Candidate branch `codex/final-exam-hotfix` from production source `e43fa3d09acffda459095d1c5634ba3f7c0c5b69`. It includes the original PR #116 commit `7d1455c` and retains #114/#115. The draft PR records the exact candidate and CI.
+- D3/D4. First Chapter draft validation and published profiles now share the per-day, weekly and overlap rules. The draft can be empty before the user enters availability. Existing offer calculations, times in Asia/Almaty and the wallet contract continue to apply.
+- D6. The landing uses the existing locale and the actual session for its primary CTA. Server text and interactive chapter labels share one source. The public catalog route provides signed-out browsing. Student and reviewer shell logos follow their workspace. Browser verification uses isolated loopback PostgreSQL and no paid AI.
+- D2. The academic extension is the already reviewed code from #116. Academic cohorts still require verified roster evidence and QA labels still require a documented subset. The technical dashboard stays private. An authorized Grafana session is required to verify actual panels after release. No schema migration is included.
+- No merge, hosted rollout or hosted configuration change is authorized by this handoff. D4 owns the original-case retest for #115. Recheck the exact main revision and CI after an approved merge.

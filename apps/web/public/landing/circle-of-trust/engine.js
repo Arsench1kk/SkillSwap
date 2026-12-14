@@ -6,7 +6,8 @@ const landmarks = Object.freeze({
   available: 0, promise: .28, first: .48, both: .61, return: .86, reward: 1,
 });
 
-const pages = {
+const copyText = window.SkillSwapLandingContent;
+const pages = copyText?.pages ?? {
   available: [
     'Chapter 01 / The exchange', 'Knowledge goes both ways.',
     'Arsen and Aisha each begin with 300 SC. Their guarantees stay with them until both agree.',
@@ -134,12 +135,15 @@ export function mountCircleTrust(concept) {
         const complete = current.lessons >= Number(lesson.dataset.lesson);
         lesson.dataset.complete = String(complete);
         const status = lesson.querySelector('[data-lesson-status]');
-        if (status) status.textContent = complete ? 'Confirmed' : 'Pending';
+        if (status) status.textContent = complete ? copyText?.coinConfirmed ?? 'Confirmed' : copyText?.coinPending ?? 'Pending';
       }
       lastText = key;
     }
     if (announce && announcement) {
-      announcement.textContent = `${current.label}. ${current.available} SC available and ${current.reserved} SC reserved per person.`;
+      const amounts = (copyText?.coinAnnounce ?? '{available} SC available and {reserved} SC reserved per person.')
+        .replace('{available}', String(current.available))
+        .replace('{reserved}', String(current.reserved));
+      announcement.textContent = `${current.label}. ${amounts}`;
     }
     pose = concept.pose(current.progress, compactView.matches);
     render(force);
@@ -195,7 +199,7 @@ export function mountCircleTrust(concept) {
       pauseButton.hidden = !enabled;
       pauseButton.setAttribute('aria-pressed', String(paused));
       const visibleText = pauseButton.querySelector('[data-pause-label]') || pauseButton;
-      visibleText.textContent = paused ? 'Resume' : 'Pause';
+      visibleText.textContent = paused ? copyText?.coinResume ?? 'Resume' : copyText?.coinPause ?? 'Pause';
     }
   }
 

@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 // The default WebGL path is exercised separately in the landing review.
 test.use({ reducedMotion: "reduce" });
 
-test("the landing explains reciprocal lessons and preserves the pilot link", async ({
+test("the landing explains reciprocal lessons and opens the real signup", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -23,8 +23,8 @@ test("the landing explains reciprocal lessons and preserves the pilot link", asy
     ),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Send a pilot request without an account" }),
-  ).toHaveAttribute("href", "/request");
+    page.getByRole("link", { name: "Get started", exact: true }).first(),
+  ).toHaveAttribute("href", "/signup?entry=demo");
 
   await expect(page.locator("#exchange canvas")).toHaveCount(1);
   await expect(page.locator("#skillcoins [data-stage-button]")).toHaveCount(6);
@@ -43,21 +43,18 @@ test("the 360px demo opens by keyboard and the sample catalog searches and reset
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
-  const demo = page.getByRole("link", { name: "Try demo", exact: true });
-  await demo.focus();
+  const browse = page
+    .getByRole("link", { name: "Browse without signing up" })
+    .first();
+  await browse.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/demo$/);
-  await expect(
-    page.getByRole("heading", { name: "Find your next skill partner" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Example wallet" }),
-  ).toBeVisible();
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: "Explore skills" })
-    .click();
   await expect(page).toHaveURL(/\/demo\?view=explore$/);
+  if (process.env.SKILLSWAP_PRODUCT_DEMO === "true") {
+    await expect(
+      page.getByRole("searchbox", { name: "Name or skill" }),
+    ).toBeVisible();
+    return;
+  }
 
   const search = page.getByRole("searchbox", {
     name: "Search by skill, name or city",
@@ -116,39 +113,44 @@ test("the guest demo is readable while the session check is pending", async ({
   }
 });
 
-test("the language switcher updates the demo copy and persists its choice", async ({
+test("the existing language settings persist and localize the landing", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
-
   await expect(page.locator('button[name="locale"]')).toHaveCount(0);
   await page.goto("/demo?view=settings&section=language");
   await page.getByRole("button", { name: "Русский", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Язык сохранён");
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  const landing = await page.context().newPage();
+  await landing.setViewportSize({ width: 360, height: 800 });
+  await landing.goto("/");
+  await expect(landing.locator("html")).toHaveAttribute("lang", "ru");
   await expect(
-    page.getByRole("heading", { name: "Два способа учиться" }),
+    landing.getByRole("heading", { name: "Два способа учиться" }),
   ).toBeVisible();
 
-  await page.goto("/demo?view=settings&section=language");
   await page.getByRole("button", { name: "Қазақша", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Тіл сақталды");
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+  await landing.reload();
+  await expect(landing.locator("html")).toHaveAttribute("lang", "kk");
   await expect(
-    page.getByRole("heading", { name: "Үйренудің екі жолы" }),
+    landing.getByRole("heading", { name: "Үйренудің екі жолы" }),
   ).toBeVisible();
-
-  await page.getByRole("link", { name: "Демоны көру" }).click();
   await expect(
-    page.getByRole("heading", { name: "Дағды алмасатын серіктес табыңыз" }),
+    landing.getByText("Алматы мен Астана жоғары оқу орындарының студенттеріне"),
   ).toBeVisible();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+  await expect(
+    landing.getByRole("heading", { name: "Білгеніңізден бастаңыз." }),
+  ).toBeVisible();
+  await landing.getByRole("button", { name: "Резерв", exact: true }).click();
+  await expect(landing.getByText("Ортақ уәде.", { exact: true })).toBeVisible();
+  await landing.getByRole("link", { name: "Тіркелмей көру" }).first().click();
+  await expect(landing).toHaveURL(/view=explore/);
+  await landing.reload();
+  await expect(landing.locator("html")).toHaveAttribute("lang", "kk");
   expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
+    await landing.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
 });
 
@@ -157,7 +159,10 @@ test("a new demo account reaches the shared workspace and keeps its session afte
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an account" }).click();
+  await page
+    .getByRole("link", { name: "Get started", exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/signup\?entry=demo$/);
   await expect(
     page.getByRole("button", { name: "Help another student" }),
@@ -182,6 +187,21 @@ test("a new demo account reaches the shared workspace and keeps its session afte
   await expect(
     page.getByRole("main").getByText("E02 Synthetic Student"),
   ).toBeVisible();
+  await page.goto("/");
+  await expect(
+    page.getByRole("link", { name: "Get started", exact: true }).first(),
+  ).toHaveAttribute("href", "/demo");
+  await page
+    .getByRole("link", { name: "Get started", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/demo$/);
+  if (process.env.SKILLSWAP_PRODUCT_DEMO === "true") {
+    await expect(
+      page.getByRole("heading", { name: "Let’s make it yours" }),
+    ).toBeVisible();
+    return;
+  }
   const account = page.getByRole("button", { name: "Your account" });
   await expect(account).toBeVisible();
   await account.click();
@@ -189,7 +209,12 @@ test("a new demo account reaches the shared workspace and keeps its session afte
   await expect(menu.getByText("E02 Synthetic Student")).toBeVisible();
   await menu.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole("link", { name: "Try demo", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await page
+    .getByRole("link", { name: "Browse without signing up" })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Log in" }).first(),
+  ).toBeVisible();
   await expect(page.getByText("E02 Synthetic Student")).toHaveCount(0);
 });

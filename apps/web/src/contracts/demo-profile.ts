@@ -75,6 +75,27 @@ const window = z
   })
   .refine(({ start, end }) => start < end);
 
+export const demoAvailabilityWindows = z
+  .array(window)
+  .max(demoWeekdays.length * maxAvailabilityWindowsPerDay)
+  .refine((values) =>
+    demoWeekdays.every(
+      (day) =>
+        values.filter((window) => window.day === day).length <=
+        maxAvailabilityWindowsPerDay,
+    ),
+  )
+  .refine((values) =>
+    values.every(({ day, start, end }, index) =>
+      values
+        .slice(0, index)
+        .every(
+          (other) =>
+            other.day !== day || other.end <= start || end <= other.start,
+        ),
+    ),
+  );
+
 const profileImage = z
   .string()
   .max(210_000)
@@ -92,27 +113,7 @@ export const demoProfileInput = z
       .refine((languages) => new Set(languages).size === languages.length),
     teachSkills: skills,
     learnSkills: skills,
-    availability: z
-      .array(window)
-      .min(1)
-      .max(demoWeekdays.length * maxAvailabilityWindowsPerDay)
-      .refine((values) =>
-        demoWeekdays.every(
-          (day) =>
-            values.filter((window) => window.day === day).length <=
-            maxAvailabilityWindowsPerDay,
-        ),
-      )
-      .refine((values) =>
-        values.every(({ day, start, end }, index) =>
-          values
-            .slice(0, index)
-            .every(
-              (other) =>
-                other.day !== day || other.end <= start || end <= other.start,
-            ),
-        ),
-      ),
+    availability: demoAvailabilityWindows.min(1),
     visible: z.boolean(),
     banner: z.enum(demoDisciplines).optional(),
     bannerTheme: z.enum(["pearl", "trust"]).optional(),

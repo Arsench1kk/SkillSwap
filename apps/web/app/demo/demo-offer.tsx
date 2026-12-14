@@ -72,7 +72,8 @@ type Preview = {
   exceptionSlotOptions?: string[];
 };
 type OfferResult = { request: string; attempt: number } & (
-  { status: "ready"; data: Preview } | { status: "unavailable" | "error" }
+  | { status: "ready"; data: Preview }
+  | { status: "unavailable" | "error" | "profile_hidden" }
 );
 type GoalSuggestion =
   { state: "waiting" | "error" } | { state: "ready"; outcome: string };
@@ -179,11 +180,18 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
           signal: controller.signal,
         });
         if (!result.ok) {
+          const hidden =
+            result.status === 409 &&
+            (await exchangeError(result)) === "demoScheduleInitiatorHidden";
           if (!controller.signal.aborted)
             setResponse({
               request,
               attempt,
-              status: result.status >= 500 ? "error" : "unavailable",
+              status: hidden
+                ? "profile_hidden"
+                : result.status >= 500
+                  ? "error"
+                  : "unavailable",
             });
           return;
         }
@@ -219,6 +227,7 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
           <p role="alert">{t("demoOfferUnavailable")}</p>
         </div>
       )}
+      {current?.status === "profile_hidden" && <HiddenProfileNotice />}
       {hasSelection && !current && (
         <div className={styles.notice}>
           <p role="status">{t("loading")}</p>
@@ -249,6 +258,22 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
   );
 }
 
+function HiddenProfileNotice() {
+  const copy = useExchangeCopy();
+  const art = useOfferCopy();
+  return (
+    <div className={styles.notice}>
+      <p role="alert">{copy("demoScheduleInitiatorHidden")}</p>
+      <Link
+        className={workspace.secondary}
+        href="/demo?view=profile&section=availability"
+      >
+        {art("editProfile")}
+      </Link>
+    </div>
+  );
+}
+
 function OfferForm({
   preview,
   matchId,
@@ -275,6 +300,7 @@ function OfferForm({
   }>({ step: "terms" });
   const chapterId = useId();
   const [pending, setPending] = useState(false);
+  const [profileHidden, setProfileHidden] = useState(false);
   const [error, setError] = useState<ExchangeMessageKey>();
   const [scheduleError, setScheduleError] = useState<ScheduleError>();
   const [availability, setAvailability] = useState(preview);
@@ -435,7 +461,16 @@ function OfferForm({
         cache: "no-store",
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        if (
+          response.status === 409 &&
+          (await exchangeError(response)) === "demoScheduleInitiatorHidden"
+        ) {
+          if (!controller.signal.aborted) setProfileHidden(true);
+          return false;
+        }
+        throw new Error();
+      }
       const updated = (await response.json()) as Preview;
       if (controller.signal.aborted) return false;
       setAvailability(updated);
@@ -553,7 +588,9 @@ function OfferForm({
       });
       if (!response.ok) {
         const problem = await exchangeError(response);
-        if (
+        if (problem === "demoScheduleInitiatorHidden") {
+          setProfileHidden(true);
+        } else if (
           problem === "demoExchangeConflictError" ||
           problem === "demoScheduleOutsideError"
         ) {
@@ -575,6 +612,8 @@ function OfferForm({
       inFlight.current = false;
     }
   }
+
+  if (profileHidden) return <HiddenProfileNotice />;
 
   const money = (value: number) =>
     new Intl.NumberFormat(language).format(value) + " SC";

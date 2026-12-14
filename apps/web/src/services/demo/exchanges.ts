@@ -66,7 +66,8 @@ export class DemoExchangeError extends Error {
       | "time_conflict"
       | "outside_availability"
       | "availability_confirmation"
-      | "partner_unavailable",
+      | "partner_unavailable"
+      | "initiator_profile_hidden",
   ) {
     super(code);
   }
@@ -436,6 +437,7 @@ export async function createExchange(owner: string, input: DemoExchangeInput) {
       [owner, partnerId],
       lessons,
       input.allowOutsideAvailability,
+      { initiator: owner },
     );
     const [inserted] = await tx
       .insert(demoAgreements)
@@ -609,14 +611,22 @@ export async function getExchangeOpenings(first: string, second: string) {
   return { suggestedSlots, ...getDemoLessonOpenings(schedules, relevant, now) };
 }
 
+type ScheduleCheck = { ignoreId?: string; initiator?: string };
+
 async function checkSchedule(
   tx: DemoTransaction,
   participants: Participants,
   lessons: readonly StoredLesson[],
-  ignoreId?: string,
+  { ignoreId, initiator }: ScheduleCheck,
 ) {
   const profiles = await schedulingProfiles(tx, participants, true);
   if (profiles.length < 2) throw new DemoExchangeError("partner_unavailable");
+  if (
+    profiles.some(
+      (profile) => profile.accountId === initiator && !profile.visible,
+    )
+  )
+    throw new DemoExchangeError("initiator_profile_hidden");
   const busy = await busyLessonStarts(tx, participants, ignoreId);
   const starts = lessons.map(({ startsAt }) => new Date(startsAt));
   if (
@@ -635,9 +645,9 @@ async function proposedSchedule(
   participants: Participants,
   lessons: StoredLesson[],
   allowOutsideAvailability: boolean | undefined,
-  ignoreId?: string,
+  options: ScheduleCheck,
 ) {
-  const outside = await checkSchedule(tx, participants, lessons, ignoreId);
+  const outside = await checkSchedule(tx, participants, lessons, options);
   if (outside.some(Boolean) && !allowOutsideAvailability)
     throw new DemoExchangeError("outside_availability");
   return lessons.map((lesson, index) => ({
@@ -704,12 +714,9 @@ async function applyAction(
         row.lessons.map(({ startsAt }) => startsAt),
         row.lessons.length,
       );
-      const outside = await checkSchedule(
-        tx,
-        participants,
-        row.lessons,
-        row.id,
-      );
+      const outside = await checkSchedule(tx, participants, row.lessons, {
+        ignoreId: row.id,
+      });
       if (
         outside.some(
           (value, index) => value && !row.lessons[index].outsideAvailability,
@@ -771,7 +778,7 @@ async function applyAction(
           status: "scheduled",
         })),
         input.allowOutsideAvailability,
-        row.id,
+        { ignoreId: row.id },
       );
       await event("offer_revised", { revision: row.revision + 1 });
       return save(tx, row, {

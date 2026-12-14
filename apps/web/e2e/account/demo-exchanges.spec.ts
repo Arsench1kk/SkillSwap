@@ -1823,3 +1823,84 @@ test("mobile Messages keeps older messages in place while new replies arrive", a
     await b.ctx.close();
   }
 });
+
+test("a hidden initiator gets a profile action instead of an empty schedule", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  try {
+    const match = await a.api.post("/api/demo/match", {
+      data: { goal: `Learn ${learn}`, skill: learn },
+    });
+    await expect(match).toBeOK();
+    const result = await match.json();
+    const selection = {
+      partner: result.candidates[0].id,
+      match: result.id,
+      skill: learn,
+    };
+    const query = new URLSearchParams(selection);
+    const initial = await a.api.get("/api/demo/offer-preview?" + query);
+    await expect(initial).toBeOK();
+    const { slotOptions } = await initial.json();
+    expect(slotOptions.length).toBeGreaterThan(0);
+
+    const profileResponse = await a.api.get("/api/demo/profile");
+    await expect(profileResponse).toBeOK();
+    const { profile } = await profileResponse.json();
+    const visibility = (visible: boolean) =>
+      a.api.put("/api/demo/profile", {
+        data: {
+          displayName: profile.displayName,
+          city: profile.city,
+          languages: profile.languages,
+          university: profile.university,
+          bio: profile.bio,
+          teachSkills: profile.teachSkills,
+          learnSkills: profile.learnSkills,
+          availability: profile.availability,
+          visible,
+        },
+      });
+
+    await expect(await visibility(false)).toBeOK();
+    const preview = await a.api.get("/api/demo/offer-preview?" + query);
+    expect(preview.status()).toBe(409);
+    expect(await preview.json()).toEqual({ error: "initiator_profile_hidden" });
+    const blocked = await a.api.post("/api/demo/exchanges", {
+      data: {
+        ...selection,
+        id: randomUUID(),
+        kind: "LESSON",
+        goal: "Practice the essentials together.",
+        slots: [slotOptions[0]],
+        allowOutsideAvailability: true,
+      },
+    });
+    expect(blocked.status()).toBe(409);
+    expect(await blocked.json()).toEqual({ error: "initiator_profile_hidden" });
+
+    const page = await a.ctx.newPage();
+    await page.goto("/demo?view=offer&" + query);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Your profile is hidden." }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Edit profile" }),
+    ).toHaveAttribute("href", "/demo?view=profile&section=availability");
+    await expect(
+      page.getByRole("button", { name: "Continue", exact: true }),
+    ).toHaveCount(0);
+
+    await expect(await visibility(true)).toBeOK();
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Continue", exact: true }),
+    ).toBeVisible();
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});

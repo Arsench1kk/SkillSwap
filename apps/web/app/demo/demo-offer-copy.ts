@@ -86,6 +86,7 @@ const offerCopy = {
     "Для другого занятия нет свободного времени. Попробуйте изменить выбранное время.",
     "Басқа сабаққа бос уақыт жоқ. Таңдалған уақытты өзгертіп көріңіз.",
   ],
+  editProfile: ["Edit profile", "Редактировать профиль", "Профильді өңдеу"],
   backToSearch: ["Back to search", "Вернуться к поиску", "Іздеуге қайту"],
   missingLearningTime: [
     "Choose the date and time for the lesson you’ll attend.",

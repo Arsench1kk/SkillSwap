@@ -291,5 +291,142 @@ describe.skipIf(!process.env.DATABASE_URL)(
         "skillswap_product_offer_retention_ratio",
       );
     });
+    it("counts verified non-excluded activity without real cohort coverage", async () => {
+      const learner = await account();
+      const partner = await account();
+      const qa = await account();
+      const synthetic = await account();
+      const unverified = await account(false);
+      const signupOnly = await account();
+      const controlledOnly = await account();
+      const learnerProfile = await profile(learner);
+      const partnerWallet = await wallet(partner);
+      const syntheticProfile = await profile(synthetic, true);
+      const valid = await deal(partner, learner);
+      const mixed = await deal(qa, controlledOnly);
+      const midnight = "2026-12-12T19:00:00Z";
+
+      await event(learnerProfile, "search_performed", midnight);
+      await event(learner, "match_results_shown", midnight);
+      await event(partnerWallet, "session_started", midnight, valid);
+      await event(unverified, "search_performed", midnight);
+      await event(qa, "offer_sent", midnight, mixed);
+      await event(controlledOnly, "offer_accepted", midnight, mixed);
+      await event(qa, "search_performed", midnight);
+      await event(syntheticProfile, "search_performed", midnight);
+      await event(signupOnly, "signup_completed", midnight);
+      const controlledId = randomUUID();
+      await pool.query(
+        `INSERT INTO demo_events (id, actor_profile_id, dataset, event_name, properties, occurred_at)
+         VALUES ($1, $2, 'observed_demo', 'search_performed', '{}', $3)`,
+        [controlledId, controlledOnly, midnight],
+      );
+
+      const cohort = {
+        excluded: [qa],
+        excludedEvents: [controlledId],
+        confirmed: [],
+        since: null,
+      };
+      const snapshot = await readProductSnapshot(pool, cohort, asOf);
+      expect(snapshot.coverageStart).toBeNull();
+      expect(snapshot.nonExcluded).toMatchObject({
+        dau: 2,
+        mau: 2,
+        daily: { marketplace_searches: 2, match_results: 1 },
+      });
+      expect(snapshot.nonExcluded.daily.accepted_exchanges).toBeUndefined();
+      const text = renderPrometheus(
+        await collectProductSamples(pool, cohort, asOf),
+      );
+      expect(text).toContain(
+        'skillswap_analytics_observed_active_accounts{window="day"} 2',
+      );
+      expect(text).not.toContain('skillswap_active_accounts{window="day"}');
+    });
+
+    it("exports observed activity without turning QA or unclassified actions into student results", async () => {
+      const qa = await account();
+      const student = await account();
+      const unknown = await account(false);
+      const qaWallet = await wallet(qa);
+      const studentProfile = await profile(student);
+      const relation = await deal(qa, student);
+      const at = "2026-12-12T20:00:00Z";
+      await pool.query(
+        "UPDATE demo_agreements SET status = 'completed', lessons = $2 WHERE id = $1",
+        [
+          relation.agreementId,
+          JSON.stringify([
+            { id: relation.sessionId, teacher: "partner", status: "confirmed" },
+          ]),
+        ],
+      );
+
+      await event(qaWallet, "search_performed", at);
+      await event(studentProfile, "search_performed", at);
+      await event(unknown, "search_performed", at);
+      const matchRequestId = randomUUID();
+      await event(studentProfile, "match_results_shown", at, {
+        matchRequestId,
+        engineMode: "live",
+      });
+      await event(studentProfile, "match_results_shown", at, {
+        matchRequestId,
+        engineMode: "live",
+      });
+      await event(unknown, "match_results_shown", at, {}, "synthetic_history");
+      await event(qaWallet, "offer_sent", at, relation);
+      await event(studentProfile, "offer_accepted", at, relation);
+      await event(qaWallet, "session_confirmed", at, relation);
+      await event(qaWallet, "exchange_completed", at, relation);
+      await pool.query(
+        "INSERT INTO demo_learning_materials (account_id, lesson_id, kind, result) VALUES ($1,$2,'plan','{}')",
+        [student, relation.sessionId],
+      );
+
+      const cohort = {
+        excluded: [qa],
+        qa: [qa],
+        confirmed: [student, qa, unknown],
+        since,
+      };
+      const snapshot = await readProductSnapshot(pool, cohort, asOf);
+      expect(snapshot.observed.marketplace_searches).toMatchObject({
+        qa: 1,
+        confirmed_real: 1,
+        unclassified: 1,
+      });
+      expect(snapshot.observed.match_results).toMatchObject({
+        confirmed_real: 1,
+      });
+      expect(snapshot.observed.live_match_results).toMatchObject({
+        confirmed_real: 1,
+      });
+      expect(snapshot.observed).toMatchObject({
+        exchange_proposals: { qa: 1 },
+        accepted_exchanges: { qa: 1 },
+        completed_lessons: { qa: 1 },
+        completed_sessions: { qa: 1 },
+        stored_plans: { unclassified: 1 },
+      });
+      expect(snapshot).toMatchObject({
+        qaAccounts: 1,
+        confirmedReal: 1,
+        lessons: 0,
+        registrations: 0,
+      });
+      const smoke = renderPrometheus(
+        await collectProductSamples(pool, { ...cohort, confirmed: [] }, asOf),
+      );
+      expect(smoke).toContain(
+        'skillswap_analytics_overview{metric="qa_accounts"} 1',
+      );
+      expect(smoke).toContain(
+        'skillswap_analytics_observed_activity{metric="accepted_exchanges",cohort="qa"} 1',
+      );
+      expect(smoke).not.toContain("skillswap_active_accounts{");
+      expect(smoke).not.toContain(qa);
+    });
   },
 );

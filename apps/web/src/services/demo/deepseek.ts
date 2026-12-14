@@ -8,13 +8,16 @@ import {
   hostedLiveAiConfiguration,
   isDemoLiveAiConfigured,
   isHostedLiveAiFeature,
+  type HostedUsagePolicy,
 } from "./ai-mode";
 import {
   canUseHostedLiveAi,
   deepSeekOutputLimit,
+  deepSeekInteractiveOutputLimit,
   isSafeHostedAiContext,
   reconcileHostedAiAttempt,
-  reserveHostedAiAttempt,
+  releaseHostedUsage,
+  reserveHostedUsage,
 } from "./hosted-ai";
 import {
   inspectDeepSeekCompletion,
@@ -47,6 +50,7 @@ const flows = [
   "learning-next",
   "learning-assistant",
   "companion",
+  "board",
 ] as const;
 type Flow = (typeof flows)[number];
 
@@ -76,22 +80,23 @@ function unavailable(
     reason,
     ...metadata,
     ...rest,
+    ...(rest.issues && {
+      issuePaths: rest.issues.map(({ path }) => path.join(".")),
+    }),
   });
-  const invalidMatchResponse =
-    flow === "match" &&
-    [
-      "INVALID_ENVELOPE",
-      "EMPTY_RESPONSE",
-      "INVALID_JSON",
-      "SCHEMA_VALIDATION_FAILED",
-      "TRUNCATED_RESPONSE",
-      "INCOMPLETE_RESPONSE",
-      "UNSUPPORTED_CONTENT",
-      "HOSTED_MODEL_UNVERIFIED",
-    ].includes(reason);
+  const invalidResponse = [
+    "INVALID_ENVELOPE",
+    "EMPTY_RESPONSE",
+    "INVALID_JSON",
+    "SCHEMA_VALIDATION_FAILED",
+    "TRUNCATED_RESPONSE",
+    "INCOMPLETE_RESPONSE",
+    "UNSUPPORTED_CONTENT",
+    "HOSTED_MODEL_UNVERIFIED",
+  ].includes(reason);
   return {
     mode: "local",
-    fallback: invalidMatchResponse ? "invalid_response" : "unavailable",
+    fallback: invalidResponse ? "invalid_response" : "unavailable",
   };
 }
 
@@ -116,7 +121,7 @@ async function requestJson<T>(
   context: RequestContext<T>,
   apiKey: string,
   requestKey: string,
-  hostedCallLimit?: number,
+  policy?: HostedUsagePolicy,
 ): Promise<ProviderResult<T>> {
   const { flow } = context;
   const userContext = JSON.stringify(context.data);
@@ -124,22 +129,32 @@ async function requestJson<T>(
     return unavailable(flow, "CONTEXT_TOO_LARGE");
 
   if (
-    hostedCallLimit !== undefined &&
+    policy &&
     (!isSafeHostedAiContext(userContext) || userContext.includes(apiKey))
   )
     return unavailable(flow, "HOSTED_CONTEXT_REJECTED");
 
+  const maxOutput =
+    (flow === "companion" || flow === "board") && policy?.kind !== "smoke"
+      ? deepSeekInteractiveOutputLimit
+      : deepSeekOutputLimit;
+  let lease: Date | undefined;
   try {
-    if (hostedCallLimit !== undefined) {
-      if (
-        !(await reserveHostedAiAttempt(
-          db,
-          context.accountId,
-          requestKey,
-          hostedCallLimit,
-        ))
-      )
-        return { mode: "local", fallback: "limit" };
+    if (policy) {
+      const attempt = await reserveHostedUsage(
+        db,
+        context.accountId,
+        requestKey,
+        policy,
+        maxOutput,
+      );
+      if (!attempt.allowed) {
+        return {
+          mode: "local",
+          fallback: policy.kind === "smoke" ? "limit" : attempt.reason,
+        };
+      }
+      lease = attempt.lease;
     } else {
       const now = new Date();
       const accountAllowed = await allowRateLimitedAttempt(
@@ -165,6 +180,25 @@ async function requestJson<T>(
     return unavailable(flow, "RATE_LIMIT_UNAVAILABLE");
   }
 
+  try {
+    return await completeJson(context, apiKey, userContext, maxOutput, policy);
+  } finally {
+    if (lease) {
+      await releaseHostedUsage(db, context.accountId, lease).catch(() => {
+        console.warn("[demo-ai] request lease expired safely", { flow });
+      });
+    }
+  }
+}
+
+async function completeJson<T>(
+  context: RequestContext<T>,
+  apiKey: string,
+  userContext: string,
+  maxOutput: number,
+  policy?: HostedUsagePolicy,
+): Promise<ProviderResult<T>> {
+  const { flow } = context;
   const signal = AbortSignal.timeout(requestTimeoutMs);
   let response: Response;
   try {
@@ -181,7 +215,7 @@ async function requestJson<T>(
         model,
         thinking: { type: "disabled" },
         response_format: { type: "json_object" },
-        max_tokens: deepSeekOutputLimit,
+        max_tokens: maxOutput,
         stream: false,
         messages: [
           {
@@ -216,13 +250,13 @@ async function requestJson<T>(
     );
   }
   const inspected = inspectDeepSeekCompletion(payload, context.schema);
-  if (hostedCallLimit !== undefined) {
+  if (policy) {
     if (!inspected.metadata.providerModel)
       return unavailable(flow, "HOSTED_MODEL_UNVERIFIED", {
         status: response.status,
       });
     try {
-      await reconcileHostedAiAttempt(db, inspected.metadata.usage);
+      await reconcileHostedAiAttempt(db, inspected.metadata.usage, maxOutput);
     } catch {
       console.warn("[demo-ai] budget reserve retained", {
         flow,
@@ -306,7 +340,7 @@ export async function demoAiJson<T>(
       ? { mode: "live", value: context.schema.parse(result.value) }
       : result;
   }
-  const request = requestJson(context, apiKey, key, hosted?.callLimit);
+  const request = requestJson(context, apiKey, key, hosted?.policy);
   pending.set(key, request);
   try {
     const result = await request;

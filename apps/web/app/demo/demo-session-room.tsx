@@ -37,11 +37,15 @@ function nextLessonAction(
 export function DemoSessionRoom({
   liveAi,
   livePlan,
+  liveBoard,
+  liveNext,
   exchangeId,
   lessonId,
 }: {
   liveAi: boolean;
   livePlan: boolean;
+  liveBoard: boolean;
+  liveNext: boolean;
   exchangeId: string;
   lessonId: string;
 }) {
@@ -50,6 +54,8 @@ export function DemoSessionRoom({
       key={`${exchangeId}/${lessonId}`}
       liveAi={liveAi}
       livePlan={livePlan}
+      liveBoard={liveBoard}
+      liveNext={liveNext}
       exchangeId={exchangeId}
       lessonId={lessonId}
     />
@@ -59,11 +65,15 @@ export function DemoSessionRoom({
 function SessionRoom({
   liveAi,
   livePlan,
+  liveBoard,
+  liveNext,
   exchangeId,
   lessonId,
 }: {
   liveAi: boolean;
   livePlan: boolean;
+  liveBoard: boolean;
+  liveNext: boolean;
   exchangeId: string;
   lessonId: string;
 }) {
@@ -243,6 +253,8 @@ function SessionRoom({
       lesson={lesson}
       liveAi={liveAi}
       livePlan={livePlan}
+      liveBoard={liveBoard}
+      liveNext={liveNext}
       onRefresh={refresh}
       primary={
         lessonAction ? (

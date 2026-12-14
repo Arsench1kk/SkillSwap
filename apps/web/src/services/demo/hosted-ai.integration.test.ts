@@ -14,6 +14,8 @@ import { rateLimitCounters } from "@/src/db/schema";
 import {
   canUseHostedLiveAi,
   reconcileHostedAiAttempt,
+  releaseHostedUsage,
+  reserveHostedUsage,
   reserveHostedAiAttempt,
 } from "./hosted-ai";
 
@@ -91,6 +93,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
       ]);
 
       const cohort = { accounts: [], newAccountsSince };
+      const product = { accounts: [], allVerified: true };
+      await expect(canUseHostedLiveAi(existing, product)).resolves.toBe(true);
+      await expect(canUseHostedLiveAi(pending, product)).resolves.toBe(false);
       await expect(canUseHostedLiveAi(newVerified, cohort)).resolves.toBe(true);
       await expect(canUseHostedLiveAi(existing, cohort)).resolves.toBe(false);
       await expect(canUseHostedLiveAi(pending, cohort)).resolves.toBe(false);
@@ -238,6 +243,105 @@ describe.skipIf(!process.env.DATABASE_URL)(
           .delete(demoAgreements)
           .where(eq(demoAgreements.id, ref.exchange));
       }
+    });
+
+    it("preserves accrued usage and enforces atomic per-account concurrency on product policy", async () => {
+      const account = randomUUID();
+      const policy = { kind: "product" } as const;
+      const at = new Date("2026-12-12T11:00:00Z");
+      for (const scope of [
+        "demo-ai-hosted-account",
+        "demo-ai-hosted-minute",
+        "demo-ai-hosted-lease",
+      ]) {
+        fixtures.add(hash(scope + ":" + account));
+      }
+      const historical = {
+        keyHash: shared[1],
+        windowStartedAt: new Date(0),
+        count: 20,
+        expiresAt: new Date("2100-01-01"),
+      };
+      await db.insert(rateLimitCounters).values(historical);
+      const results = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          reserveHostedUsage(db, account, randomUUID(), policy, 650, at),
+        ),
+      );
+      const [active] = results.filter((result) => result.allowed);
+      expect(results.filter((result) => result.allowed)).toHaveLength(1);
+      expect(results.filter((result) => !result.allowed)).toEqual(
+        Array(3).fill({ allowed: false, reason: "busy" }),
+      );
+      if (!active?.lease) throw new Error("Missing account lease");
+      await releaseHostedUsage(db, account, active.lease);
+      await settle();
+      for (let index = 0; index < 5; index++) {
+        const result = await reserveHostedUsage(
+          db,
+          account,
+          randomUUID(),
+          policy,
+          650,
+          at,
+        );
+        if (!result.allowed || !result.lease)
+          throw new Error("Unexpected product limit");
+        await releaseHostedUsage(db, account, result.lease);
+        await settle();
+      }
+      await expect(
+        reserveHostedUsage(db, account, randomUUID(), policy, 650, at),
+      ).resolves.toEqual({ allowed: false, reason: "rate" });
+      const [unchanged] = await db
+        .select()
+        .from(rateLimitCounters)
+        .where(eq(rateLimitCounters.keyHash, shared[1]));
+      expect(unchanged).toMatchObject(historical);
+    });
+
+    it("uses existing daily key and $20 balance with Almaty rollover", async () => {
+      const account = randomUUID();
+      const policy = { kind: "product" } as const;
+      const dailyKey = hash("demo-ai-hosted-account:" + account);
+      for (const scope of [
+        "demo-ai-hosted-account",
+        "demo-ai-hosted-minute",
+        "demo-ai-hosted-lease",
+      ]) {
+        fixtures.add(hash(scope + ":" + account));
+      }
+      await db.insert(rateLimitCounters).values([
+        {
+          keyHash: dailyKey,
+          windowStartedAt: new Date("2026-12-11T19:00:00Z"),
+          count: 100,
+          expiresAt: nextDay,
+        },
+        {
+          keyHash: shared[2],
+          windowStartedAt: new Date(0),
+          count: 196_000_000,
+          expiresAt: new Date("2100-01-01"),
+        },
+      ]);
+      await expect(
+        reserveHostedUsage(db, account, randomUUID(), policy, 650, day),
+      ).resolves.toEqual({ allowed: false, reason: "daily" });
+      const opened = await reserveHostedUsage(
+        db,
+        account,
+        randomUUID(),
+        policy,
+        650,
+        nextDay,
+      );
+      if (!opened.allowed || !opened.lease)
+        throw new Error("Midnight did not restore daily allowance");
+      await releaseHostedUsage(db, account, opened.lease);
+      await expect(
+        reserveHostedUsage(db, account, randomUUID(), policy, 650, nextDay),
+      ).resolves.toEqual({ allowed: false, reason: "budget" });
     });
 
     it("reserves budget before concurrent calls and retains it when usage is unknown", async () => {

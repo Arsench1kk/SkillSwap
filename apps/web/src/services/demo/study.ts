@@ -340,6 +340,7 @@ export async function readLibrary(owner: string): Promise<LibraryItem[]> {
         skill,
         href: href + "&tab=plan",
         goal: plan?.advice?.focus || goal,
+        source: plan?.fallback ? "fallback" : plan?.mode,
         date,
         planProgress: stages.length
           ? {

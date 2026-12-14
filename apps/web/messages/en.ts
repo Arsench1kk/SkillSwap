@@ -522,7 +522,7 @@ export const messages = {
   demoAiLive: "Live AI · DeepSeek",
   demoAiMissing: "Live AI is unavailable for this account or feature.",
   demoAiInvalidResponse:
-    "DeepSeek returned an invalid result. Showing local matches.",
+    "DeepSeek returned an invalid result. Showing a local result.",
   demoAiPrivacy:
     "Your goal goes to DeepSeek. Leave out names, links and contact details.",
   demoAiLocalHint:
@@ -531,6 +531,15 @@ export const messages = {
     "Live AI is temporarily unavailable. Showing local recommendations.",
   demoAiLimited:
     "Live AI has reached its current limit. Showing local recommendations.",
+  demoAiLocalResult: "Local result",
+  demoAiBusy:
+    "Another DeepSeek request is running. Try again when it finishes.",
+  demoAiRate:
+    "Too many DeepSeek requests in a short time. Try again in a minute.",
+  demoAiDaily:
+    "Today's DeepSeek limit has been reached. It resets at midnight Almaty time.",
+  demoAiBudget:
+    "The shared DeepSeek budget is currently exhausted. Local results are still available.",
   demoAiGoalExample: "I know Python and want to design my first app screen.",
   demoAiRequestLive: "Use DeepSeek",
   demoAiUseExample: "Use this example",

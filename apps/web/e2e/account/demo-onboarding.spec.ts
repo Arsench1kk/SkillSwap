@@ -258,10 +258,15 @@ test("first chapter saves four days and publishes the same availability", async 
     page.getByRole("heading", { name: "Your journey begins" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Explore SkillSwap" }).click();
-  await page.goto("/demo?view=profile&section=availability");
-  await page.getByRole("button", { name: "Thursday", exact: true }).click();
   await expect(
-    page
+    page.getByRole("heading", { name: "Your learning goals" }),
+  ).toBeVisible();
+  const studio = await page.context().newPage();
+  await studio.setViewportSize({ width: 360, height: 820 });
+  await studio.goto("/demo?view=profile&section=availability");
+  await studio.getByRole("button", { name: "Thursday", exact: true }).click();
+  await expect(
+    studio
       .getByRole("button", { name: /Thursday 17:00–19:00/ })
       .filter({ visible: true })
       .first(),
@@ -297,7 +302,7 @@ test("first chapter saves four days and publishes the same availability", async 
       }),
     ).toBeOK();
     const result = await partner.request.get("/api/demo/catalog", {
-      params: { profileId: persisted.id },
+      params: { profile: persisted.id },
     });
     await expect(result).toBeOK();
     expect((await result.json()).profiles).toHaveLength(1);

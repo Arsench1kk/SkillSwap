@@ -39,3 +39,11 @@
     gap: 8px;
   }
 }
+
+/* The header links are peers. The hero and closing carry the primary action. */
+.header-actions a:last-child {
+  color: inherit;
+}
+.header-actions a:is(:hover, :focus-visible, :active) {
+  color: var(--accent);
+}

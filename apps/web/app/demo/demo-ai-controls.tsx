@@ -11,6 +11,10 @@ const fallbackLabels = {
   unavailable: "demoAiUnavailable",
   invalid_response: "demoAiInvalidResponse",
   limit: "demoAiLimited",
+  busy: "demoAiBusy",
+  rate: "demoAiRate",
+  daily: "demoAiDaily",
+  budget: "demoAiBudget",
 } as const;
 
 export function DemoAiModeControl({
@@ -57,10 +61,12 @@ export function DemoAiSource({
   mode,
   fallback,
   edited,
+  matching,
 }: {
   mode: DemoAiMode;
   fallback?: DemoAiFallback;
   edited?: boolean;
+  matching?: boolean;
 }) {
   const t = useTranslations();
   return (
@@ -73,12 +79,23 @@ export function DemoAiSource({
               : "demoAiEditedLocal"
             : mode === "live"
               ? "demoAiLive"
-              : "demoMatchMode",
+              : matching
+                ? "demoMatchMode"
+                : "demoAiLocalResult",
         )}
       </strong>
-      {fallback && (
-        <span className={fields.hint}>{t(fallbackLabels[fallback])}</span>
-      )}
+      <DemoAiFallbackHint fallback={fallback} />
     </p>
   );
+}
+
+export function DemoAiFallbackHint({
+  fallback,
+}: {
+  fallback?: DemoAiFallback;
+}) {
+  const t = useTranslations();
+  return fallback ? (
+    <span className={fields.hint}>{t(fallbackLabels[fallback])}</span>
+  ) : null;
 }

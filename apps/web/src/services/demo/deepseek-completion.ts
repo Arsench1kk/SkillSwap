@@ -99,7 +99,8 @@ export function inspectDeepSeekCompletion<T>(
   const { model, usage } = parsed.data;
   const metadata: Metadata = {
     providerModel:
-      model === "deepseek-flash" || model === "DeepSeek-V4.1-Flash-1017"
+      model === "deepseek-flash" ||
+      (model && /^DeepSeek-V4\.1-Flash-(?:1017|1214)$/i.test(model))
         ? model
         : undefined,
     usage,

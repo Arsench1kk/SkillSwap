@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { demoProfileInput, profileSkillKey } from "./demo-profile";
+import {
+  demoAvailabilityWindows,
+  demoProfileInput,
+  profileSkillKey,
+} from "./demo-profile";
 
 const fields = demoProfileInput.shape;
 const teachOrLearn = z
@@ -17,7 +21,7 @@ export const demoOnboardingProfile = z.strictObject({
   city: fields.city.optional(),
   teachSkills: teachOrLearn,
   learnSkills: teachOrLearn,
-  availability: z.array(fields.availability.element).max(3),
+  availability: demoAvailabilityWindows,
 });
 
 export const demoOnboardingDraftInput = z.strictObject({

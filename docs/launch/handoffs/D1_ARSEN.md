@@ -1606,3 +1606,18 @@ D2 использует `/api/account/requests/:id`, D3 —
 ### D1-H072 update — dashboard naming
 
 - D1 → D2 and D6. The dashboard labels are **SkillSwap · Product Analytics** and **SkillSwap · System Monitoring**. Use the UID-based links in [Monitoring](../../product-demo/MONITORING.md). **Verified User Analytics** refers to the verified student cohort. PromQL, source attribution and metric definitions have the existing contract.
+
+## D1-H073 — Final Exam acceptance
+
+- D1 → D2, D3, D4 and D6. Candidate branch `codex/final-exam-hotfix` from production source `e43fa3d09acffda459095d1c5634ba3f7c0c5b69`. It includes the original PR #116 commit `7d1455c` and retains #114/#115. The draft PR records the exact candidate and CI.
+- D3/D4. First Chapter draft validation and published profiles now share the per-day, weekly and overlap rules. The draft can be empty before the user enters availability. Existing offer calculations, times in Asia/Almaty and the wallet contract continue to apply.
+- D6. The landing uses the existing locale and the actual session for its primary CTA. Server text and interactive chapter labels share one source. The public catalog route provides signed-out browsing. Student and reviewer shell logos follow their workspace. Browser verification uses isolated loopback PostgreSQL and no paid AI.
+- D2. The academic extension is the already reviewed code from #116. Academic cohorts still require verified roster evidence and QA labels still require a documented subset. The technical dashboard stays private. An authorized Grafana session is required to verify actual panels after release. No schema migration is included.
+- No merge, hosted rollout or hosted configuration change is authorized by this handoff. D4 owns the original-case retest for #115. Recheck the exact main revision and CI after an approved merge.
+
+## D1-H074 — Full AI Recovery
+
+- Арсен / D1 → D2, D4, D5, D6. Ветка `codex/ai-recovery` от `672d47e7221d6e69d156ee7c85b2aa3c4b7f863d`. Точный SHA и CI сверяются в одном Draft PR.
+- D2 / D4: прежние маршруты Match, Offer, Learning Workspace, Companion, Board и Library. Новый тарифный режим включает только перечисленные допущенные функции. Переключатели `match`, `learning-plan`, `learning-next`, `learning-assistant`, `companion`, `board` независимы. Local fallback сохраняет атрибуцию. Публикация схемы оставляет последнее слово участнику.
+- D5 / D6: режим `SKILLSWAP_HOSTED_AI_USAGE_POLICY=product` допускает подтверждённый email. Суточные лимиты 100/1000, полночь по Алматы, до шести стартов за минуту и один запрос к провайдеру одновременно на аккаунт. Бюджет $20 сохраняет накопленный расход. Предыдущий режим smoke и его счётчик остаются для изолированной приёмки. Миграций и новых аналитических событий нет.
+- Контролируемые Live-запросы идут из локальной среды с `data_origin=rehearsal`. PROD-флаги и ledger остаются прежними до согласованной выкладки. Перед включением каждого флага учесть отдельные результаты функций из отчёта приёмки.

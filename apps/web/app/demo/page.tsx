@@ -14,6 +14,7 @@ import {
 import {
   hostedLiveAiConfiguration,
   isDemoLiveAiConfigured,
+  type HostedLiveAiFeature,
 } from "@/src/services/demo/ai-mode";
 import { canUseHostedLiveAi } from "@/src/services/demo/hosted-ai";
 import { DemoWorkspace } from "./demo-workspace";
@@ -99,6 +100,12 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
     (await canUseHostedLiveAi(hostedSession.authUserId, hostedAi).catch(
       () => false,
     ));
+  function live(feature: HostedLiveAiFeature) {
+    return (
+      rehearsalLive ||
+      Boolean(hostedEligible && hostedAi && hostedAi.features.includes(feature))
+    );
+  }
   return (
     <DemoWorkspace
       hasSessionCookie={hasSessionCookie}
@@ -106,14 +113,12 @@ async function DemoEntry({ searchParams }: DemoPageProps) {
       rehearsalTools={rehearsalTools}
       reviewerAccountId={reviewerAccountId}
       liveAi={rehearsalLive}
-      liveMatch={
-        rehearsalLive ||
-        Boolean(hostedEligible && hostedAi.features.includes("match"))
-      }
-      livePlan={
-        rehearsalLive ||
-        Boolean(hostedEligible && hostedAi.features.includes("learning-plan"))
-      }
+      liveMatch={live("match")}
+      livePlan={live("learning-plan")}
+      liveNext={live("learning-next")}
+      liveOffer={live("learning-assistant")}
+      liveCompanion={live("companion")}
+      liveBoard={live("board")}
     />
   );
 }

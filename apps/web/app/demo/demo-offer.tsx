@@ -44,6 +44,7 @@ import {
 import { disciplineNames } from "./demo-discovery-copy";
 import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
 import { exchangeError, exchangeHref } from "./demo-exchange-fields";
+import { DemoAiSource } from "./demo-ai-controls";
 import { useOfferCopy } from "./demo-offer-copy";
 import { DemoDatePicker } from "./demo-offer-date-picker";
 import {
@@ -76,7 +77,13 @@ type OfferResult = { request: string; attempt: number } & (
   | { status: "unavailable" | "error" | "profile_hidden" }
 );
 type GoalSuggestion =
-  { state: "waiting" | "error" } | { state: "ready"; outcome: string };
+  | { state: "waiting" | "error" }
+  | {
+      state: "ready";
+      outcome: string;
+      mode: DemoLearningResult["mode"];
+      fallback?: DemoLearningResult["fallback"];
+    };
 
 const offerNow = () => Date.now();
 
@@ -152,7 +159,12 @@ function selectedSlot(suggestions: DatePickerSlots, slot: string) {
     ?.find(({ local }) => slot === local);
 }
 
-export function DemoOffer({ partnerId, skill, matchId }: Choice) {
+export function DemoOffer({
+  partnerId,
+  skill,
+  matchId,
+  liveAi,
+}: Choice & { liveAi?: boolean }) {
   const { translate: t } = useLanguage();
   const art = useOfferCopy();
   const params = useSearchParams();
@@ -252,6 +264,7 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
           matchId={matchId}
           request={request}
           returnHref={returnHref}
+          liveAi={liveAi}
         />
       )}
     </section>
@@ -279,11 +292,13 @@ function OfferForm({
   matchId,
   request,
   returnHref,
+  liveAi,
 }: {
   preview: Preview;
   matchId: string;
   request: string;
   returnHref: string;
+  liveAi?: boolean;
 }) {
   const { candidate, viewer } = preview;
   const { language, translate: t } = useLanguage();
@@ -417,7 +432,7 @@ function OfferForm({
         body: JSON.stringify({
           kind: "assistant",
           intent: "prepare",
-          mode: "local",
+          mode: liveAi ? "live" : "local",
           goal: cleanGoal,
           locale: language,
         }),
@@ -427,6 +442,8 @@ function OfferForm({
       if (!controller.signal.aborted) {
         setSuggestion({
           state: "ready",
+          mode: data.mode,
+          fallback: data.fallback,
           outcome:
             data.advice?.outcome ??
             art("goalHelperOutcome").replace("{skill}", candidate.learn),
@@ -847,7 +864,14 @@ function OfferForm({
                     {suggestion?.state === "ready" && (
                       <div className={styles.suggestion}>
                         <div>
-                          <strong>{art("goalHelperLocal")}</strong>
+                          {suggestion.mode === "live" || suggestion.fallback ? (
+                            <DemoAiSource
+                              mode={suggestion.mode}
+                              fallback={suggestion.fallback}
+                            />
+                          ) : (
+                            <strong>{art("goalHelperLocal")}</strong>
+                          )}
                           <p>{suggestion.outcome}</p>
                         </div>
                         <button

@@ -51,9 +51,7 @@ const teachingInstructions = [
   "Answer latestQuestion. earlierLearnerQuestions are in chronological order. The latest stated facts override older ones. Lesson metadata supplies topic and phase. Prior AI replies are context, not evidence of a technical fact. Correct a previous mistake when it matters.",
   "For a prediction, track each named example, its starting state, the specific change and any local overrides. Check each expected result against those facts before answering. State an assumption if the setup is ambiguous.",
   "Give a small exercise with an observable check. Do not invent technical facts, sources or links, or claim to have done the exercise.",
-  "Choose checklist, practice, explanation, mindmap, flowchart or cards. Return JSON only. Use title (85 characters), body (360 characters), kind and items (2–5 labels, up to 125 characters each).",
-  "For a requested flowchart use flowchart, 1–4 distinct ordered actions in items and a separate outcome of up to 125 characters. Each arrow means next action. The final outcome states what should be observed or produced, including which cases changed and why if asked. Do not repeat an action as the outcome or use the arrows to imply cause between alternatives.",
-  'Flowchart JSON example: {"title":"Test a scope change","body":"Compare one changed case with a control.","kind":"flowchart","items":["Prepare the changed case and a control","Apply the change only to the first case"],"outcome":"Only the changed case updates. The control stays the same."}.',
+  "Return only one JSON object with title, body, kind and items. Keep title to 8 words, body to 2 short sentences (aim for 200 characters), and each item to one short phrase (aim for 65 characters). Check every field length before returning JSON.",
 ].join(" ");
 
 const figmaInstructions = [
@@ -66,11 +64,23 @@ export function companionProviderInstruction({
   prompt,
   previous,
   skill,
-}: Readonly<{ prompt: string; previous: readonly string[]; skill?: string }>) {
+  diagram,
+}: Readonly<{
+  prompt: string;
+  previous: readonly string[];
+  skill?: string;
+  diagram?: "mindmap" | "flowchart";
+}>) {
   const figma = [skill, prompt, ...previous].some((text) =>
     text ? /\bfigma\b|фигм[а-яё]*/iu.test(text) : false,
   );
-  return figma
-    ? `${teachingInstructions} ${figmaInstructions}`
-    : teachingInstructions;
+  const format =
+    diagram === "mindmap"
+      ? 'Use kind mindmap. The title is the central concept. Use 2–5 distinct short concepts in items. Example JSON: {"title":"Components","body":"Map related terms.","kind":"mindmap","items":["Main component","Instance"]}.'
+      : diagram === "flowchart"
+        ? 'Use kind flowchart. Give 1–4 distinct actions in items. Each arrow means the next action. Add outcome as one short observation (aim for 80 characters). Put separate observations in the preceding actions or body. Example JSON: {"title":"Test a change","body":"Compare the changed case with a control.","kind":"flowchart","items":["Prepare both cases","Change only the first case"],"outcome":"First updates. The control stays the same."}.'
+        : 'Choose checklist, practice, explanation or cards with 2–5 items. Example JSON: {"title":"One key idea","body":"Explain the concept in plain language.","kind":"explanation","items":["Name a small example","Give an observable check"]}.';
+  return [teachingInstructions, figma && figmaInstructions, format]
+    .filter(Boolean)
+    .join(" ");
 }

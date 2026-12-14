@@ -53,7 +53,7 @@ export const translations = {
     demoLaunchSwapPath: "Арсен и Айша · взаимный обмен",
     demoLaunchPaidPath: "Данияр и Мира · платное занятие",
     demoLaunchDisputePath: "Аружан и Мира · разбор спора",
-    demoLaunchOffline: "Демо-режим · локальный ИИ и симуляция оплаты",
+    demoLaunchOffline: "Локальные рекомендации · симуляция оплаты",
     demoLaunchLive: "Доступен Live AI · оплата симулируется",
     demoLearningOutcome: "Учебная цель",
     demoLearningWallet: "Посмотреть результат по SkillCoins",
@@ -72,18 +72,18 @@ export const translations = {
     demoCatalogReviewCountOrder: "Больше публичных отзывов",
     demoCatalogMutualOnly: "Только взаимные совпадения",
     demoCatalogAnyDay: "Любой день",
-    demoLaunchTitle: "Начать учебную репетицию",
+    demoLaunchTitle: "Учебная среда",
     demoLaunchIntro:
       "Войдите в аккаунт учебного студента или создайте тестовый аккаунт на этом устройстве.",
-    demoLaunchPreview: "Посмотреть профили демо",
+    demoLaunchPreview: "Посмотреть примеры профилей",
     demoLaunchAccounts: "Учебные аккаунты",
     demoLaunchOpen: "Открыть подготовку репетиции",
-    demoLaunchAdmin: "Администратор демо",
+    demoLaunchAdmin: "Проверяющий учебной среды",
     demoLaunchSignIn: "Войти как",
     demoPageMissing: "Страница недоступна",
     demoPageMissingText: "Проверьте адрес или вернитесь в SkillSwap.",
     demoMatchCatalogOnly:
-      "Этот пример можно просмотреть. Выберите участника с учебным аккаунтом, чтобы отправить предложение.",
+      "Это пример профиля. Чтобы отправить предложение, выберите партнёра с аккаунтом.",
     demoAnalyticsTitle: "Продуктовая аналитика",
     demoAnalyticsIntro:
       "Оцените активацию, результаты обучения и экономику SkillCoins.",
@@ -277,7 +277,7 @@ export const translations = {
     demoInboxMarkOne: "Отметить как прочитанное",
     demoSessionListTitle: "Занятия",
     demoSessionListIntro:
-      "Посмотрите, когда вы учитесь или преподаёте, и откройте демокомнату нужного занятия.",
+      "Посмотрите, когда вы учитесь или преподаёте, и откройте комнату занятия.",
     demoSessionListHeading: "Ваши занятия",
     demoSessionListFilter: "Фильтр занятий",
     demoSessionUpcoming: "Предстоящие",
@@ -296,15 +296,15 @@ export const translations = {
     demoSessionOnHold: "Приостановлено",
     demoSessionYouTeach: "Вы преподаёте",
     demoSessionYouLearn: "Вы учитесь",
-    demoSessionOpenRoom: "Открыть демокомнату",
+    demoSessionOpenRoom: "Открыть занятие",
     demoSessionViewSession: "Посмотреть занятие",
     demoSessionBackList: "Все занятия",
     demoSessionOpenExchange: "Открыть договорённость",
     demoSessionSimulation: "Имитация встречи",
-    demoSessionRoomTitle: "Демокомната занятия",
+    demoSessionRoomTitle: "Учебная комната",
     demoSessionRoomIntro:
       "Используйте эту комнату для репетиции занятия и подтверждения результата.",
-    demoSessionRoomLoading: "Открываем демокомнату…",
+    demoSessionRoomLoading: "Открываем занятие…",
     demoSessionRoomUnavailable:
       "Это занятие недоступно. Вернитесь к списку занятий.",
     demoSessionConnection: "Не удалось загрузить занятие. Повторите попытку.",
@@ -314,11 +314,11 @@ export const translations = {
     demoSessionStartsAt: "Начало",
     demoSessionDuration: "Занятие на 45 минут",
     demoSessionGuaranteeHeld:
-      "Резерв остаётся заблокированным, пока администратор демоверсии рассматривает спор.",
-    demoSessionWaitingTeacher: "Партнёр начнёт занятие из своей демокомнаты.",
+      "Средства остаются в резерве, пока проверяющий рассматривает спор.",
+    demoSessionWaitingTeacher: "Партнёр начнёт занятие из своей комнаты.",
     demoSessionWaitingLearner:
       "Теперь партнёр может подтвердить занятие в своей комнате.",
-    demoSessionStart: "Начать демозанятие",
+    demoSessionStart: "Начать занятие",
     demoSessionMarkDelivered: "Отметить занятие проведённым",
     demoSessionConfirm: "Подтвердить занятие",
     demoSessionRefresh: "Обновить занятие",
@@ -335,7 +335,7 @@ export const translations = {
       "Не удалось сохранить действие. Обновите занятие перед повторной попыткой.",
     demoSessionReport: "Сообщить о проблеме",
     demoSessionReportEffect:
-      "Администратор демоверсии рассмотрит ваше сообщение. На это время резерв останется заблокированным.",
+      "Проверяющий рассмотрит ваше сообщение. До решения средства останутся в резерве.",
     demoSessionReportReason: "Что произошло?",
     demoSessionSendReport: "Отправить сообщение",
     demoDisputeAdminMode: "Администратор демоверсии",
@@ -488,13 +488,13 @@ export const translations = {
     demoWalletNoPackages: "Пакеты пополнения сейчас недоступны.",
     demoWalletSimulated: "Имитация оплаты",
     demoWalletModeDescription:
-      "Суммы в тенге приведены для примера. Начисление SkillCoins происходит в демоверсии.",
+      "Суммы в тенге приведены для примера. При симуляции оплаты деньги не списываются.",
     demoWalletPackageLegend: "Выберите пакет монет",
     demoWalletReview: "Проверить заказ",
     demoWalletBack: "Вернуться в кошелёк",
     demoWalletPackage: "Пакет монет",
-    demoWalletDemoAmount: "Сумма в демо",
-    demoWalletConfirm: "Подтвердить пополнение в демо",
+    demoWalletDemoAmount: "Сумма симуляции",
+    demoWalletConfirm: "Подтвердить симуляцию пополнения",
     demoWalletSimulateFailure: "Сымитировать сбой",
     demoWalletCancel: "Отменить пополнение",
     demoWalletSubmitting: "Проверяем заказ…",
@@ -514,9 +514,9 @@ export const translations = {
     demoWalletNoFilteredActivity: "По этому фильтру операций нет.",
     demoWalletWelcome: "Приветственные монеты",
     demoWalletProfileReward: "Награда за заполнение профиля",
-    demoWalletTopupCompleted: "Пополнение в демо выполнено",
-    demoWalletTopupFailed: "Пополнение в демо не прошло",
-    demoWalletTopupCancelled: "Пополнение в демо отменено",
+    demoWalletTopupCompleted: "Симуляция пополнения завершена",
+    demoWalletTopupFailed: "Симуляция пополнения не удалась",
+    demoWalletTopupCancelled: "Симуляция пополнения отменена",
     demoWalletCoinsReserved: "Монеты зарезервированы",
     demoWalletCoinsReleased: "Резерв освобождён",
     demoWalletLessonTransfer: "Перевод за занятие",
@@ -533,7 +533,7 @@ export const translations = {
     demoAiLive: "AI онлайн · DeepSeek",
     demoAiMissing: "Онлайн-ИИ недоступен для этого аккаунта или функции.",
     demoAiInvalidResponse:
-      "DeepSeek вернул некорректный ответ. Показан локальный подбор.",
+      "DeepSeek вернул некорректный ответ. Показан локальный результат.",
     demoAiPrivacy:
       "Цель отправляется в DeepSeek. Укажите только учебную задачу, без имён, ссылок и контактов.",
     demoAiLocalHint:
@@ -542,6 +542,15 @@ export const translations = {
       "Онлайн-ИИ временно недоступен. Показаны локальные рекомендации.",
     demoAiLimited:
       "Достигнут лимит онлайн AI. Показаны локальные рекомендации.",
+    demoAiLocalResult: "Локальный результат",
+    demoAiBusy:
+      "Другой запрос DeepSeek ещё выполняется. Повторите после его завершения.",
+    demoAiRate:
+      "Слишком много запросов к DeepSeek за короткое время. Повторите через минуту.",
+    demoAiDaily:
+      "Дневной лимит DeepSeek исчерпан. Он обновится в полночь по Алматы.",
+    demoAiBudget:
+      "Общий бюджет DeepSeek исчерпан. Доступны локальные результаты.",
     demoAiGoalExample:
       "Я знаю Python и хочу спроектировать первый экран приложения.",
     demoAiRequestLive: "Использовать DeepSeek",
@@ -641,7 +650,7 @@ export const translations = {
     demoProfilePartnerOffer: "Посмотреть предложение",
     demoMatchMode: "Локальный подбор",
     demoMatchIntro:
-      "Опишите, чему хотите научиться. Демо сортирует опубликованные профили по навыкам, расписанию и языкам.",
+      "Опишите, чему хотите научиться. Мы подберём опубликованные профили по навыкам, расписанию и языкам.",
     demoMatchGoal: "Цель обучения",
     demoMatchSkill: "Какой навык искать (необязательно)",
     demoMatchPending: "Подбираем профили…",
@@ -693,8 +702,8 @@ export const translations = {
     demoOfferLessonDetails: "Одно занятие на 45 минут за SkillCoins.",
     demoOfferDraftNotice:
       "Проверьте условия перед отправкой предложения или резервированием SkillCoins.",
-    demoPersistedNotice: "Учебное демо · Примеры профилей помечены",
-    demoModeShort: "Демо",
+    demoPersistedNotice: "Отдельная учебная среда · Примеры профилей помечены",
+    demoModeShort: "Учебная среда",
     demoProfileLoadError: "Не удалось загрузить профиль. Попробуйте ещё раз.",
     demoProfileFirstStep:
       "Добавьте навык, которым можете поделиться, и навык, который хотите освоить.",
@@ -774,8 +783,7 @@ export const translations = {
       "В этом деморежиме уведомления пока недоступны.",
     demoWorkspaceSkip: "Перейти к содержимому кабинета",
     demoWorkspaceExplore: "Найти навыки",
-    demoWorkspaceNotice:
-      "Учебный деморежим · Примеры профилей, обменов и балансов",
+    demoWorkspaceNotice: "Учебная среда · Примеры профилей, обменов и балансов",
     demoWorkspaceHomeTitle: "Найдите партнёра для обмена навыками",
     demoWorkspaceHomeText:
       "Посмотрите, чему могут научить другие студенты и что хотят освоить сами.",
@@ -812,12 +820,12 @@ export const translations = {
     demoLandingHeadlineLearn: "Учитесь тому, что нужно.",
     demoLandingLead:
       "Обменивайтесь занятиями по 45 минут с другим студентом или забронируйте одно занятие за SkillCoins.",
-    demoLandingTry: "Попробовать демо",
+    demoLandingTry: "Открыть SkillSwap",
     demoLandingMatchTitle: "Пример подбора с ИИ",
-    demoLandingSample: "Учебное демо · примеры профилей",
+    demoLandingSample: "Примеры профилей",
     demoLandingDuration: "45 мин на занятие",
-    demoLandingArsen: "Арсен Демо",
-    demoLandingAisha: "Айша Демо",
+    demoLandingArsen: "Арсен",
+    demoLandingAisha: "Айша",
     demoLandingTeaches: "Может научить",
     demoLandingLearns: "Хочет изучить",
     demoLandingExampleReserve: "Каждый студент резервирует 100 SC",
@@ -830,16 +838,16 @@ export const translations = {
     demoLandingLesson: "Забронировать одно занятие",
     demoLandingLessonBody:
       "Изучите навык за SkillCoins. После подтверждения занятия преподаватель получит оговорённое количество монет.",
-    demoLandingFaq: "Как работает демо",
+    demoLandingFaq: "Как работает SkillSwap",
     demoLandingFaqMatch: "Почему Арсен и Айша подходят друг другу?",
     demoLandingFaqMatchAnswer:
       "Арсен хочет изучить Figma и может научить Python. Айша может научить Figma и хочет изучить Python. Подбор показывает, чему каждый может научить другого.",
     demoLandingFaqMissed: "Что делать, если один студент пропустит занятие?",
     demoLandingFaqMissedAnswer:
       "До решения спора SkillCoins остаются в резерве. Если администратор подтвердит, что только один студент выполнил договорённость, этому студенту вернут его резерв и перечислят резерв второго студента.",
-    demoLandingFaqMoney: "Использует ли демо реальные деньги?",
+    demoLandingFaqMoney: "Есть ли у SkillCoins денежная стоимость?",
     demoLandingFaqMoneyAnswer:
-      "В учебном демо используются симулированные SkillCoins без денежной стоимости.",
+      "SkillCoins используются внутри платформы и не имеют денежной стоимости. Оплата симулируется.",
     demoLandingPilotRequest: "Отправить заявку в пилот без аккаунта",
     accountInvitationsLoadError: "Не удалось загрузить приглашения.",
     accountInvitationsBack: "Вернуться к приглашениям",
@@ -1601,7 +1609,7 @@ export const translations = {
     demoLaunchSwapPath: "Арсен және Айша · өзара алмасу",
     demoLaunchPaidPath: "Данияр және Мира · ақылы сабақ",
     demoLaunchDisputePath: "Аружан және Мира · дауды қарау",
-    demoLaunchOffline: "Демо режимі · жергілікті AI және төлем симуляциясы",
+    demoLaunchOffline: "Жергілікті ұсыныстар · төлем имитациясы",
     demoLaunchLive: "Live AI қолжетімді · төлем симуляцияланады",
     demoLearningOutcome: "Оқу мақсаты",
     demoLearningWallet: "SkillCoins нәтижесін көру",
@@ -1620,18 +1628,18 @@ export const translations = {
     demoCatalogReviewCountOrder: "Жария пікір саны",
     demoCatalogMutualOnly: "Тек өзара сәйкестіктер",
     demoCatalogAnyDay: "Кез келген күн",
-    demoLaunchTitle: "Оқу репетициясын бастау",
+    demoLaunchTitle: "Оқу ортасы",
     demoLaunchIntro:
       "Оқу тіркелгісімен кіріңіз немесе осы құрылғыда сынақ тіркелгісін ашыңыз.",
-    demoLaunchPreview: "Демо профильдерді қарау",
+    demoLaunchPreview: "Профиль үлгілерін қарау",
     demoLaunchAccounts: "Оқу тіркелгілері",
     demoLaunchOpen: "Репетиция баптауын ашу",
-    demoLaunchAdmin: "Демо әкімшісі",
+    demoLaunchAdmin: "Оқу ортасының тексерушісі",
     demoLaunchSignIn: "Кіру",
     demoPageMissing: "Бет қолжетімсіз",
     demoPageMissingText: "Мекенжайды тексеріңіз немесе SkillSwap-қа оралыңыз.",
     demoMatchCatalogOnly:
-      "Бұл үлгі профильді көруге болады. Ұсыныс жіберу үшін оқу тіркелгісі бар серіктесті таңдаңыз.",
+      "Бұл үлгі профиль. Ұсыныс жіберу үшін аккаунты бар серіктесті таңдаңыз.",
     demoAnalyticsTitle: "Өнім аналитикасы",
     demoAnalyticsIntro:
       "Белсенділікті, оқу нәтижелерін және SkillCoins экономикасын бағалаңыз.",
@@ -1823,7 +1831,7 @@ export const translations = {
     demoInboxMarkOne: "Оқылды деп белгілеу",
     demoSessionListTitle: "Сабақтар",
     demoSessionListIntro:
-      "Қашан үйрететініңізді немесе үйренетініңізді қарап, сабақтың демо бөлмесін ашыңыз.",
+      "Сабақ кестесін қарап, қажетті сабақтың бөлмесін ашыңыз.",
     demoSessionListHeading: "Сіздің сабақтарыңыз",
     demoSessionListFilter: "Сабақтарды сүзу",
     demoSessionUpcoming: "Алдағы",
@@ -1843,15 +1851,15 @@ export const translations = {
     demoSessionOnHold: "Тоқтатыла тұрды",
     demoSessionYouTeach: "Сіз үйретесіз",
     demoSessionYouLearn: "Сіз үйренесіз",
-    demoSessionOpenRoom: "Демо бөлмені ашу",
+    demoSessionOpenRoom: "Сабақты ашу",
     demoSessionViewSession: "Сабақты көру",
     demoSessionBackList: "Барлық сабақтар",
     demoSessionOpenExchange: "Келісімді ашу",
     demoSessionSimulation: "Кездесу симуляциясы",
-    demoSessionRoomTitle: "Сабақтың демо бөлмесі",
+    demoSessionRoomTitle: "Сабақ бөлмесі",
     demoSessionRoomIntro:
       "Осы бөлмеде сабақты көрсетіп, оның нәтижесін бірге растаңыз.",
-    demoSessionRoomLoading: "Демо бөлме ашылуда…",
+    demoSessionRoomLoading: "Сабақ ашылуда…",
     demoSessionRoomUnavailable:
       "Бұл сабақ қолжетімсіз. Сабақтар тізіміне қайтыңыз.",
     demoSessionConnection: "Сабақты жүктеу мүмкін болмады. Қайта көріңіз.",
@@ -1861,11 +1869,11 @@ export const translations = {
     demoSessionStartsAt: "Басталуы",
     demoSessionDuration: "45 минуттық сабақ",
     demoSessionGuaranteeHeld:
-      "Демо әкімшісі дауды қарағанша, монеталар резервте қалады.",
-    demoSessionWaitingTeacher: "Серіктес сабақты өз демо бөлмесінен бастайды.",
+      "Тексеруші дауды қарағанша, монеталар резервте қалады.",
+    demoSessionWaitingTeacher: "Серіктес сабақты өз бөлмесінен бастайды.",
     demoSessionWaitingLearner:
       "Енді серіктес сабақты өз бөлмесінен растай алады.",
-    demoSessionStart: "Демо сабақты бастау",
+    demoSessionStart: "Сабақты бастау",
     demoSessionMarkDelivered: "Сабақты өткізілген деп белгілеу",
     demoSessionConfirm: "Сабақты растау",
     demoSessionRefresh: "Сабақты жаңарту",
@@ -1882,7 +1890,7 @@ export const translations = {
       "Әрекетті сақтау мүмкін болмады. Қайталап көрмес бұрын сабақты жаңартыңыз.",
     demoSessionReport: "Мәселе туралы хабарлау",
     demoSessionReportEffect:
-      "Демо әкімшісі хабарламаңызды қарайды. Қарау кезінде монеталар резервте қалады.",
+      "Тексеруші хабарламаңызды қарайды. Шешім қабылданғанша монеталар резервте қалады.",
     demoSessionReportReason: "Не болды?",
     demoSessionSendReport: "Хабарламаны жіберу",
     demoDisputeAdminMode: "Демо әкімшісі",
@@ -2034,13 +2042,13 @@ export const translations = {
     demoWalletNoPackages: "Толтыру пакеттері қазір қолжетімсіз.",
     demoWalletSimulated: "Төлем симуляциясы",
     demoWalletModeDescription:
-      "Теңгедегі сомалар мысал ретінде берілген. SkillCoins демо нұсқада есептеледі.",
+      "Теңгедегі сомалар мысал ретінде көрсетілген. Төлем имитациясында ақша алынбайды.",
     demoWalletPackageLegend: "Монета пакетін таңдаңыз",
     demoWalletReview: "Тапсырысты тексеру",
     demoWalletBack: "Әмиянға қайту",
     demoWalletPackage: "Монета пакеті",
-    demoWalletDemoAmount: "Демодағы сома",
-    demoWalletConfirm: "Демода толтыруды растау",
+    demoWalletDemoAmount: "Имитация сомасы",
+    demoWalletConfirm: "Толтыру имитациясын растау",
     demoWalletSimulateFailure: "Ақауды симуляциялау",
     demoWalletCancel: "Толтырудан бас тарту",
     demoWalletSubmitting: "Тапсырысыңыз тексерілуде…",
@@ -2060,9 +2068,9 @@ export const translations = {
     demoWalletNoFilteredActivity: "Бұл сүзгіге сәйкес операциялар жоқ.",
     demoWalletWelcome: "Бастапқы монеталар",
     demoWalletProfileReward: "Профильді толтыру сыйлығы",
-    demoWalletTopupCompleted: "Демода толтыру орындалды",
-    demoWalletTopupFailed: "Демода толтыру сәтсіз аяқталды",
-    demoWalletTopupCancelled: "Демода толтыру тоқтатылды",
+    demoWalletTopupCompleted: "Толтыру имитациясы аяқталды",
+    demoWalletTopupFailed: "Толтыру имитациясы сәтсіз аяқталды",
+    demoWalletTopupCancelled: "Толтыру имитациясы тоқтатылды",
     demoWalletCoinsReserved: "Монеталар резервке қойылды",
     demoWalletCoinsReleased: "Резерв босатылды",
     demoWalletLessonTransfer: "Сабақ үшін аударым",
@@ -2087,6 +2095,15 @@ export const translations = {
     demoAiUnavailable:
       "Онлайн ЖИ уақытша қолжетімсіз. Жергілікті ұсыныстар көрсетілді.",
     demoAiLimited: "Онлайн AI лимитіне жетті. Жергілікті ұсыныстар көрсетілді.",
+    demoAiLocalResult: "Жергілікті нәтиже",
+    demoAiBusy:
+      "Басқа DeepSeek сұрауы орындалып жатыр. Ол аяқталғанда қайталаңыз.",
+    demoAiRate:
+      "Қысқа уақытта DeepSeek жүйесіне тым көп сұрау жіберілді. Бір минуттан кейін қайталаңыз.",
+    demoAiDaily:
+      "DeepSeek күндік лимиті таусылды. Ол Алматы уақытымен түн ортасында жаңарады.",
+    demoAiBudget:
+      "DeepSeek ортақ бюджеті таусылды. Жергілікті нәтижелер қолжетімді.",
     demoAiGoalExample:
       "Python білемін және қолданбамның алғашқы экранын жобалағым келеді.",
     demoAiRequestLive: "DeepSeek қолдану",
@@ -2183,7 +2200,7 @@ export const translations = {
     demoProfilePartnerOffer: "Ұсынысты қарау",
     demoMatchMode: "Жергілікті іріктеу",
     demoMatchIntro:
-      "Нені үйренгіңіз келетінін сипаттаңыз. Демо жарияланған профильдерді дағдылары, кестелері және тілдері бойынша іріктейді.",
+      "Нені үйренгіңіз келетінін сипаттаңыз. Жарияланған профильдерді дағдылар, кестелер мен тілдер бойынша ұсынамыз.",
     demoMatchGoal: "Үйрену мақсаты",
     demoMatchSkill: "Іздейтін дағды (міндетті емес)",
     demoMatchPending: "Лайықты профильдер ізделуде…",
@@ -2235,8 +2252,8 @@ export const translations = {
     demoOfferLessonDetails: "SkillCoins арқылы бір 45 минуттық сабақ.",
     demoOfferDraftNotice:
       "Ұсыныс жіберер немесе SkillCoins монеталарын резервке қояр алдында шарттарды қарап шығыңыз.",
-    demoPersistedNotice: "Оқшауланған оқу демосы · Үлгі профильдер белгіленген",
-    demoModeShort: "Демо режимі",
+    demoPersistedNotice: "Бөлек оқу ортасы · Үлгі профильдер белгіленген",
+    demoModeShort: "Оқу ортасы",
     demoProfileLoadError: "Профиль жүктелмеді. Қайталап көріңіз.",
     demoProfileFirstStep:
       "Үйрете алатын бір дағды мен үйренгіңіз келетін бір дағдыны қосыңыз.",
@@ -2315,7 +2332,7 @@ export const translations = {
       "Бұл демода хабарландырулар әзірге қолжетімсіз.",
     demoWorkspaceSkip: "Жұмыс кеңістігінің мазмұнына өту",
     demoWorkspaceExplore: "Дағдыларды іздеу",
-    demoWorkspaceNotice: "Оқу демосы · Профиль, алмасу және теңгерім үлгілері",
+    demoWorkspaceNotice: "Оқу ортасы · Профиль, алмасу және теңгерім үлгілері",
     demoWorkspaceHomeTitle: "Дағды алмасатын серіктес табыңыз",
     demoWorkspaceHomeText:
       "Басқа студенттердің нені үйрете алатынын және нені үйренгісі келетінін көріңіз.",
@@ -2353,12 +2370,12 @@ export const translations = {
     demoLandingHeadlineLearn: "Қажет дағдыны үйреніңіз.",
     demoLandingLead:
       "Басқа студентпен 45 минуттық сабақ алмасыңыз немесе SkillCoins арқылы бір сабаққа жазылыңыз.",
-    demoLandingTry: "Демоны көру",
+    demoLandingTry: "SkillSwap-ты ашу",
     demoLandingMatchTitle: "ЖИ арқылы жұп таңдаудың мысалы",
-    demoLandingSample: "Оқу демосы · профиль үлгілері",
+    demoLandingSample: "Профиль үлгілері",
     demoLandingDuration: "Әр сабаққа 45 мин",
-    demoLandingArsen: "Арсен Демо",
-    demoLandingAisha: "Айша Демо",
+    demoLandingArsen: "Арсен",
+    demoLandingAisha: "Айша",
     demoLandingTeaches: "Үйрете алады",
     demoLandingLearns: "Үйренгісі келеді",
     demoLandingExampleReserve: "Әр студент 100 SC резервке қояды",
@@ -2371,16 +2388,16 @@ export const translations = {
     demoLandingLesson: "Бір сабаққа жазылу",
     demoLandingLessonBody:
       "SkillCoins арқылы жаңа дағды үйреніңіз. Сабақ расталған соң, сабақты өткізген студент келісілген монеталарды алады.",
-    demoLandingFaq: "Демо қалай жұмыс істейді?",
+    demoLandingFaq: "SkillSwap қалай жұмыс істейді?",
     demoLandingFaqMatch: "Арсен мен Айша неге бір жұпқа ұсынылды?",
     demoLandingFaqMatchAnswer:
       "Арсен Figma үйренгісі келеді және Python тілін үйрете алады. Айша Figma үйрете алады және Python тілін үйренгісі келеді. Ұсыныс әр студенттің екіншісіне нені үйрете алатынын көрсетеді.",
     demoLandingFaqMissed: "Бір студент сабаққа келмесе, не болады?",
     demoLandingFaqMissedAnswer:
       "Дау шешілгенше SkillCoins резервте қалады. Әкімші келісімді бір студент қана орындағанын растаса, сол студент өз резервін қайтарып алады және екінші студенттің резервін алады.",
-    demoLandingFaqMoney: "Демода нақты ақша қолданыла ма?",
+    demoLandingFaqMoney: "SkillCoins монеталарының ақшалай құны бар ма?",
     demoLandingFaqMoneyAnswer:
-      "Оқу демосындағы SkillCoins монеталары виртуалды және ақшалай құны жоқ.",
+      "SkillCoins платформа ішінде қолданылады және ақшалай құны жоқ. Төлем имитацияланады.",
     demoLandingPilotRequest: "Тіркелгісіз пилотқа өтінім жіберу",
     accountInvitationsLoadError: "Шақыруларды жүктеу мүмкін болмады.",
     accountInvitationsBack: "Шақыруларға оралу",

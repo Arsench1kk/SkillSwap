@@ -271,7 +271,7 @@ export function DemoFirstChapter({
   return (
     <div className={`${pearl.scope} ${styles.chapter}`}>
       <header className={styles.chapterHeader}>
-        <Link href="/" className={styles.wordmark}>
+        <Link href="/demo" className={styles.wordmark}>
           <Image src="/pearl/koi-a.svg" width={38} height={38} alt="" />
           SkillSwap
         </Link>

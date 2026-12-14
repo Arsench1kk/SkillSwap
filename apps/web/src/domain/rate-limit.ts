@@ -30,6 +30,7 @@ const rateLimitScopeSchema = z.enum([
   "demo-ai-hosted-global",
   "demo-ai-hosted-pilot",
   "demo-ai-hosted-duplicate",
+  "demo-ai-hosted-minute",
 ]);
 export type RateLimitScope = z.infer<typeof rateLimitScopeSchema>;
 
@@ -60,7 +61,11 @@ export async function allowRateLimitedAttempt(
   const daily =
     scope === "demo-ai-hosted-account" || scope === "demo-ai-hosted-global";
   const pilot = scope === "demo-ai-hosted-pilot";
-  const interval = daily ? DAY_MS : WINDOW_MS;
+  const interval = daily
+    ? DAY_MS
+    : scope === "demo-ai-hosted-minute"
+      ? 60_000
+      : WINDOW_MS;
   const offset = daily ? ALMATY_OFFSET_MS : 0;
   const windowStartedAt = pilot
     ? PILOT_START

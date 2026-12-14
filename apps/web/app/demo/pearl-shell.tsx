@@ -240,9 +240,9 @@ export function PearlShell({
     { id: "trust-history", label: reviewLabels.history, icon: History },
   ];
   const labName = {
-    en: "Demo Lab",
-    ru: "Демонстрационная лаборатория",
-    kk: "Демо зертханасы",
+    en: "Practice workspace",
+    ru: "Учебная среда",
+    kk: "Оқу ортасы",
   }[language];
   const launch: Nav[] = rehearsalTools
     ? [{ id: "launch", label: labName, icon: ShieldCheck }]
@@ -282,7 +282,7 @@ export function PearlShell({
   const brand = (className: string) => (
     <Link
       className={className}
-      href={reviewer ? navHref("trust") : "/"}
+      href={reviewer ? navHref("trust") : account ? navHref("home") : "/"}
       prefetch={false}
       aria-label={reviewer ? reviewLabels.name : t("brand")}
     >

@@ -2,6 +2,7 @@ import { and, eq, lt } from "drizzle-orm";
 import { db } from "@/src/db/client";
 import { demoLibrarySaves } from "@/src/db/demo-workspace-schema";
 import {
+  companionDiagramKind,
   companionDraftInput,
   companionInput,
   type CompanionDraftSuggestion,
@@ -13,6 +14,7 @@ import {
   companionProviderResponse,
   companionReplyContent,
 } from "@/src/services/demo/companion-assistance";
+import { hostedLiveAiConfiguration } from "@/src/services/demo/ai-mode";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
 import { getExchange } from "@/src/services/demo/exchanges";
 import { demoExchangeError } from "@/src/services/demo/exchange-http";
@@ -72,9 +74,12 @@ export async function POST(request: Request) {
       skill = isSafeLearningText(lesson.skill) ? lesson.skill : undefined;
     }
 
+    const diagram = companionDiagramKind(prompt);
+    const flow = diagram ? "board" : "companion";
     const localOnly =
       process.env.SKILLSWAP_HOSTED_COURSE === "true" &&
-      process.env.SKILLSWAP_AI_MODE === "live";
+      process.env.SKILLSWAP_AI_MODE === "live" &&
+      !hostedLiveAiConfiguration()?.features.includes(flow);
     const guidance = localOnly
       ? hostedLocalCompanion(locale, prompt, skill)
       : null;
@@ -105,24 +110,37 @@ export async function POST(request: Request) {
             )
             .limit(1)
         : [];
-    const priorText = prior?.text.slice(0, 1000);
+    const priorText = prior?.text.slice(0, 650);
+    // Keep the most recent turns and the trusted snippet inside the provider budget.
+    const recent = previous.slice(-2);
     const priorAiReply =
       prior && priorText && isSafeLearningText(priorText)
         ? { source: prior.source, text: priorText }
         : undefined;
     const result = await demoAiJson({
-      flow: "companion",
+      flow,
       accountId: authUserId,
       locale,
       mode: localOnly ? "local" : mode,
-      instruction: companionProviderInstruction({ prompt, previous, skill }),
+      instruction: companionProviderInstruction({
+        prompt,
+        previous: recent,
+        skill,
+        diagram,
+      }),
       data: {
         latestQuestion: prompt,
-        earlierLearnerQuestions: previous,
+        earlierLearnerQuestions: recent,
         lesson: { phase, skill },
         priorAiReply,
       },
-      schema: companionProviderResponse,
+      schema: companionProviderResponse.refine(
+        ({ kind }) =>
+          diagram
+            ? kind === diagram
+            : kind !== "flowchart" && kind !== "mindmap",
+        { path: ["kind"], message: "Wrong response format for this input" },
+      ),
     });
     const content =
       result.mode === "live"

@@ -459,7 +459,7 @@ function MatchResults({
           <h2 id="demo-match-results" ref={heading} tabIndex={-1}>
             {t("demoMatchResults")}
           </h2>
-          <DemoAiSource mode={result.mode} fallback={fallback} />
+          <DemoAiSource mode={result.mode} fallback={fallback} matching />
         </div>
         {result.interpretedSkill && (
           <div className={styles.interpreted}>

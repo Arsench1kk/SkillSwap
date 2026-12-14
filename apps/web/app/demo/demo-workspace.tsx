@@ -95,6 +95,10 @@ export function DemoWorkspace({
   liveAi,
   liveMatch,
   livePlan,
+  liveNext,
+  liveOffer,
+  liveCompanion,
+  liveBoard,
   reviewerAccountId,
 }: {
   hasSessionCookie: boolean;
@@ -103,6 +107,10 @@ export function DemoWorkspace({
   liveAi: boolean;
   liveMatch: boolean;
   livePlan: boolean;
+  liveNext: boolean;
+  liveOffer: boolean;
+  liveCompanion: boolean;
+  liveBoard: boolean;
   reviewerAccountId?: string;
 }) {
   const t = useTranslations();
@@ -371,7 +379,10 @@ export function DemoWorkspace({
                 </span>
               )}
               {accountId && !room && !analytics && !trust && !disputes && (
-                <DemoCompanionLauncher liveAi={liveAi} />
+                <DemoCompanionLauncher
+                  liveAi={liveCompanion}
+                  liveBoard={liveBoard}
+                />
               )}
             </div>
           ) : (
@@ -415,6 +426,7 @@ export function DemoWorkspace({
             />
           ) : offerPreview ? (
             <DemoOffer
+              liveAi={liveOffer}
               partnerId={params.get("partner") ?? ""}
               skill={params.get("skill") ?? ""}
               matchId={params.get("match") ?? ""}
@@ -432,7 +444,9 @@ export function DemoWorkspace({
             />
           ) : room ? (
             <DemoSessionRoom
-              liveAi={liveAi}
+              liveAi={liveCompanion}
+              liveBoard={liveBoard}
+              liveNext={liveNext}
               livePlan={livePlan}
               exchangeId={params.get("exchange") ?? ""}
               lessonId={params.get("lesson") ?? ""}
@@ -447,7 +461,7 @@ export function DemoWorkspace({
             <DemoNotifications onRead={updateUnread} />
           ) : feedback ? (
             <DemoFeedback
-              liveAi={liveAi}
+              liveAi={liveNext}
               exchangeId={params.get("exchange") ?? ""}
               lessonId={params.get("lesson") ?? ""}
             />

@@ -22,11 +22,15 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import type { CompanionReply } from "@/src/contracts/demo-companion";
+import {
+  companionDiagramKind,
+  type CompanionReply,
+} from "@/src/contracts/demo-companion";
 import type { LessonReference } from "@/src/contracts/learning-workspace";
 import { useLanguage } from "@/src/i18n/provider";
 import { KoiMotion } from "./demo-art";
 import type { BoardProposal } from "./demo-board-model";
+import { DemoAiFallbackHint } from "./demo-ai-controls";
 import { companionCopy } from "./demo-companion-copy";
 import css from "./demo-companion.module.css";
 import workspace from "./demo-workspace.module.css";
@@ -34,6 +38,7 @@ import workspace from "./demo-workspace.module.css";
 type Phase = "before" | "during" | "after";
 type Props = {
   liveAi: boolean;
+  liveBoard?: boolean;
   reference?: LessonReference;
   skill?: string;
   phase?: Phase;
@@ -76,6 +81,7 @@ export function DemoCompanionProvider({ children }: { children: ReactNode }) {
 
 export function DemoCompanion({
   liveAi,
+  liveBoard = liveAi,
   reference,
   skill,
   phase,
@@ -143,7 +149,9 @@ export function DemoCompanion({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mode: liveAi ? "live" : "local",
+          mode: (companionDiagramKind(text) ? liveBoard : liveAi)
+            ? "live"
+            : "local",
           locale: settings.reply ?? language,
           prompt: text,
           previous: recent.map((turn) => turn.prompt),
@@ -162,7 +170,7 @@ export function DemoCompanion({
         { prompt: text, result, context },
       ]);
       setStatus("idle");
-      setPrompt("");
+      if (!result.fallback) setPrompt("");
       requestAnimationFrame(() => {
         if (log.current) log.current.scrollTop = log.current.scrollHeight;
         input.current?.focus({ preventScroll: true });
@@ -213,7 +221,7 @@ export function DemoCompanion({
         <div>
           <h2 id={`${id}-title`}>{copy.title}</h2>
           <p>{copy.intro}</p>
-          {liveAi && <p>{copy.accuracy}</p>}
+          {(liveAi || liveBoard) && <p>{copy.accuracy}</p>}
         </div>
       </header>
       {reference ? (
@@ -257,6 +265,7 @@ export function DemoCompanion({
                       ? copy.local
                       : copy.demo}
               </p>
+              <DemoAiFallbackHint fallback={result.fallback} />
               <h3>{result.title}</h3>
               <p>{result.body}</p>
               <ol data-answer={result.kind}>
@@ -409,6 +418,7 @@ export function DemoCompanion({
 export function DemoCompanionLauncher({
   iconOnly = false,
   liveAi,
+  liveBoard = liveAi,
   reference,
   skill,
   phase,
@@ -482,6 +492,7 @@ export function DemoCompanionLauncher({
         {open && (
           <DemoCompanion
             liveAi={liveAi}
+            liveBoard={liveBoard}
             reference={reference}
             skill={skill}
             phase={phase}

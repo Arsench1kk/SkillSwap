@@ -1,8 +1,8 @@
 {
   "__inputs": [],
-  "title": "SkillSwap - private monitoring",
+  "title": "SkillSwap · System Monitoring",
   "uid": "skillswap-overview",
-  "description": "Internal product and platform aggregates from /api/metrics. Keep this dashboard and all operational alerts private.",
+  "description": "Private operational monitoring for SkillSwap, including availability, runtime, database health and supporting product aggregates. Keep this dashboard and its alerts private.",
   "tags": ["skillswap"],
   "timezone": "Asia/Almaty",
   "editable": true,
@@ -45,7 +45,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Product: users and engagement",
+      "title": "Product Metrics",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -448,7 +448,7 @@
         },
         "overrides": []
       },
-      "description": "Independent event volumes. See the academic dashboard for linked conversion cohorts."
+      "description": "Independent event volumes. See Product Analytics for linked conversion cohorts."
     },
     {
       "id": 7,

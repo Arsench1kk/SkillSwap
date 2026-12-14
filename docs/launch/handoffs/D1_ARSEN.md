@@ -1597,3 +1597,8 @@ D2 использует `/api/account/requests/:id`, D3 —
 - D1 → D2 and D6. Follow-up to D2-H005 for the Final Exam. The source branch is codex/grafana-academic-overview, based on a2efd9c after PR #114. D2 remains the owner of metric interpretation and verified participant evidence.
 - Scope covers additive product aggregates in the existing monitoring exporter, targeted PostgreSQL tests and the academic Grafana model. No schema change. The endpoint and private technical dashboard retain their existing contract.
 - D2 and D1 validate the documented QA subset and private roster evidence using [Monitoring](../../product-demo/MONITORING.md). The academic dashboard uses fixed aggregate queries. D6 reviews CI, env documentation and the release evidence.
+
+### D1-H072 update — exclusion-based dashboard default
+
+- D1 → D2 and D6. [PR #116](https://github.com/Arsench1kk/SkillSwap/pull/116), updated on top of the calendar diagnostics in main. The primary Grafana panels use the new observed series listed in [the monitoring guide](../../product-demo/MONITORING.md). Existing verified student series still require the approved roster.
+- D2 can now demonstrate registered accounts and qualifying activity without maintaining an inclusion list. Retain the provenance caveat and the dated historical report. D6 checks the monitoring tests and full CI before deployment. Technical dashboard queries and migrations are outside this change.

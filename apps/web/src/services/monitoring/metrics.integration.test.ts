@@ -291,6 +291,60 @@ describe.skipIf(!process.env.DATABASE_URL)(
         "skillswap_product_offer_retention_ratio",
       );
     });
+    it("counts verified non-excluded activity without real cohort coverage", async () => {
+      const learner = await account();
+      const partner = await account();
+      const qa = await account();
+      const synthetic = await account();
+      const unverified = await account(false);
+      const signupOnly = await account();
+      const controlledOnly = await account();
+      const learnerProfile = await profile(learner);
+      const partnerWallet = await wallet(partner);
+      const syntheticProfile = await profile(synthetic, true);
+      const valid = await deal(partner, learner);
+      const mixed = await deal(qa, controlledOnly);
+      const midnight = "2026-12-12T19:00:00Z";
+
+      await event(learnerProfile, "search_performed", midnight);
+      await event(learner, "match_results_shown", midnight);
+      await event(partnerWallet, "session_started", midnight, valid);
+      await event(unverified, "search_performed", midnight);
+      await event(qa, "offer_sent", midnight, mixed);
+      await event(controlledOnly, "offer_accepted", midnight, mixed);
+      await event(qa, "search_performed", midnight);
+      await event(syntheticProfile, "search_performed", midnight);
+      await event(signupOnly, "signup_completed", midnight);
+      const controlledId = randomUUID();
+      await pool.query(
+        `INSERT INTO demo_events (id, actor_profile_id, dataset, event_name, properties, occurred_at)
+         VALUES ($1, $2, 'observed_demo', 'search_performed', '{}', $3)`,
+        [controlledId, controlledOnly, midnight],
+      );
+
+      const cohort = {
+        excluded: [qa],
+        excludedEvents: [controlledId],
+        confirmed: [],
+        since: null,
+      };
+      const snapshot = await readProductSnapshot(pool, cohort, asOf);
+      expect(snapshot.coverageStart).toBeNull();
+      expect(snapshot.nonExcluded).toMatchObject({
+        dau: 2,
+        mau: 2,
+        daily: { marketplace_searches: 2, match_results: 1 },
+      });
+      expect(snapshot.nonExcluded.daily.accepted_exchanges).toBeUndefined();
+      const text = renderPrometheus(
+        await collectProductSamples(pool, cohort, asOf),
+      );
+      expect(text).toContain(
+        'skillswap_analytics_observed_active_accounts{window="day"} 2',
+      );
+      expect(text).not.toContain('skillswap_active_accounts{window="day"}');
+    });
+
     it("exports observed activity without turning QA or unclassified actions into student results", async () => {
       const qa = await account();
       const student = await account();

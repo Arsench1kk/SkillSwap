@@ -30,6 +30,12 @@ Identities and event properties are used inside PostgreSQL to link rows. Prometh
 
 ## Academic dashboard overview
 
+The main section shows observed non-excluded activity. It works without the verified student roster or its coverage date. It excludes documented QA, team and automation accounts from the existing exclusions, system-marked synthetic profiles and Showcase histories, mixed controlled exchanges, and any documented controlled event IDs in the optional `SKILLSWAP_METRICS_EXCLUDED_EVENT_IDS` list. Keep all exclusion evidence private. Automatic registration and verified account census use the current account table.
+
+Observed DAU/MAU count unique, email-verified accounts active within Asia/Almaty calendar windows. Dated evidence includes Marketplace search, returned Match, valid proposals and accepts, participant lesson starts, learner confirmations, and linked feedback. Signup, sign-in, refresh and scrapes are outside activity. Saved Learning Plans lack a dated generation record and board/notebook records lack attributable edit timestamps. Report plan inventory separately and do not infer DAU from those records. Historical analytics apply current email verification at extraction to accounts existing before each cutoff, since the auth table has no verification timestamp.
+
+`skillswap_analytics_observed_accounts` exports the non-excluded census. `skillswap_analytics_observed_active_accounts` provides calendar DAU/MAU. `skillswap_analytics_observed_product` provides day and month to date outcomes and a separate undated plan inventory. Source-attributed Match results count distinct requests. Month-to-date figures reset at midnight on the first of each month. Verified Student Analytics and A13 retain their separate counting rules.
+
 The Academic product analytics dashboard displays process observations and verified student outcomes. QA and unclassified counts describe provenance. The dashboard contains aggregate data from PostgreSQL.
 
 - `skillswap_analytics_overview{metric}` publishes email verification, completed profiles with an onboarding event, and recorded product journal rows. Documented QA accounts have a separate sample when the QA list is configured. `skillswap_analytics_first_event_seconds` gives the earliest observed database event. The start of verified coverage and the first Grafana scrape are separate dates.

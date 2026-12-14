@@ -5,6 +5,7 @@ import type { DemoEventKind } from "@/src/db/demo-schema";
 type Cohort = {
   excluded: string[];
   qa?: string[];
+  excludedEvents?: string[];
   confirmed: string[];
   since: Date | null;
 };
@@ -29,6 +30,7 @@ type ObservedDimension = (typeof observedDimensions)[number];
 type ObservedClass = (typeof observedClasses)[number];
 type Environment = Readonly<Record<string, string | undefined>>;
 const accountId = /^[A-Za-z0-9_-]{1,128}$/;
+const eventId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const activeEvents = [
   "search_performed",
   "match_results_shown",
@@ -72,6 +74,9 @@ export function productCohort(env: Environment = process.env): Cohort {
       qa.length && qa.every((id) => accountId.test(id) && excluded.includes(id))
         ? qa
         : undefined,
+    excludedEvents: accountList(env.SKILLSWAP_METRICS_EXCLUDED_EVENT_IDS)
+      .filter((id) => eventId.test(id))
+      .map((id) => id.toLowerCase()),
     confirmed:
       since.success &&
       [...excluded, ...confirmed].every((id) => accountId.test(id))
@@ -92,6 +97,16 @@ type ProductSnapshot = {
   observed: Partial<
     Record<ObservedDimension, Partial<Record<ObservedClass, number>>>
   >;
+  nonExcluded: {
+    registered: number;
+    verified: number;
+    profiles: number;
+    dau: number;
+    mau: number;
+    daily: Partial<Record<ObservedDimension, number>>;
+    monthly: Partial<Record<ObservedDimension, number>>;
+    storedPlans: number;
+  };
   excluded: number;
   confirmedReal: number;
   unclassifiedAccounts: number;
@@ -157,6 +172,7 @@ export async function readProductSnapshot(
        SELECT alias, min(owner) AS owner FROM aliases GROUP BY alias HAVING count(*) = 1
      ), resolved AS (
        SELECT e.id, e.actor_profile_id, e.event_name, e.occurred_at, e.dataset, i.owner,
+              actor.email_verified, actor.created_at AS owner_created_at,
               (actor.qa OR initiator.qa OR partner.qa) AS qa,
               e.properties->>'matchRequestId' AS match_key,
               e.properties->>'engineMode' AS engine_mode,
@@ -186,7 +202,7 @@ export async function readProductSnapshot(
        LEFT JOIN accounts partner ON partner.id = a.partner_id
        LEFT JOIN real left_real ON left_real.id = a.initiator_id
        LEFT JOIN real right_real ON right_real.id = a.partner_id
-       WHERE e.occurred_at < b.until_at
+       WHERE e.occurred_at < b.until_at AND NOT (e.id::text = ANY($8::text[]))
      ), observations AS (
        SELECT e.*,
               CASE WHEN qa THEN 'qa'
@@ -198,9 +214,14 @@ export async function readProductSnapshot(
        SELECT agreement_key, min(occurred_at) AS sent_at
        FROM observations WHERE event_name = 'offer_sent' AND owner = initiator_id
        GROUP BY agreement_key
+     ), observed_acceptances AS (
+       SELECT e.cohort, e.agreement_key, e.owner, e.occurred_at
+       FROM observations e JOIN observed_proposals p USING (agreement_key)
+       WHERE e.event_name = 'offer_accepted' AND e.owner IN (e.initiator_id, e.partner_id)
+         AND e.occurred_at >= p.sent_at
      ), observed_matches AS (
        SELECT DISTINCT ON (coalesce(match_key, id::text))
-              coalesce(match_key, id::text) AS identity, cohort, engine_mode
+              coalesce(match_key, id::text) AS identity, cohort, engine_mode, occurred_at
        FROM observations WHERE event_name = 'match_results_shown' AND owner IS NOT NULL
        ORDER BY coalesce(match_key, id::text), occurred_at, id
      ), observed_plans AS (
@@ -211,22 +232,19 @@ export async function readProductSnapshot(
        CROSS JOIN periods b
        WHERE m.kind = 'plan' AND a.created_at < b.until_at
      ), activity_rows AS (
-       SELECT 'marketplace_searches' AS metric, cohort, id::text AS key
+       SELECT 'marketplace_searches' AS metric, cohort, id::text AS key, occurred_at
        FROM observations WHERE event_name = 'search_performed' AND owner IS NOT NULL
-       UNION ALL SELECT 'match_results', cohort, identity FROM observed_matches
-       UNION ALL SELECT 'live_match_results', cohort, identity FROM observed_matches WHERE engine_mode = 'live'
-       UNION ALL SELECT 'stored_plans', cohort, jsonb_build_array(account_id, lesson_id)::text FROM observed_plans
-       UNION ALL SELECT 'exchange_proposals', cohort, agreement_key FROM observations
+       UNION ALL SELECT 'match_results', cohort, identity, occurred_at FROM observed_matches
+       UNION ALL SELECT 'live_match_results', cohort, identity, occurred_at FROM observed_matches WHERE engine_mode = 'live'
+       UNION ALL SELECT 'stored_plans', cohort, jsonb_build_array(account_id, lesson_id)::text, NULL::timestamptz FROM observed_plans
+       UNION ALL SELECT 'exchange_proposals', cohort, agreement_key, occurred_at FROM observations
          WHERE event_name = 'offer_sent' AND owner = initiator_id
-       UNION ALL SELECT 'accepted_exchanges', e.cohort, e.agreement_key
-         FROM observations e JOIN observed_proposals p USING (agreement_key)
-         WHERE e.event_name = 'offer_accepted' AND e.owner IN (e.initiator_id, e.partner_id)
-           AND e.occurred_at >= p.sent_at
+       UNION ALL SELECT 'accepted_exchanges', cohort, agreement_key, occurred_at FROM observed_acceptances
        UNION ALL SELECT CASE WHEN kind = 'SWAP' THEN 'completed_swaps' ELSE 'completed_lessons' END,
-                        cohort, agreement_key
+                        cohort, agreement_key, occurred_at
          FROM observations WHERE event_name = 'exchange_completed' AND status = 'completed'
            AND owner IN (initiator_id, partner_id) AND kind IN ('SWAP', 'LESSON')
-       UNION ALL SELECT 'completed_sessions', e.cohort, jsonb_build_array(e.agreement_key, e.lesson_key)::text
+       UNION ALL SELECT 'completed_sessions', e.cohort, jsonb_build_array(e.agreement_key, e.lesson_key)::text, e.occurred_at
          FROM observations e WHERE e.event_name = 'session_confirmed' AND EXISTS (
            SELECT FROM jsonb_array_elements(e.lessons) l
            WHERE l->>'id' = e.lesson_key AND l->>'status' = 'confirmed'
@@ -235,14 +253,38 @@ export async function readProductSnapshot(
          )
      ), distinct_activity AS (
        -- Keep one observation per entity even when a lifecycle event was repeated.
-       SELECT DISTINCT ON (metric, key) metric, cohort
+       SELECT DISTINCT ON (metric, key) metric, cohort, occurred_at
        FROM activity_rows
        ORDER BY metric, key, CASE cohort WHEN 'qa' THEN 0 WHEN 'other_excluded' THEN 1
-                                       WHEN 'unclassified' THEN 2 ELSE 3 END
+                                       WHEN 'unclassified' THEN 2 ELSE 3 END, occurred_at
      ), activity_counts AS (
        SELECT metric, cohort, count(*) AS count FROM distinct_activity GROUP BY metric, cohort
      ), activity_totals AS (
        SELECT metric, jsonb_object_agg(cohort, count) AS counts FROM activity_counts GROUP BY metric
+     ), non_excluded_totals AS (
+       SELECT metric,
+              count(*) FILTER (WHERE occurred_at >= b.day_at) AS daily,
+              count(*) FILTER (WHERE occurred_at >= b.month_at) AS monthly
+       FROM distinct_activity CROSS JOIN periods b
+       WHERE cohort IN ('unclassified', 'confirmed_real') AND occurred_at IS NOT NULL
+       GROUP BY metric
+     ), non_excluded_active AS (
+       SELECT e.owner, e.occurred_at FROM observations e
+       WHERE e.cohort IN ('unclassified', 'confirmed_real')
+         AND e.email_verified AND e.occurred_at >= e.owner_created_at
+         AND (
+           e.event_name IN ('search_performed', 'match_results_shown')
+           OR (e.event_name = 'offer_sent' AND e.owner = e.initiator_id)
+           OR (e.event_name = 'offer_accepted' AND EXISTS (
+             SELECT FROM observed_acceptances a
+             WHERE a.agreement_key = e.agreement_key AND a.owner = e.owner AND a.occurred_at = e.occurred_at))
+           OR (e.event_name IN ('session_started', 'session_confirmed', 'feedback_submitted')
+             AND e.owner IN (e.initiator_id, e.partner_id) AND EXISTS (
+               SELECT FROM jsonb_array_elements(e.lessons) l WHERE l->>'id' = e.lesson_key
+               AND (e.event_name <> 'session_confirmed'
+                 OR (l->>'teacher' = 'initiator' AND e.owner = e.partner_id)
+                 OR (l->>'teacher' = 'partner' AND e.owner = e.initiator_id))))
+         )
      ), confirmed AS (
        SELECT * FROM resolved WHERE provenance = 'confirmed'
      ), eligible_lessons AS (
@@ -285,6 +327,21 @@ export async function readProductSnapshot(
        'recordedEvents', (SELECT count(*) FROM observations),
        'firstObservedEvent', (SELECT min(occurred_at) FROM observations),
        'observed', coalesce((SELECT jsonb_object_agg(metric, counts) FROM activity_totals), '{}'::jsonb),
+       'nonExcluded', jsonb_build_object(
+         'registered', (SELECT count(*) FROM accounts WHERE created_at < b.until_at AND NOT excluded),
+         'verified', (SELECT count(*) FROM accounts WHERE created_at < b.until_at AND NOT excluded AND email_verified),
+         'profiles', (SELECT count(DISTINCT e.owner) FROM observations e
+           JOIN demo_profiles p ON p.id = e.actor_profile_id AND p.account_id = e.owner
+           WHERE e.event_name = 'onboarding_completed' AND e.cohort IN ('unclassified', 'confirmed_real')),
+         'dau', (SELECT count(DISTINCT owner) FROM non_excluded_active WHERE occurred_at >= b.day_at),
+         'mau', (SELECT count(DISTINCT owner) FROM non_excluded_active WHERE occurred_at >= b.month_at),
+         'daily', coalesce((SELECT jsonb_object_agg(metric, daily) FROM non_excluded_totals), '{}'::jsonb),
+         'monthly', coalesce((SELECT jsonb_object_agg(metric, monthly) FROM non_excluded_totals), '{}'::jsonb),
+         'storedPlans', (SELECT count(*) FROM observed_plans plan WHERE plan.cohort = 'unclassified'
+         AND NOT EXISTS (SELECT FROM demo_agreements ag
+           JOIN accounts a ON a.id IN (ag.initiator_id, ag.partner_id) AND a.excluded
+           WHERE ag.lessons @> jsonb_build_array(jsonb_build_object('id', plan.lesson_id))))
+       ),
        'excluded', (SELECT count(*) FROM accounts WHERE created_at < b.until_at AND excluded),
        'confirmedReal', (SELECT count(*) FROM real),
        'unclassifiedAccounts', (SELECT count(*) FROM accounts a
@@ -326,6 +383,9 @@ export async function readProductSnapshot(
       activeEvents,
       agreementActivity,
       (cohort.qa ?? []).filter((id) => cohort.excluded.includes(id)),
+      (cohort.excludedEvents ?? [])
+        .filter((id) => eventId.test(id))
+        .map((id) => id.toLowerCase()),
     ],
   );
   return rows[0].snapshot;

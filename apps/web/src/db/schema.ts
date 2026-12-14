@@ -28,6 +28,46 @@ export {
   authVerifications,
 } from "./auth-schema";
 
+export {
+  demoEvents,
+  demoOnboardingDrafts,
+  demoProfiles,
+  demoSavedProfiles,
+} from "./demo-schema";
+
+export {
+  demoWalletKind,
+  demoWallets,
+  demoWalletEntries,
+} from "./demo-wallet-schema";
+
+export {
+  demoAdmins,
+  demoAgreements,
+  demoExchangeKind,
+  demoExchangeStatus,
+} from "./demo-exchange-schema";
+
+export {
+  demoNoticeKind,
+  demoNoticePreferences,
+  demoNotifications,
+  demoMessages,
+  demoConversations,
+  demoConversationPreferences,
+  demoConversationReports,
+  demoMessagePreferences,
+  demoReviews,
+} from "./demo-communications-schema";
+
+export { demoReferrals } from "./demo-growth-schema";
+
+export {
+  demoLessonBoards,
+  demoLessonNotebooks,
+  demoLibrarySaves,
+} from "./demo-workspace-schema";
+
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
   dataType() {
     return "bytea";
@@ -757,3 +797,5 @@ export const rateLimitCounters = pgTable(
     check("rate_limit_counters_nonnegative", sql`${table.count} >= 0`),
   ],
 );
+
+export * from "./demo-polish-schema";

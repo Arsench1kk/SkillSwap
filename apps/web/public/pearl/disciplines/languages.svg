@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 260">
+    <defs>
+      <linearGradient id="scene" x2="1" y2=".85" gradientUnits="objectBoundingBox">
+        <stop stop-color="#d9e1f3"/><stop offset="1" stop-color="#7686ba"/>
+      </linearGradient>
+      <linearGradient id="material" x2=".7" y2="1" gradientUnits="objectBoundingBox">
+        <stop stop-color="#fff4e0"/><stop offset=".47" stop-color="#baccdf"/><stop offset="1" stop-color="#7686ba"/>
+      </linearGradient>
+      <filter id="shadow" x="-.2" y="-.4" width="1.4" height="2">
+        <feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#d9e1f3" flood-opacity=".43"/>
+      </filter>
+    </defs>
+    <path fill="url(#scene)" d="M0 0h620v260H0Z"/><path d="M0 227Q222 193 316 217t304-15v58H0Z" fill="#303873" opacity=".18"/>
+      <path d="M210 55h363M166 119h439m-312 68h282" stroke="#eff2fc" stroke-dasharray="2 5"/>
+      <g filter="url(#shadow)" stroke-linejoin="round">
+        <path d="M257 195v-22h-29a14 14 0 0 1-14-14V81a14 14 0 0 1 14-14h164a14 14 0 0 1 14 14v78a14 14 0 0 1-14 14H288Z" fill="#43538b"/>
+        <path d="M257 179v-19h-29a14 14 0 0 1-14-14V76a14 14 0 0 1 14-14h164a14 14 0 0 1 14 14v70a14 14 0 0 1-14 14H288Z" fill="#e3e7f8" stroke="white"/>
+        <path d="M475 213v-22h40a14 14 0 0 0 14-14V99a14 14 0 0 0-14-14H352a14 14 0 0 0-14 14v78a14 14 0 0 0 14 14h92Z" fill="#334574"/>
+        <path d="M475 197v-20h40a14 14 0 0 0 14-14V92a14 14 0 0 0-14-14H352a14 14 0 0 0-14 14v71a14 14 0 0 0 14 14h92Z" fill="#616fa7" stroke="#cddafa"/>
+      </g>
+      <path d="M254 137 276 86l21 51m-37-15h31m103-29v65m0-36 22-22m-22 22 28 25m-16-11v18m42-53q25-20 41 1m-39 12 26 30m-31-13 48-4" fill="none" stroke="#f3f6ff" stroke-width="4" stroke-linecap="round"/>
+      <path d="M254 137 276 86l21 51m-37-15h31" fill="none" stroke="#4a548c" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#f8f9fb">
+    <title>The Promise · Circle of Trust · SkillSwap</title>
+    <link rel="icon" href="../../site/assets/identity/koi-favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../site/brand/tokens.css">
+    <link rel="stylesheet" href="../../site/circle-of-trust/circle.css">
+    <script type="importmap">
+      {"imports":{"three":"../../site/vendor/build/three.module.js","three/addons/":"../../site/vendor/examples/jsm/"}}
+    </script>
+    <script type="module" src="../../site/circle-of-trust/direction.js"></script>
+  </head>
+  <body class="cot-preview">
+    <header class="cot-preview-nav">
+      <div class="cot-wrap">
+        <a class="cot-preview-brand" href="../../site/">
+          <img src="../identity/koi-a.svg" width="30" height="30" alt="">
+          SkillSwap
+        </a>
+        <nav aria-label="Preview navigation">
+          <a href="../../site/#skillcoins">In the landing <span aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="cot" id="skillcoins" data-circle-trust data-render="pending" data-phase="available" aria-labelledby="cot-title">
+        <div class="cot-driver" data-driver>
+          <div class="cot-stage" data-stage>
+            <div class="cot-wrap cot-layout">
+              <header class="cot-heading">
+                <p class="cot-kicker">SkillCoins</p>
+                <h2 id="cot-title">The Promise</h2>
+              </header>
+              <div class="cot-art" data-art aria-hidden="true">
+                <div class="cot-fallback" data-fallback>
+                  <img src="../../site/assets/coins/a-front.webp" width="768" height="768" alt="" data-fallback-coin>
+                  <img src="../../site/assets/coins/a-front.webp" width="768" height="768" alt="" data-fallback-coin>
+                </div>
+                <canvas></canvas>
+              </div>
+              <div class="cot-story">
+                <div class="cot-page-deck" data-page-deck>
+                  <div class="cot-page" data-page>
+                    <p class="cot-chapter" data-phase-label>Chapter 01 / The exchange</p>
+                    <h3 class="cot-phase-title" data-phase-title>Knowledge goes both ways.</h3>
+                    <p class="cot-phase-copy" data-phase-copy>Arsen and Aisha each begin with 300 SC. Their guarantees stay with them until both agree.</p>
+                  </div>
+                </div>
+                <ul class="cot-lessons" aria-label="Lesson confirmations">
+                  <li data-lesson="1" data-complete="false">
+                    <span class="cot-check" aria-hidden="true"></span>
+                    <strong>Python</strong>
+                    <span class="cot-teacher">Arsen teaches</span>
+                    <span class="cot-status" data-lesson-status>Pending</span>
+                  </li>
+                  <li data-lesson="2" data-complete="false">
+                    <span class="cot-check" aria-hidden="true"></span>
+                    <strong>Figma</strong>
+                    <span class="cot-teacher">Aisha teaches</span>
+                    <span class="cot-status" data-lesson-status>Pending</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="cot-ledger" aria-label="Illustrative SkillCoin balances">
+                <div class="cot-balance cot-balance-arsen">
+                  <p class="cot-owner" data-copy="personArsen">Arsen</p>
+                  <dl class="cot-amounts">
+                    <div><dt>Available</dt><dd><strong data-available>300</strong> <span>SC</span></dd></div>
+                    <div><dt>Reserved</dt><dd><strong data-reserved>0</strong> <span>SC</span></dd></div>
+                  </dl>
+                  <p class="cot-reward"><strong data-reward-amount>0</strong> SC bonus</p>
+                </div>
+                <div class="cot-balance cot-balance-aisha">
+                  <p class="cot-owner" data-copy="personAisha">Aisha</p>
+                  <dl class="cot-amounts">
+                    <div><dt>Available</dt><dd><strong data-available>300</strong> <span>SC</span></dd></div>
+                    <div><dt>Reserved</dt><dd><strong data-reserved>0</strong> <span>SC</span></dd></div>
+                  </dl>
+                  <p class="cot-reward"><strong data-reward-amount>0</strong> SC bonus</p>
+                </div>
+              </div>
+              <div class="cot-controls">
+                <div class="cot-stage-switch" role="group" aria-label="Exchange stages">
+                  <button type="button" data-stage-button="available" aria-pressed="true">Start</button>
+                  <button type="button" data-stage-button="promise" aria-pressed="false">Reserve</button>
+                  <button type="button" data-stage-button="first" aria-pressed="false">Lesson 1</button>
+                  <button type="button" data-stage-button="both" aria-pressed="false">Lesson 2</button>
+                  <button type="button" data-stage-button="return" aria-pressed="false">Return</button>
+                  <button type="button" data-stage-button="reward" aria-pressed="false">Reward</button>
+                </div>
+                <div class="cot-playback">
+                  <button type="button" class="cot-pause" data-pause aria-pressed="false" hidden><span data-pause-label>Pause</span></button>
+                  <label class="cot-eligibility"><input type="checkbox" data-reward-toggle checked> Include eligible reward</label>
+                </div>
+                <span class="cot-sr-only" role="status" data-announcement></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <noscript>
+          <div class="cot-wrap cot-static-story">
+            <h3>How the guarantee works</h3>
+            <ol>
+              <li>Arsen and Aisha each start with 300 SC.</li>
+              <li>After both accept, each reserves 100 SC and keeps 200 SC available.</li>
+              <li>Arsen’s Python lesson is confirmed. Both guarantees stay in reserve.</li>
+              <li>Aisha’s Figma lesson is confirmed. Each receives their own 100 SC back, bringing their available balance to 300 SC.</li>
+              <li>Each eligible participant may receive 10 SC separately, bringing their available balance to 310 SC.</li>
+            </ol>
+          </div>
+        </noscript>
+        <div class="cot-wrap cot-rules">
+          <details>
+            <summary data-copy="coinRulesTitle">When does the 10 SC reward apply?</summary>
+            <p data-copy="coinRules">Both lessons must be completed and confirmed. Rewards are limited to two exchanges per person in seven days, and one with the same partner in seven days. Your guarantee still returns if you have reached a reward limit.</p>
+          </details>
+          <details>
+            <summary data-copy="coinBreachTitle">If only one person follows through</summary>
+            <p data-copy="coinBreach">After a confirmed breach, the person who fulfilled their part gets their own guarantee back and may receive the other person’s reserve. No completion bonus applies. An allegation alone does not trigger a payout.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -134,6 +134,83 @@
       "when": 1796243463292,
       "tag": "0018_mentor_profile_reports_and_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796761478441,
+      "tag": "0019_product_demo_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796762113181,
+      "tag": "0020_product_demo_wallet",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796762580991,
+      "tag": "0021_product_demo_exchanges",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796762985996,
+      "tag": "0022_product_demo_communications",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796763505488,
+      "tag": "0023_product_demo_growth",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796763505489,
+      "tag": "0024_product_demo_learning_and_trust",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796975107162,
+      "tag": "0025_product_demo_study_workspace",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797007787435,
+      "tag": "0026_product_demo_conversations",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797008919078,
+      "tag": "0027_product_demo_notification_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797014375362,
+      "tag": "0028_product_demo_first_connection_and_trust",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797016929786,
+      "tag": "0029_product_demo_interface_language",
+      "breakpoints": true
     }
   ]
 }

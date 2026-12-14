@@ -1,0 +1,35 @@
+/* Portable SkillSwap art direction tokens. Map to the platform theme at integration. */
+:root {
+  --ss-paper: #fff;
+  --ss-pearl: #f8f9fb;
+  --ss-mist: #f1f3f6;
+  --ss-ink: #1f2937;
+  --ss-slate: #5d6675;
+  --ss-line: #e1e5eb;
+  --ss-control-line: #737f90;
+  --ss-blue: #1d5fd1;
+  --ss-blue-deep: #174aa6;
+  --ss-blue-pale: #eaf1ff;
+  --ss-art-gold: #ffc842;
+  --ss-koi-ochre: #a35d24;
+  --ss-koi-inverse-blue: #a8c8fc;
+  --ss-koi-inverse-ochre: #ffd197;
+  --ss-success: #087443;
+  --ss-success-pale: #e8f6ee;
+  --ss-warning: #875900;
+  --ss-warning-pale: #fff4d6;
+  --ss-danger: #b42318;
+  --ss-danger-pale: #feeceb;
+  --ss-font: "Source Sans 3", Arial, sans-serif;
+  --ss-control-radius: 8px;
+  --ss-card-radius: 14px;
+  --ss-space-1: 4px;
+  --ss-space-2: 8px;
+  --ss-space-3: 12px;
+  --ss-space-4: 16px;
+  --ss-space-6: 24px;
+  --ss-space-8: 32px;
+  --ss-space-12: 48px;
+  --ss-target: 44px;
+  --ss-ease: cubic-bezier(.22, 1, .36, 1);
+}

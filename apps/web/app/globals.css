@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --font-source-sans: "Source Sans 3";
   --bg: #f1f3f6;
   --surface: #ffffff;
   --surface-subtle: #f8f9fb;
@@ -109,35 +110,6 @@ body {
   font-family: var(--font-source-sans), "Source Sans 3", Arial, sans-serif;
   font-size: var(--type-body-size);
   line-height: var(--type-body-line);
-}
-.language-switcher {
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-}
-.language-switcher button {
-  min-width: 40px;
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  color: var(--ink-muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-control);
-  font-size: var(--type-meta-size);
-  font-weight: var(--type-semibold);
-  cursor: pointer;
-}
-.language-switcher button[aria-pressed="true"] {
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: var(--shadow-button);
-}
-.language-switcher button:hover {
-  color: var(--ink);
 }
 button,
 input,
@@ -1622,4 +1594,27 @@ a {
 .status-edit summary {
   min-height: 44px;
   cursor: pointer;
+}
+
+/* Compatibility aliases for existing course pages. Their neutral and action
+   colors now come from the same palette as the Pearl Flow shell. */
+.skill-canvas {
+  --course-paper: var(--bg);
+  --course-mint: var(--success-tint);
+  --course-mint-ink: var(--success);
+  --course-gold: var(--accent-tint);
+  --course-gold-soft: var(--accent-soft);
+  --course-gold-ink: var(--accent-tint-ink);
+  --course-dark: var(--pearl-reviewer, #182a41);
+  --course-light: var(--surface);
+  --course-size-display: clamp(2rem, 4vw, 3.5rem);
+  --course-size-title: clamp(1.6rem, 3vw, 2.5rem);
+  --course-border: 1px solid var(--line);
+  --art-canvas: #f3f7fc;
+  --art-panel: #edf4fd;
+  --art-deep: #163e77;
+  --art-rise: 0 10px 30px rgb(19 58 112 / 8%);
+  --art-motion: cubic-bezier(0.22, 1, 0.36, 1);
+  color: var(--ink);
+  min-height: 100vh;
 }

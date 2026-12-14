@@ -151,16 +151,10 @@ test.describe("L1 language choice survives a reload", () => {
       return route.abort();
     });
 
-    await page.goto("/");
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-    const switcher = page.locator(".language-switcher");
-    await switcher.getByRole("button", { name: "EN" }).click();
-    await expect(switcher.getByRole("button", { name: "EN" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await switcher.getByRole("button", { name: "RU" }).click();
+    await page.goto("/demo?view=settings&section=language");
+    await page.getByRole("button", { name: "English", exact: true }).click();
+    await expect(page.getByRole("status")).toHaveText("Language saved");
+    await page.getByRole("button", { name: "Русский", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 
     await page.goto("/request");

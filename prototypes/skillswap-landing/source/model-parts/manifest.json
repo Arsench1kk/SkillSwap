@@ -1,0 +1,62 @@
+{
+  "coordinate_system": "glTF: X right, Y up, Z toward viewer. Standalone GLBs centered on their root; rotations cleared.",
+  "roots": [
+    "laptop",
+    "design_folder",
+    "profile_arsen",
+    "profile_aida",
+    "message_tile",
+    "code_tile",
+    "figma_tile",
+    "image_tile",
+    "typography_tile",
+    "palette_tile",
+    "exchange_arrows"
+  ],
+  "extras": [
+    "avatar_arsen",
+    "arsen_code_inset",
+    "arsen_figma_inset",
+    "avatar_aisha",
+    "aida_palette_inset",
+    "aisha_python_inset",
+    "arrow_blue",
+    "arrow_yellow"
+  ],
+  "triangles": 128840,
+  "blender_bounds": {
+    "min": [
+      -5.773715496063232,
+      -1.6157689094543457,
+      -4.302764415740967
+    ],
+    "max": [
+      5.672104358673096,
+      1.1939655542373657,
+      3.858128309249878
+    ]
+  },
+  "files": {
+    "aida_palette_inset.glb": 115632,
+    "aisha_python_inset.glb": 21940,
+    "arrow_blue.glb": 20880,
+    "arrow_yellow.glb": 20876,
+    "arsen_code_inset.glb": 21932,
+    "arsen_figma_inset.glb": 115624,
+    "avatar_aisha.glb": 179856,
+    "avatar_arsen.glb": 203824,
+    "code_tile.glb": 30520,
+    "design_folder.glb": 32660,
+    "exchange.glb": 2957040,
+    "exchange_arrows.glb": 36700,
+    "figma_tile.glb": 51120,
+    "image_tile.glb": 100296,
+    "laptop.glb": 426840,
+    "message_tile.glb": 30452,
+    "palette_tile.glb": 79852,
+    "profile_aida.glb": 1178992,
+    "profile_arsen.glb": 1191948,
+    "typography_tile.glb": 46560
+  },
+  "source": "Original procedural reconstruction of user-provided illustration; no reference textures or copied model assets."
+}

@@ -1,0 +1,329 @@
+.grid,
+.referralStats {
+  display: grid;
+  align-items: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.panelHeading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.rewardAmount,
+.state {
+  width: fit-content;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2);
+  background: var(--accent-tint);
+  color: var(--accent-tint-ink);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+  font-weight: var(--type-semibold);
+}
+
+.state[data-state="locked"] {
+  border-color: var(--line-strong);
+  color: var(--ink-muted);
+  background: var(--surface-subtle);
+}
+
+.state[data-state="claimed"] {
+  border-color: var(--success-border);
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.referralStats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  overflow-wrap: anywhere;
+}
+
+.referralStats dt {
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
+}
+
+.referralStats dd {
+  font-size: var(--type-section-title-size);
+  line-height: var(--type-section-title-line);
+  font-weight: 700;
+}
+
+.cap {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-control);
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.claim:disabled {
+  border-color: var(--line-strong);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  cursor: wait;
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    gap: var(--space-4);
+  }
+}
+
+.milestones {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.milestones li + li {
+  border-top: 1px solid var(--line);
+}
+.milestoneLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding-block: var(--space-2);
+  color: var(--ink);
+}
+.milestoneLink span {
+  color: var(--accent);
+  text-align: end;
+}
+.milestoneLink span[data-completed="true"] {
+  color: var(--success);
+}
+.medalShelf {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line);
+  padding: var(--space-4);
+}
+.medalShelf h2,
+.medalShelf p {
+  margin: 0;
+}
+.medalShelf header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.medalShelf p {
+  color: var(--ink-muted);
+}
+.medalShelf ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.medalShelf li {
+  min-width: 0;
+}
+.medalShelf li button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  gap: var(--space-1);
+  color: var(--ink);
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  padding: var(--space-2);
+  background: var(--surface-subtle);
+}
+.medalShelf li button:hover {
+  background: var(--accent-tint);
+}
+.medalShelf li button[data-earned="false"] svg,
+.medalDialog svg[data-locked] {
+  filter: saturate(0.28);
+  opacity: 0.67;
+}
+.medalShelf li span {
+  color: var(--ink-muted);
+  font-size: var(--type-meta-size);
+}
+.medalDialog {
+  position: fixed;
+  inset: 0;
+  width: min(29rem, calc(100% - 2 * var(--space-4)));
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  padding: var(--space-6);
+  text-align: center;
+}
+.medalDialog::backdrop {
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+}
+.medalDialog > svg {
+  margin: auto;
+}
+.medalDialog > :is(p, time) {
+  margin-top: var(--space-2);
+}
+.close {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  background: var(--surface-subtle);
+  border: 0;
+  border-radius: var(--radius-control);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.inviteVisual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--space-12);
+  background: var(--accent-tint);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+.inviteVisual strong {
+  flex: 1;
+  font-size: var(--type-section-title-size);
+}
+.inviteVisual img {
+  object-fit: contain;
+}
+.inviteLink summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+@media (max-width: 520px) {
+  .medalShelf ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.journeyMilestone {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(13rem, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  color: var(--pearl-ink);
+  background: var(--pearl-selected);
+  border-radius: var(--radius-card);
+}
+.featuredMedal {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-3);
+  text-align: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+button.featuredMedal {
+  cursor: pointer;
+  border-radius: var(--radius-control);
+}
+.featuredMedal > svg {
+  flex: 0 1 38%;
+}
+.featuredMedal strong {
+  display: block;
+  font-size: var(--type-section-title-size);
+}
+.featuredMedal :is(small, time),
+.nextMilestone p {
+  display: block;
+  color: var(--pearl-muted);
+}
+.nextMilestone label {
+  display: grid;
+  gap: var(--space-2);
+}
+.nextMilestone progress {
+  width: 100%;
+  accent-color: var(--pearl-action);
+}
+.nextMilestone p {
+  margin-block: var(--space-2) var(--space-1);
+}
+.medalShelf button[data-earned="true"] {
+  background: var(--pearl-canvas);
+}
+.medalShelf button[data-earned="false"] {
+  border-color: transparent;
+  background: transparent;
+}
+.medalShelf button:focus-visible {
+  outline-color: var(--pearl-action);
+}
+.showcaseLink {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+.inviteVisual .inviteQr {
+  z-index: 1;
+  display: block;
+  inline-size: min(34%, 8.5rem);
+  min-inline-size: 6.5rem;
+  height: auto;
+  border-radius: var(--radius-control);
+}
+@media (max-width: 600px) {
+  .journeyMilestone {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .featuredMedal > svg {
+    max-width: 6rem;
+  }
+  .medalShelf ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nextMilestone progress {
+  appearance: none;
+  block-size: var(--space-2);
+  background: var(--pearl-line);
+  border: 0;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+.nextMilestone progress::-webkit-progress-bar {
+  background: var(--pearl-line);
+}
+.nextMilestone progress::-webkit-progress-value {
+  background: var(--pearl-action);
+}
+.nextMilestone progress::-moz-progress-bar {
+  background: var(--pearl-action);
+}

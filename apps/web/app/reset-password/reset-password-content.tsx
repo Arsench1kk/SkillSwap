@@ -6,6 +6,10 @@ import { AuthConcept } from "@/components/auth-concept";
 export function ResetPasswordContent() {
   const searchParams = useSearchParams();
   return (
-    <AuthConcept mode="reset" token={searchParams.get("token") ?? undefined} />
+    <AuthConcept
+      mode="reset"
+      token={searchParams.get("token") ?? undefined}
+      demoEntry={searchParams.get("entry") === "demo"}
+    />
   );
 }

@@ -346,11 +346,8 @@ test.describe("participant token routes at phone width", () => {
     await expect(page.getByText("@learner_test")).toBeVisible();
     await expect(page.getByText("@mentor_test")).toBeVisible();
 
-    await page.goto("/");
-    await page
-      .locator(".language-switcher")
-      .getByRole("button", { name: "RU" })
-      .click();
+    await page.goto("/demo?view=settings&section=language");
+    await page.getByRole("button", { name: "Русский", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
     await page.goto(`/request/${fixture.requestToken}`);
     await page.reload();

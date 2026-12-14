@@ -18,6 +18,7 @@ export const authUsers = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  uiLocale: text("ui_locale"),
   activeRole: accountActiveRole("active_role").notNull().default("learner"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
     .notNull()

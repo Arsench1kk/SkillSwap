@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  demoLessonDurationMs,
   fitsDemoAvailability,
   getDemoLessonOpenings,
   overlapsDemoLesson,
@@ -40,6 +41,24 @@ describe("shared lesson availability", () => {
     expect(exceptionSlotOptions).not.toContain("2026-12-06T19:20:00.000Z");
     expect(exceptionSlotOptions[0]).toBe("2026-12-06T18:35:00.000Z");
     expect(new Set(slotOptions).size).toBe(slotOptions.length);
+  });
+
+  it("distinguishes short overlaps and an empty schedule from an occupied booking window", () => {
+    const now = new Date("2026-12-06T18:31:00Z");
+    const short = [{ day: "mon", start: "18:30", end: "20:00" }] as const;
+    for (const partner of [[...short], []]) {
+      const openings = getDemoLessonOpenings([[...first], partner], [], now);
+      expect(openings.slotOptions).toEqual([]);
+      expect(openings.exceptionSlotOptions.length).toBeGreaterThan(0);
+    }
+    const busy = Array.from(
+      { length: (14 * 24 * 60) / 45 },
+      (_, index) => now.getTime() + index * demoLessonDurationMs,
+    );
+    expect(getDemoLessonOpenings([[...first], [...first]], busy, now)).toEqual({
+      slotOptions: [],
+      exceptionSlotOptions: [],
+    });
   });
 
   it("uses the local weekday near midnight and excludes overlapping lessons", () => {

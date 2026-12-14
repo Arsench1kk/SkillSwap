@@ -71,6 +71,52 @@ const offerCopy = {
     "На эту дату нет доступного времени.",
     "Бұл күні қолжетімді уақыт жоқ.",
   ],
+  noSharedSlots: [
+    "You have no shared free time in the next 14 days.",
+    "У вас пока нет общего свободного времени на ближайшие 14 дней.",
+    "Алдағы 14 күнде ортақ бос уақытыңыз жоқ.",
+  ],
+  noBookableSlots: [
+    "There are no available times in the next 14 days, even outside your shared hours.",
+    "На ближайшие 14 дней нет свободного времени даже с учётом исключений.",
+    "Алдағы 14 күнде ортақ кестеден тыс та бос уақыт жоқ.",
+  ],
+  noSecondSlot: [
+    "There’s no free time for the other lesson. Try changing the time you selected.",
+    "Для другого занятия нет свободного времени. Попробуйте изменить выбранное время.",
+    "Басқа сабаққа бос уақыт жоқ. Таңдалған уақытты өзгертіп көріңіз.",
+  ],
+  backToSearch: ["Back to search", "Вернуться к поиску", "Іздеуге қайту"],
+  missingLearningTime: [
+    "Choose the date and time for the lesson you’ll attend.",
+    "Выберите дату и время занятия, на котором вы учитесь.",
+    "Өзіңіз қатысатын сабақтың күні мен уақытын таңдаңыз.",
+  ],
+  missingTeachingTime: [
+    "Choose the date and time for the lesson you’ll teach.",
+    "Выберите дату и время занятия, которое вы проводите.",
+    "Өзіңіз өткізетін сабақтың күні мен уақытын таңдаңыз.",
+  ],
+  pastSlot: [
+    "That time has already passed. Choose a new time.",
+    "Это время уже прошло. Выберите новое время.",
+    "Бұл уақыт өтіп кетті. Жаңа уақыт таңдаңыз.",
+  ],
+  outsideWindow: [
+    "The lesson must end within the next 14 days. Choose an earlier time.",
+    "Занятие должно закончиться в пределах ближайших 14 дней. Выберите время пораньше.",
+    "Сабақ алдағы 14 күн ішінде аяқталуы керек. Ертерек уақытты таңдаңыз.",
+  ],
+  changedSlot: [
+    "Availability has changed. Choose a new time for the highlighted lesson.",
+    "Расписание изменилось. Выберите новое время для отмеченного занятия.",
+    "Кесте өзгерді. Белгіленген сабаққа жаңа уақыт таңдаңыз.",
+  ],
+  refreshFailed: [
+    "Couldn’t check availability. Try again.",
+    "Не удалось проверить свободное время. Попробуйте ещё раз.",
+    "Бос уақытты тексеру мүмкін болмады. Қайталап көріңіз.",
+  ],
   exceptionTimes: [
     "Marked times are outside shared availability.",
     "Отмеченное время вне общей доступности.",

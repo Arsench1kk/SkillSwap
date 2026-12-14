@@ -3,7 +3,8 @@ import { locales } from "@/src/i18n/config";
 
 export const demoAiMode = z.enum(["local", "live"]);
 export type DemoAiMode = z.infer<typeof demoAiMode>;
-export type DemoAiFallback = "configuration" | "unavailable" | "limit";
+export type DemoAiFallback =
+  "configuration" | "unavailable" | "invalid_response" | "limit";
 
 export const demoAiInput = {
   mode: demoAiMode.optional(),
@@ -49,6 +50,10 @@ export const demoLearningAdvice = z.strictObject({
     z.string().trim().min(1).max(160),
   ]),
   outcome: z.string().trim().min(1).max(180).optional(),
+});
+// Existing stored and user-edited plans keep their optional outcome.
+export const demoGeneratedLearningAdvice = demoLearningAdvice.required({
+  outcome: true,
 });
 export const demoLearningEdit = demoLearningAdvice.extend({
   exchange: z.uuid(),

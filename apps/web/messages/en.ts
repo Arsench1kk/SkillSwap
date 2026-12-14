@@ -258,6 +258,7 @@ export const messages = {
   demoInboxEmpty: "Offers, messages, and exchange updates will appear here.",
   demoInboxOffer: "New offer",
   demoInboxAccepted: "Offer accepted",
+  demoInboxMessageRequest: "Message request",
   demoInboxMessage: "New message",
   demoInboxSession: "Lesson update",
   demoInboxWallet: "Wallet update",
@@ -519,13 +520,15 @@ export const messages = {
   demoAiModeLabel: "Recommendation mode",
   demoAiDemo: "Demo Mode · local recommendations",
   demoAiLive: "Live AI · DeepSeek",
-  demoAiMissing: "Live AI is unavailable on this rehearsal server.",
+  demoAiMissing: "Live AI is unavailable for this account or feature.",
+  demoAiInvalidResponse:
+    "DeepSeek returned an invalid result. Showing local matches.",
   demoAiPrivacy:
     "Your goal goes to DeepSeek. Leave out names, links and contact details.",
   demoAiLocalHint:
     "Recommendations use the current SkillSwap catalog and work offline.",
   demoAiUnavailable:
-    "DeepSeek could not respond. Showing local recommendations.",
+    "Live AI is temporarily unavailable. Showing local recommendations.",
   demoAiLimited:
     "Live AI has reached its current limit. Showing local recommendations.",
   demoAiGoalExample: "I know Python and want to design my first app screen.",
@@ -743,6 +746,7 @@ export const messages = {
   demoProfileNameRequired: "Enter your display name.",
   demoProfileSkillDuplicate: "Enter each skill only once per list.",
   demoProfileWindowOverlap: "Choose times that do not overlap.",
+  demoProfileWindowDayLimit: "You can add up to three intervals per day.",
   demoWorkspaceNotificationsPreview:
     "Notifications are unavailable in this preview.",
   demoWorkspaceSkip: "Skip to workspace content",
@@ -1722,6 +1726,8 @@ export const messages = {
   prototypeChooseProfileTime: "Choose a time window",
   onboardingLogIn: "Log in",
   languageLabel: "Language",
+  interfaceLanguageSaved: "Language saved",
+  interfaceLanguageFailed: "Could not save the language. Try again.",
   languageEnglish: "English",
   languageRussian: "Russian",
   languageKazakh: "Kazakh",
@@ -1930,11 +1936,12 @@ export const messages = {
   authSubmitting: "Please wait…",
   authCheckEmailTitle: "Check your email",
   authCheckEmailText:
-    "We sent a verification link to the address below. Open it to verify your email before signing in.",
+    "If this address can be registered, you'll receive a verification link. Open it before signing in.",
   authLoginNeedsVerification:
-    "This account needs email verification. We sent a fresh link; open it to continue.",
+    "Verify your email before signing in. Open the verification link or request a new one below.",
   authResendVerification: "Resend verification email",
-  authVerificationResent: "A new verification email has been sent.",
+  authVerificationResent:
+    "If this address needs verification, a link is on its way.",
   authVerificationResendError:
     "We could not resend the verification email. Check the email setup or try again.",
   authRequestSentTitle: "If the address is registered, a link is on its way",

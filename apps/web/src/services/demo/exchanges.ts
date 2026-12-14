@@ -1,16 +1,21 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import {
+  demoDisputeDecisions,
   demoExchangeMilestones,
   exchangeRules,
+  type DemoDecisionPreview,
   type DemoDispute,
+  type DemoDisputeDecision,
   type DemoDisputeInput,
+  type DemoSettlementParty,
   type DemoExchange,
   type DemoExchangeAction,
   type DemoExchangeInput,
 } from "@/src/contracts/demo-exchanges";
 import { economy } from "@/src/contracts/demo-economy";
 import { db } from "@/src/db/client";
+import { authUsers } from "@/src/db/auth-schema";
 import {
   demoAdmins,
   demoAgreements,
@@ -32,9 +37,12 @@ import { notifyDemoRecipients } from "./notices";
 import { recordDemoEvent } from "./profiles";
 import { qualifyReferrals, referralWalletOwners } from "./rewards";
 import {
+  applySettlement,
+  planSettlement,
   reserveAgreement,
   settleAgreement,
   type Agreement,
+  type Settlement,
 } from "./settlement";
 import { lockWallets, type DemoTransaction } from "./wallet";
 
@@ -58,7 +66,8 @@ export class DemoExchangeError extends Error {
       | "time_conflict"
       | "outside_availability"
       | "availability_confirmation"
-      | "partner_unavailable",
+      | "partner_unavailable"
+      | "initiator_profile_hidden",
   ) {
     super(code);
   }
@@ -121,10 +130,19 @@ function dto(row: Agreement, owner: string): DemoExchange {
     expiresAt: row.expiresAt.toISOString(),
     deadlineAt: row.deadlineAt?.toISOString() ?? null,
     lessons: row.lessons.map(
-      ({ id, skill, startsAt, status, teacher, outsideAvailability }) => ({
+      ({
         id,
         skill,
         startsAt,
+        startedAt,
+        status,
+        teacher,
+        outsideAvailability,
+      }) => ({
+        id,
+        skill,
+        startsAt,
+        startedAt,
         status,
         role: (teacher === "initiator") === isInitiator ? "teach" : "learn",
         outsideAvailability,
@@ -195,7 +213,12 @@ export async function listExchanges(owner: string) {
   );
   const syntheticProfiles = partners.length
     ? await db
-        .select({ accountId: demoProfiles.accountId })
+        .select({
+          accountId: demoProfiles.accountId,
+          id: demoProfiles.id,
+          synthetic: demoProfiles.synthetic,
+          avatar: sql<boolean>`${demoProfiles.details} ? 'avatarImage'`,
+        })
         .from(demoProfiles)
         .where(
           and(
@@ -205,7 +228,9 @@ export async function listExchanges(owner: string) {
         )
     : [];
   const syntheticAccounts = new Set(
-    syntheticProfiles.map(({ accountId }) => accountId),
+    syntheticProfiles
+      .filter(({ synthetic }) => synthetic)
+      .map(({ accountId }) => accountId),
   );
 
   return rows.map((row, index) => ({
@@ -220,46 +245,71 @@ async function detail(row: Agreement, owner: string): Promise<DemoExchange> {
     exchange.needsDecision ||
     (["scheduled", "in_progress"].includes(exchange.status) &&
       allUndelivered(row));
-  const [suggestedSlots, history, entries] = await Promise.all([
-    canEditTimes
-      ? getExchangeSuggestions(row.initiatorId, row.partnerId, row.id)
-      : Promise.resolve([]),
-    db
-      .select({
-        id: demoEvents.id,
-        event: demoEvents.eventName,
-        occurredAt: demoEvents.occurredAt,
-        properties: demoEvents.properties,
-      })
-      .from(demoEvents)
-      .where(
-        and(
-          eq(demoEvents.dataset, "observed_demo"),
-          sql`${demoEvents.properties}->>'agreementId' = ${row.id}`,
-          inArray(demoEvents.eventName, [...demoExchangeMilestones]),
+  const [suggestedSlots, history, entries, syntheticProfiles] =
+    await Promise.all([
+      canEditTimes
+        ? getExchangeSuggestions(row.initiatorId, row.partnerId, row.id)
+        : Promise.resolve([]),
+      db
+        .select({
+          id: demoEvents.id,
+          event: demoEvents.eventName,
+          occurredAt: demoEvents.occurredAt,
+          properties: demoEvents.properties,
+        })
+        .from(demoEvents)
+        .where(
+          and(
+            eq(demoEvents.dataset, "observed_demo"),
+            sql`${demoEvents.properties}->>'agreementId' = ${row.id}`,
+            inArray(demoEvents.eventName, [...demoExchangeMilestones]),
+          ),
+        )
+        .orderBy(asc(demoEvents.occurredAt), asc(demoEvents.id)),
+      terminal.has(exchange.status)
+        ? db
+            .select({
+              kind: demoWalletEntries.kind,
+              available: demoWalletEntries.availableDelta,
+              reserved: demoWalletEntries.reservedDelta,
+            })
+            .from(demoWalletEntries)
+            .innerJoin(
+              demoWallets,
+              eq(demoWallets.id, demoWalletEntries.walletId),
+            )
+            .where(
+              and(
+                eq(demoWallets.ownerId, owner),
+                eq(demoWalletEntries.referenceId, row.id),
+              ),
+            )
+        : Promise.resolve([]),
+      db
+        .select({
+          accountId: demoProfiles.accountId,
+          id: demoProfiles.id,
+          synthetic: demoProfiles.synthetic,
+          avatar: sql<boolean>`${demoProfiles.details} ? 'avatarImage'`,
+        })
+        .from(demoProfiles)
+        .where(
+          inArray(demoProfiles.accountId, [row.initiatorId, row.partnerId]),
         ),
-      )
-      .orderBy(asc(demoEvents.occurredAt), asc(demoEvents.id)),
-    terminal.has(exchange.status)
-      ? db
-          .select({
-            kind: demoWalletEntries.kind,
-            available: demoWalletEntries.availableDelta,
-            reserved: demoWalletEntries.reservedDelta,
-          })
-          .from(demoWalletEntries)
-          .innerJoin(
-            demoWallets,
-            eq(demoWallets.id, demoWalletEntries.walletId),
-          )
-          .where(
-            and(
-              eq(demoWallets.ownerId, owner),
-              eq(demoWalletEntries.referenceId, row.id),
-            ),
-          )
-      : Promise.resolve([]),
-  ]);
+    ]);
+  const syntheticAccounts = new Set(
+    syntheticProfiles
+      .filter(({ synthetic }) => synthetic)
+      .map(({ accountId }) => accountId),
+  );
+  const portrait = (id: string) => {
+    const profile = syntheticProfiles.find(
+      ({ accountId, avatar }) => avatar && accountId === id,
+    );
+    return profile
+      ? `/api/demo/profile-media/${profile.id}?kind=avatar`
+      : undefined;
+  };
   const financialResult = entries.length
     ? {
         returned: entries
@@ -281,6 +331,14 @@ async function detail(row: Agreement, owner: string): Promise<DemoExchange> {
     : undefined;
   return {
     ...exchange,
+    selfSynthetic: syntheticAccounts.has(owner),
+    selfAvatar: portrait(owner),
+    partnerAvatar: portrait(
+      exchange.isInitiator ? row.partnerId : row.initiatorId,
+    ),
+    partnerSynthetic: syntheticAccounts.has(
+      exchange.isInitiator ? row.partnerId : row.initiatorId,
+    ),
     suggestedSlots,
     history: history
       .sort(
@@ -379,6 +437,7 @@ export async function createExchange(owner: string, input: DemoExchangeInput) {
       [owner, partnerId],
       lessons,
       input.allowOutsideAvailability,
+      { initiator: owner },
     );
     const [inserted] = await tx
       .insert(demoAgreements)
@@ -552,14 +611,22 @@ export async function getExchangeOpenings(first: string, second: string) {
   return { suggestedSlots, ...getDemoLessonOpenings(schedules, relevant, now) };
 }
 
+type ScheduleCheck = { ignoreId?: string; initiator?: string };
+
 async function checkSchedule(
   tx: DemoTransaction,
   participants: Participants,
   lessons: readonly StoredLesson[],
-  ignoreId?: string,
+  { ignoreId, initiator }: ScheduleCheck,
 ) {
   const profiles = await schedulingProfiles(tx, participants, true);
   if (profiles.length < 2) throw new DemoExchangeError("partner_unavailable");
+  if (
+    profiles.some(
+      (profile) => profile.accountId === initiator && !profile.visible,
+    )
+  )
+    throw new DemoExchangeError("initiator_profile_hidden");
   const busy = await busyLessonStarts(tx, participants, ignoreId);
   const starts = lessons.map(({ startsAt }) => new Date(startsAt));
   if (
@@ -578,9 +645,9 @@ async function proposedSchedule(
   participants: Participants,
   lessons: StoredLesson[],
   allowOutsideAvailability: boolean | undefined,
-  ignoreId?: string,
+  options: ScheduleCheck,
 ) {
-  const outside = await checkSchedule(tx, participants, lessons, ignoreId);
+  const outside = await checkSchedule(tx, participants, lessons, options);
   if (outside.some(Boolean) && !allowOutsideAvailability)
     throw new DemoExchangeError("outside_availability");
   return lessons.map((lesson, index) => ({
@@ -647,12 +714,9 @@ async function applyAction(
         row.lessons.map(({ startsAt }) => startsAt),
         row.lessons.length,
       );
-      const outside = await checkSchedule(
-        tx,
-        participants,
-        row.lessons,
-        row.id,
-      );
+      const outside = await checkSchedule(tx, participants, row.lessons, {
+        ignoreId: row.id,
+      });
       if (
         outside.some(
           (value, index) => value && !row.lessons[index].outsideAvailability,
@@ -714,7 +778,7 @@ async function applyAction(
           status: "scheduled",
         })),
         input.allowOutsideAvailability,
-        row.id,
+        { ignoreId: row.id },
       );
       await event("offer_revised", { revision: row.revision + 1 });
       return save(tx, row, {
@@ -797,6 +861,10 @@ async function applyAction(
           ? {
               ...lesson,
               status: next,
+              startedAt:
+                next === "started"
+                  ? new Date().toISOString()
+                  : lesson.startedAt,
               confirmedAt:
                 next === "confirmed"
                   ? new Date().toISOString()
@@ -855,15 +923,363 @@ export async function isDemoAdmin(owner: string) {
   return Boolean(admin);
 }
 
+const reviewEvents = [
+  ...demoExchangeMilestones,
+  "session_scheduled",
+  "coins_reserved",
+  "coins_released",
+  "coins_transferred",
+] as const;
+
+type ReadConnection = typeof db | DemoTransaction;
+
+async function disputeParties(connection: ReadConnection, rows: Agreement[]) {
+  const owners = [
+    ...new Set(rows.flatMap((row) => [row.initiatorId, row.partnerId])),
+  ];
+  if (owners.length === 0)
+    return new Map<string, { avatar?: string; synthetic: boolean }>();
+  const profiles = await connection
+    .select({
+      accountId: demoProfiles.accountId,
+      synthetic: demoProfiles.synthetic,
+      id: demoProfiles.id,
+      avatar: sql<boolean>`${demoProfiles.details} ? 'avatarImage'`,
+    })
+    .from(demoProfiles)
+    .where(
+      and(
+        eq(demoProfiles.visible, true),
+        inArray(demoProfiles.accountId, owners),
+      ),
+    );
+  return new Map(
+    profiles.flatMap(({ accountId, id, avatar, synthetic }) =>
+      accountId
+        ? [
+            [
+              accountId,
+              {
+                avatar: avatar
+                  ? `/api/demo/profile-media/${id}?kind=avatar`
+                  : undefined,
+                synthetic,
+              },
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+}
+
+async function disputeMilestones(connection: ReadConnection, ids: string[]) {
+  if (!ids.length) return [];
+  return connection
+    .select({
+      id: demoEvents.id,
+      event: demoEvents.eventName,
+      occurredAt: demoEvents.occurredAt,
+      actor: demoEvents.actorProfileId,
+      properties: demoEvents.properties,
+    })
+    .from(demoEvents)
+    .where(
+      and(
+        eq(demoEvents.dataset, "observed_demo"),
+        inArray(sql<string>`${demoEvents.properties}->>'agreementId'`, ids),
+        inArray(demoEvents.eventName, [...reviewEvents]),
+      ),
+    )
+    .orderBy(asc(demoEvents.occurredAt), asc(demoEvents.id));
+}
+
+function authoriseCase(row: Agreement, owner: string) {
+  if (!row.dispute || (row.status !== "disputed" && row.status !== "resolved"))
+    throw new DemoExchangeError("not_found");
+  if (row.initiatorId === owner || row.partnerId === owner)
+    throw new DemoExchangeError("not_allowed");
+}
+
+function judge(
+  row: Agreement,
+  decision: DemoDisputeDecision,
+  noShowLessonId: string | undefined,
+) {
+  if (row.status !== "disputed" || !row.funded) return "changed" as const;
+  const confirmed = row.lessons.filter(({ status }) => status === "confirmed");
+  const delivered = row.lessons.filter(
+    ({ status }) => status === "confirmed" || status === "awaiting",
+  );
+  if (decision === "fulfill" && delivered.length !== row.lessons.length)
+    return "not_allowed" as const;
+  if (decision === "refund_all" && confirmed.length > 0)
+    return "not_allowed" as const;
+  if (decision === "initiator_fulfilled" || decision === "partner_fulfilled") {
+    const winner = decision === "initiator_fulfilled" ? "initiator" : "partner";
+    if (
+      row.kind !== "SWAP" ||
+      confirmed.length !== 1 ||
+      confirmed[0].teacher !== winner
+    )
+      return "not_allowed" as const;
+  }
+  if (noShowLessonId) {
+    const missed = row.lessons.find(({ id }) => id === noShowLessonId);
+    if (
+      decision === "fulfill" ||
+      !missed ||
+      !canVerifyNoShow(missed, Date.now())
+    )
+      return "not_allowed" as const;
+  }
+}
+
+async function caseEntries(connection: ReadConnection, row: Agreement) {
+  return connection
+    .select({
+      kind: demoWalletEntries.kind,
+      owner: demoWallets.ownerId,
+      available: demoWalletEntries.availableDelta,
+      reserved: demoWalletEntries.reservedDelta,
+    })
+    .from(demoWalletEntries)
+    .innerJoin(demoWallets, eq(demoWallets.id, demoWalletEntries.walletId))
+    .where(
+      and(
+        eq(demoWalletEntries.referenceId, row.id),
+        inArray(demoWallets.ownerId, [row.initiatorId, row.partnerId]),
+      ),
+    );
+}
+
+async function disputeReviewerNames(
+  connection: ReadConnection,
+  milestones: Awaited<ReturnType<typeof disputeMilestones>>,
+) {
+  const ids = [
+    ...new Set(
+      milestones.flatMap(({ event, actor }) =>
+        event === "dispute_resolved" && actor ? [actor] : [],
+      ),
+    ),
+  ];
+  if (!ids.length) return new Map<string, string>();
+  const reviewers = await connection
+    .select({ id: demoAdmins.id, name: authUsers.name })
+    .from(demoAdmins)
+    .innerJoin(authUsers, eq(authUsers.id, demoAdmins.accountId))
+    .where(inArray(demoAdmins.id, ids));
+  return new Map(reviewers.map(({ id, name }) => [id, name]));
+}
+
+async function caseDetail(connection: ReadConnection, row: Agreement) {
+  const [profiles, milestones, entries] = await Promise.all([
+    disputeParties(connection, [row]),
+    disputeMilestones(connection, [row.id]),
+    caseEntries(connection, row),
+  ]);
+  const resolved = milestones.find(({ event }) => event === "dispute_resolved");
+  const reviewers = await disputeReviewerNames(connection, milestones);
+  const financial = (owner: string, side: DemoSettlementParty["side"]) => {
+    const own = entries.filter((entry) => entry.owner === owner);
+    const sum = (kind: (typeof own)[number]["kind"]) =>
+      own
+        .filter((entry) => entry.kind === kind)
+        .reduce((total, { available }) => total + available, 0);
+    return {
+      side,
+      reserved: own
+        .filter(({ kind }) => kind === "reserve")
+        .reduce((total, { reserved }) => total + reserved, 0),
+      returned: sum("release"),
+      transfer: own
+        .filter(
+          ({ kind }) =>
+            kind === "lesson_transfer" || kind === "compensation_transfer",
+        )
+        .reduce(
+          (total, { available, reserved }) => total + available + reserved,
+          0,
+        ),
+      bonus: sum("swap_bonus"),
+    };
+  };
+  return {
+    ...adminDto(row),
+    openedAt: milestones
+      .find(({ event }) => event === "dispute_opened")
+      ?.occurredAt.toISOString(),
+    resolvedAt: resolved?.occurredAt.toISOString(),
+    reviewer: resolved?.actor ? reviewers.get(resolved.actor) : undefined,
+    availableDecisions: Object.fromEntries(
+      demoDisputeDecisions.map((decision) => [
+        decision,
+        !judge(row, decision, undefined),
+      ]),
+    ),
+    people: [
+      {
+        name: row.initiatorName,
+        ...profiles.get(row.initiatorId),
+        held: entries
+          .filter(({ owner }) => owner === row.initiatorId)
+          .reduce((held, { reserved }) => held + reserved, 0),
+      },
+      {
+        name: row.partnerName,
+        ...profiles.get(row.partnerId),
+        held: entries
+          .filter(({ owner }) => owner === row.partnerId)
+          .reduce((held, { reserved }) => held + reserved, 0),
+      },
+    ],
+    history: milestones.map(({ id, event, occurredAt, properties }) => ({
+      id,
+      event,
+      occurredAt: occurredAt.toISOString(),
+      sessionId: properties.sessionId,
+    })),
+    financialResult:
+      row.status === "resolved"
+        ? ([
+            financial(row.initiatorId, "initiator"),
+            financial(row.partnerId, "partner"),
+          ] as [DemoSettlementParty, DemoSettlementParty])
+        : undefined,
+  } satisfies DemoDispute;
+}
+
+async function createDecisionPreview(
+  tx: DemoTransaction,
+  row: Agreement,
+  decision: DemoDisputeDecision,
+  noShowLessonId?: string,
+): Promise<{ preview: DemoDecisionPreview; settlement?: Settlement }> {
+  const base = { decision, status: "resolved" as const };
+  const reason = judge(row, decision, noShowLessonId);
+  if (reason) return { preview: { ...base, allowed: false, reason } };
+  const wallets = await tx
+    .select()
+    .from(demoWallets)
+    .where(inArray(demoWallets.ownerId, [row.initiatorId, row.partnerId]))
+    .orderBy(asc(demoWallets.ownerId))
+    .for("update");
+  const initiator = wallets.find(({ ownerId }) => ownerId === row.initiatorId);
+  const partner = wallets.find(({ ownerId }) => ownerId === row.partnerId);
+  if (!initiator || !partner)
+    return { preview: { ...base, allowed: false, reason: "changed" } };
+
+  const settlement = await planSettlement(
+    tx,
+    row,
+    decision,
+    initiator,
+    partner,
+  );
+  const entries = await caseEntries(tx, row);
+  const reserved = (owner: string) =>
+    entries
+      .filter((entry) => entry.owner === owner)
+      .reduce((total, entry) => total + entry.reserved, 0);
+  if (
+    reserved(row.initiatorId) !== settlement.parties[0].reserved ||
+    reserved(row.partnerId) !== settlement.parties[1].reserved
+  ) {
+    return { preview: { ...base, allowed: false, reason: "changed" } };
+  }
+  const token = createHash("sha256")
+    .update(
+      JSON.stringify({
+        agreement: row.id,
+        revision: row.revision,
+        lessons: row.lessons,
+        decision,
+        noShowLessonId,
+        parties: settlement.parties,
+      }),
+    )
+    .digest("hex");
+  return {
+    preview: { ...base, allowed: true, token, parties: settlement.parties },
+    settlement,
+  };
+}
+
 export async function listDisputes(owner: string) {
   if (!(await isDemoAdmin(owner))) throw new DemoExchangeError("not_allowed");
   const rows = await db
     .select()
     .from(demoAgreements)
-    .where(inArray(demoAgreements.status, ["disputed", "resolved"]))
+    .where(
+      and(
+        inArray(demoAgreements.status, ["disputed", "resolved"]),
+        ne(demoAgreements.initiatorId, owner),
+        ne(demoAgreements.partnerId, owner),
+      ),
+    )
     .orderBy(desc(demoAgreements.createdAt))
     .limit(100);
-  return rows.map(adminDto);
+  const [profiles, milestones] = await Promise.all([
+    disputeParties(db, rows),
+    disputeMilestones(
+      db,
+      rows.map(({ id }) => id),
+    ),
+  ]);
+  const reviewers = await disputeReviewerNames(db, milestones);
+  return rows.map((row) => {
+    const events = milestones.filter(
+      ({ properties }) => properties.agreementId === row.id,
+    );
+    const resolved = events.find(({ event }) => event === "dispute_resolved");
+    return {
+      ...adminDto(row),
+      openedAt: events
+        .find(({ event }) => event === "dispute_opened")
+        ?.occurredAt.toISOString(),
+      resolvedAt: resolved?.occurredAt.toISOString(),
+      reviewer: resolved?.actor ? reviewers.get(resolved.actor) : undefined,
+      people: [
+        {
+          name: row.initiatorName,
+          ...profiles.get(row.initiatorId),
+          held: row.funded ? row.cost : 0,
+        },
+        {
+          name: row.partnerName,
+          ...profiles.get(row.partnerId),
+          held: row.funded && row.kind === "SWAP" ? row.cost : 0,
+        },
+      ],
+    } satisfies DemoDispute;
+  });
+}
+
+export async function readDispute(
+  owner: string,
+  id: string,
+  decision?: DemoDisputeDecision,
+  noShowLessonId?: string,
+) {
+  if (!(await isDemoAdmin(owner))) throw new DemoExchangeError("not_allowed");
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(demoAgreements)
+      .where(eq(demoAgreements.id, id))
+      .for("share");
+    if (!row) throw new DemoExchangeError("not_found");
+    authoriseCase(row, owner);
+    const dispute = await caseDetail(tx, row);
+    if (!decision) return { dispute };
+    const { preview } = await createDecisionPreview(
+      tx,
+      row,
+      decision,
+      noShowLessonId,
+    );
+    return { dispute, preview };
+  });
 }
 
 export async function resolveDispute(
@@ -871,56 +1287,45 @@ export async function resolveDispute(
   id: string,
   input: DemoDisputeInput,
 ) {
-  const [admin] = await db
-    .select()
-    .from(demoAdmins)
-    .where(eq(demoAdmins.accountId, owner));
-  if (!admin) throw new DemoExchangeError("not_allowed");
   if (containsContactData(input.note))
     throw new DemoExchangeError("invalid_offer");
   return db.transaction(async (tx) => {
+    const [admin] = await tx
+      .select()
+      .from(demoAdmins)
+      .where(eq(demoAdmins.accountId, owner))
+      .for("share");
+    if (!admin) throw new DemoExchangeError("not_allowed");
     const [row] = await tx
       .select()
       .from(demoAgreements)
       .where(eq(demoAgreements.id, id))
       .for("update");
     if (!row?.dispute) throw new DemoExchangeError("not_found");
-    if (row.status === "resolved") return adminDto(row);
-    if (row.status !== "disputed" || !row.funded)
-      throw new DemoExchangeError("changed");
+    authoriseCase(row, owner);
+    if (row.status === "resolved") {
+      if (
+        row.dispute.decision !== input.decision ||
+        row.dispute.note !== input.note ||
+        row.dispute.noShowLessonId !== input.noShowLessonId
+      )
+        throw new DemoExchangeError("changed");
+      return caseDetail(tx, row);
+    }
 
     const { decision } = input;
-    const confirmed = row.lessons.filter(
-      ({ status }) => status === "confirmed",
+    const { preview, settlement } = await createDecisionPreview(
+      tx,
+      row,
+      decision,
+      input.noShowLessonId,
     );
-    const delivered = row.lessons.filter(
-      ({ status }) => status === "confirmed" || status === "awaiting",
-    );
-    if (decision === "fulfill" && delivered.length !== row.lessons.length)
-      throw new DemoExchangeError("not_allowed");
-    if (decision === "refund_all" && confirmed.length > 0)
-      throw new DemoExchangeError("not_allowed");
-    if (
-      decision === "initiator_fulfilled" ||
-      decision === "partner_fulfilled"
-    ) {
-      const winner =
-        decision === "initiator_fulfilled" ? "initiator" : "partner";
-      if (
-        row.kind !== "SWAP" ||
-        confirmed.length !== 1 ||
-        confirmed[0].teacher !== winner
-      )
-        throw new DemoExchangeError("not_allowed");
-    }
+    if (!settlement) throw new DemoExchangeError(preview.reason ?? "changed");
+    if (!input.previewToken || input.previewToken !== preview.token)
+      throw new DemoExchangeError("changed");
+
     if (input.noShowLessonId) {
-      const missed = row.lessons.find(({ id }) => id === input.noShowLessonId);
-      if (
-        decision === "fulfill" ||
-        !missed ||
-        !canVerifyNoShow(missed, Date.now())
-      )
-        throw new DemoExchangeError("not_allowed");
+      const missed = row.lessons.find(({ id }) => id === input.noShowLessonId)!;
       await recordDemoEvent(
         tx,
         "session_no_show_verified",
@@ -934,7 +1339,7 @@ export async function resolveDispute(
         `session-no-show:${missed.id}`,
       );
     }
-    await settleAgreement(tx, row, decision);
+    await applySettlement(tx, settlement);
     await recordDemoEvent(tx, "dispute_resolved", admin.id, {
       agreementId: row.id,
       offerKind: row.kind,
@@ -959,6 +1364,6 @@ export async function resolveDispute(
             : "cancelled",
       })),
     });
-    return adminDto(updated);
+    return caseDetail(tx, updated);
   });
 }

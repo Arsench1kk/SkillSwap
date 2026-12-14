@@ -24,7 +24,9 @@ export default defineConfig({
   },
   webServer: {
     command: `npm run dev -- --port ${port}`,
-    url: baseURL,
+    // Wait for the workspace to be ready as well as the HTTP listener. A
+    // cold dev compilation should not consume a browser navigation assertion.
+    url: `${baseURL}/demo`,
     // Opt in only when that server was started with the same test database.
     reuseExistingServer: process.env.E2E_REUSE_SERVER === "1",
     timeout: 120_000,

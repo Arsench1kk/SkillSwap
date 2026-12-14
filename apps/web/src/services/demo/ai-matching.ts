@@ -9,7 +9,11 @@ import type {
   DemoPublicProfile,
 } from "@/src/contracts/demo-profile";
 import { demoAiJson, isSafeLearningText } from "./deepseek";
-import { interpretLearningGoal, rankDemoMatches } from "./matching";
+import {
+  interpretLearningGoal,
+  matchSkillKey,
+  rankDemoMatches,
+} from "./matching";
 
 export function catalogLearningSkills(
   catalog: readonly DemoPublicProfile[],
@@ -26,6 +30,45 @@ export function catalogLearningSkills(
       ),
     ),
   ].sort();
+}
+
+const matchInstruction = [
+  "Extract the requested learning skill and a short focus. Prefer what the learner wants to do over tools they already used, skills they teach or their profile interests.",
+  "Choose only a skill from the supplied catalog. If selectedSkill is present, return it unchanged. Without a selection, use JSON null when no listed skill fits. Return null for unknown level.",
+  "Recognize Excel and spreadsheet terms in English, Russian and Kazakh. If Excel is the requested skill, copy its supplied catalog label.",
+  "Refinements are in chronological order. Use the latest learner clarification when it conflicts with earlier ones.",
+  "Return a JSON object with only skill, focus and level. Never return people, profile IDs or recommendations.",
+  'Example: {"skill":"Figma","focus":"Make a reusable layout for one screen.","level":"beginner"}. Use the example shape and the supplied catalog labels.',
+].join(" ");
+
+function normalizeSkillLabel(value: string) {
+  return value.normalize("NFKC").trim().toLowerCase();
+}
+
+function matchResponse(offered: string[], selectedSkill?: string) {
+  const allowedSkills = selectedSkill ? [selectedSkill] : offered;
+  const catalogSkill = z.preprocess((value) => {
+    if (typeof value !== "string" || allowedSkills.includes(value))
+      return value;
+    const normalized = normalizeSkillLabel(value);
+    const exact = allowedSkills.filter(
+      (skill) => normalizeSkillLabel(skill) === normalized,
+    );
+    if (exact.length === 1) return exact[0];
+    const key = matchSkillKey(value);
+    const matches =
+      key === "excel"
+        ? allowedSkills.filter((skill) => matchSkillKey(skill) === key)
+        : [];
+    return matches.length === 1 ? matches[0] : value;
+  }, z.enum(allowedSkills));
+
+  // Retain only intent fields. Profiles and ranking come from the server catalog.
+  return z.object({
+    skill: selectedSkill ? catalogSkill : catalogSkill.nullable(),
+    focus: z.string().trim().min(1).max(180),
+    level: demoAiLevel.nullable().default(null),
+  });
 }
 
 // These supported refinements have observable meanings in the current catalog.
@@ -127,11 +170,11 @@ export async function findDemoMatches(
   const live =
     offered.length && (!input.skill || fixedSkill) && !input.partner
       ? await demoAiJson({
+          flow: "match",
           accountId,
           mode: input.mode,
           locale: input.locale,
-          instruction:
-            'Extract the learning intent. Choose one exact catalog skill, or null if unrelated or unclear. If a selected skill exists, keep it. Use the learner’s existing skills and stated interests only to personalize the exercise. Match the requested goal before the stored interests. Refinements are oldest first. When they conflict, use the newer refinement. Never recommend or invent people. JSON example: {"skill":"Figma","focus":"Make a reusable layout for one screen.","level":"beginner"}. Choose level beginner, intermediate, advanced, or null if unknown.',
+          instruction: matchInstruction,
           data: {
             goal: input.goal,
             clarifications: turns,
@@ -144,18 +187,7 @@ export async function findDemoMatches(
               isSafeLearningText(name),
             ),
           },
-          schema: z.strictObject({
-            skill: z
-              .string()
-              .refine(
-                (skill) =>
-                  offered.includes(skill) &&
-                  (!fixedSkill || skill === fixedSkill),
-              )
-              .nullable(),
-            focus: z.string().trim().min(1).max(180),
-            level: demoAiLevel.nullable(),
-          }),
+          schema: matchResponse(offered, fixedSkill),
         })
       : { mode: "local" as const };
   const interpretedSkill =

@@ -122,18 +122,20 @@ test("the language switcher updates the demo copy and persists its choice", asyn
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
 
-  await page
-    .getByRole("group", { name: "Language" })
-    .getByRole("button", { name: "RU" })
-    .click();
+  await expect(page.locator('button[name="locale"]')).toHaveCount(0);
+  await page.goto("/demo?view=settings&section=language");
+  await page.getByRole("button", { name: "Русский", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Язык сохранён");
+  await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(
     page.getByRole("heading", { name: "Два способа учиться" }),
   ).toBeVisible();
-  await page
-    .getByRole("group", { name: "Язык" })
-    .getByRole("button", { name: "KK" })
-    .click();
+
+  await page.goto("/demo?view=settings&section=language");
+  await page.getByRole("button", { name: "Қазақша", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Тіл сақталды");
+  await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "kk");
   await expect(
     page.getByRole("heading", { name: "Үйренудің екі жолы" }),

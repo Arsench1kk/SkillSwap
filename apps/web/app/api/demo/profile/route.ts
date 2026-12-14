@@ -1,27 +1,12 @@
-import {
-  demoProfileInput,
-  type DemoProfileInput,
-} from "@/src/contracts/demo-profile";
-import { containsContactData } from "@/src/domain/events";
+import { demoProfileInput } from "@/src/contracts/demo-profile";
 import { requireAccountSession } from "@/src/lib/account-session";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
 import { demoApiError, demoJson } from "@/src/services/demo/http";
-import { getDemoProfile, writeDemoProfile } from "@/src/services/demo/profiles";
-
-function hasContactData(profile: DemoProfileInput): boolean {
-  return [
-    profile.displayName,
-    profile.university,
-    profile.bio,
-    ...profile.teachSkills.map(({ name }) => name),
-    ...profile.learnSkills.map(({ name }) => name),
-    ...(profile.portfolio ?? []).flatMap(({ title, description, skill }) => [
-      title,
-      description ?? "",
-      skill ?? "",
-    ]),
-  ].some(containsContactData);
-}
+import {
+  demoProfileHasContactData,
+  getDemoProfile,
+  writeDemoProfile,
+} from "@/src/services/demo/profiles";
 
 export async function GET(request: Request) {
   if (!isProductDemoDatabase()) return demoJson({ error: "unavailable" }, 404);
@@ -40,7 +25,7 @@ export async function PUT(request: Request) {
     const parsed = demoProfileInput.safeParse(
       await request.json().catch(() => null),
     );
-    if (!parsed.success || hasContactData(parsed.data))
+    if (!parsed.success || demoProfileHasContactData(parsed.data))
       return demoJson({ error: "invalid_profile" }, 400);
     return demoJson({
       profile: await writeDemoProfile(session.authUserId, parsed.data),

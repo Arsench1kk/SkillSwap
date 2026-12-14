@@ -62,11 +62,13 @@ function getArt(language: Locale) {
 
 export function DemoMatch({
   configured,
+  showLocalAccessReason,
   initialSkill,
   viewer,
   sharedReturn,
 }: {
   configured: boolean;
+  showLocalAccessReason?: boolean;
   initialSkill: string;
   viewer?: Viewer;
   sharedReturn?: boolean;
@@ -405,6 +407,12 @@ export function DemoMatch({
         status !== "auth" && (
           <MatchResults
             result={result}
+            fallback={
+              result.fallback ??
+              (showLocalAccessReason && !configured
+                ? "configuration"
+                : undefined)
+            }
             heading={resultsHeading}
             format={format}
             onFormat={setFormat}
@@ -420,6 +428,7 @@ export function DemoMatch({
 
 function MatchResults({
   result,
+  fallback,
   heading,
   format,
   onFormat,
@@ -429,6 +438,7 @@ function MatchResults({
   language,
 }: {
   result: DemoMatchResult;
+  fallback?: DemoMatchResult["fallback"];
   heading: React.RefObject<HTMLHeadingElement | null>;
   format: Format;
   onFormat: (format: Format) => void;
@@ -449,7 +459,7 @@ function MatchResults({
           <h2 id="demo-match-results" ref={heading} tabIndex={-1}>
             {t("demoMatchResults")}
           </h2>
-          <DemoAiSource mode={result.mode} fallback={result.fallback} />
+          <DemoAiSource mode={result.mode} fallback={fallback} />
         </div>
         {result.interpretedSkill && (
           <div className={styles.interpreted}>

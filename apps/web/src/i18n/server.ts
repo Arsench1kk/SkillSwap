@@ -1,6 +1,7 @@
-import { cookies } from "next/headers";
-import { localeCookieName, type Locale } from "./config";
-import { resolveLocale } from "./resolve";
+import { headers } from "next/headers";
+import { isLocale, type Locale } from "./config";
+import { localeFromHeaders } from "./resolve";
+import { localeAccountSession } from "./account-locale";
 import { createTranslator, type Translator } from "./translate";
 
 /**
@@ -9,10 +10,10 @@ import { createTranslator, type Translator } from "./translate";
  * boundary (cacheComponents is enabled). Private-link pages are dynamic.
  */
 export async function getRequestLocale(): Promise<Locale> {
-  const cookieStore = await cookies();
-  return resolveLocale({
-    cookie: cookieStore.get(localeCookieName)?.value,
-  });
+  const requestHeaders = await headers();
+  const session = await localeAccountSession(requestHeaders);
+  const preferred = session?.user.uiLocale;
+  return isLocale(preferred) ? preferred : localeFromHeaders(requestHeaders);
 }
 
 export async function getServerTranslator(): Promise<{

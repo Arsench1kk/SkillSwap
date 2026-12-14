@@ -28,7 +28,12 @@ export {
   authVerifications,
 } from "./auth-schema";
 
-export { demoEvents, demoProfiles, demoSavedProfiles } from "./demo-schema";
+export {
+  demoEvents,
+  demoOnboardingDrafts,
+  demoProfiles,
+  demoSavedProfiles,
+} from "./demo-schema";
 
 export {
   demoWalletKind,
@@ -45,12 +50,23 @@ export {
 
 export {
   demoNoticeKind,
+  demoNoticePreferences,
   demoNotifications,
   demoMessages,
+  demoConversations,
+  demoConversationPreferences,
+  demoConversationReports,
+  demoMessagePreferences,
   demoReviews,
 } from "./demo-communications-schema";
 
 export { demoReferrals } from "./demo-growth-schema";
+
+export {
+  demoLessonBoards,
+  demoLessonNotebooks,
+  demoLibrarySaves,
+} from "./demo-workspace-schema";
 
 const bytea = customType<{ data: Buffer; notNull: false; default: false }>({
   dataType() {

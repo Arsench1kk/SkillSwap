@@ -1,18 +1,23 @@
 "use client";
 
+import { useDemoPreferences } from "./demo-preferences";
+import { DemoNotifications } from "./demo-notifications";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeftRight,
   Bell,
   CalendarDays,
-  ChartNoAxesCombined,
+  ClipboardCheck,
   Check,
   CircleHelp,
   Compass,
   Ellipsis,
   Gift,
+  History,
   Home,
   LogOut,
+  LibraryBig,
   MessageCircle,
   PanelLeft,
   Settings,
@@ -31,7 +36,6 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import {
   Avatar,
   PearlButton,
@@ -43,6 +47,7 @@ import primitives from "@/components/pearl/pearl.module.css";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import { shellLabels } from "./pearl-shell-copy";
 import css from "./pearl-shell.module.css";
+import { trustCopy } from "./trust-center-copy";
 
 const modes = ["expanded", "compact", "hidden"] as const;
 type SidebarMode = (typeof modes)[number];
@@ -83,6 +88,9 @@ function activeView(view: string | null) {
 }
 
 function navHref(id: string) {
+  if (id.startsWith("trust-")) {
+    return `/demo?view=trust&section=${id.slice(6)}`;
+  }
   return id === "home" ? "/demo" : `/demo?view=${id}`;
 }
 
@@ -90,30 +98,42 @@ export function PearlShell({
   account,
   available,
   unread,
+  onNotificationsRead,
   canReview,
   view,
   mainClassName,
   children,
   onSignOut,
   signingOut,
-  rehearsalAvailable,
+  studentWorkspace,
+  rehearsalTools,
 }: {
   account?: Account;
   available?: number;
   unread: number;
+  onNotificationsRead?: (count: number) => void;
   canReview: boolean;
   view: string | null;
   mainClassName?: string;
   children: ReactNode;
   onSignOut: () => void;
   signingOut: boolean;
-  rehearsalAvailable: boolean;
+  studentWorkspace: boolean;
+  rehearsalTools: boolean;
 }) {
   const t = useTranslations();
+  const { settings } = useDemoPreferences();
   const { language } = useLanguage();
   const labels = shellLabels(language);
-  const reviewer = canReview && isReviewerView(view);
-  const studentTools = Boolean(account && rehearsalAvailable);
+  const reviewLabels = trustCopy[language];
+  const searchParams = useSearchParams();
+  const reviewer =
+    canReview &&
+    (isReviewerView(view) ||
+      (view === "settings" &&
+        searchParams.get("section") === "language" &&
+        searchParams.get("workspace") === "reviewer"));
+  const studentTools = Boolean(account && studentWorkspace);
   const key = `skillswap:pearl-sidebar:${account?.id ?? "guest"}`;
   const storedMode = useSyncExternalStore(
     subscribeSidebar,
@@ -129,7 +149,11 @@ export function PearlShell({
   const [keyboard, setKeyboard] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
-  const current = activeView(view);
+  const section = view === "trust" ? searchParams.get("section") : null;
+  const current =
+    section === "profiles" || section === "reports" || section === "history"
+      ? `trust-${section}`
+      : activeView(view);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -187,6 +211,11 @@ export function PearlShell({
     label: t("demoMessageTitle"),
     icon: MessageCircle,
   };
+  const library: Nav = {
+    id: "library",
+    label: labels.library,
+    icon: LibraryBig,
+  };
   const studentGroups: Nav[][] = [
     [home, explore, match],
     [
@@ -200,54 +229,70 @@ export function PearlShell({
     ],
   ];
   const reviewerNav: Nav[] = [
-    { id: "trust", label: t("demoTrustTitle"), icon: ShieldCheck },
-    { id: "disputes", label: t("demoDisputeTitle"), icon: ShieldAlert },
+    { id: "trust", label: reviewLabels.overview, icon: ShieldCheck },
+    { id: "disputes", label: reviewLabels.disputes, icon: ShieldAlert },
     {
-      id: "analytics",
-      label: t("demoAnalyticsTitle"),
-      icon: ChartNoAxesCombined,
+      id: "trust-profiles",
+      label: reviewLabels.profiles,
+      icon: ClipboardCheck,
     },
+    { id: "trust-reports", label: reviewLabels.reports, icon: MessageCircle },
+    { id: "trust-history", label: reviewLabels.history, icon: History },
   ];
-  const launch: Nav[] = rehearsalAvailable
-    ? [{ id: "launch", label: t("demoLaunchOpen"), icon: ShieldCheck }]
+  const labName = {
+    en: "Demo Lab",
+    ru: "Демонстрационная лаборатория",
+    kk: "Демо зертханасы",
+  }[language];
+  const launch: Nav[] = rehearsalTools
+    ? [{ id: "launch", label: labName, icon: ShieldCheck }]
     : [];
   const groups = reviewer
     ? [reviewerNav]
     : studentTools
-      ? [...studentGroups, ...(canReview ? [[reviewerNav[0]]] : [])]
+      ? [
+          ...studentGroups,
+          ...(canReview
+            ? [[{ ...reviewerNav[0], label: reviewLabels.shorterName }]]
+            : []),
+        ]
       : [[home, explore, ...launch]];
   const tabs = reviewer
-    ? reviewerNav
+    ? reviewerNav.slice(0, 4)
     : studentTools
       ? [home, explore, sessions, messages]
       : [home, explore, ...launch];
   const moreItems = reviewer
-    ? [{ ...home, label: labels.student }]
+    ? [reviewerNav[4], { ...home, label: labels.student }]
     : [
         ...groups
           .flat()
           .filter((item) => !tabs.some((tab) => tab.id === item.id)),
         ...(studentTools
-          ? [{ id: "me", label: t("prototypeNavProfile"), icon: UserRound }]
+          ? [
+              library,
+              { id: "me", label: t("prototypeNavProfile"), icon: UserRound },
+            ]
           : []),
       ];
-  const routeLabel = groups.flat().find((item) => item.id === current)?.label;
+  const routeLabel =
+    current === "library"
+      ? labels.library
+      : groups.flat().find((item) => item.id === current)?.label;
   const brand = (className: string) => (
     <Link
       className={className}
-      href="/"
+      href={reviewer ? navHref("trust") : "/"}
       prefetch={false}
-      aria-label={t("brand")}
+      aria-label={reviewer ? reviewLabels.name : t("brand")}
     >
-      {/* The mark and adjacent word together form the brand link. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={reviewer ? "/pearl/koi-reverse.svg" : "/pearl/koi-a.svg"}
-        width={34}
-        height={34}
-        alt=""
-      />
-      <span>{t("brand")}</span>
+      {reviewer ? (
+        <ShieldCheck size={27} aria-hidden="true" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/pearl/koi-a.svg" width={34} height={34} alt="" />
+      )}
+      <span>{reviewer ? reviewLabels.shorterName : t("brand")}</span>
     </Link>
   );
   function navItem({ id, label, icon: Icon }: Nav, drawerLink = false) {
@@ -269,7 +314,9 @@ export function PearlShell({
     <div
       className={`${primitives.scope} ${css.shell} skill-canvas`}
       data-sidebar={layout}
+      data-workspace-reduced={settings.motion || undefined}
       data-reviewer={reviewer}
+      data-reviewer-case={reviewer && Boolean(searchParams.get("case"))}
       data-signed={studentTools}
       data-keyboard={keyboard}
     >
@@ -278,7 +325,11 @@ export function PearlShell({
       </a>
       <aside className={css.sidebar}>
         {brand(css.brand)}
-        <nav aria-label={t("workspaceNavigate")}>
+        <nav
+          aria-label={
+            reviewer ? reviewLabels.accessLabel : t("workspaceNavigate")
+          }
+        >
           {groups.map((group) => (
             <div className={css.navGroup} key={group[0].id}>
               {group.map((item) => navItem(item))}
@@ -315,7 +366,7 @@ export function PearlShell({
             </PearlDisclosure>
             {brand(`${css.brand} ${css.headerBrand}`)}
             <span className={css.breadcrumb}>
-              {reviewer && labels.reviewer}
+              {reviewer && reviewLabels.shorterName}
               {reviewer && routeLabel && " / "}
               {routeLabel}
             </span>
@@ -350,23 +401,27 @@ export function PearlShell({
                   </Link>
                 )}
                 {studentTools && !reviewer && (
-                  <Link
-                    className={css.notification}
-                    href={navHref("notifications")}
-                    aria-current={view === "notifications" ? "page" : undefined}
-                    aria-label={
+                  <PearlDisclosure
+                    className={css.notificationDisclosure}
+                    deferContent
+                    label={
                       unread
                         ? `${t("demoInboxTitle")}, ${unread}`
                         : t("demoInboxTitle")
                     }
+                    trigger={
+                      <>
+                        <Bell size={20} aria-hidden />
+                        {unread > 0 && (
+                          <span className={css.noticeBadge} aria-hidden>
+                            {unread > 99 ? "99+" : unread}
+                          </span>
+                        )}
+                      </>
+                    }
                   >
-                    <Bell size={20} aria-hidden="true" />
-                    {unread > 0 && (
-                      <span aria-hidden="true">
-                        {unread > 99 ? "99+" : unread}
-                      </span>
-                    )}
-                  </Link>
+                    <DemoNotifications compact onRead={onNotificationsRead} />
+                  </PearlDisclosure>
                 )}
                 <PearlDisclosure
                   label={t("demoSettingsAccount")}
@@ -386,15 +441,30 @@ export function PearlShell({
                         <UserRound size={18} aria-hidden="true" />
                         {t("prototypeNavProfile")}
                       </Link>
-                      <Link className={css.menuItem} href={navHref("settings")}>
-                        <Settings size={18} aria-hidden="true" />
-                        {t("demoSettings")}
-                      </Link>
                     </>
                   )}
-                  <div className={css.language}>
-                    <LanguageSwitcher />
-                  </div>
+                  <Link
+                    className={css.menuItem}
+                    href={
+                      reviewer
+                        ? "/demo?view=settings&section=language&workspace=reviewer"
+                        : studentTools
+                          ? navHref("settings")
+                          : "/demo?view=settings&section=language"
+                    }
+                    target={
+                      view === "room" ||
+                      view === "messages" ||
+                      view === "library" ||
+                      view === "profile"
+                        ? "_blank"
+                        : undefined
+                    }
+                    rel="noopener"
+                  >
+                    <Settings size={18} aria-hidden="true" />
+                    {t("demoSettings")}
+                  </Link>
                   <Link
                     className={css.menuItem}
                     href="/#questions"
@@ -416,7 +486,6 @@ export function PearlShell({
               </>
             ) : (
               <>
-                <LanguageSwitcher />
                 <Link className={css.balance} href="/login?entry=demo">
                   {t("onboardingLogIn")}
                 </Link>
@@ -432,7 +501,12 @@ export function PearlShell({
           {children}
         </main>
       </div>
-      <nav className={css.bottom} aria-label={t("workspaceNavigate")}>
+      <nav
+        className={css.bottom}
+        aria-label={
+          reviewer ? reviewLabels.accessLabel : t("workspaceNavigate")
+        }
+      >
         {tabs.map((item) => navItem(item))}
         {moreItems.length > 0 && (
           <button

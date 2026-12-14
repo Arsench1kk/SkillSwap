@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import type { DemoProfileInput } from "../../src/contracts/demo-profile";
 
 test("Pearl UI kit keeps the portrait when the account disclosure is opened", async ({
   page,
@@ -46,6 +47,23 @@ test("Pearl navigation keeps a real account across routes and reloads", async ({
     },
   });
   await expect(signUp).toBeOK();
+
+  // First Chapter gates the workspace shell. Finish it through the same
+  // endpoint the UI uses. Its full UI journey has a separate regression test.
+  const profile: DemoProfileInput = {
+    displayName: "Pearl Test",
+    city: "almaty",
+    university: "",
+    bio: "",
+    languages: ["en"],
+    teachSkills: [{ name: "Python", level: "intermediate" }],
+    learnSkills: [{ name: "Figma", level: "beginner" }],
+    availability: [{ day: "mon", start: "17:00", end: "18:00" }],
+    visible: false,
+  };
+  await expect(
+    await page.request.post("/api/demo/onboarding", { data: profile }),
+  ).toBeOK();
 
   await page.goto("/demo");
   const shell = page.locator("[data-sidebar]");

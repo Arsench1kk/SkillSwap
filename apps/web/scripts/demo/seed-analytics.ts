@@ -5,7 +5,7 @@ import {
   type DemoEventKind,
   type DemoEventProperties,
 } from "@/src/db/demo-schema";
-import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { isRehearsalDemoDatabase } from "@/src/services/demo/environment";
 
 const categories = [
   "design",
@@ -17,7 +17,7 @@ const categories = [
 const hour = 3_600_000;
 
 async function seed() {
-  if (!isProductDemoDatabase())
+  if (!isRehearsalDemoDatabase())
     throw new Error("Use an explicitly enabled isolated demo database.");
   const anchor = Math.floor(Date.now() / (24 * hour)) * 24 * hour;
   const rows: (typeof demoEvents.$inferInsert)[] = [];

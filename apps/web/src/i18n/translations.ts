@@ -267,6 +267,7 @@ export const translations = {
     demoInboxOffer: "Новое предложение",
     demoInboxAccepted: "Предложение принято",
     demoInboxMessage: "Новое сообщение",
+    demoInboxMessageRequest: "Запрос на переписку",
     demoInboxSession: "Новости о занятии",
     demoInboxWallet: "Изменение в кошельке",
     demoInboxDispute: "Началось рассмотрение спора",
@@ -530,12 +531,15 @@ export const translations = {
     demoAiModeLabel: "Режим рекомендаций",
     demoAiDemo: "Деморежим · локальные рекомендации",
     demoAiLive: "AI онлайн · DeepSeek",
-    demoAiMissing: "На этом сервере доступен локальный режим.",
+    demoAiMissing: "Онлайн-ИИ недоступен для этого аккаунта или функции.",
+    demoAiInvalidResponse:
+      "DeepSeek вернул некорректный ответ. Показан локальный подбор.",
     demoAiPrivacy:
       "Цель отправляется в DeepSeek. Укажите только учебную задачу, без имён, ссылок и контактов.",
     demoAiLocalHint:
       "Рекомендации используют текущий каталог SkillSwap и работают без интернета.",
-    demoAiUnavailable: "DeepSeek не ответил. Показаны локальные рекомендации.",
+    demoAiUnavailable:
+      "Онлайн-ИИ временно недоступен. Показаны локальные рекомендации.",
     demoAiLimited:
       "Достигнут лимит онлайн AI. Показаны локальные рекомендации.",
     demoAiGoalExample:
@@ -764,6 +768,8 @@ export const translations = {
     demoProfileSkillDuplicate:
       "В каждом списке укажите каждый навык только один раз.",
     demoProfileWindowOverlap: "Укажите интервалы, которые не пересекаются.",
+    demoProfileWindowDayLimit:
+      "На один день можно добавить до трёх интервалов.",
     demoWorkspaceNotificationsPreview:
       "В этом деморежиме уведомления пока недоступны.",
     demoWorkspaceSkip: "Перейти к содержимому кабинета",
@@ -1060,6 +1066,8 @@ export const translations = {
     mentorProfileOpenPublic: "Открыть опубликованный профиль",
     mentorProfileBackLink: "Перейти в мой профиль",
     languageLabel: "Язык",
+    interfaceLanguageSaved: "Язык сохранён",
+    interfaceLanguageFailed: "Не удалось сохранить язык. Попробуйте ещё раз.",
     languageEnglish: "Английский",
     languageRussian: "Русский",
     languageKazakh: "Казахский",
@@ -1146,11 +1154,12 @@ export const translations = {
     authSubmitting: "Подождите…",
     authCheckEmailTitle: "Проверьте почту",
     authCheckEmailText:
-      "Мы отправили ссылку для подтверждения на указанный адрес. Перейдите по ней, чтобы подтвердить почту.",
+      "Если регистрация для этого адреса доступна, вы получите ссылку для подтверждения. Откройте её перед входом.",
     authLoginNeedsVerification:
-      "Сначала подтвердите адрес почты. Мы отправили новую ссылку.",
+      "Подтвердите почту перед входом. Откройте ссылку из письма или запросите новую ниже.",
     authResendVerification: "Отправить письмо ещё раз",
-    authVerificationResent: "Новое письмо отправлено.",
+    authVerificationResent:
+      "Если адрес требует подтверждения, мы отправим ссылку.",
     authVerificationResendError:
       "Не удалось отправить письмо. Проверьте настройки почты или попробуйте позже.",
     authRequestSentTitle: "Если адрес зарегистрирован, ссылка уже в пути",
@@ -1277,6 +1286,7 @@ export const translations = {
     prototypeContactSharingTitle: "Конфиденциальность и видимость",
     prototypeContactSharingHint:
       "Выберите, что смогут увидеть другие студенты.",
+    prototypeHelpTitle: "Нужна помощь?",
     prototypePreferenceTitle: "Предпочтения",
     prototypePreferenceHint: "Настройте рабочее пространство под себя.",
     prototypePrivacyReview: "Посмотреть, чем и когда вы делитесь",
@@ -1803,6 +1813,7 @@ export const translations = {
     demoInboxOffer: "Жаңа ұсыныс",
     demoInboxAccepted: "Ұсыныс қабылданды",
     demoInboxMessage: "Жаңа хабар",
+    demoInboxMessageRequest: "Хабар алмасуға сұрау",
     demoInboxSession: "Сабақ жаңалығы",
     demoInboxWallet: "Әмиян жаңалығы",
     demoInboxDispute: "Дау ашылды",
@@ -2066,13 +2077,15 @@ export const translations = {
     demoAiModeLabel: "Ұсыныс режимі",
     demoAiDemo: "Демо режимі · жергілікті ұсыныстар",
     demoAiLive: "Онлайн AI · DeepSeek",
-    demoAiMissing: "Бұл серверде жергілікті режим қолжетімді.",
+    demoAiMissing: "Бұл аккаунтқа немесе функцияға онлайн ЖИ қолжетімсіз.",
+    demoAiInvalidResponse:
+      "DeepSeek жарамсыз жауап берді. Жергілікті нәтижелер көрсетілді.",
     demoAiPrivacy:
       "Мақсатыңыз DeepSeek жүйесіне жіберіледі. Тек оқу міндетін жазыңыз, аты-жөнін, сілтемелер мен байланыс деректерін қоспаңыз.",
     demoAiLocalHint:
       "Ұсыныстар қазіргі SkillSwap каталогын пайдаланады және интернетсіз жұмыс істейді.",
     demoAiUnavailable:
-      "DeepSeek жауап бере алмады. Жергілікті ұсыныстар көрсетілді.",
+      "Онлайн ЖИ уақытша қолжетімсіз. Жергілікті ұсыныстар көрсетілді.",
     demoAiLimited: "Онлайн AI лимитіне жетті. Жергілікті ұсыныстар көрсетілді.",
     demoAiGoalExample:
       "Python білемін және қолданбамның алғашқы экранын жобалағым келеді.",
@@ -2296,6 +2309,8 @@ export const translations = {
     demoProfileNameRequired: "Басқа студенттер көретін есіміңізді енгізіңіз.",
     demoProfileSkillDuplicate: "Әр тізімде әр дағдыны бір рет қана көрсетіңіз.",
     demoProfileWindowOverlap: "Қабаттаспайтын уақыт аралықтарын таңдаңыз.",
+    demoProfileWindowDayLimit:
+      "Бір күнге үш уақыт аралығына дейін қосуға болады.",
     demoWorkspaceNotificationsPreview:
       "Бұл демода хабарландырулар әзірге қолжетімсіз.",
     demoWorkspaceSkip: "Жұмыс кеңістігінің мазмұнына өту",
@@ -2651,6 +2666,8 @@ export const translations = {
     mentorProfileOpenPublic: "Жарияланған профильді ашу",
     mentorProfileBackLink: "Менің профиліме өту",
     languageLabel: "Тіл",
+    interfaceLanguageSaved: "Тіл сақталды",
+    interfaceLanguageFailed: "Тілді сақтау мүмкін болмады. Қайталап көріңіз.",
     languageEnglish: "Ағылшын тілі",
     languageRussian: "Орыс тілі",
     languageKazakh: "Қазақ тілі",
@@ -2832,6 +2849,7 @@ export const translations = {
       "Тәлімгер жауап бергенде немесе кездесу жақындағанда хабар алыңыз.",
     prototypeContactSharingTitle: "Құпиялылық және көріну",
     prototypeContactSharingHint: "Басқа студенттер нені көретінін таңдаңыз.",
+    prototypeHelpTitle: "Көмек керек пе?",
     prototypePreferenceTitle: "Қалаулар",
     prototypePreferenceHint: "Жұмыс кеңістігін өзіңізге ыңғайлаңыз.",
     prototypePrivacyReview: "Қандай дерек қашан бөлісілетінін көру",
@@ -2916,11 +2934,12 @@ export const translations = {
     authSubmitting: "Күте тұрыңыз…",
     authCheckEmailTitle: "Поштаңызды тексеріңіз",
     authCheckEmailText:
-      "Растау сілтемесін көрсетілген мекенжайға жібердік. Поштаңызды растау үшін сілтемені ашыңыз.",
+      "Осы мекенжаймен тіркелуге болса, растау сілтемесі жіберіледі. Кірмес бұрын сілтемені ашыңыз.",
     authLoginNeedsVerification:
-      "Алдымен электрондық поштаңызды растаңыз. Жаңа сілтеме жіберілді.",
+      "Кірмес бұрын поштаңызды растаңыз. Хаттағы сілтемені ашыңыз немесе төменде жаңа сілтеме сұраңыз.",
     authResendVerification: "Растау хатын қайта жіберу",
-    authVerificationResent: "Жаңа растау хаты жіберілді.",
+    authVerificationResent:
+      "Бұл мекенжайды растау қажет болса, сілтеме жіберіледі.",
     authVerificationResendError:
       "Хатты қайта жібере алмадық. Пошта баптауын тексеріңіз немесе кейінірек қайталаңыз.",
     authRequestSentTitle:

@@ -21,7 +21,10 @@ vi.mock("@/src/lib/account-session", () => ({
   requireAccountSession: () => mock.account(),
 }));
 vi.mock("./environment", () => ({ isProductDemoDatabase: () => true }));
-vi.mock("./ai-mode", () => ({ isDemoLiveAiConfigured: () => true }));
+vi.mock("./ai-mode", () => ({
+  isDemoLiveAiConfigured: () => true,
+  hostedLiveAiConfiguration: () => undefined,
+}));
 vi.mock("@/src/domain/rate-limit", () => ({
   allowRateLimitedAttempt: () => Promise.resolve(true),
 }));
@@ -114,7 +117,11 @@ describe("AI material persistence", () => {
     const response = await generatePlan(
       input({ kind: "plan", exchange, lesson }),
     );
-    const material = { mode: "local", fallback: "unavailable", skill: "Figma" };
+    const material = {
+      mode: "local",
+      fallback: "invalid_response",
+      skill: "Figma",
+    };
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(material);
     expect(mock.upsert).toHaveBeenCalledWith(

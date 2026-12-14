@@ -18,7 +18,7 @@ vi.mock("@/src/domain/rate-limit", () => ({
 vi.mock("./hosted-ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./hosted-ai")>()),
   canUseHostedLiveAi: mock.hostedAccess,
-  reserveHostedAiAttempt: mock.hostedReserve,
+  reserveHostedUsage: mock.hostedReserve,
   reconcileHostedAiAttempt: mock.reconcile,
 }));
 
@@ -90,7 +90,7 @@ beforeEach(() => {
   mock.fetch.mockReset();
   mock.limit.mockReset().mockResolvedValue(true);
   mock.hostedAccess.mockReset().mockResolvedValue(true);
-  mock.hostedReserve.mockReset().mockResolvedValue(true);
+  mock.hostedReserve.mockReset().mockResolvedValue({ allowed: true });
   mock.reconcile.mockReset().mockResolvedValue(undefined);
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
@@ -224,7 +224,7 @@ describe("DeepSeek JSON Output for the course demo", () => {
     mock.fetch.mockResolvedValueOnce(completion(value, finish));
     expect(await demoAiJson({ ...planRequest, accountId: label })).toEqual({
       mode: "local",
-      fallback: "unavailable",
+      fallback: "invalid_response",
     });
     expect(console.warn).toHaveBeenCalledWith(
       "[demo-ai] provider fallback",
@@ -460,7 +460,10 @@ describe("hosted DeepSeek admission", () => {
     ).resolves.toEqual({ mode: "local", fallback: "unavailable" });
     expect(mock.hostedReserve).not.toHaveBeenCalled();
 
-    mock.hostedReserve.mockResolvedValueOnce(false);
+    mock.hostedReserve.mockResolvedValueOnce({
+      allowed: false,
+      reason: "daily",
+    });
     await expect(demoAiJson(request)).resolves.toEqual({
       mode: "local",
       fallback: "limit",
@@ -469,7 +472,8 @@ describe("hosted DeepSeek admission", () => {
       expect.anything(),
       "approved-test",
       expect.stringMatching(/^[a-f0-9]{64}$/),
-      5,
+      { kind: "smoke", callLimit: 5 },
+      650,
     );
     expect(mock.fetch).not.toHaveBeenCalled();
   });
@@ -559,7 +563,10 @@ describe("hosted DeepSeek admission", () => {
       hosted();
       vi.stubEnv("SKILLSWAP_HOSTED_SIGNUP", signup);
       vi.stubEnv("SKILLSWAP_HOSTED_AI_NEW_ACCOUNTS_SINCE", cutoff);
-      mock.hostedReserve.mockResolvedValueOnce(false);
+      mock.hostedReserve.mockResolvedValueOnce({
+        allowed: false,
+        reason: "daily",
+      });
       const input = { ...base, accountId: "public-signup-fixture" };
       await expect(demoAiJson(input)).resolves.toEqual({
         mode: "local",
@@ -593,12 +600,55 @@ describe("hosted DeepSeek admission", () => {
     ]);
     expect(mock.hostedReserve).toHaveBeenCalledTimes(1);
     expect(mock.fetch).toHaveBeenCalledTimes(1);
-    expect(mock.reconcile).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
-      prompt_tokens: 267,
-      completion_tokens: 210,
-      total_tokens: 477,
-    });
+    expect(mock.reconcile).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      {
+        prompt_tokens: 267,
+        completion_tokens: 210,
+        total_tokens: 477,
+      },
+      650,
+    );
     expect(mock.fetch.mock.calls[0][1].body).not.toContain("approved-test");
+  });
+
+  it("admits the current versioned Flash model under the verified product policy", async () => {
+    hosted();
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_USAGE_POLICY", "product");
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_ACCOUNT_IDS", "");
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_CALL_LIMIT", "");
+    mock.fetch.mockResolvedValueOnce(
+      Response.json({
+        ...envelope('{"skill":"Figma"}'),
+        model: "DeepSeek-V4.1-Flash-1214",
+      }),
+    );
+    await expect(
+      demoAiJson({ ...base, accountId: "verified-product" }),
+    ).resolves.toEqual({
+      mode: "live",
+      value: { skill: "Figma" },
+    });
+    expect(mock.hostedAccess).toHaveBeenCalledWith(
+      "verified-product",
+      expect.objectContaining({ allVerified: true }),
+    );
+    expect(mock.hostedReserve).toHaveBeenCalledWith(
+      expect.anything(),
+      "verified-product",
+      expect.any(String),
+      { kind: "product" },
+      650,
+    );
+  });
+
+  it("does not route an unaccepted hosted feature to the provider", async () => {
+    hosted();
+    vi.stubEnv("SKILLSWAP_HOSTED_AI_USAGE_POLICY", "product");
+    await expect(
+      demoAiJson({ ...base, flow: "board", accountId: "verified-product" }),
+    ).resolves.toEqual({ mode: "local", fallback: "configuration" });
+    expect(mock.fetch).not.toHaveBeenCalled();
   });
 
   it("holds the entire reserve when the hosted response omits a recognized Flash model", async () => {

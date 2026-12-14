@@ -4,7 +4,14 @@ import { locales } from "@/src/i18n/config";
 export const demoAiMode = z.enum(["local", "live"]);
 export type DemoAiMode = z.infer<typeof demoAiMode>;
 export type DemoAiFallback =
-  "configuration" | "unavailable" | "invalid_response" | "limit";
+  | "configuration"
+  | "unavailable"
+  | "invalid_response"
+  | "limit"
+  | "busy"
+  | "rate"
+  | "daily"
+  | "budget";
 
 export const demoAiInput = {
   mode: demoAiMode.optional(),

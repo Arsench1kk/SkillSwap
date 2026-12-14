@@ -1602,3 +1602,10 @@ D2 использует `/api/account/requests/:id`, D3 —
 
 - D1 → D2 and D6. [PR #116](https://github.com/Arsench1kk/SkillSwap/pull/116), updated on top of the calendar diagnostics in main. The primary Grafana panels use the new observed series listed in [the monitoring guide](../../product-demo/MONITORING.md). Existing verified student series still require the approved roster.
 - D2 can now demonstrate registered accounts and qualifying activity without maintaining an inclusion list. Retain the provenance caveat and the dated historical report. D6 checks the monitoring tests and full CI before deployment. Technical dashboard queries and migrations are outside this change.
+
+## D1-H074 — Full AI Recovery
+
+- Арсен / D1 → D2, D4, D5, D6. Ветка `codex/ai-recovery` от `672d47e7221d6e69d156ee7c85b2aa3c4b7f863d`. Точный SHA и CI сверяются в одном Draft PR.
+- D2 / D4: прежние маршруты Match, Offer, Learning Workspace, Companion, Board и Library. Новый тарифный режим включает только перечисленные допущенные функции. Переключатели `match`, `learning-plan`, `learning-next`, `learning-assistant`, `companion`, `board` независимы. Local fallback сохраняет атрибуцию. Публикация схемы оставляет последнее слово участнику.
+- D5 / D6: режим `SKILLSWAP_HOSTED_AI_USAGE_POLICY=product` допускает подтверждённый email. Суточные лимиты 100/1000, полночь по Алматы, до шести стартов за минуту и один запрос к провайдеру одновременно на аккаунт. Бюджет $20 сохраняет накопленный расход. Предыдущий режим smoke и его счётчик остаются для изолированной приёмки. Миграций и новых аналитических событий нет.
+- Контролируемые Live-запросы идут из локальной среды с `data_origin=rehearsal`. PROD-флаги и ledger остаются прежними до согласованной выкладки. Перед включением каждого флага учесть отдельные результаты функций из отчёта приёмки.

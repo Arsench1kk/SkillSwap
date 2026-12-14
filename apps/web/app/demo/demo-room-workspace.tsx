@@ -69,6 +69,8 @@ export function DemoRoomWorkspace({
   lesson,
   liveAi,
   livePlan,
+  liveBoard,
+  liveNext,
   primary,
   feedback,
   report,
@@ -78,6 +80,8 @@ export function DemoRoomWorkspace({
   lesson: Lesson;
   liveAi: boolean;
   livePlan: boolean;
+  liveBoard: boolean;
+  liveNext: boolean;
   primary: ReactNode;
   feedback: ReactNode;
   report: ReactNode;
@@ -259,6 +263,7 @@ export function DemoRoomWorkspace({
         <div className={room.tools}>
           <DemoCompanionLauncher
             liveAi={liveAi}
+            liveBoard={liveBoard}
             reference={reference}
             skill={skill}
             phase={companionPhase}
@@ -444,6 +449,7 @@ export function DemoRoomWorkspace({
                     ) : label === "companion" ? (
                       <DemoCompanion
                         liveAi={liveAi}
+                        liveBoard={liveBoard}
                         reference={reference}
                         skill={skill}
                         phase={companionPhase}
@@ -453,7 +459,7 @@ export function DemoRoomWorkspace({
                       <div className={room.legacyPlan}>
                         {lesson.role === "learn" && confirmed && (
                           <DemoLearning
-                            configured={liveAi}
+                            configured={liveNext}
                             context={{ kind: "next", ...reference }}
                           />
                         )}

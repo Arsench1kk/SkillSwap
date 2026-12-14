@@ -531,6 +531,14 @@ export const messages = {
     "Live AI is temporarily unavailable. Showing local recommendations.",
   demoAiLimited:
     "Live AI has reached its current limit. Showing local recommendations.",
+  demoAiBusy:
+    "Another DeepSeek request is running. Try again when it finishes.",
+  demoAiRate:
+    "Too many DeepSeek requests in a short time. Try again in a minute.",
+  demoAiDaily:
+    "Today's DeepSeek limit has been reached. It resets at midnight Almaty time.",
+  demoAiBudget:
+    "The shared DeepSeek budget is currently exhausted. Local results are still available.",
   demoAiGoalExample: "I know Python and want to design my first app screen.",
   demoAiRequestLive: "Use DeepSeek",
   demoAiUseExample: "Use this example",

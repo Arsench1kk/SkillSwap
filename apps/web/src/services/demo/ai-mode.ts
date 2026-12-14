@@ -5,11 +5,22 @@ import {
   isRehearsalDemoDatabase,
 } from "./environment";
 
-const hostedFeatures = ["match", "learning-plan"] as const;
+const hostedFeatures = [
+  "match",
+  "learning-plan",
+  "learning-next",
+  "learning-assistant",
+  "companion",
+  "board",
+] as const;
+const smokeFeatures = new Set<string>(["match", "learning-plan"]);
+export type HostedUsagePolicy =
+  { kind: "product" } | { kind: "smoke"; callLimit: number };
 export type HostedLiveAiFeature = (typeof hostedFeatures)[number];
 export type HostedAiAccountAdmission = {
   accounts: readonly string[];
   newAccountsSince?: Date;
+  allVerified?: boolean;
 };
 
 export function isHostedLiveAiFeature(
@@ -27,15 +38,27 @@ export function hostedLiveAiConfiguration(env = process.env) {
     return;
   }
 
+  const features = env.SKILLSWAP_HOSTED_AI_FEATURES?.trim().split(/[\s,]+/);
+  if (!features?.length || !features.every(isHostedLiveAiFeature)) return;
+
+  const kind = env.SKILLSWAP_HOSTED_AI_USAGE_POLICY;
+  if (kind === "product") {
+    return {
+      accounts: [],
+      allVerified: true,
+      policy: { kind } satisfies HostedUsagePolicy,
+      features,
+    };
+  }
+  if (kind && kind !== "smoke") return;
+
   const accounts = env.SKILLSWAP_HOSTED_AI_ACCOUNT_IDS?.trim().split(/[\s,]+/);
   const callLimit = env.SKILLSWAP_HOSTED_AI_CALL_LIMIT ?? "";
-  const features = env.SKILLSWAP_HOSTED_AI_FEATURES?.trim().split(/[\s,]+/);
   if (
     !accounts?.length ||
     accounts.some((account) => !/^[a-z0-9_-]{1,128}$/i.test(account)) ||
     !/^(?:[5-9]|[12]\d|30)$/.test(callLimit) ||
-    !features?.length ||
-    !features.every(isHostedLiveAiFeature)
+    !features.every((feature) => smokeFeatures.has(feature))
   ) {
     return;
   }
@@ -46,7 +69,15 @@ export function hostedLiveAiConfiguration(env = process.env) {
     isHostedPublicSignup(env) && cutoff.success
       ? new Date(cutoff.data)
       : undefined;
-  return { accounts, newAccountsSince, callLimit: Number(callLimit), features };
+  return {
+    accounts,
+    newAccountsSince,
+    policy: {
+      kind: "smoke",
+      callLimit: Number(callLimit),
+    } satisfies HostedUsagePolicy,
+    features,
+  };
 }
 
 export function isDemoLiveAiConfigured(env = process.env): boolean {

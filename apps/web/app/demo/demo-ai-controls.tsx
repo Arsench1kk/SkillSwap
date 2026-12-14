@@ -61,10 +61,12 @@ export function DemoAiSource({
   mode,
   fallback,
   edited,
+  matching,
 }: {
   mode: DemoAiMode;
   fallback?: DemoAiFallback;
   edited?: boolean;
+  matching?: boolean;
 }) {
   const t = useTranslations();
   return (
@@ -77,7 +79,9 @@ export function DemoAiSource({
               : "demoAiEditedLocal"
             : mode === "live"
               ? "demoAiLive"
-              : "demoMatchMode",
+              : matching
+                ? "demoMatchMode"
+                : "demoAiLocalResult",
         )}
       </strong>
       <DemoAiFallbackHint fallback={fallback} />

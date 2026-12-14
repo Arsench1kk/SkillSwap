@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { demoGeneratedLearningAdvice } from "@/src/contracts/demo-ai";
-import { companionResponse } from "@/src/contracts/demo-companion";
+import {
+  companionDiagramKind,
+  companionResponse,
+} from "@/src/contracts/demo-companion";
 
 const mock = vi.hoisted(() => ({
   limit: vi.fn(),
@@ -902,5 +905,16 @@ describe("Match provider contract and catalog grounding", () => {
     expect(
       inspectDeepSeekCompletion(envelope(JSON.stringify({})), schema),
     ).toMatchObject({ issues: [{ path: ["skill"], receivedType: "missing" }] });
+  });
+});
+
+describe("Companion diagram entry", () => {
+  it.each([
+    ["Suggest a flowchart for variables", "flowchart"],
+    ["concept map", "mindmap"],
+    ["Блок-схема жаса", "flowchart"],
+    ["Explain what a flowchart is", undefined],
+  ])("routes %s to the intended contract", (prompt, format) => {
+    expect(companionDiagramKind(prompt)).toBe(format);
   });
 });

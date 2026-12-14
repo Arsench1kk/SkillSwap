@@ -12,8 +12,10 @@ export const companionStarterPrompts = {
 
 export function companionDiagramKind(prompt: string) {
   const asksForDiagram =
-    /\b(?:make|draw|create|generate|show|design|draft|give|build)\b|сдела[йть]|созда[йть]|постро[йить]|нарису|покажи|жаса|көрсет|құр/iu;
-  if (!asksForDiagram.test(prompt) && /\s/u.test(prompt.trim())) return;
+    /\b(?:make|draw|create|generate|show|design|draft|give|build|suggest|prepare)\b|сдела[йть]|созда[йть]|постро[йить]|нарису|покажи|жаса|көрсет|құр/iu;
+  const diagramLabel =
+    /^(?:mind\s*map|concept\s*(?:map|diagram)|flow\s*chart|diagram|блок[ -]?схема|ұғымдар картасы)[.!?]?$/iu;
+  if (!asksForDiagram.test(prompt) && !diagramLabel.test(prompt.trim())) return;
   if (
     /mind\s*map|concept\s*(?:map|diagram)|карт[ау] (?:идей|понятий)|концептуальн|ұғымдар картасы/iu.test(
       prompt,

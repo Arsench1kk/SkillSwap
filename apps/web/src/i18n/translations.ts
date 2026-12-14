@@ -533,7 +533,7 @@ export const translations = {
     demoAiLive: "AI онлайн · DeepSeek",
     demoAiMissing: "Онлайн-ИИ недоступен для этого аккаунта или функции.",
     demoAiInvalidResponse:
-      "DeepSeek вернул некорректный ответ. Показан локальный подбор.",
+      "DeepSeek вернул некорректный ответ. Показан локальный результат.",
     demoAiPrivacy:
       "Цель отправляется в DeepSeek. Укажите только учебную задачу, без имён, ссылок и контактов.",
     demoAiLocalHint:
@@ -542,6 +542,7 @@ export const translations = {
       "Онлайн-ИИ временно недоступен. Показаны локальные рекомендации.",
     demoAiLimited:
       "Достигнут лимит онлайн AI. Показаны локальные рекомендации.",
+    demoAiLocalResult: "Локальный результат",
     demoAiBusy:
       "Другой запрос DeepSeek ещё выполняется. Повторите после его завершения.",
     demoAiRate:
@@ -2095,6 +2096,7 @@ export const translations = {
     demoAiUnavailable:
       "Онлайн ЖИ уақытша қолжетімсіз. Жергілікті ұсыныстар көрсетілді.",
     demoAiLimited: "Онлайн AI лимитіне жетті. Жергілікті ұсыныстар көрсетілді.",
+    demoAiLocalResult: "Жергілікті нәтиже",
     demoAiBusy:
       "Басқа DeepSeek сұрауы орындалып жатыр. Ол аяқталғанда қайталаңыз.",
     demoAiRate:

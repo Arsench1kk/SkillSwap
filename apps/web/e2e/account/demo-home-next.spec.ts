@@ -35,7 +35,7 @@ test("an idle Home leads to AI Match with the first learning goal", async ({
   });
   await expect(signedUp).toBeOK();
   await expect(
-    await page.request.put("/api/demo/profile", { data: profile }),
+    await page.request.post("/api/demo/onboarding", { data: profile }),
   ).toBeOK();
 
   await page.setViewportSize({ width: 360, height: 800 });

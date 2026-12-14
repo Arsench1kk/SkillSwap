@@ -935,7 +935,10 @@ test("students send a matched swap and confirm both lessons through the browser"
     await learning.click();
     await expect(dialog).toBeVisible();
     const dates = dialog.locator("button[data-day]:enabled");
-    await expect(dates.first()).toHaveAttribute("aria-current", "date");
+    await expect(dates.first()).toHaveAttribute(
+      "data-availability",
+      "available",
+    );
     if ((await dates.count()) > 1) {
       await dates.first().focus();
       await first.keyboard.press("ArrowRight");
@@ -948,10 +951,8 @@ test("students send a matched swap and confirm both lessons through the browser"
     if (!(await noTimeDate.count())) {
       await dialog.getByRole("button", { name: "Next month" }).click();
     }
-    await noTimeDate.click();
-    await expect(
-      dialog.getByText("There are no available times on this date."),
-    ).toBeVisible();
+    await expect(noTimeDate).toBeDisabled();
+    await expect(noTimeDate).toHaveAttribute("aria-pressed", "false");
     await first.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(learning).toBeFocused();

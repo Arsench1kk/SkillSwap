@@ -71,6 +71,11 @@ const offerCopy = {
     "На эту дату нет доступного времени.",
     "Бұл күні қолжетімді уақыт жоқ.",
   ],
+  noDatesThisMonth: [
+    "No dates with available time in this month.",
+    "В этом месяце нет дней со свободным временем.",
+    "Бұл айда бос уақыты бар күндер жоқ.",
+  ],
   exceptionTimes: [
     "Marked times are outside shared availability.",
     "Отмеченное время вне общей доступности.",

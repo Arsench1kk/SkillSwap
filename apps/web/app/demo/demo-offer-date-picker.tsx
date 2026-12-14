@@ -76,6 +76,7 @@ export function DemoDatePicker({
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<string>(null);
   const [opened, setOpened] = useState(false);
   const [now, setNow] = useState(calendarNow);
@@ -93,23 +94,34 @@ export function DemoDatePicker({
   }, [opened]);
   const valueTime = kazakhstanLocalTimeToUtc(value);
   const labels = useMemo(() => offerCalendarLabels(language), [language]);
-  function available(date: string) {
+  function available(date: string, at = now) {
     return (slots.get(date) ?? []).filter(
       ({ startsAt, exception }) =>
-        startsAt > now &&
-        startsAt <= now + rangeMs &&
+        startsAt > at &&
+        startsAt <= at + rangeMs &&
         (!exception || allowException) &&
         (otherTime === undefined ||
           Math.abs(otherTime - startsAt) >= durationMs),
     );
   }
 
+  function availableDays(at: number) {
+    return [...slots.keys()].filter((day) => available(day, at).length).sort();
+  }
+
+  const openDays = availableDays(now);
+  const monthOpenDays = openDays.filter((day) => day.startsWith(month));
+  const tabDay = monthOpenDays.includes(focusedDay)
+    ? focusedDay
+    : monthOpenDays[0];
+
   function showCalendar() {
     const current = calendarNow();
     const bounds = calendarBounds(current);
     const saved = value.slice(0, 10);
-    const next =
-      saved >= bounds.first && saved <= bounds.last ? saved : bounds.first;
+    const daysWithTime = availableDays(current);
+    const savedAvailable = daysWithTime.includes(saved);
+    const next = savedAvailable ? saved : daysWithTime[0];
     const rect = trigger.current?.getBoundingClientRect();
     if (rect) {
       setAnchor({
@@ -119,22 +131,21 @@ export function DemoDatePicker({
           Math.max(16, Math.min(rect.bottom + 8, innerHeight - 630)) + "px",
       });
     }
-    pendingFocus.current = next;
-    setFocusedDay(next);
-    setSelectedDay(saved >= bounds.first && saved <= bounds.last ? saved : "");
-    setMonth(next.slice(0, 7));
+    pendingFocus.current = next ?? null;
+    setFocusedDay(next ?? "");
+    setSelectedDay(savedAvailable ? saved : "");
+    setMonth((next ?? bounds.first).slice(0, 7));
     setNow(current);
     setOpened(true);
     dialog.current?.showModal();
   }
 
   function moveFocus(day: string) {
-    const within = day < first ? first : day > last ? last : day;
-    pendingFocus.current = within;
-    setMonth(within.slice(0, 7));
-    setFocusedDay(within);
+    pendingFocus.current = day;
+    setMonth(day.slice(0, 7));
+    setFocusedDay(day);
     const control = dialog.current?.querySelector<HTMLButtonElement>(
-      "button[data-day='" + within + "']",
+      "button[data-day='" + day + "']:enabled",
     );
     if (control && document.activeElement !== control) {
       control.focus();
@@ -145,7 +156,15 @@ export function DemoDatePicker({
   function switchMonth(offset: number) {
     const next = dayAt(month + "-01");
     next.setUTCMonth(next.getUTCMonth() + offset);
-    moveFocus(isoDay(next));
+    const nextMonth = isoDay(next).slice(0, 7);
+    if (nextMonth < firstMonth || nextMonth > lastMonth) return;
+    const firstOpen = openDays.find((day) => day.startsWith(nextMonth));
+    if (firstOpen) moveFocus(firstOpen);
+    else {
+      setMonth(nextMonth);
+      setFocusedDay("");
+      close.current?.focus();
+    }
   }
 
   function onCalendarKey(event: KeyboardEvent<HTMLButtonElement>, day: string) {
@@ -160,7 +179,13 @@ export function DemoDatePicker({
     } as Record<string, number>;
     if (Object.hasOwn(shifts, event.key)) {
       event.preventDefault();
-      moveFocus(dayKey(date + shifts[event.key] * dayMs));
+      const shift = shifts[event.key];
+      const target = dayKey(date + shift * dayMs);
+      const next =
+        shift < 0
+          ? openDays.findLast((candidate) => candidate <= target)
+          : openDays.find((candidate) => candidate >= target);
+      if (next) moveFocus(next);
     } else if (event.key === "PageUp" || event.key === "PageDown") {
       event.preventDefault();
       switchMonth(event.key === "PageUp" ? -1 : 1);
@@ -234,6 +259,7 @@ export function DemoDatePicker({
           <button
             type="button"
             className={styles.iconButton}
+            ref={close}
             aria-label={t("close")}
             onClick={() => dialog.current?.close()}
           >
@@ -275,7 +301,7 @@ export function DemoDatePicker({
             const date = new Date(monthStart.getTime() + index * dayMs);
             const key = isoDay(date);
             const inRange = key >= first && key <= last;
-            const hasTime = inRange && available(key).length > 0;
+            const hasTime = openDays.includes(key);
             return (
               <button
                 key={key}
@@ -291,8 +317,8 @@ export function DemoDatePicker({
                 }}
                 type="button"
                 data-day={key}
-                tabIndex={key === focusedDay ? 0 : -1}
-                disabled={!inRange}
+                tabIndex={key === tabDay ? 0 : -1}
+                disabled={!hasTime}
                 data-availability={
                   inRange ? (hasTime ? "available" : "unavailable") : undefined
                 }
@@ -325,7 +351,13 @@ export function DemoDatePicker({
           </h4>
           {!availableTimes.length ? (
             <p className={styles.muted} role="status">
-              {selectedDay ? t("noTimes") : t("timePlaceholder")}
+              {selectedDay
+                ? t("noTimes")
+                : t(
+                    monthOpenDays.length
+                      ? "timePlaceholder"
+                      : "noDatesThisMonth",
+                  )}
             </p>
           ) : (
             <>

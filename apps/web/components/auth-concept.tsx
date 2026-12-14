@@ -1,16 +1,11 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, MailCheck } from "lucide-react";
 import { authClient } from "@/src/lib/auth-client";
+import { useHydrated } from "@/src/lib/use-hydrated";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import { authFirstConnectionCopy } from "@/src/i18n/auth-first-connection-copy";
 import { AuthShell } from "./auth-shell";
@@ -20,16 +15,6 @@ type AuthMode = "signup" | "login" | "forgot" | "reset";
 type Role = "learner" | "mentor";
 type Field = "name" | "email" | "password" | "confirmPassword";
 type Errors = Partial<Record<Field, string>>;
-
-const noopSubscription = () => () => {};
-const isBrowser = () => true;
-const isServer = () => false;
-
-export function useAuthHydrated() {
-  // A prehydration form must not submit a native navigation or appear ready
-  // before React can run validation.
-  return useSyncExternalStore(noopSubscription, isBrowser, isServer);
-}
 
 function values(form: HTMLFormElement) {
   const data = new FormData(form);
@@ -67,7 +52,7 @@ export function AuthConcept({
   const { language, translate: t } = useLanguage();
   const copy = authFirstConnectionCopy[language];
   const router = useRouter();
-  const hydrated = useAuthHydrated();
+  const hydrated = useHydrated();
   const destination = demoEntry ? "/demo" : "/prototype";
   const entryQuery = demoEntry ? "?entry=demo" : "";
   const verifyCallback = demoEntry ? "/verify-email?entry=demo" : destination;
@@ -540,7 +525,7 @@ export function ResendVerification({
       : status === "limit"
         ? copy.tryLater
         : t("authVerificationResendError");
-  const ready = useAuthHydrated();
+  const ready = useHydrated();
   const label = pending
     ? t("authSubmitting")
     : email

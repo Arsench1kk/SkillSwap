@@ -15,6 +15,7 @@ import { PublicPageLoading } from "@/components/public-page-loading";
 import { useLanguage, useTranslations } from "@/src/i18n/provider";
 import { SkillCoinMark } from "@/components/pearl/primitives";
 import { authClient } from "@/src/lib/auth-client";
+import { useHydrated } from "@/src/lib/use-hydrated";
 import type { DemoProfile } from "@/src/contracts/demo-profile";
 import { DemoProfileEditor } from "./profile-editor";
 import { DemoFirstChapter } from "./demo-first-chapter";
@@ -753,6 +754,7 @@ function HomeContent({ name }: { name?: string }) {
 
 function Explore() {
   const t = useTranslations();
+  const ready = useHydrated();
   const [query, setQuery] = useState("");
   const search = query.trim().toLocaleLowerCase();
   const results = sampleProfiles.filter((profile) =>
@@ -778,6 +780,7 @@ function Explore() {
           <span>{t("demoWorkspaceSearch")}</span>
           <input
             type="search"
+            disabled={!ready}
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
           />

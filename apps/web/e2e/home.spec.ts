@@ -59,7 +59,9 @@ test("the 360px demo opens by keyboard and the sample catalog searches and reset
   const search = page.getByRole("searchbox", {
     name: "Search by skill, name or city",
   });
+  await expect(search).toBeEditable();
   await search.fill("SQL");
+  await expect(search).toHaveValue("SQL");
   await expect(
     page.getByRole("heading", { name: "Daniyar Demo" }),
   ).toBeVisible();

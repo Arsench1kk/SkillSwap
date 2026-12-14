@@ -208,6 +208,7 @@ test("L3 shows the saved meeting and role-specific contacts after reload", async
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/prototype");
   await page
+    .getByRole("navigation", { name: "Workspace navigation" })
     .getByRole("button", { name: "My requests", exact: true })
     .press("Enter");
   await page.getByRole("button", { name: "Open request" }).press("Enter");

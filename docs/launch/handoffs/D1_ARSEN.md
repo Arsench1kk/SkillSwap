@@ -1602,3 +1602,7 @@ D2 использует `/api/account/requests/:id`, D3 —
 
 - D1 → D2 and D6. [PR #116](https://github.com/Arsench1kk/SkillSwap/pull/116), updated on top of the calendar diagnostics in main. The primary Grafana panels use the new observed series listed in [the monitoring guide](../../product-demo/MONITORING.md). Existing verified student series still require the approved roster.
 - D2 can now demonstrate registered accounts and qualifying activity without maintaining an inclusion list. Retain the provenance caveat and the dated historical report. D6 checks the monitoring tests and full CI before deployment. Technical dashboard queries and migrations are outside this change.
+
+### D1-H072 update — dashboard naming
+
+- D1 → D2 and D6. The dashboard labels are **SkillSwap · Product Analytics** and **SkillSwap · System Monitoring**. Use the UID-based links in [Monitoring](../../product-demo/MONITORING.md). **Verified User Analytics** refers to the verified student cohort. PromQL, source attribution and metric definitions have the existing contract.

@@ -180,9 +180,7 @@ test("offline semantic matching and the assistant work on mobile without a provi
   await panel
     .getByRole("button", { name: "Send message", exact: true })
     .click();
-  await expect(
-    panel.getByText("Local recommendations", { exact: true }),
-  ).toBeVisible();
+  await expect(panel.getByText("Demo Mode", { exact: true })).toBeVisible();
   await panel
     .getByRole("link", { name: "Find a learning partner", exact: true })
     .click();

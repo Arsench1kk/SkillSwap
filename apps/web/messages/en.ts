@@ -518,7 +518,7 @@ export const messages = {
   demoWalletViewRelated: "View details",
   demoMatchTitle: "AI Match",
   demoAiModeLabel: "Recommendation mode",
-  demoAiDemo: "Local recommendations",
+  demoAiDemo: "Demo Mode · local recommendations",
   demoAiLive: "Live AI · DeepSeek",
   demoAiMissing: "Live AI is unavailable for this account or feature.",
   demoAiInvalidResponse:

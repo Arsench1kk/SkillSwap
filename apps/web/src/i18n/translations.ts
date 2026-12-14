@@ -529,7 +529,7 @@ export const translations = {
     demoWalletViewRelated: "Открыть детали",
     demoMatchTitle: "Подбор с ИИ",
     demoAiModeLabel: "Режим рекомендаций",
-    demoAiDemo: "Локальные рекомендации",
+    demoAiDemo: "Деморежим · локальные рекомендации",
     demoAiLive: "AI онлайн · DeepSeek",
     demoAiMissing: "Онлайн-ИИ недоступен для этого аккаунта или функции.",
     demoAiInvalidResponse:
@@ -2074,7 +2074,7 @@ export const translations = {
     demoWalletViewRelated: "Мәліметтерді көру",
     demoMatchTitle: "ЖИ арқылы жұп таңдау",
     demoAiModeLabel: "Ұсыныс режимі",
-    demoAiDemo: "Жергілікті ұсыныстар",
+    demoAiDemo: "Демо режимі · жергілікті ұсыныстар",
     demoAiLive: "Онлайн AI · DeepSeek",
     demoAiMissing: "Бұл аккаунтқа немесе функцияға онлайн ЖИ қолжетімсіз.",
     demoAiInvalidResponse:

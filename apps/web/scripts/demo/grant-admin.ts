@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 import { authUsers } from "@/src/db/auth-schema";
 import { db, pool } from "@/src/db/client";
 import { demoAdmins } from "@/src/db/demo-exchange-schema";
-import { isProductDemoDatabase } from "@/src/services/demo/environment";
+import { isRehearsalDemoDatabase } from "@/src/services/demo/environment";
 
 async function grant() {
   const email = process.argv[2];
-  if (!isProductDemoDatabase() || !email?.endsWith("@example.test"))
+  if (!isRehearsalDemoDatabase() || !email?.endsWith("@example.test"))
     throw new Error(
       "Expected an explicitly enabled isolated demo and a synthetic account.",
     );

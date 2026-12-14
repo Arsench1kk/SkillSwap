@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import { Bell, Ellipsis } from "lucide-react";
 import Link from "next/link";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import {
   Avatar,
   PearlBadge,
@@ -27,7 +26,6 @@ export function PearlKit() {
           <h1>{t("kitTitle")} · Pearl Flow</h1>
           <p>{t("kitIntro")}</p>
         </div>
-        <LanguageSwitcher />
       </header>
       <section className={css.panel}>
         <h2>{t("kitButtons")}</h2>

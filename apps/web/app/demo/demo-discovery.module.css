@@ -376,7 +376,7 @@
 }
 
 .cardBanner {
-  height: clamp(6.75rem, 11vw, 9rem);
+  height: clamp(6.25rem, 10vw, 8.5rem);
 }
 
 .cardBanner > :first-child,
@@ -470,7 +470,8 @@
 
 .sample {
   width: fit-content;
-  font-weight: var(--type-semibold);
+  font-weight: var(--type-regular);
+  font-size: var(--type-caption-size, var(--type-meta-size));
 }
 
 .cardSkills,

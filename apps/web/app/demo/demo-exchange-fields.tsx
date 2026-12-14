@@ -63,6 +63,8 @@ export async function exchangeError(
       return "demoExchangeChangedError";
     case "not_allowed":
       return "demoExchangeNotAllowed";
+    case "initiator_profile_hidden":
+      return "demoScheduleInitiatorHidden";
     case "partner_unavailable":
       return "demoExchangePartnerUnavailable";
     case "invalid_offer":

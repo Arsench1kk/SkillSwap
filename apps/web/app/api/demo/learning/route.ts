@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/src/db/client";
 import { demoLearningMaterials } from "@/src/db/demo-polish-schema";
 import {
-  demoLearningAdvice,
+  demoGeneratedLearningAdvice,
   demoLearningEdit,
   demoLearningInput,
   type DemoLearningResult,
@@ -11,7 +11,11 @@ import {
 import { exchangeRules } from "@/src/contracts/demo-exchanges";
 import { requireAccountSession } from "@/src/lib/account-session";
 import { catalogLearningSkills } from "@/src/services/demo/ai-matching";
-import { demoAiJson, isSafeLearningText } from "@/src/services/demo/deepseek";
+import {
+  demoAiJson,
+  isSafeLearningText,
+  persistAiMaterial,
+} from "@/src/services/demo/deepseek";
 import { isProductDemoDatabase } from "@/src/services/demo/environment";
 import { getExchange } from "@/src/services/demo/exchanges";
 import { demoExchangeError } from "@/src/services/demo/exchange-http";
@@ -21,6 +25,11 @@ import { getDemoProfile, listDemoProfiles } from "@/src/services/demo/profiles";
 
 const format =
   '{"focus":"One clear learning goal","steps":["Explore a worked example","Apply it to a smaller exercise","Explain the result and check it"],"outcome":"One deliverable the learner can show"}';
+
+const planContract =
+  "Use exactly the keys focus, steps and outcome, with no markdown or additional fields. " +
+  "Keep focus and outcome within 120 characters each. Return exactly three step strings, each within 120 characters. " +
+  "Include a learning goal, a practical task, and an observable outcome without directing actions inside SkillSwap.";
 
 const assistantFocus = {
   prepare: "Provide a preparation checklist for a peer lesson.",
@@ -87,7 +96,7 @@ export async function POST(request: Request) {
     );
     if (!parsed.success || !isSafeLearningText(parsed.data.goal ?? ""))
       return demoJson({ error: "invalid_goal" }, 400);
-    const { kind, goal, locale, mode } = parsed.data;
+    const { goal, locale, mode } = parsed.data;
     const context = { accountId: authUserId, locale, mode };
 
     if (parsed.data.kind === "assistant") {
@@ -106,7 +115,8 @@ export async function POST(request: Request) {
       ];
       const result = await demoAiJson({
         ...context,
-        instruction: `${assistantFocus[parsed.data.intent ?? "prepare"]} Choose an exact catalog skill only if relevant, otherwise use null. Keep the three steps actionable. Example JSON ${format.slice(0, -1)},"skill":"Figma"}.`,
+        flow: "learning-assistant",
+        instruction: `${assistantFocus[parsed.data.intent ?? "prepare"]} Choose an exact catalog skill only if relevant, otherwise use null. Keep the three steps actionable. ${planContract.replace("focus, steps and outcome", "focus, steps, outcome and skill")} Example JSON ${format.slice(0, -1)},"skill":"Figma"}.`,
         data: {
           goal,
           skills: options,
@@ -114,7 +124,7 @@ export async function POST(request: Request) {
             ? profile.learnSkills.find(({ name }) => name === localSkill)?.level
             : undefined,
         },
-        schema: demoLearningAdvice.extend({
+        schema: demoGeneratedLearningAdvice.extend({
           skill: z
             .string()
             .refine((skill) => options.includes(skill))
@@ -136,7 +146,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { exchange: exchangeId, lesson: lessonId } = parsed.data;
+    const { kind, exchange: exchangeId, lesson: lessonId } = parsed.data;
     const exchange = await getExchange(authUserId, exchangeId);
     const lesson = exchange.lessons.find(({ id }) => id === lessonId);
     if (!lesson || !isSafeLearningText(lesson.skill))
@@ -157,43 +167,55 @@ export async function POST(request: Request) {
     const currentLevel =
       parsed.data.level ?? (lesson.role === "learn" ? ownLevel : undefined);
     // Send only the public skill label, level, timing, role and voluntary note.
+    const flow = kind === "plan" ? "learning-plan" : "learning-next";
     const result = await demoAiJson({
       ...context,
+      flow,
       instruction:
         kind === "plan"
-          ? `Write three concrete stages for the scheduled peer lesson: a topic and preparation, a practical exercise, and a way to check the learning outcome. Fit the session duration and use the available study time to scope independent preparation and follow-up. Adapt the difficulty to the stated level and use the lesson skill as the teacher's subject. Treat the optional note as the learner's goal. Include the expected artifact or observable outcome. Example JSON ${format}.`
-          : `Suggest independent practice after a confirmed peer lesson. Tie three concrete steps and an observable outcome to the learner's voluntary reflection if present, without assuming results. Example JSON ${format}.`,
+          ? `Write three concrete stages for the scheduled peer lesson: a topic and preparation, a practical exercise, and a way to check the learning outcome. Fit the session duration and use the available study time to scope independent preparation and follow-up. Adapt the difficulty to the stated level and use the lesson skill as the teacher's subject. Treat the optional note as the learner's goal. Include the expected artifact or observable outcome. ${planContract} Example JSON ${format}.`
+          : `Suggest independent practice after a confirmed peer lesson. Tie three concrete steps and an observable outcome to the learner's voluntary reflection if present, without assuming results. ${planContract} Example JSON ${format}.`,
       data: {
         skill: lesson.skill,
-        goal,
+        goal:
+          goal ??
+          (kind === "plan" &&
+          process.env.SKILLSWAP_HOSTED_COURSE !== "true" &&
+          exchange.isInitiator &&
+          lesson.role === "learn" &&
+          isSafeLearningText(exchange.goal)
+            ? exchange.goal
+            : undefined),
         role: lesson.role,
         learnerLevel: currentLevel,
         teacherLevel: lesson.role === "teach" ? ownLevel : undefined,
         sessionMinutes: exchangeRules.minutes,
         studyMinutes: parsed.data.minutes,
       },
-      schema: demoLearningAdvice,
+      schema: demoGeneratedLearningAdvice,
     });
     const material: DemoLearningResult =
       result.mode === "live"
         ? { mode: "live", skill: lesson.skill, advice: result.value }
         : { ...result, skill: lesson.skill };
-    await db
-      .insert(demoLearningMaterials)
-      .values({
-        accountId: authUserId,
-        lessonId,
-        kind: parsed.data.kind,
-        result: material,
-      })
-      .onConflictDoUpdate({
-        target: [
-          demoLearningMaterials.accountId,
-          demoLearningMaterials.lessonId,
-          demoLearningMaterials.kind,
-        ],
-        set: { result: material },
-      });
+    await persistAiMaterial(flow, "generate", async () => {
+      await db
+        .insert(demoLearningMaterials)
+        .values({
+          accountId: authUserId,
+          lessonId,
+          kind,
+          result: material,
+        })
+        .onConflictDoUpdate({
+          target: [
+            demoLearningMaterials.accountId,
+            demoLearningMaterials.lessonId,
+            demoLearningMaterials.kind,
+          ],
+          set: { result: material },
+        });
+    });
     return demoJson(material);
   } catch (error) {
     return demoExchangeError(error);
@@ -227,21 +249,23 @@ export async function PUT(request: Request) {
       eq(demoLearningMaterials.lessonId, lessonId),
       eq(demoLearningMaterials.kind, "plan"),
     );
-    const material = await db.transaction(async (tx) => {
-      const [saved] = await tx
-        .select({ result: demoLearningMaterials.result })
-        .from(demoLearningMaterials)
-        .where(ownerPlan)
-        .for("update");
-      if (!saved) return null;
-      const result: DemoLearningResult = {
-        ...saved.result,
-        advice,
-        edited: true,
-      };
-      await tx.update(demoLearningMaterials).set({ result }).where(ownerPlan);
-      return result;
-    });
+    const material = await persistAiMaterial("learning-plan", "edit", () =>
+      db.transaction(async (tx) => {
+        const [saved] = await tx
+          .select({ result: demoLearningMaterials.result })
+          .from(demoLearningMaterials)
+          .where(ownerPlan)
+          .for("update");
+        if (!saved) return null;
+        const result: DemoLearningResult = {
+          ...saved.result,
+          advice,
+          edited: true,
+        };
+        await tx.update(demoLearningMaterials).set({ result }).where(ownerPlan);
+        return result;
+      }),
+    );
     return material
       ? demoJson(material)
       : demoJson({ error: "not_found" }, 404);

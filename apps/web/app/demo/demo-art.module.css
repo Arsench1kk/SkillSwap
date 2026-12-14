@@ -209,7 +209,7 @@
   z-index: -2;
   inset: 0;
   background: var(--accent-tint) url("/pearl/koi-pond.webp") center 46% / cover;
-  opacity: 0.66;
+  opacity: 0.77;
   mask-image: radial-gradient(ellipse at center, black 20%, transparent 73%);
 }
 

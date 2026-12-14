@@ -9,6 +9,7 @@ import styles from "./demo-match.module.css";
 const fallbackLabels = {
   configuration: "demoAiMissing",
   unavailable: "demoAiUnavailable",
+  invalid_response: "demoAiInvalidResponse",
   limit: "demoAiLimited",
 } as const;
 

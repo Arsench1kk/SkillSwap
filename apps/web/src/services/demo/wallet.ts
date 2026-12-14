@@ -195,11 +195,99 @@ async function snapshot(tx: DemoTransaction, wallet: LockedWallet) {
       for (const lesson of lessons) relatedLessons.set(lesson.id, id);
     }
   }
+  const holds =
+    wallet.reserved > 0
+      ? await tx
+          .select({
+            id: demoAgreements.id,
+            initiator: demoAgreements.initiatorId,
+            initiatorName: demoAgreements.initiatorName,
+            partnerName: demoAgreements.partnerName,
+            kind: demoAgreements.kind,
+            status: demoAgreements.status,
+            partnerId: demoAgreements.partnerId,
+            lessons: demoAgreements.lessons,
+            amount: sql<number>`sum(${demoWalletEntries.reservedDelta})::int`,
+          })
+          .from(demoWalletEntries)
+          .innerJoin(
+            demoAgreements,
+            sql`${demoWalletEntries.referenceId} = ${demoAgreements.id}::text`,
+          )
+          .where(eq(demoWalletEntries.walletId, wallet.id))
+          .groupBy(demoAgreements.id)
+          .having(sql`sum(${demoWalletEntries.reservedDelta}) > 0`)
+      : [];
+  const partnerIds = [
+    ...new Set(
+      holds.map(({ initiator, partnerId }) =>
+        initiator === wallet.ownerId ? partnerId : initiator,
+      ),
+    ),
+  ];
+  const portraits = partnerIds.length
+    ? await tx
+        .select({
+          accountId: demoProfiles.accountId,
+          id: demoProfiles.id,
+          synthetic: demoProfiles.synthetic,
+          avatar: sql<boolean>`${demoProfiles.details} ? 'avatarImage'`,
+        })
+        .from(demoProfiles)
+        .where(
+          and(
+            eq(demoProfiles.visible, true),
+            inArray(demoProfiles.accountId, partnerIds),
+          ),
+        )
+    : [];
+  const portraitsById = new Map(
+    portraits.map((profile) => [profile.accountId, profile]),
+  );
+  const activeHolds = holds.map(
+    ({
+      id,
+      initiator,
+      partnerId,
+      initiatorName,
+      partnerName,
+      kind,
+      status,
+      lessons,
+      amount,
+    }) => {
+      const own = initiator === wallet.ownerId;
+      const profile = portraitsById.get(own ? partnerId : initiator);
+      const learning = lessons.find(
+        ({ teacher }) => teacher === (own ? "partner" : "initiator"),
+      );
+      const teaching = lessons.find(
+        ({ teacher }) => teacher === (own ? "initiator" : "partner"),
+      );
+      return {
+        id,
+        partner: own ? partnerName : initiatorName,
+        partnerAvatar: profile?.avatar
+          ? `/api/demo/profile-media/${profile.id}?kind=avatar`
+          : undefined,
+        partnerSynthetic: profile?.synthetic,
+        kind,
+        status,
+        skill: learning?.skill ?? lessons[0]?.skill ?? "",
+        teachingSkill: kind === "SWAP" ? teaching?.skill : undefined,
+        confirmed: lessons.filter(({ status }) => status === "confirmed")
+          .length,
+        total: lessons.length,
+        amount,
+      };
+    },
+  );
   return {
     available: wallet.available,
     reserved: wallet.reserved,
     total: wallet.available + wallet.reserved,
     packages: economy.topups,
+    activeHolds,
     history: history.map((entry) => ({
       ...entry,
       relatedLessonExchange:

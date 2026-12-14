@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import type { MessageKey } from "@/messages/en";
+import { authClient } from "@/src/lib/auth-client";
 import {
   defaultLocale,
   isLocale,
@@ -19,18 +20,19 @@ import {
   localeCookieName,
   type Locale,
 } from "./config";
+import { matchAcceptLanguage } from "./resolve";
 import { createTranslator } from "./translate";
 
-/** Kept for existing imports; identical to `Locale`. */
 export type Language = Locale;
 
 type LanguageContextValue = {
   language: Locale;
-  setLanguage: (language: Locale) => void;
+  setLanguage: (language: Locale) => Promise<void>;
   translate: (key: MessageKey) => string;
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
+const localeChangedStorageKey = "skillswap-locale-changed";
 
 function readCookieLocale(): Locale | null {
   const value = document.cookie
@@ -50,48 +52,71 @@ function readLegacyLocale(): Locale | null {
   }
 }
 
-function writeCookieLocale(locale: Locale) {
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${localeCookieName}=${locale}; Path=/; Max-Age=${localeCookieMaxAgeSeconds}; SameSite=Lax${secure}`;
-}
-
 export function LanguageProvider({
   children,
   initialLocale = defaultLocale,
 }: {
   children: ReactNode;
-  /** Pass the server-resolved locale when the caller already knows it. */
   initialLocale?: Locale;
 }) {
   const router = useRouter();
-  const [language, setLanguageState] = useState<Locale>(initialLocale);
+  const { data, refetch } = authClient.useSession();
+  const [deviceLocale, setDeviceLocale] = useState<Locale>(initialLocale);
+  const [saved, setSaved] = useState<{ accountId: string; locale: Locale }>();
+  const preferred =
+    saved && saved.accountId === data?.user.id
+      ? saved.locale
+      : data?.user.uiLocale;
+  const language = isLocale(preferred) ? preferred : deviceLocale;
 
   useEffect(() => {
-    // The cookie is what the server reads; the legacy key migrates old choices.
-    const timer = window.setTimeout(() => {
-      const saved = readCookieLocale() ?? readLegacyLocale();
-      if (saved) {
-        setLanguageState(saved);
-        if (!readCookieLocale()) writeCookieLocale(saved);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+    const cookie = readCookieLocale();
+    const legacy = cookie ? null : readLegacyLocale();
+    if (legacy) {
+      const secure = window.location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `${localeCookieName}=${legacy}; Path=/; Max-Age=${localeCookieMaxAgeSeconds}; SameSite=Lax${secure}`;
+    }
+    const resolved =
+      cookie ??
+      legacy ??
+      matchAcceptLanguage(navigator.languages.join(",")) ??
+      initialLocale;
+    const timer = window.setTimeout(() => setDeviceLocale(resolved), 0);
+    function syncPreference(event: StorageEvent) {
+      if (event.key !== localeChangedStorageKey) return;
+      const next = readCookieLocale();
+      if (next) setDeviceLocale(next);
+      void refetch().then(() => setSaved(undefined));
+    }
+    window.addEventListener("storage", syncPreference);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("storage", syncPreference);
+    };
+  }, [initialLocale, refetch]);
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
   const setLanguage = useCallback(
-    (next: Locale) => {
-      setLanguageState(next);
-      writeCookieLocale(next);
+    async (next: Locale) => {
+      const response = await fetch("/api/locale", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale: next }),
+      });
+      if (!response.ok) throw new Error("Locale preference was not saved");
+      const result: { accountId: string | null } = await response.json();
+      setDeviceLocale(next);
+      if (result.accountId)
+        setSaved({ accountId: result.accountId, locale: next });
       try {
         localStorage.setItem(legacyLocaleStorageKey, next);
+        localStorage.setItem(localeChangedStorageKey, crypto.randomUUID());
       } catch {
-        // Storage can be unavailable; the cookie is the source of truth.
+        // The cookie is available when local storage is not.
       }
-      // Re-render server components that resolved the locale from the cookie.
       router.refresh();
     },
     [router],
@@ -112,9 +137,8 @@ export function LanguageProvider({
 
 export function useLanguage() {
   const context = useContext(LanguageContext);
-  if (!context) {
+  if (!context)
     throw new Error("useLanguage must be used within LanguageProvider");
-  }
   return context;
 }
 

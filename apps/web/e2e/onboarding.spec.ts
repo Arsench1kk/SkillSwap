@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("signup validates locally and shows verification state after Better Auth succeeds", async ({
+test("signup validates locally and treats generic Better Auth responses as conditional", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -49,12 +49,12 @@ test("signup validates locally and shows verification state after Better Auth su
     page.getByRole("heading", { name: "Check your email" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/verify your email before signing in/i),
+    page.getByText(/If this address can be registered/i),
   ).toBeVisible();
   await expect(page.getByText("arsen@example.edu")).toBeVisible();
   await page.getByRole("button", { name: "Resend verification email" }).click();
   await expect(
-    page.getByText("A new verification email has been sent."),
+    page.getByText("If this address needs verification, a link is on its way."),
   ).toBeVisible();
 });
 
@@ -143,11 +143,11 @@ test("unverified login offers a resend action", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("sample-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByText(/this account needs email verification/i),
+    page.getByText(/verify your email before signing in/i),
   ).toBeVisible();
   await page.getByRole("button", { name: "Resend verification email" }).click();
   await expect(
-    page.getByText("A new verification email has been sent."),
+    page.getByText("If this address needs verification, a link is on its way."),
   ).toBeVisible();
 });
 

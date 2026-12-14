@@ -43,18 +43,16 @@ import {
 } from "./demo-art";
 import { disciplineNames } from "./demo-discovery-copy";
 import { useExchangeCopy, type ExchangeMessageKey } from "./demo-exchange-copy";
-import {
-  exchangeError,
-  exchangeHref,
-  parseExchangeSlots,
-} from "./demo-exchange-fields";
+import { exchangeError, exchangeHref } from "./demo-exchange-fields";
 import { useOfferCopy } from "./demo-offer-copy";
+import { DemoDatePicker } from "./demo-offer-date-picker";
 import {
-  DemoDatePicker,
+  formatOfferTime,
+  isOfferSlotAvailable,
+  offerLatestStartOffsetMs,
   type DatePickerSlot,
   type DatePickerSlots,
-} from "./demo-offer-date-picker";
-import { formatOfferTime } from "./demo-offer-calendar";
+} from "./demo-offer-calendar";
 import styles from "./demo-offer.module.css";
 import workspace from "./demo-workspace.module.css";
 
@@ -74,13 +72,20 @@ type Preview = {
   exceptionSlotOptions?: string[];
 };
 type OfferResult = { request: string; attempt: number } & (
-  { status: "ready"; data: Preview } | { status: "unavailable" | "error" }
+  | { status: "ready"; data: Preview }
+  | { status: "unavailable" | "error" | "profile_hidden" }
 );
 type GoalSuggestion =
   { state: "waiting" | "error" } | { state: "ready"; outcome: string };
 
+const offerNow = () => Date.now();
+
 const steps = ["terms", "schedule", "coins", "review"] as const;
 type Step = (typeof steps)[number];
+type ScheduleError = {
+  index?: number;
+  message: Parameters<ReturnType<typeof useOfferCopy>>[0] | "overlap";
+};
 
 function offerReturnHref(value: string | null, skill: string) {
   const fallback =
@@ -134,6 +139,13 @@ function groupSlots(regular: readonly string[], exceptions: readonly string[]) {
   return days as DatePickerSlots;
 }
 
+function previewSlots(preview: Preview) {
+  return groupSlots(
+    preview.slotOptions ?? preview.suggestedSlots ?? [],
+    preview.exceptionSlotOptions ?? [],
+  );
+}
+
 function selectedSlot(suggestions: DatePickerSlots, slot: string) {
   return suggestions
     .get(slot.slice(0, 10))
@@ -168,11 +180,18 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
           signal: controller.signal,
         });
         if (!result.ok) {
+          const hidden =
+            result.status === 409 &&
+            (await exchangeError(result)) === "demoScheduleInitiatorHidden";
           if (!controller.signal.aborted)
             setResponse({
               request,
               attempt,
-              status: result.status >= 500 ? "error" : "unavailable",
+              status: hidden
+                ? "profile_hidden"
+                : result.status >= 500
+                  ? "error"
+                  : "unavailable",
             });
           return;
         }
@@ -208,6 +227,7 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
           <p role="alert">{t("demoOfferUnavailable")}</p>
         </div>
       )}
+      {current?.status === "profile_hidden" && <HiddenProfileNotice />}
       {hasSelection && !current && (
         <div className={styles.notice}>
           <p role="status">{t("loading")}</p>
@@ -226,18 +246,44 @@ export function DemoOffer({ partnerId, skill, matchId }: Choice) {
         </div>
       )}
       {current?.status === "ready" && hasSelection && (
-        <OfferForm key={request} preview={current.data} matchId={matchId} />
+        <OfferForm
+          key={request}
+          preview={current.data}
+          matchId={matchId}
+          request={request}
+          returnHref={returnHref}
+        />
       )}
     </section>
+  );
+}
+
+function HiddenProfileNotice() {
+  const copy = useExchangeCopy();
+  const art = useOfferCopy();
+  return (
+    <div className={styles.notice}>
+      <p role="alert">{copy("demoScheduleInitiatorHidden")}</p>
+      <Link
+        className={workspace.secondary}
+        href="/demo?view=profile&section=availability"
+      >
+        {art("editProfile")}
+      </Link>
+    </div>
   );
 }
 
 function OfferForm({
   preview,
   matchId,
+  request,
+  returnHref,
 }: {
   preview: Preview;
   matchId: string;
+  request: string;
+  returnHref: string;
 }) {
   const { candidate, viewer } = preview;
   const { language, translate: t } = useLanguage();
@@ -254,7 +300,13 @@ function OfferForm({
   }>({ step: "terms" });
   const chapterId = useId();
   const [pending, setPending] = useState(false);
+  const [profileHidden, setProfileHidden] = useState(false);
   const [error, setError] = useState<ExchangeMessageKey>();
+  const [scheduleError, setScheduleError] = useState<ScheduleError>();
+  const [availability, setAvailability] = useState(preview);
+  const availabilityRequest = useRef<AbortController | null>(null);
+  const scheduleErrorId = chapterId + "-schedule-error";
+  const slotId = (index: number) => chapterId + "-slot-" + index;
   const [suggestion, setSuggestion] = useState<GoalSuggestion>();
   const inFlight = useRef(false);
   const goalRequest = useRef<AbortController | null>(null);
@@ -274,15 +326,31 @@ function OfferForm({
       ? [{ skill: candidate.teach, role: "teach" } as const]
       : []),
   ] as const;
-  const options = useMemo(
-    () =>
-      groupSlots(
-        preview.slotOptions ?? preview.suggestedSlots ?? [],
-        preview.exceptionSlotOptions ?? [],
-      ),
-    [preview.slotOptions, preview.suggestedSlots, preview.exceptionSlotOptions],
-  );
+  const options = useMemo(() => previewSlots(availability), [availability]);
   const lessonValues = slots.slice(0, lessons.length);
+  const [now, setNow] = useState(offerNow);
+  const activeTimes = lessonValues.map((value) =>
+    kazakhstanLocalTimeToUtc(value)?.getTime(),
+  );
+  const allSlots = [...options.values()].flat();
+  const hasShared = allSlots.some((slot) =>
+    isOfferSlotAvailable(slot, now, false),
+  );
+  const hasExceptions = allSlots.some(
+    (slot) => slot.exception && isOfferSlotAvailable(slot, now, true),
+  );
+  const needsOtherSlot =
+    swapping && activeTimes.filter((time) => time !== undefined).length === 1;
+  const otherSlotBlocked =
+    needsOtherSlot &&
+    !allSlots.some((slot) =>
+      isOfferSlotAvailable(
+        slot,
+        now,
+        exception,
+        activeTimes[0] ?? activeTimes[1],
+      ),
+    );
   const amount = swapping ? economy.swapGuarantee : economy.lessonPrice;
   const enough = viewer === undefined || viewer.available >= amount;
   const usingException = lessonValues.some(
@@ -294,7 +362,13 @@ function OfferForm({
     " · " +
     skill;
 
-  useEffect(() => () => goalRequest.current?.abort(), []);
+  useEffect(
+    () => () => {
+      goalRequest.current?.abort();
+      availabilityRequest.current?.abort();
+    },
+    [],
+  );
   useLayoutEffect(() => {
     if (focusStep.current) {
       focusStep.current = false;
@@ -302,9 +376,19 @@ function OfferForm({
     }
   }, [step]);
 
+  useLayoutEffect(() => {
+    if (step === "schedule" && !pending && scheduleError?.index !== undefined) {
+      document
+        .getElementById(chapterId + "-slot-" + scheduleError.index)
+        ?.focus();
+    }
+  }, [chapterId, pending, scheduleError, step]);
+
   function navigate(next: Step) {
+    setNow(offerNow());
     focusStep.current = true;
     setError(undefined);
+    setScheduleError(undefined);
     setChapter({
       step: next,
       turn: steps.indexOf(next) > current ? "forward" : "backward",
@@ -356,8 +440,10 @@ function OfferForm({
   }
 
   function setAllowException(next: boolean) {
+    setNow(offerNow());
     setException(next);
     setError(undefined);
+    setScheduleError(undefined);
     if (!next) {
       setSlots((values) =>
         values.map((value) =>
@@ -365,6 +451,81 @@ function OfferForm({
         ),
       );
     }
+  }
+
+  async function refreshAvailability() {
+    const controller = new AbortController();
+    availabilityRequest.current = controller;
+    try {
+      const response = await fetch("/api/demo/offer-preview?" + request, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        if (
+          response.status === 409 &&
+          (await exchangeError(response)) === "demoScheduleInitiatorHidden"
+        ) {
+          if (!controller.signal.aborted) setProfileHidden(true);
+          return false;
+        }
+        throw new Error();
+      }
+      const updated = (await response.json()) as Preview;
+      if (controller.signal.aborted) return false;
+      setAvailability(updated);
+      const refreshed = previewSlots(updated);
+      const now = offerNow();
+      setNow(now);
+      const invalid = lessonValues.map((value) => {
+        const slot = selectedSlot(refreshed, value);
+        return (
+          !updated.candidate.bookable ||
+          !slot ||
+          !isOfferSlotAvailable(slot, now, exception)
+        );
+      });
+      if (!invalid.includes(true)) return true;
+      setSlots((values) =>
+        values.map((value, index) => (invalid[index] ? "" : value)),
+      );
+      setScheduleError({
+        index: invalid.indexOf(true),
+        message: "changedSlot",
+      });
+      return false;
+    } catch {
+      if (!controller.signal.aborted)
+        setScheduleError({ message: "refreshFailed" });
+      return false;
+    } finally {
+      availabilityRequest.current = null;
+    }
+  }
+
+  function validateSchedule(): { slots: string[] } | ScheduleError {
+    const now = offerNow();
+    const times: number[] = [];
+    for (const [index, value] of lessonValues.entries()) {
+      if (!value)
+        return {
+          index,
+          message: index === 0 ? "missingLearningTime" : "missingTeachingTime",
+        };
+      const startsAt = activeTimes[index];
+      if (startsAt === undefined) return { index, message: "changedSlot" };
+      if (startsAt <= now) return { index, message: "pastSlot" };
+      if (startsAt > now + offerLatestStartOffsetMs) {
+        return { index, message: "outsideWindow" };
+      }
+      times.push(startsAt);
+    }
+    if (
+      times.length === 2 &&
+      Math.abs(times[0] - times[1]) < exchangeRules.minutes * 60_000
+    )
+      return { index: 1, message: "overlap" };
+    return { slots: times.map((time) => new Date(time).toISOString()) };
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -378,14 +539,22 @@ function OfferForm({
       navigate("schedule");
       return;
     }
-    const times = parseExchangeSlots(lessonValues);
-    if ("error" in times) {
+    const schedule = validateSchedule();
+    if ("message" in schedule) {
       if (step !== "schedule") navigate("schedule");
-      setError(times.error);
+      setScheduleError(schedule);
       return;
     }
     if (step === "schedule") {
-      navigate("coins");
+      inFlight.current = true;
+      setPending(true);
+      setScheduleError(undefined);
+      try {
+        if (await refreshAvailability()) navigate("coins");
+      } finally {
+        setPending(false);
+        inFlight.current = false;
+      }
       return;
     }
     if (!enough) {
@@ -401,7 +570,7 @@ function OfferForm({
       skill: candidate.learn,
       match: matchId,
       kind,
-      slots: times.slots,
+      slots: schedule.slots,
       allowOutsideAvailability: usingException || undefined,
       goal: goal.trim(),
     };
@@ -418,7 +587,18 @@ function OfferForm({
         body: JSON.stringify({ id: replay.current.id, ...body }),
       });
       if (!response.ok) {
-        setError(await exchangeError(response));
+        const problem = await exchangeError(response);
+        if (problem === "demoScheduleInitiatorHidden") {
+          setProfileHidden(true);
+        } else if (
+          problem === "demoExchangeConflictError" ||
+          problem === "demoScheduleOutsideError"
+        ) {
+          navigate("schedule");
+          if (await refreshAvailability()) setError(problem);
+        } else {
+          setError(problem);
+        }
         return;
       }
       const { exchange } = (await response.json()) as {
@@ -432,6 +612,8 @@ function OfferForm({
       inFlight.current = false;
     }
   }
+
+  if (profileHidden) return <HiddenProfileNotice />;
 
   const money = (value: number) =>
     new Intl.NumberFormat(language).format(value) + " SC";
@@ -689,10 +871,32 @@ function OfferForm({
                       String(exchangeRules.fulfillmentHours / 24),
                     )}
                   </p>
+                  {!hasShared && (
+                    <p className={styles.muted} role="status">
+                      {art(hasExceptions ? "noSharedSlots" : "noBookableSlots")}
+                      {!hasExceptions && (
+                        <>
+                          {" "}
+                          <Link href={returnHref}>{art("backToSearch")}</Link>
+                        </>
+                      )}
+                    </p>
+                  )}
+                  {otherSlotBlocked && (hasShared || hasExceptions) && (
+                    <p className={styles.muted} role="status">
+                      {art("noSecondSlot")}
+                    </p>
+                  )}
                   <div className={styles.dateRows}>
                     {lessons.map(({ role, skill }, index) => (
                       <DemoDatePicker
                         key={role}
+                        buttonId={slotId(index)}
+                        errorId={
+                          scheduleError?.index === index
+                            ? scheduleErrorId
+                            : undefined
+                        }
                         label={lessonName(role, skill)}
                         value={slots[index]}
                         slots={options}
@@ -706,6 +910,8 @@ function OfferForm({
                         }
                         onChange={(value) => {
                           setError(undefined);
+                          setNow(offerNow());
+                          setScheduleError(undefined);
                           setSlots((previous) =>
                             previous.map((slot, position) =>
                               position === index ? value : slot,
@@ -715,19 +921,32 @@ function OfferForm({
                       />
                     ))}
                   </div>
-                  <label className={styles.exception}>
-                    <input
-                      type="checkbox"
-                      checked={exception}
-                      onChange={(event) =>
-                        setAllowException(event.currentTarget.checked)
-                      }
-                    />
-                    <span>
-                      <strong>{copy("demoScheduleException")}</strong>
-                      <small>{copy("demoScheduleExceptionHint")}</small>
-                    </span>
-                  </label>
+                  {hasExceptions && (
+                    <label className={styles.exception}>
+                      <input
+                        type="checkbox"
+                        checked={exception}
+                        onChange={(event) =>
+                          setAllowException(event.currentTarget.checked)
+                        }
+                      />
+                      <span>
+                        <strong>{copy("demoScheduleException")}</strong>
+                        <small>{copy("demoScheduleExceptionHint")}</small>
+                      </span>
+                    </label>
+                  )}
+                  {scheduleError && (
+                    <p
+                      className={styles.error}
+                      role="alert"
+                      id={scheduleErrorId}
+                    >
+                      {scheduleError.message === "overlap"
+                        ? t("demoExchangeOverlappingTimes")
+                        : art(scheduleError.message)}
+                    </p>
+                  )}
                 </>
               )}
               {step === "coins" && (

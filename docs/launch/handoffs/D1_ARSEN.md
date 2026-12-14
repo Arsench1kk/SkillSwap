@@ -1413,3 +1413,196 @@ D2 использует `/api/account/requests/:id`, D3 —
 - **D2:** прежнее поле `clarification` по-прежнему работает; клиент AI также может передать до восьми предыдущих уточнений. Более новое распознанное ограничение заменяет прежнее в той же категории. Проверка учебного текста применяется к каждой реплике.
 - **D4/D6:** локализованное форматирование в конструкторе предложения работает с фиксированной зоной Алматы. Связь активной главы с панелью синхронна, Turning Pages отключается при reduced motion. Интерфейс сохраняет правила доступности и условия SkillCoins.
 - **Действия:** сверять S04–S08 с PR и локальным архивом Part I.1. Новый live-запрос не нужен для проверки этой итерации. Координационная запись доступна в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99).
+
+<a id="d1-h054"></a>
+
+## D1-H054 — Part II · учебное пространство
+
+- **Арсен / D1 → D2, D4, D5, D6.** Кандидат в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`. Принятая основа Part I.1 зафиксирована на `f70f38c0a770575d959c1d232ef02be911f3984e`.
+- **D4:** прежние ссылки Exchange → Sessions → Room продолжают работать. Room поддерживает `tab=plan|board|notes|resources|companion`. Фактический `startedAt` опционален для старых уроков. Общая доска привязана к уроку, применяется миграция 0025. Сохранение проверяет текущую версию каждого объекта. После подтверждения урока доска доступна для чтения. Учебный план, заметки и ссылки хранятся отдельно для каждого участника.
+- **D2/D6:** Personal Library доступна из Home, комнаты и More. Companion использует общий серверный AI-адаптер. Для просмотра учебного пути используйте Demo Mode. Согласованные внешние проверки описаны в [PART_II_REVIEW.md](../../product-demo/PART_II_REVIEW.md).
+- **D5:** спор и право на компенсацию остаются в существующем сервисе обменов. Учебные правки сами по себе не подтверждают урок. Названия и состояния UI управляются локалью EN/RU/KK.
+- **Действие:** применить миграции в изолированной course-БД, проверить указанные маршруты и роль второго участника, затем дождаться продуктовой приёмки владельца. E11 открыт.
+
+## D1-H055 — Part II.1 · Learning Experience Refinement
+
+- **Арсен / D1 → D2, D4, D5, D6.** Интегрированные изменения в `codex/skillswap-redesign-part-i`, [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Зависимость — ранее опубликованный Part II на `f56ca7d`.
+- **D4/D5:** повторно проверить подготовку, старт и подтверждение из двух аккаунтов, а также SWAP, LESSON и доступ к архивной доске. Room использует те же `tab` и проверки доступа. Focus сохраняет состояние открытых инструментов, Board сохраняет версии объектов. Новых правил подтверждения, финансовых правил и миграций нет.
+- **D2/D6:** глобальный Companion живёт в Demo Workspace и использует прежний серверный адаптер. Library возвращает опциональные значения для превью и продолжения сохранённого этапа. Проверить Shell и Room на EN/RU/KK с текущими локалями.
+- Контракты и три отложенные платные проверки описаны в [PART_II_1_REVIEW.md](../../product-demo/PART_II_1_REVIEW.md). Ветку смотреть в режиме Draft. E11 открыт.
+
+## D1-H056 — Part III · Community, Identity & SkillCoins
+
+- **Арсен / D1 → D2, D3, D4, D5, D6.** Кандидат в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), `codex/skillswap-redesign-part-i`. База — принятой сборки Part II.1 `8ae44dd`.
+- **D4/D5:** применить 0026. Новый Messages хранит диалог пары, а ссылки по обменам остаются рабочими. Проверить прием запроса, блокировку и разрешения на Board/Room при двух аккаунтах. Жалоба подключена к действующей очереди trust.
+- **D3/D2:** Studio использует действующий профиль. Публичный каталог отдаёт безопасный маршрут изображения и учитывает видимость. Явная копия учебного результата в сообщении не предоставляет доступа ко всей Library.
+- **D6/D5:** применить 0027. Кошелёк строит резервы на существующей книге операций. Journey использует фактические учебные события, настройки уведомлений применяются в in-app центре.
+- Контракты и ограничения описаны в [PART_III_REVIEW.md](../../product-demo/PART_III_REVIEW.md). E11 открыт.
+
+**Дополнение к D1-H056 — D3, D4, D5 и D6.** В том же Draft PR #99 hosted-режим использует отдельную PostgreSQL, TLS и обязательное подтверждение почты. Публичный профиль показывает выбранные медальоны, Demo Lab и Product Analytics закрыты в hosted-режиме. События, авторизация и контракты Messages и Board сохранены. Перед первым размещением проверьте TLS, почту, два независимых браузера и перезапуск одного экземпляра по [DEPLOYMENT_READINESS.md](../../product-demo/DEPLOYMENT_READINESS.md).
+
+<a id="d1-h057"></a>
+
+## D1-H057 — Part III.1 · Community & Identity Refinement
+
+- Арсен / D1 → D2–D6. 11 декабря 2026 г. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), `codex/skillswap-redesign-part-i`. Базовый SHA `dea9e549290d7e81c4174cabcfc04ca54455ba05`. Проверяемый head отражается в PR.
+- D3/D4/D6: интерфейсы Messages, Studio, Settings, Wallet и Journey используют прежние маршруты и разрешения. Изменения read-only: preview диалога отдаёт опубликованные навыки, Wallet показывает данные контрагента и соглашения, Journey отдаёт выбранные видимые медальоны. Для Studio действует прежний лимит интервалов.
+- D2/D4: каталог, AI Match, Exchange и Calendar продолжают читать сохранённый профиль, формат расписания прежний. D5/D6: события сохранены, hosted Lab и Analytics закрыты. Для проверки используйте [PART_III_1_REVIEW.md](../../product-demo/PART_III_1_REVIEW.md) и [DEPLOYMENT_READINESS.md](../../product-demo/DEPLOYMENT_READINESS.md).
+- Передача доступна в Draft PR #99 вместе с изменениями. E11 открыт, CI и независимая визуальная приёмка обязательны.
+
+<a id="d1-h058"></a>
+
+## D1-H058 — Part IV · First Connection & Trust
+
+- Арсен / D1 → D2–D6. Статус Draft. [PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, базовый SHA `430f8dd53289e49b8fab53be162dfa65110fe1ce`. Текущий head и CI указаны в PR.
+- D3/D6: применить миграцию 0028 перед запуском. Черновик первого входа использует `/api/demo/onboarding` и привязан к аккаунту. Подтверждение email и recovery опираются на Better Auth. Настройки публичного origin и почты в [DEPLOYMENT_READINESS.md](../../product-demo/DEPLOYMENT_READINESS.md).
+- D4/D5/D6: reviewer `/demo?view=trust` и действующая очередь `/demo?view=disputes`. За финансовый предпросмотр и его актуальность отвечает сервер. PATCH решения использует `previewToken` из GET того же дела и варианта. Чужая сессия или конфликт интересов закрывают доступ. Документы передачи доступны в этом Draft PR, E11 открыт.
+
+<a id="d1-h059"></a>
+
+## D1-H059 — Final Product Polish
+
+- Арсен / D1 → D2–D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база Part IV `c9249e4b5a4bd1fdf1ba0df1c9ba8168ae1cd02f`. Рабочий head и CI указаны в PR.
+- D3/D6: применить миграцию 0029. `POST /api/locale` сохраняет выбор интерфейса в аккаунте Better Auth при наличии сессии и в cookie устройства. Повторный вход выбирает язык аккаунта. Ссылки и гостевые страницы читают локаль через существующий переводчик.
+- D2/D4/D5/D6: пользовательские переключатели заменены единым входом Settings → Language. Reviewer открывает его через меню своего кабинета. На промежуточных ширинах Trust Center показывает очередь или дело с обратной ссылкой. Входы, права и финансовые правила сохранены. Визуальные доказательства и проверенные сценарии перечислены в архиве приёмки. Запись передана через Draft PR, E11 открыт.
+
+<a id="d1-h060"></a>
+
+## D1-H060 — Release Readiness 01
+
+- Арсен / D1 → D2–D6. База Final Product Polish `f5004581831840b7e73e9443d1b57232e69376c5`. Кандидат в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`. E11 открыт.
+- D2/D4/D6: Live доступен только при явном `SKILLSWAP_AI_MODE=live` в локальном rehearsal. Companion использует один предыдущий ответ, принадлежащий тому же аккаунту. Сервер продолжает валидировать ответы и выдаёт корректно обозначенный fallback. Единственная Live попытка RR01 закончилась отклонением результата, повтор требует разрешения. [Ledger](../../product-demo/release-readiness-01/AI_REQUEST_LEDGER.md)
+- D3/D5/D6: hosted invite-only на сервере, существующие аккаунты продолжают вход. Нужна миграция до 0029 и проверенный CA. Команда read-only smoke не вызывает AI, почту или записи. Новый пул hosted ограничен восемью соединениями. Перед размещением выполнить [runbook](../../product-demo/release-readiness-01/DEPLOYMENT_RUNBOOK.md).
+
+<a id="d1-h061"></a>
+
+## D1-H061 — RR01.1 · DeepSeek Contract Recovery
+
+- Арсен / D1 → D2/D3/D4/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `902a1be5ba2f8a4c41e0ea14758cd485e70acac8`. Актуальные head и CI указаны в PR.
+- D2/D4: `demoAiJson` получает имя сценария для безопасной диагностики. Контракт HTTP и признаки Live/Demo/fallback сохранены. Learning Plan требует outcome в ответе провайдера, хранимые материалы и формы редактирования остаются совместимы. Companion и Board используют общую схему. Повтор Live требует отдельного разрешения.
+- D3/D6: e2e App Shell явно завершает First Chapter через штатный endpoint перед проверкой навигации. Старые assertions не изменены. Используйте [инструкцию offline tests](../../product-demo/release-readiness-01-1/AI_CONTRACT_TESTS.md) и [план Live smoke](../../product-demo/release-readiness-01-1/LIVE_RETRY_PLAN.md). Передача доступна в Draft PR; E11 открыт.
+
+<a id="d1-h062"></a>
+
+## D1-H062 — RR01.3 · AI Board & Educational Accuracy
+
+- Арсен / D1 → D4/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `f561546ebf339444efd0e52e689558e119050d15`. Проверяемая ревизия и CI указаны в PR.
+- D4: Companion отличает прошлую реплику от подтверждённого факта и просит наблюдаемую проверку упражнения. Flowchart описывает последовательность, которую отображает существующий Board. Формат, валидация, аккаунтная привязка предыдущего ответа и подтверждение перед записью сохранены.
+- D6: предупреждение о точности переведено на EN/RU/KK и показывается в Companion при доступном Live AI. Hosted-режим и схема данных сохранены. E11 открыт.
+
+<a id="d1-h063"></a>
+
+## D1-H063 — RR02 · Hosted ingress and auth
+
+- Арсен / D1 → D3/D5/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `240a146b04c2e03313ef8cbe3d9dc2244f098891`. Head и CI в PR.
+- D3/D6: hosted reset ведёт к существующей форме через query, чтобы Heroku Router мог скрыть токен. До внешних писем включить `http-router-no-log-query`, проверить redaction на синтетическом параметре, согласовать адреса получателей. Better Auth сохраняет проверку срока, одноразовость и отзыв сессий. Отсутствующий, пустой или невалидный hosted allowlist закрывает signup. Для HTTP включён canonical redirect при `X-Forwarded-Proto: http`.
+- D5/D6: invite-only и обычные права reviewer сохраняются. Развёрнутую ревизию и фактический выпуск сверять по отчёту RR02. Передача в Draft PR. E11 открыт.
+
+- Приёмка 12 декабря 2026 г. Кандидат `91b6b09c0178ffa55ce1ae8eb9452ea2a96c150b` работает в Heroku `v8`. Вход после сброса и отдельная роль reviewer подтверждены, студенческий доступ к reviewer API закрыт. Проводки спора сохранились после рестарта. Временный allowlist закрыт. D3/D5/D6 могут использовать существующие синтетические аккаунты в RR03 в рамках уже согласованного доступа. План Device QA, ограничение LTE DNS и бюджет зафиксированы в [Deployment Readiness](../../product-demo/DEPLOYMENT_READINESS.md).
+
+- RR02.1, 12 декабря 2026 г. D3/D5/D6: Android Chrome по мобильной сети ещё не проверен. В Safari через обычный LTE проверена ссылка из существующего письма reviewer, сервер зафиксировал HTTP 302 → 200. iPhone Safari через LTE с выключенным модемом и desktop Chromium через Wi‑Fi вошли на canonical. На стандартном домене Heroku гостевой доступ работает, Better Auth возвращает `INVALID_ORIGIN` при входе. DNS и выводы по резерву в [диагностике RR02.1](../../product-demo/release-readiness-02/PUBLIC_ACCESSIBILITY.md).
+
+<a id="d1-h064"></a>
+
+## D1-H064 — RR03 · Board preview and fit
+
+- Арсен / D1 → D4/D6. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99), ветка `codex/skillswap-redesign-part-i`, база `410dab85ef1fcd1003f6b7ceacee2a5c5570939f`. Итоговый head и CI сверяются в PR.
+- D4: предпросмотр Board сохраняет читаемый размер схемы, длинные подписи переносятся, размеры новых узлов вычисляются по содержимому. Fit to content учитывает расположение панелей. Прежние объекты читаются через тот же контракт. Запись, синхронизация, подтверждение вставки и форматы AI не меняются.
+- D6: миграций и изменений конфигурации нет. Board проверяется локальными браузерами с mock. BrowserStack снят с обязательных проверок решением владельца. Физический Android проверяется в Student Pilot. Сбой DNS на клиентах точки доступа iPhone и E11 открыты.
+
+<a id="d1-h065"></a>
+
+## D1-H065 — интеграция SkillSwap 2.0 и передача доказательств
+
+- Автор D1 / Арсен. Адресаты D2–D6. Проверено 12 декабря 2026 ALMT.
+- [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99) · `codex/skillswap-redesign-part-i` → `main` · база `bd9de9282db79e857128a632c3e1748f213e3a46`.
+- Принятый исходный head `4f828378144cb5dfaddd87f966d4287fa1bea311`. Точный head документации и CI находятся в карточке PR. Приложение соответствует дереву `fb8e33ad081271fa9a98a4aea545fec787409157`.
+- Обновлены корневой README и [индекс документации](../../README.md). Контракты, миграции, копирайт приложения, экономика, CI и конфигурация выкладки сохранены.
+- D2 — #100–102, D3 — #103–104, D4 — #55–57/#92–93. Посмотрите классификацию в основном PR перед изменением своих веток. Принятый срез календаря связан с соавторством D4 в `2ca2664`. D5/D6 сверяют Trust, локали и испытания устройств по передаче.
+- RR04, Android, Safari Board, DNS через iPhone hotspot, ET-L1, E11 и академическая приёмка открыты. Hosted v9 использует Demo Mode.
+- Публикация на default branch ждёт решения владельца по основному PR.
+
+<a id="d1-h066"></a>
+
+## D1-H066 — RR04.0 · hosted DeepSeek preflight
+
+- D1 / Арсен → D2, D3, D4, D5, D6. Срез 12 декабря 2026 ALMT. Локальная ветка `codex/skillswap-rr04-hosted-live-ai` от `4f828378144cb5dfaddd87f966d4287fa1bea311`. Применимый head содержится в манифесте локального пакета. Публикации нет. Draft PR #99 и main сохраняют собственный процесс.
+- D2/D4: Match, Plan и Companion/Board сохраняют действующие клиентские контракты. Hosted доступ вычисляется из разрешённого подтверждённого аккаунта; отдельный allowlist регистрации сохраняет текущее состояние. При hosted Plan контекст старой цели соглашения не отправляется автоматически. D3/D5: свидетельство доступа — существующая серверная сессия, проверенный email и явное добавление существующего ID в roster AI. Никаких новых приглашений.
+- D6: новые параметры `SKILLSWAP_HOSTED_AI_ACCOUNT_IDS` и `SKILLSWAP_HOSTED_AI_CALL_LIMIT` передаются через серверный Config Var после согласования. Кандидат использует существующую таблицу лимитера. Проверены 464 Vitest, три локальных браузерных сценария, формат, lint, typecheck и production build.
+- Heroku остаётся v9 в Demo Mode, ключ отсутствует. Платных запросов в RR04.0 нет. Владелец проверяет биллинг и согласует размещение патча. E11 и Student Pilot сохраняют отдельную приёмку.
+
+### D1-H066 — подготовка отдельного PR после G11
+
+- База нового Draft PR — `main` после #99 на `f04b6012f89be177e83ad0c67e6a4bd4c7953d02`. Исходный `65966cc0f7bcf033c15823441e865bd8b5713795` в ancestry рабочей ветки. Схема, миграции, дизайн и процесс G11 не меняются.
+- Перед допуском: полный CI, отдельное согласование интеграции и только Demo Mode при размещении. Биллинг использует peak cache-miss input и полный completion, включая reasoning внутри этого итога. Неизвестный model/usage удерживает резерв. D2/D4 проверяют наследуемые Live/fallback метки, D3/D5 — roster и проверенный аккаунт, D6 сверяет результаты CI и параметры выкладки.
+
+
+<a id="d1-h067"></a>
+
+## D1-H067 — RR04.1 · контракт Match и проверяемые результаты Board
+
+- D1 / Арсен → D2, D4, D6. База `36a4c7d0e09a04fc0652fc00e966e8c6460f0bbd`, ветка `codex/skillswap-rr041-live-default`. Актуальный head и полный CI сверяются по PR этой ветки.
+- D2: `findDemoMatches` валидирует требуемые поля `skill` и `focus`, использует null при отсутствии уровня и канонизирует однозначное совпадение навыка. Партнёры вычисляются на сервере по фактическому каталогу. Неизвестные поля провайдера отбрасываются. Локальный подбор распознаёт имя навыка перед точкой в середине предложения.
+- D4: POST `/api/demo/companion` сохраняет публичную форму ответа и порядок Board Preview → подтверждение → shared write. Для flowchart провайдер возвращает отдельное ожидаемое наблюдение. После Zod оно становится последним узлом. В инструкции разделены исходный вариант, изменённое свойство и локальный override. Последние факты пользователя имеют приоритет, прошлый ответ передаётся с происхождением и только для своего аккаунта.
+- D6: схема БД, workflow, лимитеры и бюджет не меняются. Исторический локальный FAIL RR01.2, неполный результат Board RR01.3 и 2 PASS / 3 FAIL на Heroku v12 остаются доказательствами. Причина отказа отдельного поля RR04.0 неизвестна, отклонённый ответ не сохранён. Для следующего smoke требуется отдельное согласование владельца. При пяти ранее использованных попытках предлагаем абсолютный cap 10 на тот же один аккаунт и сохраняем накопительный $1.
+
+
+<a id="d1-h068"></a>
+
+## D1-H068 — RR04 Final · Selective Live
+
+- D1 / Арсен → D2, D4, D6 и Hosted Showcase. База `288d6c881ae1cefccf1c40980e074392a1668c09`, ветка `codex/skillswap-rr04-selective-live`. Точный head и CI опубликованы в карточке PR этой ветки.
+- D2/D4: сервер проверяет `SKILLSWAP_HOSTED_AI_FEATURES=match,learning-plan` и проверенный аккаунт до кэша и платного резерва. AI Match и план по согласованному уроку используют DeepSeek. Companion остаётся локальным. Для произвольных уточнений и AI-схем доступна явная подсказка об ограничении. Ручная Shared Board, синхронизация и сохранение используют прежний маршрут. Без доступа к обоим разрешённым функциям клиент видит доступный ему режим.
+- D6: настройки только серверные. Для развёртывания нужны отдельное решение владельца и успешный main CI. Предоставляем `SKILLSWAP_AI_MODE=live`, тот же подтверждённый аккаунт, `SKILLSWAP_HOSTED_AI_FEATURES=match,learning-plan` и `SKILLSWAP_HOSTED_AI_CALL_LIMIT=20`. Сохраняются оба дневных счётчика, бюджет $1 и 10 использованных попыток. Тарифный резерв платится только после допуска. Миграций нет.
+- Hosted Showcase: один согласованный запрос SwiftUI в AI Match. При ошибке или задержке показать проверенный RR04.1 ответ со скриншота и отметить время записи. Для защиты не использовать незавершённые Live follow-up и AI Board. Showcase Data сохраняет собственный процесс.
+- Архив RR04.0 и RR04.1 сохраняет 2 PASS / 3 FAIL и 2 PASS / 1 PARTIAL / 2 FAIL соответственно. E11 и учебные ограничения открыты.
+
+<a id="d1-h069"></a>
+
+## D1-H069 — самостоятельная регистрация Student Pilot
+
+- D1 / Арсен → D3, D5, D6. База `ceefdf2a26aaa0a0c6fa9d544ae8cfa87cfd2e34`, ветка `codex/skillswap-public-registration`. Точная ревизия и проверки связаны с PR хотфикса.
+- D3 и D6. `SKILLSWAP_HOSTED_SIGNUP=public` открывает регистрацию в hosted course. По умолчанию действуют прежние приглашения. Better Auth по-прежнему требует подтверждение почты до входа. В дополнение к HTTP rate limits действует общий лимит десять новых попыток за 15 минут на существующих атомарных счётчиках PostgreSQL. Тексты EN/RU/KK трактуют нейтральный ответ об отправке как условный.
+- D5 и D6. Новые аккаунты получают обычную роль. Не требуется миграция. Начальные SkillCoins, изоляция hosted от rehearsal и отдельный allowlist Selective Live используют действующие серверные контракты. Проверки включают регистрацию, отказ до верификации, лимиты и приём письма без записи адресов или токенов в диагностику.
+
+<a id="d1-h070"></a>
+
+## D1-H070 — Selective Live для новых аккаунтов
+
+- D1 / Арсен → D2, D3, D4, D6. База `7920fd0abb03bf262e61f185e9095faf7082c365`, ветка `codex/skillswap-new-account-ai`. Ревизия и проверки опубликованы в PR.
+- D2/D3/D4. Во время публичной hosted-регистрации сервер допускает подтверждённые аккаунты, созданные с даты `SKILLSWAP_HOSTED_AI_NEW_ACCOUNTS_SINCE`. Явный список продолжает действовать. AI Match и Learning Plan используют тот же допуск в интерфейсе и API, до резерва. Companion и Board сохраняют локальное поведение.
+- D6. Значение для hosted `2026-12-12T06:54:03Z`, время открытия публичной регистрации в v22. Неверное значение или закрытая публичная регистрация оставляют только явный допуск. Счётчики, дневные ограничения, бюджет $1, общий предел 20 и модель остаются прежними. Миграций и новых платных тестов нет.
+
+<a id="d1-h071"></a>
+
+## D1-H071 — Mobile Real User Acceptance hotfix
+
+- D1 / Арсен → D2, D3, D4, D6. База `2884010eb136eac5502bac09ed5e46d81101279b`, ветка [codex/mobile-acceptance-hotfix](https://github.com/Arsench1kk/SkillSwap/tree/codex/mobile-acceptance-hotfix). Ревизия и результаты связаны с PR.
+- D2 и D6. AI Match распознаёт варианты Excel на EN/RU/KK и возвращает профиль из текущего каталога с фактическим названием навыка. Match добавляет `invalid_response` к причинам локального результата. Тип метаданных события расширен. Допуск к Live, квоты, бюджет и приватность запросов остаются прежними.
+- D3 и D4. Profile Studio допускает три непересекающихся интервала на день. Пустой день имеет видимое действие добавления. Тип времени, хранение, Asia/Almaty и правила предложений остаются прежними. Миграция БД не нужна.
+- D6. DNS, Resend, Showcase Data и hosted allowlist остаются прежними. Перед выпуском повторите проверку на физическом iPhone. Для отдельного разрешения Live прежнему верифицированному аккаунту используйте точечный допуск с действующими лимитами.
+
+<a id="d1-h071"></a>
+
+## D1-H071 — provenance and acceptance for Grafana analytics
+
+- D1 → D2, D6. [PR #113](https://github.com/Arsench1kk/SkillSwap/pull/113), исходные четыре коммита D2 и D2-H005 сохранены. Дополнение опирается на head `88d10a6813801c807fca053374acbf4d18493b5e` и main `d4d635ac0bd2d20a58f81e508c39f3c23e03c9f0`; новый head и CI фиксирует карточка PR.
+- D2 владеет настройкой продуктовых показателей, подтверждением когорты и времени начала наблюдений, интерпретацией и академическими доказательствами. Проверь границы Asia/Almaty, фильтрацию Showcase/QA и собственный аккаунт Grafana перед получением Viewer.
+- D6 и D1. Новые серверные параметры `SKILLSWAP_METRICS_REAL_ACCOUNT_IDS` и `SKILLSWAP_METRICS_REAL_SINCE` включают только подтверждённую когорту. Bearer и read-only exporter сохранены. Grafana получает одну SQL-выборку на refresh. Оригинальный технический dashboard и алерты приватные. Миграций нет. Публичный dashboard использует отдельный продуктовый JSON.
+- Развёртывание требует отдельного согласия владельца после CI. Проверки охватывают wallet/profile/account identity, дедупликацию, calendar DAU/MAU, исключения, неполное происхождение и зрелость retention. [Методика и rollout](../../product-demo/MONITORING.md).
+
+
+## D1-H072 — Academic Grafana evidence
+
+- D1 → D2 and D6. Follow-up to D2-H005 for the Final Exam. The source branch is codex/grafana-academic-overview, based on a2efd9c after PR #114. D2 remains the owner of metric interpretation and verified participant evidence.
+- Scope covers additive product aggregates in the existing monitoring exporter, targeted PostgreSQL tests and the academic Grafana model. No schema change. The endpoint and private technical dashboard retain their existing contract.
+- D2 and D1 validate the documented QA subset and private roster evidence using [Monitoring](../../product-demo/MONITORING.md). The academic dashboard uses fixed aggregate queries. D6 reviews CI, env documentation and the release evidence.
+
+### D1-H072 update — exclusion-based dashboard default
+
+- D1 → D2 and D6. [PR #116](https://github.com/Arsench1kk/SkillSwap/pull/116), updated on top of the calendar diagnostics in main. The primary Grafana panels use the new observed series listed in [the monitoring guide](../../product-demo/MONITORING.md). Existing verified student series still require the approved roster.
+- D2 can now demonstrate registered accounts and qualifying activity without maintaining an inclusion list. Retain the provenance caveat and the dated historical report. D6 checks the monitoring tests and full CI before deployment. Technical dashboard queries and migrations are outside this change.
+
+### D1-H072 update — dashboard naming
+
+- D1 → D2 and D6. The dashboard labels are **SkillSwap · Product Analytics** and **SkillSwap · System Monitoring**. Use the UID-based links in [Monitoring](../../product-demo/MONITORING.md). **Verified User Analytics** refers to the verified student cohort. PromQL, source attribution and metric definitions have the existing contract.

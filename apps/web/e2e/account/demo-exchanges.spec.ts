@@ -7,6 +7,7 @@ import {
   type Page,
 } from "@playwright/test";
 import type {
+  DemoDecisionPreview,
   DemoExchange,
   DemoExchangeAction,
 } from "../../src/contracts/demo-exchanges";
@@ -44,7 +45,7 @@ async function createActor(browser: Browser, baseURL: string, role: string) {
   return { ctx, api: ctx.request, email };
 }
 
-async function pair(browser: Browser, baseURL: string) {
+async function pair(browser: Browser, baseURL: string, partnerDay = "mon") {
   const a = await createActor(browser, baseURL, "Student A Exchange");
   const b = await createActor(browser, baseURL, "Student B Exchange");
   const suffix = randomUUID().slice(0, 8);
@@ -55,6 +56,7 @@ async function pair(browser: Browser, baseURL: string) {
     displayName: string,
     teaching: string,
     learning: string,
+    day: string,
   ) =>
     api.put("/api/demo/profile", {
       data: {
@@ -65,12 +67,16 @@ async function pair(browser: Browser, baseURL: string) {
         bio: "",
         teachSkills: [{ name: teaching, level: "intermediate" }],
         learnSkills: [{ name: learning, level: "beginner" }],
-        availability: [{ day: "mon", start: "17:00", end: "19:00" }],
+        availability: [{ day, start: "17:00", end: "19:00" }],
         visible: true,
       },
     });
-  await expect(await setup(a.api, "Student A Exchange", teach, learn)).toBeOK();
-  await expect(await setup(b.api, "Student B Exchange", learn, teach)).toBeOK();
+  await expect(
+    await setup(a.api, "Student A Exchange", teach, learn, "mon"),
+  ).toBeOK();
+  await expect(
+    await setup(b.api, "Student B Exchange", learn, teach, partnerDay),
+  ).toBeOK();
   return { a, b, learn, teach };
 }
 
@@ -120,6 +126,18 @@ async function action(
   const response = await api.patch(`/api/demo/exchanges/${id}`, { data: body });
   await expect(response).toBeOK();
   return (await response.json()).exchange as DemoExchange;
+}
+
+async function disputePreview(
+  api: APIRequestContext,
+  agreementId: string,
+  decision: string,
+): Promise<DemoDecisionPreview> {
+  const response = await api.get(
+    `/api/demo/disputes/${agreementId}?decision=${decision}`,
+  );
+  await expect(response).toBeOK();
+  return (await response.json()).preview;
 }
 
 async function wallet(
@@ -251,6 +269,147 @@ test("availability and exceptions are checked for the accepted revision", async 
   }
 });
 
+test("disjoint schedules explain missing shared slots and offer opt-in times", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL, "tue");
+  try {
+    const page = await a.ctx.newPage();
+    await page.goto("/demo?view=match");
+    await page
+      .getByLabel("Learning goal", { exact: true })
+      .fill(`I want to learn ${learn}`);
+    await page.getByRole("button", { name: "Find matches" }).click();
+    await page.getByRole("link", { name: "Propose exchange" }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    const query = new URL(page.url()).searchParams;
+    const preview = await a.api.get("/api/demo/offer-preview?" + query);
+    await expect(preview).toBeOK();
+    const { candidate, suggestedSlots, slotOptions, exceptionSlotOptions } =
+      await preview.json();
+    expect(candidate.bookable).toBe(true);
+    expect(suggestedSlots).toEqual([]);
+    expect(slotOptions).toEqual([]);
+    expect(exceptionSlotOptions.length).toBeGreaterThan(0);
+    const evidence = process.env.SKILLSWAP_CALENDAR_EVIDENCE;
+    if (evidence) {
+      expect(
+        (exceptionSlotOptions as string[]).every(
+          (iso) => new Date(iso).toISOString() === iso,
+        ),
+      ).toBe(true);
+      console.log(
+        JSON.stringify({
+          status: preview.status(),
+          bookable: candidate.bookable,
+          suggested: suggestedSlots.length,
+          shared: slotOptions.length,
+          exceptions: exceptionSlotOptions.length,
+          dates: Object.fromEntries(
+            Object.entries(
+              (exceptionSlotOptions as string[]).reduce<Record<string, number>>(
+                (counts, iso) => {
+                  const date = localInput(Date.parse(iso)).slice(0, 10);
+                  counts[date] = (counts[date] ?? 0) + 1;
+                  return counts;
+                },
+                {},
+              ),
+            ),
+          ),
+        }),
+      );
+      const picker = page.getByRole("button", { name: /Learning lesson time/ });
+      await picker.click();
+      const dialog = page.getByRole("dialog");
+      await dialog.locator("button[data-day]:enabled").first().click();
+      await expect(
+        dialog.getByText("There are no available times on this date."),
+      ).toBeVisible();
+      await page.screenshot({ path: `${evidence}/empty-calendar-360.png` });
+      await page.keyboard.press("Escape");
+      for (const width of [360, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: `${evidence}/schedule-${width}.png` });
+      }
+    }
+    await expect(
+      page.getByText("You have no shared free time in the next 14 days."),
+    ).toBeVisible();
+    const optIn = page.getByRole("checkbox", {
+      name: /Propose these times as an exception/,
+    });
+    await expect(optIn).not.toBeChecked();
+    await optIn.check();
+    await page.getByRole("button", { name: /Learning lesson time/ }).click();
+    await expect(
+      page
+        .getByRole("dialog")
+        .locator('[data-availability="available"]')
+        .first(),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await optIn.uncheck();
+    await expect(
+      page.getByText("You have no shared free time in the next 14 days."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Previous step" }).click();
+    await page.getByRole("radio", { name: "One-way lesson" }).check();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: /Teaching lesson time/ }),
+    ).toHaveCount(0);
+    await optIn.check();
+    const lessonStart = (exceptionSlotOptions as string[]).find(
+      (iso) => Date.parse(iso) > Date.now() + 60 * 60_000,
+    )!;
+    await page.getByRole("button", { name: /Learning lesson time/ }).click();
+    const calendar = page.getByRole("dialog");
+    const wallTime = localInput(Date.parse(lessonStart));
+    const selectedDay = calendar.locator(
+      `button[data-day="${wallTime.slice(0, 10)}"]`,
+    );
+    if (!(await selectedDay.count())) {
+      await calendar.getByRole("button", { name: "Next month" }).click();
+    }
+    await selectedDay.click();
+    await calendar
+      .getByRole("button", { name: new RegExp("^" + wallTime.slice(11) + ",") })
+      .click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.locator('[data-step="coins"]')).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+
+    for (const localized of [
+      [
+        "ru",
+        "Продолжить",
+        "У вас пока нет общего свободного времени на ближайшие 14 дней.",
+      ],
+      ["kk", "Жалғастыру", "Алдағы 14 күнде ортақ бос уақытыңыз жоқ."],
+    ]) {
+      const [locale, next, notice] = localized;
+      await expect(
+        await page.request.post("/api/locale", { data: { locale } }),
+      ).toBeOK();
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await page.getByRole("button", { name: next, exact: true }).click();
+      await expect(page.getByText(notice)).toBeVisible();
+    }
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
 test("two reciprocal confirmations reserve, release and award once", async ({
   browser,
   baseURL,
@@ -373,6 +532,7 @@ test("only a separate authorized admin can compensate a confirmed performer", as
   const pool = createFixturePool();
   const { a, b, learn } = await pair(browser, baseURL);
   const admin = await createActor(browser, baseURL, "Demo Dispute Reviewer");
+  const colleague = await createActor(browser, baseURL, "Second Demo Reviewer");
   try {
     const offer = await propose(a.api, learn, "SWAP");
     await action(b.api, offer.id, {
@@ -404,15 +564,78 @@ test("only a separate authorized admin can compensate a confirmed performer", as
       'insert into demo_admins (account_id) select id from "user" where email = $1',
       [admin.email],
     );
+    await pool.query(
+      'insert into demo_admins (account_id) select id from "user" where email = $1',
+      [colleague.email],
+    );
+    expect(
+      (
+        await a.api.get(`/api/demo/disputes/${offer.id}?decision=refund_all`)
+      ).status(),
+    ).toBe(403);
+    expect(
+      await disputePreview(admin.api, offer.id, "refund_all"),
+    ).toMatchObject({
+      allowed: false,
+      reason: "not_allowed",
+    });
+    const preview = await disputePreview(
+      admin.api,
+      offer.id,
+      resolution.decision,
+    );
+    expect(preview).toMatchObject({
+      allowed: true,
+      parties: [
+        {
+          side: "initiator",
+          reserved: 100,
+          returned: 100,
+          transfer: 100,
+          bonus: 0,
+        },
+        {
+          side: "partner",
+          reserved: 100,
+          returned: 0,
+          transfer: -100,
+          bonus: 0,
+        },
+      ],
+    });
+    expect(preview.token).toBeTruthy();
+    expect(
+      (
+        await admin.api.patch(`/api/demo/disputes/${offer.id}`, {
+          data: { ...resolution, previewToken: "0".repeat(64) },
+        })
+      ).status(),
+    ).toBe(409);
+    await wallet(a.api, 220, 100);
+    await wallet(b.api, 220, 100);
+
     const first = await admin.api.patch(`/api/demo/disputes/${offer.id}`, {
-      data: resolution,
+      data: { ...resolution, previewToken: preview.token },
     });
     await expect(first).toBeOK();
     const repeat = await admin.api.patch(`/api/demo/disputes/${offer.id}`, {
-      data: resolution,
+      data: { ...resolution, previewToken: preview.token },
     });
     await expect(repeat).toBeOK();
-    expect((await repeat.json()).dispute.status).toBe("resolved");
+    const { dispute: resolved } = await repeat.json();
+    expect(resolved).toMatchObject({
+      status: "resolved",
+      reviewer: "Demo Dispute Reviewer",
+    });
+    const queue = await admin.api.get("/api/demo/disputes");
+    await expect(queue).toBeOK();
+    expect((await queue.json()).disputes).toContainEqual(
+      expect.objectContaining({
+        id: offer.id,
+        reviewer: resolved.reviewer,
+        resolvedAt: resolved.resolvedAt,
+      }),
+    );
     await wallet(a.api, 420, 0);
     await wallet(b.api, 220, 0);
 
@@ -434,11 +657,29 @@ test("only a separate authorized admin can compensate a confirmed performer", as
       action: "dispute",
       reason: "The other obligation was not fulfilled.",
     });
-    await expect(
-      await admin.api.patch(`/api/demo/disputes/${symmetric.id}`, {
-        data: { ...resolution, decision: "partner_fulfilled" },
+    const secondPreview = await disputePreview(
+      admin.api,
+      symmetric.id,
+      "partner_fulfilled",
+    );
+    const reviewPath = `/api/demo/disputes/${symmetric.id}`;
+    const secondResolution = {
+      ...resolution,
+      decision: "partner_fulfilled",
+      previewToken: secondPreview.token,
+    };
+    const competing = await Promise.all([
+      admin.api.patch(reviewPath, { data: secondResolution }),
+      colleague.api.patch(reviewPath, {
+        data: {
+          ...secondResolution,
+          note: "One reciprocal lesson has confirmed delivery.",
+        },
       }),
-    ).toBeOK();
+    ]);
+    expect(competing.map((response) => response.status()).sort()).toEqual([
+      200, 409,
+    ]);
     await wallet(a.api, 320, 0);
     await wallet(b.api, 320, 0);
   } finally {
@@ -446,6 +687,7 @@ test("only a separate authorized admin can compensate a confirmed performer", as
     await a.ctx.close();
     await b.ctx.close();
     await admin.ctx.close();
+    await colleague.ctx.close();
   }
 });
 
@@ -560,6 +802,10 @@ test("partners share a private thread, receive notifications, and can publish on
   const other = await createActor(browser, baseURL, "Unrelated Demo Student");
   try {
     const offer = await propose(a.api, learn, "LESSON");
+    await action(b.api, offer.id, {
+      action: "accept",
+      revision: offer.revision,
+    });
     const aPage = await a.ctx.newPage();
     await aPage.goto(`/demo?view=messages&exchange=${offer.id}`);
     await aPage
@@ -569,7 +815,9 @@ test("partners share a private thread, receive notifications, and can publish on
       .getByRole("button", { name: "Send message", exact: true })
       .click();
     await expect(
-      aPage.getByText("Can we cover the first exercise?", { exact: true }),
+      aPage
+        .getByRole("log", { name: "Message history" })
+        .getByText("Can we cover the first exercise?", { exact: true }),
     ).toBeVisible();
 
     const bPage = await b.ctx.newPage();
@@ -579,11 +827,15 @@ test("partners share a private thread, receive notifications, and can publish on
       .getByRole("link", { name: "Open message", exact: true })
       .click();
     await expect(
-      bPage.getByText("Can we cover the first exercise?", { exact: true }),
+      bPage
+        .getByRole("log", { name: "Message history" })
+        .getByText("Can we cover the first exercise?", { exact: true }),
     ).toBeVisible();
     await bPage.reload();
     await expect(
-      bPage.getByText("Can we cover the first exercise?", { exact: true }),
+      bPage
+        .getByRole("log", { name: "Message history" })
+        .getByText("Can we cover the first exercise?", { exact: true }),
     ).toBeVisible();
     expect(
       (await other.api.get(`/api/demo/messages?exchange=${offer.id}`)).status(),
@@ -593,10 +845,6 @@ test("partners share a private thread, receive notifications, and can publish on
     );
     expect((await senderThread.json()).thread.messages[0].readAt).toBeTruthy();
 
-    await action(b.api, offer.id, {
-      action: "accept",
-      revision: offer.revision,
-    });
     await deliver(b.api, a.api, offer.id, offer.lessons[0].id);
     const url = `/api/demo/feedback?exchange=${offer.id}&lesson=${offer.lessons[0].id}`;
     const rating = {
@@ -805,9 +1053,9 @@ test("students send a matched swap and confirm both lessons through the browser"
   browser,
   baseURL,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   if (!baseURL) throw new Error("Missing demo URL");
-  const { a, b, learn } = await pair(browser, baseURL);
+  const { a, b, learn, teach } = await pair(browser, baseURL);
   const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
   try {
     const first = await a.ctx.newPage();
@@ -839,6 +1087,17 @@ test("students send a matched swap and confirm both lessons through the browser"
       await first.keyboard.press("ArrowRight");
       await expect(dates.nth(1)).toBeFocused();
     }
+    await expect(dialog.getByText("Dates with available time")).toBeVisible();
+    const noTimeDate = dialog
+      .locator('[data-availability="unavailable"]')
+      .first();
+    if (!(await noTimeDate.count())) {
+      await dialog.getByRole("button", { name: "Next month" }).click();
+    }
+    await noTimeDate.click();
+    await expect(
+      dialog.getByText("There are no available times on this date."),
+    ).toBeVisible();
     await first.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(learning).toBeFocused();
@@ -871,6 +1130,7 @@ test("students send a matched swap and confirm both lessons through the browser"
           })
           .click();
       }
+      await expect(day).toHaveAttribute("data-availability", "available");
       await day.click();
       const time = dialog.getByRole("button", {
         name: new RegExp("^" + local.slice(11) + ","),
@@ -893,7 +1153,73 @@ test("students send a matched swap and confirm both lessons through the browser"
       await expect(trigger.locator("time")).toHaveAttribute("datetime", iso);
     }
 
-    await chooseSlot(learning, suggestedSlots[0], "part-i-open-calendar");
+    const next = first.getByRole("button", { name: "Continue", exact: true });
+    await next.click();
+    await expect(learning).toBeFocused();
+    await expect(learning).toHaveAttribute("data-invalid", "true");
+
+    const secondStart = (start: string) =>
+      new Date(Date.parse(start) + 45 * 60_000).toISOString();
+    const sharedFirst = suggestedSlots.find((slot) =>
+      suggestedSlots.includes(secondStart(slot)),
+    );
+    expect(sharedFirst).toBeDefined();
+    const sharedSecond = secondStart(sharedFirst!);
+    await chooseSlot(learning, sharedFirst!, "part-i-open-calendar");
+    await next.click();
+    await expect(teaching).toBeFocused();
+    await expect(teaching).toHaveAttribute("data-invalid", "true");
+    await teaching.click();
+    const learningDate = localInput(Date.parse(sharedFirst!));
+    const sameDay = dialog.locator(
+      `button[data-day="${learningDate.slice(0, 10)}"]`,
+    );
+    if (!(await sameDay.count())) {
+      await dialog.getByRole("button", { name: "Next month" }).click();
+    }
+    await sameDay.click();
+    await expect(
+      dialog.getByRole("button", {
+        name: new RegExp("^" + learningDate.slice(11) + ","),
+      }),
+    ).toHaveCount(0);
+    await first.keyboard.press("Escape");
+    await chooseSlot(teaching, sharedSecond);
+
+    await expect(
+      await b.api.put("/api/demo/profile", {
+        data: {
+          displayName: "Student B Exchange",
+          city: "almaty",
+          languages: ["en"],
+          university: "",
+          bio: "",
+          teachSkills: [{ name: learn, level: "intermediate" }],
+          learnSkills: [{ name: teach, level: "beginner" }],
+          availability: [
+            {
+              day: "mon",
+              start: learningDate.slice(11),
+              end: localInput(Date.parse(sharedSecond)).slice(11),
+            },
+          ],
+          visible: true,
+        },
+      }),
+    ).toBeOK();
+    await next.click();
+    await expect(
+      first.getByText(
+        "Availability has changed. Choose a new time for the highlighted lesson.",
+      ),
+    ).toBeVisible();
+    await expect(learning.locator("time")).toHaveAttribute(
+      "datetime",
+      sharedFirst!,
+    );
+    await expect(teaching.locator("time")).toHaveCount(0);
+    await expect(teaching).toBeFocused();
+    await expect(teaching).toHaveAttribute("data-invalid", "true");
     await first
       .getByRole("checkbox", { name: /Propose these times as an exception/ })
       .check();
@@ -906,7 +1232,19 @@ test("students send a matched swap and confirm both lessons through the browser"
     )!;
     await chooseSlot(learning, firstException);
     await chooseSlot(teaching, secondException);
+    await expect(learning.locator("time")).toHaveAttribute(
+      "datetime",
+      firstException,
+    );
+    await expect(teaching.locator("time")).toHaveAttribute(
+      "datetime",
+      secondException,
+    );
     await first.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(first.locator('[data-step="coins"]')).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     await first.getByRole("button", { name: "Continue", exact: true }).click();
     await first.getByRole("button", { name: "Send offer" }).click();
     await expect(
@@ -954,22 +1292,14 @@ test("students send a matched swap and confirm both lessons through the browser"
           ).status(),
         ).toBe(409);
         await teacher
-          .getByText("45-minute lesson plan", { exact: true })
-          .click();
-        await teacher
           .getByRole("button", { name: "Build a lesson plan" })
           .click();
         await expect(
           teacher.getByText("Local matching", { exact: true }),
         ).toBeVisible();
         await expect(
-          teacher.getByText(/30 min · Walk through one example/),
+          teacher.getByRole("heading", { name: "Agree on the task" }),
         ).toBeVisible();
-        if (evidence)
-          await teacher.screenshot({
-            path: `${evidence}/lesson-plan-360.png`,
-            fullPage: true,
-          });
         const edit = {
           exchange: agreementId,
           lesson: lesson.id,
@@ -981,39 +1311,47 @@ test("students send a matched swap and confirm both lessons through the browser"
           ],
           outcome: "A completed practice example",
         };
-        expect(
-          (
-            await learner.request.put("/api/demo/learning", { data: edit })
-          ).status(),
-        ).toBe(404);
-        await teacher.getByRole("button", { name: "Edit lesson plan" }).click();
-        await teacher.getByLabel("Plan focus").fill(edit.focus);
-        for (const [index, step] of edit.steps.entries())
-          await teacher
-            .getByLabel(`Step ${index + 1}`, { exact: true })
-            .fill(step);
-        await teacher.getByLabel("Expected outcome").fill(edit.outcome);
-        const [modified] = await Promise.all([
-          teacher.waitForResponse(
-            (response) =>
-              response.url().endsWith("/api/demo/learning") &&
-              response.request().method() === "PUT",
-          ),
-          teacher
-            .getByRole("button", { name: "Save changes", exact: true })
-            .click(),
-        ]);
-        expect(modified.ok()).toBe(true);
-        expect(await modified.json()).toMatchObject({
-          mode: "local",
-          edited: true,
-          advice: { focus: edit.focus, outcome: edit.outcome },
+        const unauthorized = await learner.request.put("/api/demo/learning", {
+          data: edit,
         });
-        await teacher.reload();
+        expect(unauthorized.status()).toBe(404);
+        await teacher.getByRole("button", { name: "Edit stage" }).click();
         await teacher
-          .getByText("45-minute lesson plan", { exact: true })
+          .getByLabel("Stage objective", { exact: true })
+          .fill(edit.focus);
+        await teacher
+          .getByLabel("Expected result", { exact: true })
+          .fill(edit.outcome);
+        await teacher
+          .getByRole("button", { name: "Save stage", exact: true })
           .click();
-        await expect(teacher.getByText(edit.focus)).toBeVisible();
+        await expect(
+          teacher.getByText(edit.focus, { exact: true }),
+        ).toBeVisible();
+        await teacher
+          .getByRole("button", { name: "Mark stage complete" })
+          .click();
+        await expect(
+          teacher.getByText("1 of 5 completed", { exact: true }),
+        ).toBeVisible();
+        await teacher
+          .getByRole("button", { name: "Next stage", exact: true })
+          .click();
+        await expect(
+          teacher.getByRole("heading", { name: "Study a worked example" }),
+        ).toBeVisible();
+        await teacher.reload();
+        await expect(
+          teacher.getByText(edit.focus, { exact: true }),
+        ).toBeVisible();
+        await expect(
+          teacher.getByText("1 of 5 completed", { exact: true }),
+        ).toBeVisible();
+        if (evidence)
+          await teacher.screenshot({
+            path: `${evidence}/lesson-plan-360.png`,
+            fullPage: true,
+          });
       }
       await teacher.getByRole("button", { name: "Start demo lesson" }).click();
       await teacher
@@ -1101,10 +1439,29 @@ test("Home follows a student's real exchange from first visit to completion", as
 
   try {
     const newHome = await newcomer.ctx.newPage();
-    await shows(newHome, "new");
+    await newHome.goto("/demo");
     await expect(
-      newHome.getByRole("link", { name: "Set up your profile" }),
+      newHome.getByRole("heading", { name: "Let’s make it yours" }),
     ).toBeVisible();
+    await expect(
+      newHome.getByRole("navigation", { name: "Workspace navigation" }),
+    ).toHaveCount(0);
+    await expect(
+      await newcomer.api.post("/api/demo/onboarding", {
+        data: {
+          displayName: "New Demo Student",
+          city: "almaty",
+          languages: ["en"],
+          university: "",
+          bio: "",
+          teachSkills: [{ name: "Python", level: "intermediate" }],
+          learnSkills: [{ name: "Figma", level: "beginner" }],
+          availability: [{ day: "mon", start: "17:00", end: "18:00" }],
+          visible: false,
+        },
+      }),
+    ).toBeOK();
+    await shows(newHome, "idle");
 
     const home = await a.ctx.newPage();
     await shows(home, "idle");
@@ -1176,6 +1533,9 @@ test("repeat swaps return guarantees at the pair cap and a joint default refunds
         data: {
           decision: "refund_all",
           note: "Neither participant delivered an obligation.",
+          previewToken: (
+            await disputePreview(admin.api, noShow.id, "refund_all")
+          ).token,
         },
       }),
     ).toBeOK();
@@ -1228,7 +1588,7 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
         [aPage, "/", "Teach what you know. Learn what you need.", "landing"],
         [aPage, "/demo?view=explore", "Explore skills", "explore"],
         [aPage, "/demo?view=match", "SkillSwap AI", "matching"],
-        [aPage, "/demo?view=rewards", "Rewards and referrals", "rewards"],
+        [aPage, "/demo?view=rewards", "SkillSwap Journey", "rewards"],
         [reviewer, "/demo?view=analytics", "Product analytics", "analytics"],
       ] as const) {
         await page.goto(path);
@@ -1249,15 +1609,15 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
         }
       }
     }
-    await aPage.route(
-      "**/api/demo/catalog",
-      (route) => route.fulfill({ status: 503, json: {} }),
-      { times: 1 },
+    const catalogEndpoint = /\/api\/demo\/catalog(?:\?|$)/;
+    await aPage.route(catalogEndpoint, (route) =>
+      route.fulfill({ status: 503, json: {} }),
     );
     await aPage.goto("/demo?view=explore");
     await expect(
       aPage.getByText("Could not load profiles.", { exact: true }),
     ).toBeVisible();
+    await aPage.unroute(catalogEndpoint);
     await aPage.getByRole("button", { name: "Try again" }).click();
     const partner = aPage
       .getByRole("listitem")
@@ -1295,14 +1655,19 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
       .getByRole("banner")
       .getByRole("button", { name: "Your account" });
     await account.click();
-    await aPage.getByRole("button", { name: "RU", exact: true }).click();
+    await expect(aPage.locator('button[name="locale"]')).toHaveCount(0);
+    await aPage.getByRole("link", { name: "Settings", exact: true }).click();
+    await aPage.getByRole("link", { name: "Language", exact: true }).click();
+    await aPage.getByRole("button", { name: "Русский", exact: true }).click();
+    await expect(aPage.getByRole("status")).toHaveText("Язык сохранён");
+    await aPage.goto("/demo?view=explore");
     await expect(
       aPage.getByRole("heading", { level: 1, name: "Найти навыки" }),
     ).toBeVisible();
-    await aPage.getByRole("button", { name: "KK", exact: true }).click();
-    await expect(
-      aPage.getByRole("heading", { level: 1, name: "Дағдыларды іздеу" }),
-    ).toBeVisible();
+    await aPage.goto("/demo?view=settings&section=language");
+    await aPage.getByRole("button", { name: "Қазақша", exact: true }).click();
+    await expect(aPage.getByRole("status")).toHaveText("Тіл сақталды");
+    await aPage.goto("/demo?view=explore");
     await aPage.reload();
     await expect(aPage.locator("html")).toHaveAttribute("lang", "kk");
     await expect(
@@ -1314,5 +1679,228 @@ test("course routes fit desktop, tablet and mobile and keep locale and keyboard 
     await a.ctx.close();
     await b.ctx.close();
     await admin.ctx.close();
+  }
+});
+
+test("message consent applies to direct links and new proposals", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  const stranger = await createActor(browser, baseURL, "Unrelated reader");
+  const endpoint = "/api/demo/messages";
+  try {
+    const profile = await b.api.get("/api/demo/profile");
+    const { id: partner } = (await profile.json()).profile;
+    await expect(
+      await b.api.patch("/api/demo/message-preferences", {
+        data: { privacy: "partners" },
+      }),
+    ).toBeOK();
+    const offer = await propose(a.api, learn, "LESSON");
+    const message = { id: randomUUID(), body: "Could we compare our notes?" };
+    expect(
+      (
+        await a.api.post(endpoint, {
+          data: { ...message, exchangeId: offer.id },
+        })
+      ).status(),
+    ).toBe(403);
+    await expect(
+      await b.api.patch("/api/demo/message-preferences", {
+        data: { privacy: "requests" },
+      }),
+    ).toBeOK();
+    const request = await a.api.post(endpoint, {
+      data: { ...message, partner },
+    });
+    await expect(request).toBeOK();
+    const { threadId } = await request.json();
+    expect(
+      (
+        await stranger.api.get(endpoint, { params: { thread: threadId } })
+      ).status(),
+    ).toBe(404);
+    const pending = await b.api.get(endpoint, { params: { thread: threadId } });
+    expect((await pending.json()).threads).toContainEqual(
+      expect.objectContaining({ id: threadId, state: "pending", unread: 1 }),
+    );
+    const reply = () =>
+      a.api.post(endpoint, {
+        data: { threadId, id: randomUUID(), body: "Comparing both exercises." },
+      });
+    expect((await reply()).status()).toBe(403);
+    await expect(
+      await b.api.patch(endpoint, { data: { threadId, action: "accept" } }),
+    ).toBeOK();
+    await expect(await reply()).toBeOK();
+    await expect(
+      await b.api.patch(endpoint, { data: { threadId, action: "block" } }),
+    ).toBeOK();
+    expect((await reply()).status()).toBe(403);
+    await expect(
+      await b.api.patch(endpoint, { data: { threadId, action: "unblock" } }),
+    ).toBeOK();
+    await expect(await reply()).toBeOK();
+  } finally {
+    await Promise.all([a.ctx.close(), b.ctx.close(), stranger.ctx.close()]);
+  }
+});
+
+test("mobile Messages keeps older messages in place while new replies arrive", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b } = await pair(browser, baseURL);
+  try {
+    const profileResponse = await b.api.get("/api/demo/profile");
+    await expect(profileResponse).toBeOK();
+    const { profile } = await profileResponse.json();
+    const page = await a.ctx.newPage();
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/demo?view=messages&partner=${profile.id}`);
+    const composer = page.getByRole("textbox", {
+      name: "Message",
+      exact: true,
+    });
+    await page
+      .getByRole("button", { name: "Would you like to discuss a skill swap?" })
+      .click();
+    await expect(composer).toHaveValue(
+      "Would you like to discuss a skill swap?",
+    );
+    await page
+      .getByRole("button", { name: "Send request", exact: true })
+      .click();
+    await expect(page).toHaveURL(/thread=/);
+    const threadId = new URL(page.url()).searchParams.get("thread");
+    expect(threadId).toBeTruthy();
+    await expect(
+      await b.api.patch("/api/demo/messages", {
+        data: { threadId, action: "accept" },
+      }),
+    ).toBeOK();
+    const send = (body: string) =>
+      b.api.post("/api/demo/messages", {
+        data: { threadId, id: randomUUID(), body },
+      });
+
+    const exercise = "Review the spacing before changing the settings layout.";
+    for (let index = 0; index < 12; index += 1) {
+      await expect(
+        await send(`Practice message ${index + 1}. ${exercise.repeat(4)}`),
+      ).toBeOK();
+    }
+
+    const log = page.getByRole("log", { name: "Message history" });
+    await expect(log.getByText(/^Practice message 12/)).toBeInViewport();
+    const scroll = log.locator("..");
+    await scroll.hover();
+    await page.mouse.wheel(0, -4000);
+    await expect(log.getByText(/^Practice message 1\./)).toBeInViewport();
+    await expect(
+      await send("New reply while you read older messages."),
+    ).toBeOK();
+    await expect(
+      log.getByText("New reply while you read older messages."),
+    ).toBeAttached();
+    await expect(log.getByText(/^Practice message 1\./)).toBeInViewport();
+
+    await page.getByRole("button", { name: "Latest messages" }).click();
+    await expect(
+      log.getByText("New reply while you read older messages."),
+    ).toBeInViewport();
+    await page.setViewportSize({ width: 390, height: 660 });
+    await expect(composer).toBeInViewport();
+    await page.reload();
+    await expect(
+      log.getByText("New reply while you read older messages."),
+    ).toBeInViewport();
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
+test("a hidden initiator gets a profile action instead of an empty schedule", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  try {
+    const match = await a.api.post("/api/demo/match", {
+      data: { goal: `Learn ${learn}`, skill: learn },
+    });
+    await expect(match).toBeOK();
+    const result = await match.json();
+    const selection = {
+      partner: result.candidates[0].id,
+      match: result.id,
+      skill: learn,
+    };
+    const query = new URLSearchParams(selection);
+    const initial = await a.api.get("/api/demo/offer-preview?" + query);
+    await expect(initial).toBeOK();
+    const { slotOptions } = await initial.json();
+    expect(slotOptions.length).toBeGreaterThan(0);
+
+    const profileResponse = await a.api.get("/api/demo/profile");
+    await expect(profileResponse).toBeOK();
+    const { profile } = await profileResponse.json();
+    const visibility = (visible: boolean) =>
+      a.api.put("/api/demo/profile", {
+        data: {
+          displayName: profile.displayName,
+          city: profile.city,
+          languages: profile.languages,
+          university: profile.university,
+          bio: profile.bio,
+          teachSkills: profile.teachSkills,
+          learnSkills: profile.learnSkills,
+          availability: profile.availability,
+          visible,
+        },
+      });
+
+    await expect(await visibility(false)).toBeOK();
+    const preview = await a.api.get("/api/demo/offer-preview?" + query);
+    expect(preview.status()).toBe(409);
+    expect(await preview.json()).toEqual({ error: "initiator_profile_hidden" });
+    const blocked = await a.api.post("/api/demo/exchanges", {
+      data: {
+        ...selection,
+        id: randomUUID(),
+        kind: "LESSON",
+        goal: "Practice the essentials together.",
+        slots: [slotOptions[0]],
+        allowOutsideAvailability: true,
+      },
+    });
+    expect(blocked.status()).toBe(409);
+    expect(await blocked.json()).toEqual({ error: "initiator_profile_hidden" });
+
+    const page = await a.ctx.newPage();
+    await page.goto("/demo?view=offer&" + query);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Your profile is hidden." }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Edit profile" }),
+    ).toHaveAttribute("href", "/demo?view=profile&section=availability");
+    await expect(
+      page.getByRole("button", { name: "Continue", exact: true }),
+    ).toHaveCount(0);
+
+    await expect(await visibility(true)).toBeOK();
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Continue", exact: true }),
+    ).toBeVisible();
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
   }
 });

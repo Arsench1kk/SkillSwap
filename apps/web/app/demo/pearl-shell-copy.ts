@@ -10,6 +10,7 @@ const labels = {
     reviewer: "Reviewer workspace",
     student: "Student workspace",
     explore: "Explore",
+    library: "Personal Library",
     close: "Close",
   },
   ru: {
@@ -20,6 +21,7 @@ const labels = {
     reviewer: "Кабинет модератора",
     student: "Кабинет студента",
     explore: "Поиск",
+    library: "Личная библиотека",
     close: "Закрыть",
   },
   kk: {
@@ -30,6 +32,7 @@ const labels = {
     reviewer: "Модератор кеңістігі",
     student: "Студент кеңістігі",
     explore: "Іздеу",
+    library: "Жеке кітапхана",
     close: "Жабу",
   },
 } satisfies Record<Locale, Record<string, string>>;

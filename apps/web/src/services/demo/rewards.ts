@@ -7,6 +7,7 @@ import { demoReferrals } from "@/src/db/demo-growth-schema";
 import { demoReviews } from "@/src/db/demo-communications-schema";
 import { demoWalletEntries, demoWallets } from "@/src/db/demo-wallet-schema";
 import { recordDemoEvent } from "./profiles";
+import { earnedMedals } from "./achievements";
 import { notifyDemoRecipients } from "./notices";
 import {
   applyWalletChange,
@@ -175,7 +176,7 @@ export function readRewards(owner: string, claimFeedback: boolean) {
       .from(demoReferrals)
       .where(eq(demoReferrals.inviterId, owner));
     const [profile] = await tx
-      .select({ visible: demoProfiles.visible })
+      .select({ visible: demoProfiles.visible, details: demoProfiles.details })
       .from(demoProfiles)
       .where(eq(demoProfiles.accountId, owner));
     const [milestones] = await tx
@@ -195,7 +196,16 @@ export function readRewards(owner: string, claimFeedback: boolean) {
           eq(demoAgreements.partnerId, owner),
         ),
       );
+    const medals = await earnedMedals(owner, tx);
+    const showcased =
+      profile?.visible && !profile.details.achievementsHidden
+        ? medals
+            .filter(({ id }) => profile.details.showcase?.includes(id))
+            .map(({ id }) => id)
+        : [];
     return {
+      medals,
+      showcased,
       milestones: { published: Boolean(profile?.visible), ...milestones },
       available: wallet.available,
       reserved: wallet.reserved,

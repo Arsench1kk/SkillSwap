@@ -45,10 +45,6 @@ export async function landingDocument(locale: Locale, t: Translator) {
     "utf8",
   );
   const copy = demoPolishCopy[locale];
-  const language = `<form class="language-switcher" role="group" aria-label="${escape(t("languageLabel"))}" method="post" action="/api/locale">
-    <input type="hidden" name="next" value="/">
-    ${(["en", "ru", "kk"] as const).map((option) => `<button type="submit" name="locale" value="${option}" lang="${option}" aria-pressed="${option === locale}">${option.toUpperCase()}</button>`).join("")}
-  </form>`;
   const destination = `<div class="product-access">
     <a class="primary" href="/signup?entry=demo">${escape(t("onboardingCreateAccount"))}</a>
     <a class="text-link" href="/demo?view=launch">${escape(t("demoLaunchTitle"))}</a>
@@ -77,7 +73,7 @@ export async function landingDocument(locale: Locale, t: Translator) {
     )
     .replace(
       "</nav></header>",
-      `</nav><div class="product-header">${language}
+      `</nav><div class="product-header">
       <a class="text-link" href="/login?entry=demo">${escape(t("onboardingLogIn"))}</a></div></header>`,
     )
     .replace(

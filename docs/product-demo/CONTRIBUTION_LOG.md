@@ -34,3 +34,29 @@
 ## Part I.1 · авторская доработка S04–S08
 
 Арсен с Codex доработал Home и Explore (#69–#70), SkillSwap AI (#71), публичный профиль (#74–#75) и конструктор обмена (#77) в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Использованы утверждённые материалы SkillSwap. Календарь основан на существующей работе Нурлана из #93. Исходные зоны ответственности сохраняются. Проверки и снимки относятся к кандидату Part I.1; итоговое визуальное решение и E11 остаются открытыми. [D1-H053](../launch/handoffs/D1_ARSEN.md#d1-h053).
+
+## Part II · The Learning Experience
+
+Арсен с Codex доработал Exchange Details, календарь, учебную комнату, совместную доску, учебный план, библиотеку и Companion в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Календарь продолжает использовать выполнение Нурлана из [#93](https://github.com/Arsench1kk/SkillSwap/pull/93) и сохраняет действующие правила DatePicker. Владельцы направлений D2/D4/D5/D6 сохраняют свои зоны. Принятая основа Part I.1 закреплена на `f70f38c`. Приёмка Part II и E11 открыты. [D1-H054](../launch/handoffs/D1_ARSEN.md#d1-h054).
+
+## Part II.1 · Learning Experience Refinement
+
+Арсен с Codex доработал учебную комнату, доску, план, Companion, Library, календарь и состояние обмена (F01–F10, направления [#77–#82](https://github.com/Arsench1kk/SkillSwap/issues/77), [#69–#71](https://github.com/Arsench1kk/SkillSwap/issues/69), [#86](https://github.com/Arsench1kk/SkillSwap/issues/86)). Изменения опубликованы по блокам в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Календарь сохраняет исходную работу Нурлана из [#93](https://github.com/Arsench1kk/SkillSwap/pull/93). Ответственность владельцев направлений сохраняется. Кандидат проходит независимую приёмку, Live AI smoke отложен до отдельного разрешения. [D1-H055](../launch/handoffs/D1_ARSEN.md#d1-h055).
+
+## Part III · Community, Identity & SkillCoins
+
+Арсен с Codex реализовал C01–C10 в [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Работа затрагивает Messages (D4), Wallet, Journey и Notifications (D6), Profile Studio и Settings (D3), навигацию и Demo Lab (D1). Использованы действующие контракты доверия D5. Авторство исходных изменений сохранено. Зоны сопровождения остаются за их владельцами. Основные контракты и ограничения зафиксированы в [D1-H056](../launch/handoffs/D1_ARSEN.md#d1-h056).
+
+Арсен с Codex дополнительно исправил вывод выбранных медальонов в публичном профиле и подготовил отдельный профиль облачного запуска с проверкой TLS, обязательным подтверждением почты и недоступностью Demo Lab. Условия передачи и проверки собраны в [DEPLOYMENT_READINESS.md](DEPLOYMENT_READINESS.md).
+
+## Part III.1
+
+Арсен с Codex выполнил целевую доработку Messages (D4), Wallet, Journey и уведомлений (D6), Profile Studio и Settings (D3) на общей Pearl Flow оболочке (D1). Авторство принятой инфраструктуры, экономики, календаря, учебных инструментов и переводов не менялось. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99) · [D1-H057](../launch/handoffs/D1_ARSEN.md#d1-h057).
+
+## Part IV
+
+Арсен с Codex выполнил The First Connection, Your First Chapter и SkillSwap Trust Center. Работа затрагивает D1/D3 по сессиям и профилю, D4/D6 по существующим урокам и проводкам, D5 по модерации, D6 по локализации и проверке. Авторство исходных работ и утверждённых материалов сохранено. [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99) · [D1-H058](../launch/handoffs/D1_ARSEN.md#d1-h058).
+
+## Release Readiness 01
+
+Арсен с Codex провёл допуск DeepSeek, зафиксировал отказ Live Learning Plan и остановил платные запросы. Доработаны контекст Companion и диагностика fallback. Добавлены invite-only, локальный TLS preflight, read-only smoke и документы будущего запуска. Артефакты и CI относятся к [Draft PR #99](https://github.com/Arsench1kk/SkillSwap/pull/99). Опубликованные ранее Auth, Board и учёт SkillCoins сохранены. [D1-H060](../launch/handoffs/D1_ARSEN.md#d1-h060)

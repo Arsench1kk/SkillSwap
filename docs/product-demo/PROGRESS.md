@@ -256,3 +256,17 @@ Product Analytics отложен до заключительного этапа.
 Работа P01–P06 опубликована в [Draft PR #98](https://github.com/Arsench1kk/SkillSwap/pull/98) на базе `codex/product-demo`. Пять состояний Home, профиль и Explore, календарь с выбором двух слотов, учебная комната, Wallet и course Auth проверены на локальной production-сборке. Playwright прошёл 18 целевых проверок с учебными данными. Один согласованный live-запрос DeepSeek определил Figma и открыл реальный учебный профиль и черновик SWAP. Планы и помощник проверены в Demo Mode, адаптер покрыт моками. Chromium использовал локальный Source Sans 3 для EN/RU/KK, включая казахский алфавит.
 
 E11 открыт. На заключительном прогоне нужны устройство защиты, языковая вычитка, проверка email-сценариев с настроенным провайдером и репетиция двух участников на чистой БД. Пополнение и комната занятия явно обозначены как симуляция. [Журнал вклада](CONTRIBUTION_LOG.md) · [D1-H051](../launch/handoffs/D1_ARSEN.md#d1-h051).
+
+## Part III · кандидат к независимой приёмке
+
+Владелец принял Part II.1 на `8ae44dd`. Draft PR #99 продолжает Part III. Изменения и границы описаны в [PART_III_REVIEW.md](PART_III_REVIEW.md), передача команде — [D1-H056](../launch/handoffs/D1_ARSEN.md#d1-h056). E11 остаётся открытым.
+
+Подготовлен защищённый профиль будущего размещения. Проверки, стоимость и условия льгот указаны в [DEPLOYMENT_READINESS.md](DEPLOYMENT_READINESS.md). Product Analytics Dashboard исключён из плана, события и логи сохраняются.
+
+## Part III.1 · Community & Identity Refinement
+
+Продолжение Part III от `dea9e54` в Draft PR #99. Границы уточнений и сценарии независимой приёмки описаны в [PART_III_1_REVIEW.md](PART_III_1_REVIEW.md). E11 открыт.
+
+## Part IV · First Connection & Trust
+
+Кандидат на базе принятого Part III.1 `430f8dd` остаётся в Draft PR #99. Контракты, сценарии и границы указаны в [PART_IV_REVIEW.md](PART_IV_REVIEW.md). E11 открыт.

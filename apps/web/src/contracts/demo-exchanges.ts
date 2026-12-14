@@ -99,6 +99,10 @@ export const demoDisputeInput = z.strictObject({
   decision: z.enum(demoDisputeDecisions),
   note: z.string().trim().min(5).max(280),
   noShowLessonId: z.uuid().optional(),
+  previewToken: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
 });
 
 export type DemoExchangeKind = (typeof demoExchangeKinds)[number];
@@ -108,6 +112,28 @@ export type DemoDisputeDecision = (typeof demoDisputeDecisions)[number];
 export type DemoExchangeInput = z.infer<typeof demoExchangeInput>;
 export type DemoExchangeAction = z.infer<typeof demoExchangeAction>;
 export type DemoDisputeInput = z.infer<typeof demoDisputeInput>;
+
+export const demoDisputePreviewInput = z.strictObject({
+  decision: z.enum(demoDisputeDecisions),
+  noShowLessonId: z.uuid().optional(),
+});
+
+export type DemoSettlementParty = {
+  side: "initiator" | "partner";
+  reserved: number;
+  returned: number;
+  transfer: number;
+  bonus: number;
+};
+
+export type DemoDecisionPreview = {
+  decision: DemoDisputeDecision;
+  allowed: boolean;
+  status: "resolved";
+  reason?: "changed" | "not_allowed";
+  token?: string;
+  parties?: [DemoSettlementParty, DemoSettlementParty];
+};
 
 type Dispute = {
   reason: string;
@@ -123,7 +149,10 @@ export type DemoExchange = {
   revision: number;
   partner: string;
   partnerSynthetic?: boolean;
+  partnerAvatar?: string;
   self?: string;
+  selfSynthetic?: boolean;
+  selfAvatar?: string;
   isInitiator: boolean;
   needsDecision: boolean;
   cost: number;
@@ -136,6 +165,7 @@ export type DemoExchange = {
     skill: string;
     role: "teach" | "learn";
     startsAt: string;
+    startedAt?: string;
     status: DemoLessonStatus;
     outsideAvailability?: boolean;
   }[];
@@ -166,6 +196,23 @@ export type DemoDispute = {
   createdAt: string;
   dispute: Dispute | null;
   parties: [string, string];
+  openedAt?: string;
+  resolvedAt?: string;
+  reviewer?: string;
+  availableDecisions?: Partial<Record<DemoDisputeDecision, boolean>>;
+  people?: {
+    name: string;
+    avatar?: string;
+    synthetic?: boolean;
+    held: number;
+  }[];
+  history?: {
+    id: string;
+    event: string;
+    occurredAt: string;
+    sessionId?: string;
+  }[];
+  financialResult?: [DemoSettlementParty, DemoSettlementParty];
   lessons: {
     id: string;
     skill: string;

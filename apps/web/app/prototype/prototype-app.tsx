@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import {
   useCallback,
   useEffect,
@@ -29,7 +31,6 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { AccountRequestDetail } from "@/features/learner/account-request-detail";
 import { RequestForm } from "@/app/request/request-form";
 import { authClient } from "@/src/lib/auth-client";
@@ -688,7 +689,6 @@ function PrototypeWorkspace({
             >
               <Bell size={19} />
             </button>
-            <LanguageSwitcher />
             <button
               className={styles.topAvatar}
               onClick={() => openScreen("profile")}
@@ -1121,7 +1121,10 @@ function PrototypeWorkspace({
                     <p>{t("prototypePreferenceHint")}</p>
                   </div>
                 </div>
-                <label className={styles.languageSetting}>
+                <Link
+                  className={styles.languageSetting}
+                  href="/demo?view=settings&section=language"
+                >
                   {t("prototypeLanguage")}
                   <span lang={language}>
                     {language === "en"
@@ -1130,7 +1133,7 @@ function PrototypeWorkspace({
                         ? t("languageRussian")
                         : t("languageKazakh")}
                   </span>
-                </label>
+                </Link>
                 <button
                   className={styles.settingsLink}
                   onClick={() =>

@@ -1,28 +1,12 @@
-import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
-import type {
-  DemoFeedbackInput,
-  DemoMessageInput,
-} from "@/src/contracts/demo-communications";
+import { and, eq, or } from "drizzle-orm";
+import type { DemoFeedbackInput } from "@/src/contracts/demo-communications";
 import { db } from "@/src/db/client";
-import {
-  demoMessages,
-  demoNotifications,
-  demoReviews,
-} from "@/src/db/demo-communications-schema";
+import { demoReviews } from "@/src/db/demo-communications-schema";
 import { demoAgreements } from "@/src/db/demo-exchange-schema";
 import { containsContactData } from "@/src/domain/events";
 import { DemoExchangeError } from "./exchanges";
-import { notifyDemoRecipients } from "./notices";
 import { recordDemoEvent } from "./profiles";
 import { lockWallets } from "./wallet";
-
-const messageFields = {
-  id: demoMessages.id,
-  sender: demoMessages.senderId,
-  body: demoMessages.body,
-  sentAt: demoMessages.sentAt,
-  readAt: demoMessages.readAt,
-};
 
 const reviewFields = {
   useful: demoReviews.useful,
@@ -51,101 +35,6 @@ async function agreementContext(owner: string, id: string) {
     peer: initiates ? agreement.partnerId : agreement.initiatorId,
     partner: initiates ? agreement.partnerName : agreement.initiatorName,
   };
-}
-
-export async function listMessages(owner: string, exchange?: string) {
-  const context = exchange ? await agreementContext(owner, exchange) : null;
-  const thread = context
-    ? await db.transaction(async (tx) => {
-        const agreementId = context.agreement.id;
-        const readAt = new Date();
-        await tx
-          .update(demoMessages)
-          .set({ readAt })
-          .where(
-            and(
-              eq(demoMessages.agreementId, agreementId),
-              ne(demoMessages.senderId, owner),
-              isNull(demoMessages.readAt),
-            ),
-          );
-        await tx
-          .update(demoNotifications)
-          .set({ readAt })
-          .where(
-            and(
-              eq(demoNotifications.agreementId, agreementId),
-              eq(demoNotifications.ownerId, owner),
-              eq(demoNotifications.kind, "message"),
-              isNull(demoNotifications.readAt),
-            ),
-          );
-        const messages = await tx
-          .select(messageFields)
-          .from(demoMessages)
-          .where(eq(demoMessages.agreementId, agreementId))
-          .orderBy(desc(demoMessages.sentAt), desc(demoMessages.id))
-          .limit(100);
-        return {
-          id: agreementId,
-          partner: context.partner,
-          messages: messages.reverse().map(({ sender, ...message }) => ({
-            ...message,
-            mine: sender === owner,
-          })),
-        };
-      })
-    : null;
-
-  const rows = await db
-    .select({
-      id: demoAgreements.id,
-      partner: sql<string>`CASE WHEN ${demoAgreements.initiatorId} = ${owner} THEN ${demoAgreements.partnerName} ELSE ${demoAgreements.initiatorName} END`,
-      unread: sql<number>`(SELECT count(*)::int FROM ${demoMessages}
-      WHERE ${demoMessages.agreementId} = ${demoAgreements.id}
-      AND ${demoMessages.senderId} <> ${owner} AND ${demoMessages.readAt} IS NULL)`,
-    })
-    .from(demoAgreements)
-    .where(parties(owner))
-    .orderBy(desc(demoAgreements.createdAt))
-    .limit(100);
-  return { threads: rows, thread };
-}
-
-export async function sendMessage(owner: string, input: DemoMessageInput) {
-  const { agreement, peer } = await agreementContext(owner, input.exchangeId);
-  if (containsContactData(input.body))
-    throw new DemoExchangeError("invalid_offer");
-  return db.transaction(async (tx) => {
-    const [created] = await tx
-      .insert(demoMessages)
-      .values({
-        id: input.id,
-        agreementId: agreement.id,
-        senderId: owner,
-        body: input.body,
-      })
-      .onConflictDoNothing()
-      .returning(messageFields);
-    if (created) {
-      await notifyDemoRecipients(tx, [peer], "message", agreement.id);
-      const { sender, ...message } = created;
-      return { ...message, mine: sender === owner };
-    }
-    const [existing] = await tx
-      .select(messageFields)
-      .from(demoMessages)
-      .where(
-        and(
-          eq(demoMessages.id, input.id),
-          eq(demoMessages.senderId, owner),
-          eq(demoMessages.agreementId, agreement.id),
-        ),
-      );
-    if (!existing) throw new DemoExchangeError("changed");
-    const { sender, ...message } = existing;
-    return { ...message, mine: sender === owner };
-  });
 }
 
 async function feedbackContext(

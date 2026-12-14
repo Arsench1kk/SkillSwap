@@ -32,6 +32,8 @@ export async function GET(request: Request) {
         : demoJson({ error: "profile_required" }, 409);
     }
     const { candidate, profile, partnerOwner } = selection;
+    if (!profile.visible)
+      return demoJson({ error: "initiator_profile_hidden" }, 409);
     const [openings, wallet, partner] = await Promise.all([
       partnerOwner
         ? getExchangeOpenings(session.authUserId, partnerOwner)

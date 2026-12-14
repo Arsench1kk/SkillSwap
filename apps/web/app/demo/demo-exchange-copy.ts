@@ -2,6 +2,12 @@ import type { MessageKey } from "@/messages/en";
 import { useLanguage } from "@/src/i18n/provider";
 
 const copy = {
+  demoScheduleInitiatorHidden: [
+    "Your profile is hidden. Make it visible to propose a lesson or exchange.",
+    "Ваш профиль скрыт. Сделайте его видимым, чтобы предложить занятие или обмен.",
+    "Профиліңіз жасырылған. Сабақ немесе алмасу ұсыну үшін профильді көрінетін етіңіз.",
+  ],
+
   demoScheduleDay: ["Choose a day", "Выберите день", "Күнді таңдаңыз"],
   demoScheduleTime: [
     "Suggested times",

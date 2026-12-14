@@ -1,8 +1,34 @@
+import { exchangeRules } from "@/src/contracts/demo-exchanges";
 import {
   formatKazakhstanTime,
   toKazakhstanDateTimeInput,
   type SupportedLocale,
 } from "@/src/domain/time";
+
+const lessonDurationMs = exchangeRules.minutes * 60_000;
+export const offerLatestStartOffsetMs =
+  exchangeRules.fulfillmentHours * 3_600_000 - lessonDurationMs;
+export type DatePickerSlot = {
+  local: string;
+  startsAt: number;
+  exception?: boolean;
+};
+export type DatePickerSlots = ReadonlyMap<string, readonly DatePickerSlot[]>;
+
+export function isOfferSlotAvailable(
+  slot: DatePickerSlot,
+  now: number,
+  allowException: boolean,
+  otherTime?: number,
+) {
+  return (
+    slot.startsAt > now &&
+    slot.startsAt <= now + offerLatestStartOffsetMs &&
+    (!slot.exception || allowException) &&
+    (otherTime === undefined ||
+      Math.abs(otherTime - slot.startsAt) >= lessonDurationMs)
+  );
+}
 
 // Chromium builds with small ICU supply numeric month placeholders for kk.
 // Keep the Kazakh labels predictable while using the shared Almaty conversion.

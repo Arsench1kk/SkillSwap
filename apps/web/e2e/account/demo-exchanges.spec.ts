@@ -45,7 +45,7 @@ async function createActor(browser: Browser, baseURL: string, role: string) {
   return { ctx, api: ctx.request, email };
 }
 
-async function pair(browser: Browser, baseURL: string) {
+async function pair(browser: Browser, baseURL: string, partnerDay = "mon") {
   const a = await createActor(browser, baseURL, "Student A Exchange");
   const b = await createActor(browser, baseURL, "Student B Exchange");
   const suffix = randomUUID().slice(0, 8);
@@ -56,6 +56,7 @@ async function pair(browser: Browser, baseURL: string) {
     displayName: string,
     teaching: string,
     learning: string,
+    day: string,
   ) =>
     api.put("/api/demo/profile", {
       data: {
@@ -66,12 +67,16 @@ async function pair(browser: Browser, baseURL: string) {
         bio: "",
         teachSkills: [{ name: teaching, level: "intermediate" }],
         learnSkills: [{ name: learning, level: "beginner" }],
-        availability: [{ day: "mon", start: "17:00", end: "19:00" }],
+        availability: [{ day, start: "17:00", end: "19:00" }],
         visible: true,
       },
     });
-  await expect(await setup(a.api, "Student A Exchange", teach, learn)).toBeOK();
-  await expect(await setup(b.api, "Student B Exchange", learn, teach)).toBeOK();
+  await expect(
+    await setup(a.api, "Student A Exchange", teach, learn, "mon"),
+  ).toBeOK();
+  await expect(
+    await setup(b.api, "Student B Exchange", learn, teach, partnerDay),
+  ).toBeOK();
   return { a, b, learn, teach };
 }
 
@@ -258,6 +263,147 @@ test("availability and exceptions are checked for the accepted revision", async 
     const stale = await accept(regular, true);
     expect(stale.status()).toBe(409);
     expect(await stale.json()).toEqual({ error: "outside_availability" });
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
+test("disjoint schedules explain missing shared slots and offer opt-in times", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL, "tue");
+  try {
+    const page = await a.ctx.newPage();
+    await page.goto("/demo?view=match");
+    await page
+      .getByLabel("Learning goal", { exact: true })
+      .fill(`I want to learn ${learn}`);
+    await page.getByRole("button", { name: "Find matches" }).click();
+    await page.getByRole("link", { name: "Propose exchange" }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    const query = new URL(page.url()).searchParams;
+    const preview = await a.api.get("/api/demo/offer-preview?" + query);
+    await expect(preview).toBeOK();
+    const { candidate, suggestedSlots, slotOptions, exceptionSlotOptions } =
+      await preview.json();
+    expect(candidate.bookable).toBe(true);
+    expect(suggestedSlots).toEqual([]);
+    expect(slotOptions).toEqual([]);
+    expect(exceptionSlotOptions.length).toBeGreaterThan(0);
+    const evidence = process.env.SKILLSWAP_CALENDAR_EVIDENCE;
+    if (evidence) {
+      expect(
+        (exceptionSlotOptions as string[]).every(
+          (iso) => new Date(iso).toISOString() === iso,
+        ),
+      ).toBe(true);
+      console.log(
+        JSON.stringify({
+          status: preview.status(),
+          bookable: candidate.bookable,
+          suggested: suggestedSlots.length,
+          shared: slotOptions.length,
+          exceptions: exceptionSlotOptions.length,
+          dates: Object.fromEntries(
+            Object.entries(
+              (exceptionSlotOptions as string[]).reduce<Record<string, number>>(
+                (counts, iso) => {
+                  const date = localInput(Date.parse(iso)).slice(0, 10);
+                  counts[date] = (counts[date] ?? 0) + 1;
+                  return counts;
+                },
+                {},
+              ),
+            ),
+          ),
+        }),
+      );
+      const picker = page.getByRole("button", { name: /Learning lesson time/ });
+      await picker.click();
+      const dialog = page.getByRole("dialog");
+      await dialog.locator("button[data-day]:enabled").first().click();
+      await expect(
+        dialog.getByText("There are no available times on this date."),
+      ).toBeVisible();
+      await page.screenshot({ path: `${evidence}/empty-calendar-360.png` });
+      await page.keyboard.press("Escape");
+      for (const width of [360, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: `${evidence}/schedule-${width}.png` });
+      }
+    }
+    await expect(
+      page.getByText("You have no shared free time in the next 14 days."),
+    ).toBeVisible();
+    const optIn = page.getByRole("checkbox", {
+      name: /Propose these times as an exception/,
+    });
+    await expect(optIn).not.toBeChecked();
+    await optIn.check();
+    await page.getByRole("button", { name: /Learning lesson time/ }).click();
+    await expect(
+      page
+        .getByRole("dialog")
+        .locator('[data-availability="available"]')
+        .first(),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await optIn.uncheck();
+    await expect(
+      page.getByText("You have no shared free time in the next 14 days."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Previous step" }).click();
+    await page.getByRole("radio", { name: "One-way lesson" }).check();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: /Teaching lesson time/ }),
+    ).toHaveCount(0);
+    await optIn.check();
+    const lessonStart = (exceptionSlotOptions as string[]).find(
+      (iso) => Date.parse(iso) > Date.now() + 60 * 60_000,
+    )!;
+    await page.getByRole("button", { name: /Learning lesson time/ }).click();
+    const calendar = page.getByRole("dialog");
+    const wallTime = localInput(Date.parse(lessonStart));
+    const selectedDay = calendar.locator(
+      `button[data-day="${wallTime.slice(0, 10)}"]`,
+    );
+    if (!(await selectedDay.count())) {
+      await calendar.getByRole("button", { name: "Next month" }).click();
+    }
+    await selectedDay.click();
+    await calendar
+      .getByRole("button", { name: new RegExp("^" + wallTime.slice(11) + ",") })
+      .click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.locator('[data-step="coins"]')).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+
+    for (const localized of [
+      [
+        "ru",
+        "Продолжить",
+        "У вас пока нет общего свободного времени на ближайшие 14 дней.",
+      ],
+      ["kk", "Жалғастыру", "Алдағы 14 күнде ортақ бос уақытыңыз жоқ."],
+    ]) {
+      const [locale, next, notice] = localized;
+      await expect(
+        await page.request.post("/api/locale", { data: { locale } }),
+      ).toBeOK();
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await page.getByRole("button", { name: next, exact: true }).click();
+      await expect(page.getByText(notice)).toBeVisible();
+    }
   } finally {
     await a.ctx.close();
     await b.ctx.close();
@@ -907,9 +1053,9 @@ test("students send a matched swap and confirm both lessons through the browser"
   browser,
   baseURL,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   if (!baseURL) throw new Error("Missing demo URL");
-  const { a, b, learn } = await pair(browser, baseURL);
+  const { a, b, learn, teach } = await pair(browser, baseURL);
   const evidence = process.env.SKILLSWAP_DEMO_SCREENSHOTS;
   try {
     const first = await a.ctx.newPage();
@@ -1007,7 +1153,73 @@ test("students send a matched swap and confirm both lessons through the browser"
       await expect(trigger.locator("time")).toHaveAttribute("datetime", iso);
     }
 
-    await chooseSlot(learning, suggestedSlots[0], "part-i-open-calendar");
+    const next = first.getByRole("button", { name: "Continue", exact: true });
+    await next.click();
+    await expect(learning).toBeFocused();
+    await expect(learning).toHaveAttribute("data-invalid", "true");
+
+    const secondStart = (start: string) =>
+      new Date(Date.parse(start) + 45 * 60_000).toISOString();
+    const sharedFirst = suggestedSlots.find((slot) =>
+      suggestedSlots.includes(secondStart(slot)),
+    );
+    expect(sharedFirst).toBeDefined();
+    const sharedSecond = secondStart(sharedFirst!);
+    await chooseSlot(learning, sharedFirst!, "part-i-open-calendar");
+    await next.click();
+    await expect(teaching).toBeFocused();
+    await expect(teaching).toHaveAttribute("data-invalid", "true");
+    await teaching.click();
+    const learningDate = localInput(Date.parse(sharedFirst!));
+    const sameDay = dialog.locator(
+      `button[data-day="${learningDate.slice(0, 10)}"]`,
+    );
+    if (!(await sameDay.count())) {
+      await dialog.getByRole("button", { name: "Next month" }).click();
+    }
+    await sameDay.click();
+    await expect(
+      dialog.getByRole("button", {
+        name: new RegExp("^" + learningDate.slice(11) + ","),
+      }),
+    ).toHaveCount(0);
+    await first.keyboard.press("Escape");
+    await chooseSlot(teaching, sharedSecond);
+
+    await expect(
+      await b.api.put("/api/demo/profile", {
+        data: {
+          displayName: "Student B Exchange",
+          city: "almaty",
+          languages: ["en"],
+          university: "",
+          bio: "",
+          teachSkills: [{ name: learn, level: "intermediate" }],
+          learnSkills: [{ name: teach, level: "beginner" }],
+          availability: [
+            {
+              day: "mon",
+              start: learningDate.slice(11),
+              end: localInput(Date.parse(sharedSecond)).slice(11),
+            },
+          ],
+          visible: true,
+        },
+      }),
+    ).toBeOK();
+    await next.click();
+    await expect(
+      first.getByText(
+        "Availability has changed. Choose a new time for the highlighted lesson.",
+      ),
+    ).toBeVisible();
+    await expect(learning.locator("time")).toHaveAttribute(
+      "datetime",
+      sharedFirst!,
+    );
+    await expect(teaching.locator("time")).toHaveCount(0);
+    await expect(teaching).toBeFocused();
+    await expect(teaching).toHaveAttribute("data-invalid", "true");
     await first
       .getByRole("checkbox", { name: /Propose these times as an exception/ })
       .check();
@@ -1606,6 +1818,87 @@ test("mobile Messages keeps older messages in place while new replies arrive", a
     await expect(
       log.getByText("New reply while you read older messages."),
     ).toBeInViewport();
+  } finally {
+    await a.ctx.close();
+    await b.ctx.close();
+  }
+});
+
+test("a hidden initiator gets a profile action instead of an empty schedule", async ({
+  browser,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error("Missing demo URL");
+  const { a, b, learn } = await pair(browser, baseURL);
+  try {
+    const match = await a.api.post("/api/demo/match", {
+      data: { goal: `Learn ${learn}`, skill: learn },
+    });
+    await expect(match).toBeOK();
+    const result = await match.json();
+    const selection = {
+      partner: result.candidates[0].id,
+      match: result.id,
+      skill: learn,
+    };
+    const query = new URLSearchParams(selection);
+    const initial = await a.api.get("/api/demo/offer-preview?" + query);
+    await expect(initial).toBeOK();
+    const { slotOptions } = await initial.json();
+    expect(slotOptions.length).toBeGreaterThan(0);
+
+    const profileResponse = await a.api.get("/api/demo/profile");
+    await expect(profileResponse).toBeOK();
+    const { profile } = await profileResponse.json();
+    const visibility = (visible: boolean) =>
+      a.api.put("/api/demo/profile", {
+        data: {
+          displayName: profile.displayName,
+          city: profile.city,
+          languages: profile.languages,
+          university: profile.university,
+          bio: profile.bio,
+          teachSkills: profile.teachSkills,
+          learnSkills: profile.learnSkills,
+          availability: profile.availability,
+          visible,
+        },
+      });
+
+    await expect(await visibility(false)).toBeOK();
+    const preview = await a.api.get("/api/demo/offer-preview?" + query);
+    expect(preview.status()).toBe(409);
+    expect(await preview.json()).toEqual({ error: "initiator_profile_hidden" });
+    const blocked = await a.api.post("/api/demo/exchanges", {
+      data: {
+        ...selection,
+        id: randomUUID(),
+        kind: "LESSON",
+        goal: "Practice the essentials together.",
+        slots: [slotOptions[0]],
+        allowOutsideAvailability: true,
+      },
+    });
+    expect(blocked.status()).toBe(409);
+    expect(await blocked.json()).toEqual({ error: "initiator_profile_hidden" });
+
+    const page = await a.ctx.newPage();
+    await page.goto("/demo?view=offer&" + query);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Your profile is hidden." }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Edit profile" }),
+    ).toHaveAttribute("href", "/demo?view=profile&section=availability");
+    await expect(
+      page.getByRole("button", { name: "Continue", exact: true }),
+    ).toHaveCount(0);
+
+    await expect(await visibility(true)).toBeOK();
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Continue", exact: true }),
+    ).toBeVisible();
   } finally {
     await a.ctx.close();
     await b.ctx.close();

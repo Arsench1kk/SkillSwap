@@ -23,25 +23,22 @@ import {
   toKazakhstanDateInput,
 } from "@/src/domain/time";
 import { useLanguage } from "@/src/i18n/provider";
-import { formatOfferTime, offerCalendarLabels } from "./demo-offer-calendar";
+import {
+  formatOfferTime,
+  isOfferSlotAvailable,
+  offerCalendarLabels,
+  offerLatestStartOffsetMs,
+  type DatePickerSlots,
+} from "./demo-offer-calendar";
 import { useExchangeCopy } from "./demo-exchange-copy";
 import { useOfferCopy } from "./demo-offer-copy";
 import styles from "./demo-offer.module.css";
 
 const dayMs = 86_400_000;
-const durationMs = exchangeRules.minutes * 60_000;
-const rangeMs = exchangeRules.fulfillmentHours * 3_600_000 - durationMs;
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 const dayAt = (key: string) => new Date(key + "T12:00:00Z");
 const dayKey = (time: number) => isoDay(new Date(time));
 const calendarNow = () => Date.now();
-
-export type DatePickerSlot = {
-  local: string;
-  startsAt: number;
-  exception?: boolean;
-};
-export type DatePickerSlots = ReadonlyMap<string, readonly DatePickerSlot[]>;
 
 type Position = CSSProperties & {
   "--picker-left": string;
@@ -51,7 +48,7 @@ type Position = CSSProperties & {
 function calendarBounds(now: number) {
   return {
     first: toKazakhstanDateInput(new Date(now)),
-    last: toKazakhstanDateInput(new Date(now + rangeMs)),
+    last: toKazakhstanDateInput(new Date(now + offerLatestStartOffsetMs)),
   };
 }
 
@@ -62,6 +59,8 @@ export function DemoDatePicker({
   otherTime,
   allowException,
   onChange,
+  errorId,
+  buttonId,
 }: {
   label: string;
   value: string;
@@ -69,6 +68,8 @@ export function DemoDatePicker({
   otherTime?: number;
   allowException: boolean;
   onChange: (value: string) => void;
+  errorId?: string;
+  buttonId: string;
 }) {
   const { language } = useLanguage();
   const copy = useExchangeCopy();
@@ -94,13 +95,8 @@ export function DemoDatePicker({
   const valueTime = kazakhstanLocalTimeToUtc(value);
   const labels = useMemo(() => offerCalendarLabels(language), [language]);
   function available(date: string) {
-    return (slots.get(date) ?? []).filter(
-      ({ startsAt, exception }) =>
-        startsAt > now &&
-        startsAt <= now + rangeMs &&
-        (!exception || allowException) &&
-        (otherTime === undefined ||
-          Math.abs(otherTime - startsAt) >= durationMs),
+    return (slots.get(date) ?? []).filter((slot) =>
+      isOfferSlotAvailable(slot, now, allowException, otherTime),
     );
   }
 
@@ -193,11 +189,13 @@ export function DemoDatePicker({
         type="button"
         className={styles.dateTrigger}
         ref={trigger}
+        id={buttonId}
+        data-invalid={errorId ? true : undefined}
         aria-haspopup="dialog"
         aria-expanded={opened}
         aria-controls={id}
         aria-label={label + ", " + t("chooseDate")}
-        aria-describedby={id + "-value"}
+        aria-describedby={errorId ? id + "-value " + errorId : id + "-value"}
         onClick={showCalendar}
       >
         <span className={styles.dateIcon}>

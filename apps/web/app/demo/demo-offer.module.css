@@ -439,6 +439,10 @@
   background: var(--accent-tint);
 }
 
+.dateTrigger[data-invalid="true"] {
+  border-color: var(--danger);
+}
+
 .dateTrigger strong,
 .dateTrigger time,
 .dateTrigger > span > span {

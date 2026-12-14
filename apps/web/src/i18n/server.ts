@@ -9,17 +9,25 @@ import { createTranslator, type Translator } from "./translate";
  * Reads request data, so call it inside a dynamic segment or a Suspense
  * boundary (cacheComponents is enabled). Private-link pages are dynamic.
  */
-export async function getRequestLocale(): Promise<Locale> {
+async function getRequestLanguage() {
   const requestHeaders = await headers();
   const session = await localeAccountSession(requestHeaders);
   const preferred = session?.user.uiLocale;
-  return isLocale(preferred) ? preferred : localeFromHeaders(requestHeaders);
+  return {
+    locale: isLocale(preferred) ? preferred : localeFromHeaders(requestHeaders),
+    signedIn: Boolean(session),
+  };
+}
+
+export async function getRequestLocale(): Promise<Locale> {
+  return (await getRequestLanguage()).locale;
 }
 
 export async function getServerTranslator(): Promise<{
   locale: Locale;
+  signedIn: boolean;
   t: Translator;
 }> {
-  const locale = await getRequestLocale();
-  return { locale, t: createTranslator(locale) };
+  const { locale, signedIn } = await getRequestLanguage();
+  return { locale, signedIn, t: createTranslator(locale) };
 }

@@ -68,6 +68,26 @@ test("Pearl navigation keeps a real account across routes and reloads", async ({
   await page.goto("/demo");
   const shell = page.locator("[data-sidebar]");
   const sidebar = page.getByRole("button", { name: "Sidebar layout" });
+  for (const mode of ["Expanded", "Compact", "Hidden"]) {
+    await sidebar.click();
+    await page.getByRole("button", { name: mode, exact: true }).click();
+    await page.goto("/demo?view=explore");
+    const logo = page
+      .getByRole("link", { name: "SkillSwap", exact: true })
+      .filter({ visible: true })
+      .first();
+    await expect(logo).toHaveAttribute("href", "/demo");
+    await logo.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/demo$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/view=explore/);
+    await page.reload();
+    await expect(shell).toHaveAttribute("data-sidebar", mode.toLowerCase());
+    await expect(
+      page.getByRole("button", { name: "Your account" }),
+    ).toBeVisible();
+  }
   await sidebar.click();
   await page.getByRole("button", { name: "Compact" }).click();
   await expect(sidebar).toBeFocused();
@@ -89,6 +109,12 @@ test("Pearl navigation keeps a real account across routes and reloads", async ({
     page.getByRole("main").getByRole("link", { name: "AI Match" }),
   ).toBeVisible();
 
+  await page
+    .getByRole("link", { name: "SkillSwap", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/demo$/);
   const account = page.getByRole("button", { name: "Your account" });
   await account.click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();

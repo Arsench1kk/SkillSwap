@@ -1,10 +1,10 @@
 {
-  "title": "SkillSwap - Academic product analytics",
+  "title": "SkillSwap · Product Analytics",
   "uid": "skillswap-academic-product",
-  "description": "SkillSwap Final Exam. Live observed metrics after documented exclusions, historical PostgreSQL reconstruction, and separately verified student analytics.",
+  "description": "Ongoing product analytics for SkillSwap. Shows observed activity after documented exclusions, historical PostgreSQL reconstructions, and a separate section for verified student cohort metrics.",
   "tags": [
     "skillswap",
-    "academic"
+    "product-analytics"
   ],
   "editable": true,
   "timezone": "Asia/Almaty",
@@ -23,7 +23,7 @@
   "panels": [
     {
       "id": 90,
-      "title": "Observed Product Analytics",
+      "title": "Product Activity",
       "type": "row",
       "gridPos": {
         "x": 0,
@@ -885,12 +885,12 @@
       "transparent": true,
       "options": {
         "mode": "markdown",
-        "content": "Historical database reconstructions use stored event timestamps in Asia/Almaty. Grafana timelines show actual scrapes. Use the Final Exam analytics handoff for dated retrospective values."
+        "content": "Historical database reconstructions use stored event timestamps in Asia/Almaty. Grafana timelines show actual scrapes. See the product analytics report for dated retrospective values."
       }
     },
     {
       "id": 44,
-      "title": "Verified Student Analytics",
+      "title": "Verified User Analytics",
       "type": "row",
       "gridPos": {
         "x": 0,
@@ -985,13 +985,13 @@
         "justifyMode": "auto",
         "orientation": "auto"
       },
-      "description": "Unique members of the verified real cohort who take a qualifying learning action. DAU is today and MAU is month to date in Asia/Almaty. Partial periods reflect verified coverage only."
+      "description": "Unique members of the verified student cohort who take a qualifying learning action. DAU is today and MAU is month to date in Asia/Almaty. Partial periods reflect verified coverage only."
     },
     {
       "id": 20,
       "type": "stat",
-      "title": "Verified coverage begins",
-      "description": "Observation before this date is outside the verified cohort.",
+      "title": "Data Coverage",
+      "description": "Start of verified student cohort coverage. Earlier observations are outside this cohort’s verified metrics.",
       "gridPos": {
         "x": 16,
         "y": 36,
@@ -1095,13 +1095,13 @@
           "sort": "desc"
         }
       },
-      "description": "Unique members of the verified real cohort who take a qualifying learning action. DAU is today and MAU is month to date in Asia/Almaty. Partial periods reflect verified coverage only."
+      "description": "Unique members of the verified student cohort who take a qualifying learning action. DAU is today and MAU is month to date in Asia/Almaty. Partial periods reflect verified coverage only."
     },
     {
       "id": 21,
       "type": "stat",
       "title": "Registrations",
-      "description": "Unique confirmed cohort accounts with a recorded signup this Almaty calendar month.",
+      "description": "Unique verified student cohort accounts with a recorded signup this Almaty calendar month.",
       "gridPos": {
         "x": 0,
         "y": 47,
@@ -1150,7 +1150,7 @@
       "id": 22,
       "type": "stat",
       "title": "Activation",
-      "description": "This month’s registrants with a later meaningful learning action by the latest scrape.",
+      "description": "This month’s verified student cohort registrants with a later meaningful learning action by the latest scrape.",
       "gridPos": {
         "x": 8,
         "y": 47,
@@ -1199,7 +1199,7 @@
       "id": 23,
       "type": "stat",
       "title": "Exchange conversion within 24 hours",
-      "description": "Accepted / sent offers from real participant pairs with a full observation window this month.",
+      "description": "Accepted / sent offers from verified student pairs with a full observation window this month.",
       "gridPos": {
         "x": 16,
         "y": 47,
@@ -1249,7 +1249,7 @@
       "id": 24,
       "type": "stat",
       "title": "Completed lessons",
-      "description": "Unique confirmed lessons with a real learner and teacher this Almaty calendar month.",
+      "description": "Unique confirmed lessons with a learner and teacher in the verified student cohort this Almaty calendar month.",
       "gridPos": {
         "x": 0,
         "y": 51,
@@ -1298,7 +1298,7 @@
       "id": 25,
       "type": "stat",
       "title": "30-day return with a new offer",
-      "description": "First-offer initiators returning with a distinct offer within 30 days. At least 60 days of verified coverage and a mature cohort are needed.",
+      "description": "First-offer initiators in the verified student cohort returning with a distinct offer within 30 days. At least 60 days of verified coverage and a mature cohort are needed.",
       "gridPos": {
         "x": 8,
         "y": 51,

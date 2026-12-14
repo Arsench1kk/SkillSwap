@@ -192,6 +192,51 @@ export async function collectProductSamples(
         ]
       : []),
   ];
+  const observed = snapshot.nonExcluded;
+  overview.push(
+    {
+      name: "skillswap_analytics_observed_accounts",
+      help: "Account census for observed non-excluded accounts.",
+      type: "gauge",
+      values: [
+        { labels: { metric: "registered" }, value: observed.registered },
+        { labels: { metric: "email_verified" }, value: observed.verified },
+        { labels: { metric: "completed_profiles" }, value: observed.profiles },
+      ],
+    },
+    {
+      name: "skillswap_analytics_observed_active_accounts",
+      help: "Distinct email-verified non-excluded accounts with a dated qualifying action.",
+      type: "gauge",
+      values: [
+        { labels: { window: "day" }, value: observed.dau },
+        { labels: { window: "month" }, value: observed.mau },
+      ],
+    },
+    {
+      name: "skillswap_analytics_observed_product",
+      help: "Recorded activity for non-excluded accounts in local calendar periods.",
+      type: "gauge",
+      values: [
+        ...observedDimensions
+          .filter((metric) => metric !== "stored_plans")
+          .flatMap((metric) => [
+            {
+              labels: { metric, window: "day" },
+              value: observed.daily[metric] ?? 0,
+            },
+            {
+              labels: { metric, window: "month" },
+              value: observed.monthly[metric] ?? 0,
+            },
+          ]),
+        {
+          labels: { metric: "stored_plans", window: "inventory" },
+          value: observed.storedPlans,
+        },
+      ],
+    },
+  );
   if (!snapshot.coverageStart) return overview;
 
   const at = (name: string, value: number) => ({

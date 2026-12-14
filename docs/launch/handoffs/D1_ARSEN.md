@@ -1598,6 +1598,15 @@ D2 использует `/api/account/requests/:id`, D3 —
 - Scope covers additive product aggregates in the existing monitoring exporter, targeted PostgreSQL tests and the academic Grafana model. No schema change. The endpoint and private technical dashboard retain their existing contract.
 - D2 and D1 validate the documented QA subset and private roster evidence using [Monitoring](../../product-demo/MONITORING.md). The academic dashboard uses fixed aggregate queries. D6 reviews CI, env documentation and the release evidence.
 
+### D1-H072 update — exclusion-based dashboard default
+
+- D1 → D2 and D6. [PR #116](https://github.com/Arsench1kk/SkillSwap/pull/116), updated on top of the calendar diagnostics in main. The primary Grafana panels use the new observed series listed in [the monitoring guide](../../product-demo/MONITORING.md). Existing verified student series still require the approved roster.
+- D2 can now demonstrate registered accounts and qualifying activity without maintaining an inclusion list. Retain the provenance caveat and the dated historical report. D6 checks the monitoring tests and full CI before deployment. Technical dashboard queries and migrations are outside this change.
+
+### D1-H072 update — dashboard naming
+
+- D1 → D2 and D6. The dashboard labels are **SkillSwap · Product Analytics** and **SkillSwap · System Monitoring**. Use the UID-based links in [Monitoring](../../product-demo/MONITORING.md). **Verified User Analytics** refers to the verified student cohort. PromQL, source attribution and metric definitions have the existing contract.
+
 ## D1-H073 — Final Exam acceptance
 
 - D1 → D2, D3, D4 and D6. Candidate branch `codex/final-exam-hotfix` from production source `e43fa3d09acffda459095d1c5634ba3f7c0c5b69`. It includes the original PR #116 commit `7d1455c` and retains #114/#115. The draft PR records the exact candidate and CI.

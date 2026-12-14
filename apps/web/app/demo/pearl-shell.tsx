@@ -282,7 +282,7 @@ export function PearlShell({
   const brand = (className: string) => (
     <Link
       className={className}
-      href={reviewer ? navHref("trust") : "/"}
+      href={reviewer ? navHref("trust") : account ? navHref("home") : "/"}
       prefetch={false}
       aria-label={reviewer ? reviewLabels.name : t("brand")}
     >

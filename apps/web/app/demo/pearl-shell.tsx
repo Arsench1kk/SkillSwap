@@ -240,9 +240,9 @@ export function PearlShell({
     { id: "trust-history", label: reviewLabels.history, icon: History },
   ];
   const labName = {
-    en: "Demo Lab",
-    ru: "Демонстрационная лаборатория",
-    kk: "Демо зертханасы",
+    en: "Practice workspace",
+    ru: "Учебная среда",
+    kk: "Оқу ортасы",
   }[language];
   const launch: Nav[] = rehearsalTools
     ? [{ id: "launch", label: labName, icon: ShieldCheck }]

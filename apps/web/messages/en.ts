@@ -47,7 +47,7 @@ export const messages = {
   demoLaunchSwapPath: "Arsen and Aisha · mutual exchange",
   demoLaunchPaidPath: "Daniyar and Mira · single paid lesson",
   demoLaunchDisputePath: "Aruzhan and Mira · dispute review",
-  demoLaunchOffline: "Demo Mode · offline AI and simulated checkout",
+  demoLaunchOffline: "Local recommendations · simulated checkout",
   demoLaunchLive: "Live AI available · checkout stays simulated",
   demoLearningOutcome: "Learning goal",
   demoLearningWallet: "See the SkillCoin result",
@@ -66,18 +66,18 @@ export const messages = {
   demoCatalogReviewCountOrder: "Most public reviews",
   demoCatalogMutualOnly: "Mutual matches only",
   demoCatalogAnyDay: "Any day",
-  demoLaunchTitle: "Start a course rehearsal",
+  demoLaunchTitle: "Practice workspace",
   demoLaunchIntro:
     "Use a synthetic student account for a rehearsal, or create your own test account on this device.",
-  demoLaunchPreview: "Browse demo profiles",
+  demoLaunchPreview: "Browse sample profiles",
   demoLaunchAccounts: "Rehearsal accounts",
   demoLaunchOpen: "Open rehearsal setup",
-  demoLaunchAdmin: "Demo reviewer",
+  demoLaunchAdmin: "Practice reviewer",
   demoLaunchSignIn: "Sign in as",
   demoPageMissing: "Page unavailable",
   demoPageMissingText: "Check the address or return to SkillSwap.",
   demoMatchCatalogOnly:
-    "This sample profile can be explored. Choose a signed-in partner to send a real demo offer.",
+    "This is a sample profile. Choose a partner with an account to send an offer.",
   demoAnalyticsTitle: "Product analytics",
   demoAnalyticsIntro:
     "Measure activation, learning outcomes and the SkillCoin economy.",
@@ -269,7 +269,7 @@ export const messages = {
   demoInboxMarkOne: "Mark as read",
   demoSessionListTitle: "Sessions",
   demoSessionListIntro:
-    "See when you teach or learn and open the demo room for each lesson.",
+    "See when you teach or learn and open the workspace for each lesson.",
   demoSessionListHeading: "Your sessions",
   demoSessionListFilter: "Filter sessions",
   demoSessionUpcoming: "Upcoming",
@@ -288,15 +288,15 @@ export const messages = {
   demoSessionOnHold: "On hold",
   demoSessionYouTeach: "You teach",
   demoSessionYouLearn: "You learn",
-  demoSessionOpenRoom: "Open demo room",
+  demoSessionOpenRoom: "Open lesson",
   demoSessionViewSession: "View session",
   demoSessionBackList: "All sessions",
   demoSessionOpenExchange: "Open exchange",
   demoSessionSimulation: "Meeting simulation",
-  demoSessionRoomTitle: "Demo lesson room",
+  demoSessionRoomTitle: "Lesson workspace",
   demoSessionRoomIntro:
     "Use this room to rehearse the lesson and confirm it together.",
-  demoSessionRoomLoading: "Opening the demo room…",
+  demoSessionRoomLoading: "Opening the lesson…",
   demoSessionRoomUnavailable:
     "This lesson is unavailable. Return to your sessions.",
   demoSessionConnection: "Could not load the lesson. Try again.",
@@ -306,12 +306,12 @@ export const messages = {
   demoSessionStartsAt: "Starts at",
   demoSessionDuration: "45-minute lesson",
   demoSessionGuaranteeHeld:
-    "The reserve stays on hold while a demo administrator reviews the dispute.",
+    "The reserve stays on hold while a reviewer looks into the dispute.",
   demoSessionWaitingTeacher:
-    "Your partner starts the lesson from their demo room.",
+    "Your partner starts the lesson from their workspace.",
   demoSessionWaitingLearner:
     "Your partner can now confirm the lesson from their room.",
-  demoSessionStart: "Start demo lesson",
+  demoSessionStart: "Start lesson",
   demoSessionMarkDelivered: "Mark lesson delivered",
   demoSessionConfirm: "Confirm lesson",
   demoSessionRefresh: "Refresh lesson",
@@ -327,7 +327,7 @@ export const messages = {
     "Could not save the action. Refresh the lesson before trying again.",
   demoSessionReport: "Report a problem",
   demoSessionReportEffect:
-    "A demo administrator will review your report. The reserve stays on hold during review.",
+    "A reviewer will look into your report. The reserve stays on hold during review.",
   demoSessionReportReason: "What happened?",
   demoSessionSendReport: "Send report",
   demoDisputeAdminMode: "Demo administrator",
@@ -477,7 +477,7 @@ export const messages = {
   demoWalletNoPackages: "Top-up packages are currently unavailable.",
   demoWalletSimulated: "Simulated checkout",
   demoWalletModeDescription:
-    "Tenge amounts are illustrative. This checkout adds SkillCoins in the demo.",
+    "Tenge amounts are illustrative. This simulated checkout charges no money.",
   demoWalletPackageLegend: "Choose a coin package",
   demoWalletReview: "Continue to review",
   demoWalletBack: "Back to wallet",
@@ -624,7 +624,7 @@ export const messages = {
   demoProfilePartnerOffer: "Review offer",
   demoMatchMode: "Local matching",
   demoMatchIntro:
-    "Describe what you want to learn. The demo ranks published profiles using their skills, schedules and languages.",
+    "Describe what you want to learn. We suggest published profiles based on skills, schedules and languages.",
   demoMatchGoal: "Learning goal",
   demoMatchSkill: "Skill to look for (optional)",
   demoMatchPending: "Finding matches…",
@@ -675,8 +675,9 @@ export const messages = {
   demoOfferLessonDetails: "One 45-minute lesson using SkillCoins.",
   demoOfferDraftNotice:
     "Review the terms before sending an offer or reserving SkillCoins.",
-  demoPersistedNotice: "Isolated course demo · Sample profiles are labeled",
-  demoModeShort: "Demo Mode",
+  demoPersistedNotice:
+    "Separate practice workspace · Sample profiles are labeled",
+  demoModeShort: "Practice workspace",
   demoProfileLoadError: "Could not load your profile. Try again.",
   demoProfileFirstStep:
     "Add one skill you can teach and one you want to learn.",
@@ -752,7 +753,7 @@ export const messages = {
   demoWorkspaceSkip: "Skip to workspace content",
   demoWorkspaceExplore: "Explore skills",
   demoWorkspaceNotice:
-    "Course preview · Sample profiles, agreements and balances",
+    "Practice workspace · Sample profiles, exchanges and balances",
   demoWorkspaceHomeTitle: "Find your next skill partner",
   demoWorkspaceHomeText:
     "See what other students teach and what they want to learn.",
@@ -789,12 +790,12 @@ export const messages = {
   demoLandingHeadlineLearn: "Learn what you need.",
   demoLandingLead:
     "Trade 45-minute lessons with another student or use SkillCoins to book one lesson.",
-  demoLandingTry: "Try demo",
+  demoLandingTry: "Open SkillSwap",
   demoLandingMatchTitle: "Example AI match",
-  demoLandingSample: "Course demo · sample profiles",
+  demoLandingSample: "Sample profiles",
   demoLandingDuration: "45 min per lesson",
-  demoLandingArsen: "Arsen Demo",
-  demoLandingAisha: "Aisha Demo",
+  demoLandingArsen: "Arsen",
+  demoLandingAisha: "Aisha",
   demoLandingTeaches: "Teaches",
   demoLandingLearns: "Wants to learn",
   demoLandingExampleReserve: "100 SC reserved by each student",
@@ -807,16 +808,16 @@ export const messages = {
   demoLandingLesson: "Book one lesson",
   demoLandingLessonBody:
     "Use SkillCoins to learn a skill. The teacher receives the agreed coins once the lesson is confirmed.",
-  demoLandingFaq: "How the demo works",
+  demoLandingFaq: "How SkillSwap works",
   demoLandingFaqMatch: "Why do Arsen and Aisha match?",
   demoLandingFaqMatchAnswer:
     "Arsen wants to learn Figma and teaches Python. Aisha teaches Figma and wants to learn Python. The match shows what each person can teach the other.",
   demoLandingFaqMissed: "What if one student misses a lesson?",
   demoLandingFaqMissedAnswer:
     "The reserved SkillCoins stay on hold during a dispute. If an administrator confirms that only one student fulfilled the agreement, that student gets their reserve back and receives the other student's reserve.",
-  demoLandingFaqMoney: "Does the demo use real money?",
+  demoLandingFaqMoney: "Do SkillCoins have cash value?",
   demoLandingFaqMoneyAnswer:
-    "The course demo uses simulated SkillCoins with no cash value.",
+    "SkillCoins are internal credits with no cash value. Checkout is simulated.",
   demoLandingPilotRequest: "Send a pilot request without an account",
   profileEditAction: "Edit profile",
   profileAboutHeading: "About",

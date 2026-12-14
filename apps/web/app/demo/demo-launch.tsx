@@ -26,14 +26,18 @@ export function DemoLaunch({
 }) {
   const { language, translate: t } = useLanguage();
   const lab = {
-    en: ["Demo Lab", "Checkout failure rehearsal", "Open historical pilot"],
+    en: [
+      "Practice workspace",
+      "Checkout failure rehearsal",
+      "Open historical pilot",
+    ],
     ru: [
-      "Демонстрационная лаборатория",
+      "Учебная среда",
       "Проверить отказ пополнения",
       "Открыть исторический пилот",
     ],
     kk: [
-      "Демо зертханасы",
+      "Оқу ортасы",
       "Балансты толтыру қатесін тексеру",
       "Бұрынғы пилотты ашу",
     ],

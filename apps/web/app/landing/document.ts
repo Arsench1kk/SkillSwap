@@ -56,6 +56,7 @@ export async function landingDocument(
   const support = `<section id="questions" class="wrap product-support" aria-labelledby="product-help">
     <h2 id="product-help">${escape(copy.faqTitle)}</h2>
     ${faq.map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p></details>`).join("")}
+    <p><a class="text-link" href="/request">${escape(copy.requestHelp)}</a></p>
   </section>`;
 
   // The visual handoff stays static. Both server-rendered copy and scripted

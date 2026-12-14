@@ -188,6 +188,11 @@ const messages = {
   footerBack: ["Back to top", "Наверх", "Жоғарыға"],
   pause: ["Pause animation", "Приостановить анимацию", "Анимацияны кідірту"],
   play: ["Play animation", "Запустить анимацию", "Анимацияны қосу"],
+  requestHelp: [
+    "Request peer help without an account",
+    "Запросить помощь студента без аккаунта",
+    "Аккаунтсыз студенттен көмек сұрау",
+  ],
   faqTitle: [
     "Frequently asked questions",
     "Частые вопросы",

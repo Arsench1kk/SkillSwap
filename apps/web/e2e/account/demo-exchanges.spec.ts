@@ -1466,7 +1466,7 @@ test("Home follows a student's real exchange from first visit to completion", as
     const home = await a.ctx.newPage();
     await shows(home, "idle");
     await expect(
-      home.getByRole("main").getByRole("link", { name: "AI Match" }),
+      home.getByRole("main").getByRole("link", { name: "Find matches" }),
     ).toBeVisible();
 
     const proposed = await propose(a.api, learn, "SWAP");

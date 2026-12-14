@@ -1,14 +1,14 @@
 {
   "title": "SkillSwap - Academic product analytics",
   "uid": "skillswap-academic-product",
-  "description": "Public-safe aggregate panels derived from the original Grafana dashboard by Ruslan Amrayev. Bind the datasource and scrape job before import.",
+  "description": "SkillSwap Final Exam product analytics. Observed diagnostics include controlled runs. Verified student metrics require documented cohort evidence.",
   "tags": ["skillswap", "academic"],
   "editable": true,
   "timezone": "Asia/Almaty",
   "refresh": "1m",
   "schemaVersion": 39,
   "time": {
-    "from": "now-7d",
+    "from": "now-24h",
     "to": "now"
   },
   "templating": {
@@ -19,6 +19,775 @@
   },
   "panels": [
     {
+      "id": 30,
+      "title": "Account Overview",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 31,
+      "title": "Total registered accounts",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Current account census across all recorded origins.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",class=\"registered\"}",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data collected",
+          "color": {
+            "mode": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 32,
+      "title": "Email verified accounts",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Count of current accounts with an email-verification record.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_overview{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",metric=\"email_verified\"}",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data collected",
+          "color": {
+            "mode": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 33,
+      "title": "Completed profiles",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Current linked, non-synthetic profiles backed by a recorded onboarding-completed event.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_overview{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",metric=\"completed_profiles\"}",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data collected",
+          "color": {
+            "mode": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 34,
+      "title": "Confirmed real students",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Email-verified accounts in the approved, evidence-backed cohort.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",class=\"confirmed_real\"} and on(scrape_job) skillswap_analytics_coverage_start_seconds{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No verified data",
+          "color": {
+            "mode": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 35,
+      "title": "QA accounts",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Accounts with documented QA origin in the explicit exclusions.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_overview{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",metric=\"qa_accounts\"}",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No verified QA list",
+          "color": {
+            "mode": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 36,
+      "title": "Unclassified accounts",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Accounts without enough evidence to assign real-student or excluded provenance.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",class=\"unclassified\"}",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data collected",
+          "color": {
+            "mode": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 37,
+      "title": "Recorded product events",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "description": "All observed_demo journal rows. QA and unclassified actions are included.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_overview{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",metric=\"recorded_events\"}",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data collected",
+          "color": {
+            "mode": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 38,
+      "title": "Observed product records begin",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Earliest observed product event in PostgreSQL. Grafana trends begin when each series was first scraped.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_first_event_seconds{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"} * 1000",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsLocal",
+          "noValue": "No data collected",
+          "color": {
+            "mode": "text"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 39,
+      "title": "Account counts over time",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 7
+      },
+      "description": "Counts across all origins. Each line starts at its first actual Prometheus sample.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",class=\"registered\"}",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Registered",
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",class=\"unclassified\"}",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Unclassified",
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_overview{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",metric=\"email_verified\"}",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Email verified",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 5,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 40,
+      "title": "Observed Product Activity",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 41,
+      "title": "",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 3
+      },
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "These records include QA runs and activity of unconfirmed origin. They show recorded workflows. Evidence of student demand requires the verified cohort below. Counts are cumulative except Stored Learning Plans, which is current inventory. A blank cohort cell means that attribution is unavailable."
+      }
+    },
+    {
+      "id": 42,
+      "title": "Recorded activity by provenance",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 11
+      },
+      "description": "Searches count events. Match results count returned requests. Exchanges and learning sessions use distinct IDs. Stored plans count current account-and-lesson rows with no generation timestamp.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_observed_activity{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
+          "editorMode": "code",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "format": "table"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "N/A"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Activity"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 265
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "marketplace_searches": {
+                        "text": "Marketplace searches"
+                      },
+                      "match_results": {
+                        "text": "AI Match results"
+                      },
+                      "live_match_results": {
+                        "text": "Live-labelled AI Match results"
+                      },
+                      "stored_plans": {
+                        "text": "Stored Learning Plans"
+                      },
+                      "exchange_proposals": {
+                        "text": "Exchange proposals"
+                      },
+                      "accepted_exchanges": {
+                        "text": "Accepted exchanges"
+                      },
+                      "completed_swaps": {
+                        "text": "Completed SWAPs"
+                      },
+                      "completed_lessons": {
+                        "text": "Completed LESSONs"
+                      },
+                      "completed_sessions": {
+                        "text": "Completed learning sessions"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "metric",
+            "columnField": "cohort",
+            "valueField": "Value",
+            "emptyValue": "null"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "metric": 0,
+              "metric\\cohort": 0,
+              "total": 1,
+              "qa": 2,
+              "unclassified": 3,
+              "confirmed_real": 4,
+              "other_excluded": 5
+            },
+            "renameByName": {
+              "metric": "Activity",
+              "metric\\cohort": "Activity",
+              "total": "Total",
+              "qa": "QA",
+              "unclassified": "Unclassified",
+              "confirmed_real": "Confirmed real",
+              "other_excluded": "Other excluded"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "title": "Observed events and results over time",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 7
+      },
+      "description": "Cumulative activity across all observed origins. Trends use actual Prometheus samples and do not represent unique active students.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_observed_activity{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",metric=\"marketplace_searches\",cohort=\"total\"}",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Marketplace searches",
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_observed_activity{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",metric=\"match_results\",cohort=\"total\"}",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "legendFormat": "AI Match results",
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_analytics_observed_activity{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",metric=\"accepted_exchanges\",cohort=\"total\"}",
+          "editorMode": "code",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Accepted exchanges",
+          "format": "time_series"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 5,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 44,
+      "title": "Verified Student Analytics",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 45,
+      "title": "",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 2
+      },
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "Active students are distinct, confirmed accounts with a meaningful learning action. Windows use Asia/Almaty. Registration, sign-in and metric scrapes are outside DAU and MAU."
+      }
+    },
+    {
       "id": 2,
       "type": "stat",
       "title": "DAU and MAU",
@@ -28,7 +797,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 41,
         "w": 16,
         "h": 4
       },
@@ -39,7 +808,7 @@
             "type": "prometheus",
             "uid": "REPLACE_WITH_PROMETHEUS_UID"
           },
-          "expr": "skillswap_active_accounts{job=\"REPLACE_WITH_SKILLSWAP_JOB\",window=\"day\"}",
+          "expr": "skillswap_active_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",window=\"day\"}",
           "legendFormat": "DAU",
           "instant": true,
           "range": false
@@ -50,7 +819,7 @@
             "type": "prometheus",
             "uid": "REPLACE_WITH_PROMETHEUS_UID"
           },
-          "expr": "skillswap_active_accounts{job=\"REPLACE_WITH_SKILLSWAP_JOB\",window=\"month\"}",
+          "expr": "skillswap_active_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",window=\"month\"}",
           "legendFormat": "MAU",
           "instant": true,
           "range": false
@@ -67,7 +836,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "noValue": "No verified data"
         },
         "overrides": []
       },
@@ -86,72 +856,13 @@
       "description": "Unique members of the verified real cohort who take a qualifying learning action. DAU is today and MAU is month to date in Asia/Almaty. Partial periods reflect verified coverage only."
     },
     {
-      "id": 7,
-      "type": "timeseries",
-      "title": "Calendar active users over time",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "REPLACE_WITH_PROMETHEUS_UID"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 24,
-        "h": 7
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "REPLACE_WITH_PROMETHEUS_UID"
-          },
-          "expr": "skillswap_active_accounts{job=\"REPLACE_WITH_SKILLSWAP_JOB\",window=\"day\"}",
-          "legendFormat": "DAU"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "REPLACE_WITH_PROMETHEUS_UID"
-          },
-          "expr": "skillswap_active_accounts{job=\"REPLACE_WITH_SKILLSWAP_JOB\",window=\"month\"}",
-          "legendFormat": "MAU"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": true
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "description": "Unique members of the verified real cohort who take a qualifying learning action. DAU is today and MAU is month to date in Asia/Almaty. Partial periods reflect verified coverage only."
-    },
-    {
       "id": 20,
       "type": "stat",
       "title": "Verified coverage begins",
       "description": "Observation before this date is outside the verified cohort.",
       "gridPos": {
         "x": 16,
-        "y": 0,
+        "y": 41,
         "w": 8,
         "h": 4
       },
@@ -174,7 +885,8 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 0,
-          "unit": "dateTimeAsIso"
+          "unit": "dateTimeAsIso",
+          "noValue": "No verified data"
         },
         "overrides": []
       },
@@ -185,11 +897,71 @@
             "type": "prometheus",
             "uid": "REPLACE_WITH_PROMETHEUS_UID"
           },
-          "expr": "skillswap_analytics_coverage_start_seconds{job=\"REPLACE_WITH_SKILLSWAP_JOB\"} * 1000",
+          "expr": "skillswap_analytics_coverage_start_seconds{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"} * 1000",
           "instant": true,
           "range": false
         }
       ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Calendar active users over time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "REPLACE_WITH_PROMETHEUS_UID"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_active_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",window=\"day\"}",
+          "legendFormat": "DAU"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "REPLACE_WITH_PROMETHEUS_UID"
+          },
+          "expr": "skillswap_active_accounts{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",window=\"month\"}",
+          "legendFormat": "MAU"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "noValue": "No verified data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Unique members of the verified real cohort who take a qualifying learning action. DAU is today and MAU is month to date in Asia/Almaty. Partial periods reflect verified coverage only."
     },
     {
       "id": 21,
@@ -198,7 +970,7 @@
       "description": "Unique confirmed cohort accounts with a recorded signup this Almaty calendar month.",
       "gridPos": {
         "x": 0,
-        "y": 11,
+        "y": 52,
         "w": 8,
         "h": 4
       },
@@ -220,7 +992,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "No verified data"
         },
         "overrides": []
       },
@@ -231,7 +1004,7 @@
             "type": "prometheus",
             "uid": "REPLACE_WITH_PROMETHEUS_UID"
           },
-          "expr": "skillswap_product_registrations{job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
+          "expr": "skillswap_product_registrations{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
           "instant": true,
           "range": false
         }
@@ -244,7 +1017,7 @@
       "description": "This month’s registrants with a later meaningful learning action by the latest scrape.",
       "gridPos": {
         "x": 8,
-        "y": 11,
+        "y": 52,
         "w": 8,
         "h": 4
       },
@@ -266,7 +1039,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "No verified data"
         },
         "overrides": []
       },
@@ -277,7 +1051,7 @@
             "type": "prometheus",
             "uid": "REPLACE_WITH_PROMETHEUS_UID"
           },
-          "expr": "skillswap_product_activations{job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
+          "expr": "skillswap_product_activations{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
           "instant": true,
           "range": false
         }
@@ -290,7 +1064,7 @@
       "description": "Accepted / sent offers from real participant pairs with a full observation window this month.",
       "gridPos": {
         "x": 16,
-        "y": 11,
+        "y": 52,
         "w": 8,
         "h": 4
       },
@@ -313,7 +1087,8 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 1,
-          "unit": "percentunit"
+          "unit": "percentunit",
+          "noValue": "No verified data"
         },
         "overrides": []
       },
@@ -324,7 +1099,7 @@
             "type": "prometheus",
             "uid": "REPLACE_WITH_PROMETHEUS_UID"
           },
-          "expr": "skillswap_product_exchange_offers{job=\"REPLACE_WITH_SKILLSWAP_JOB\",state=\"accepted_within_24h\"} / ignoring(state) (skillswap_product_exchange_offers{job=\"REPLACE_WITH_SKILLSWAP_JOB\",state=\"eligible\"} > 0)",
+          "expr": "skillswap_product_exchange_offers{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",state=\"accepted_within_24h\"} / ignoring(state) (skillswap_product_exchange_offers{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\",state=\"eligible\"} > 0)",
           "instant": true,
           "range": false
         }
@@ -337,7 +1112,7 @@
       "description": "Unique confirmed lessons with a real learner and teacher this Almaty calendar month.",
       "gridPos": {
         "x": 0,
-        "y": 15,
+        "y": 56,
         "w": 8,
         "h": 4
       },
@@ -359,7 +1134,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "No verified data"
         },
         "overrides": []
       },
@@ -370,7 +1146,7 @@
             "type": "prometheus",
             "uid": "REPLACE_WITH_PROMETHEUS_UID"
           },
-          "expr": "skillswap_product_lessons_completed{job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
+          "expr": "skillswap_product_lessons_completed{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
           "instant": true,
           "range": false
         }
@@ -380,10 +1156,10 @@
       "id": 25,
       "type": "stat",
       "title": "30-day return with a new offer",
-      "description": "Share of a mature first-offer cohort who sent another distinct offer within 30 days. No data until 60 days of verified coverage and an eligible cohort.",
+      "description": "First-offer initiators returning with a distinct offer within 30 days. At least 60 days of verified coverage and a mature cohort are needed.",
       "gridPos": {
         "x": 8,
-        "y": 15,
+        "y": 56,
         "w": 8,
         "h": 4
       },
@@ -406,7 +1182,18 @@
       "fieldConfig": {
         "defaults": {
           "decimals": 1,
-          "unit": "percentunit"
+          "unit": "percentunit",
+          "noValue": "No verified data",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "Insufficient observation period"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -417,7 +1204,7 @@
             "type": "prometheus",
             "uid": "REPLACE_WITH_PROMETHEUS_UID"
           },
-          "expr": "skillswap_product_offer_retention_ratio{job=\"REPLACE_WITH_SKILLSWAP_JOB\"}",
+          "expr": "skillswap_product_offer_retention_ratio{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"} or on(scrape_job) (-1 + 0 * (skillswap_product_retention_window_ready{scrape_job=\"REPLACE_WITH_SKILLSWAP_JOB\"} == 0))",
           "instant": true,
           "range": false
         }

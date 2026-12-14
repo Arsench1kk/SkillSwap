@@ -1,7 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Pool } from "pg";
 import type { DemoEventKind } from "@/src/db/demo-schema";
-import { productCohort, readProductSnapshot } from "./product-analytics";
+import {
+  observedClasses,
+  observedDimensions,
+  productCohort,
+  readProductSnapshot,
+} from "./product-analytics";
 
 export { excludedAccounts } from "./product-analytics";
 
@@ -126,14 +131,75 @@ export async function collectProductSamples(
       },
     ],
   };
-  if (!snapshot.coverageStart) return [census];
+  const overview: Sample[] = [
+    census,
+    {
+      name: "skillswap_analytics_overview",
+      help: "Observed product inventory across all account provenances.",
+      type: "gauge",
+      values: [
+        { labels: { metric: "email_verified" }, value: snapshot.emailVerified },
+        {
+          labels: { metric: "completed_profiles" },
+          value: snapshot.completedProfiles,
+        },
+        {
+          labels: { metric: "recorded_events" },
+          value: snapshot.recordedEvents,
+        },
+        ...(cohort.qa?.length
+          ? [{ labels: { metric: "qa_accounts" }, value: snapshot.qaAccounts }]
+          : []),
+      ],
+    },
+    {
+      name: "skillswap_analytics_observed_activity",
+      help: "Cumulative events or current inventory by verified provenance, including controlled testing.",
+      type: "gauge",
+      values: observedDimensions.flatMap((metric) => {
+        const counts = snapshot.observed[metric] ?? {};
+        return [
+          {
+            labels: { metric, cohort: "total" },
+            value: Object.values(counts).reduce((a, b) => a + b, 0),
+          },
+          ...observedClasses
+            .filter(
+              (className) =>
+                (className !== "qa" || cohort.qa?.length) &&
+                (className !== "confirmed_real" ||
+                  (snapshot.coverageStart && metric !== "stored_plans")),
+            )
+            .map((className) => ({
+              labels: { metric, cohort: className },
+              value: counts[className] ?? 0,
+            })),
+        ];
+      }),
+    },
+    gauge(
+      "skillswap_product_retention_window_ready",
+      "Whether verified coverage spans the full offer-retention observation window.",
+      Number(snapshot.retentionWindowReady),
+    ),
+    ...(snapshot.firstObservedEvent
+      ? [
+          gauge(
+            "skillswap_analytics_first_event_seconds",
+            "Earliest observed product event, Unix seconds.",
+            Date.parse(snapshot.firstObservedEvent) / 1000,
+          ),
+        ]
+      : []),
+  ];
+  if (!snapshot.coverageStart) return overview;
 
   const at = (name: string, value: number) => ({
     labels: { window: name },
     value,
   });
   return [
-    census,
+    ...overview,
     gauge(
       "skillswap_analytics_coverage_start_seconds",
       "Start of verified cohort evidence, Unix seconds.",

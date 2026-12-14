@@ -941,6 +941,17 @@ test("students send a matched swap and confirm both lessons through the browser"
       await first.keyboard.press("ArrowRight");
       await expect(dates.nth(1)).toBeFocused();
     }
+    await expect(dialog.getByText("Dates with available time")).toBeVisible();
+    const noTimeDate = dialog
+      .locator('[data-availability="unavailable"]')
+      .first();
+    if (!(await noTimeDate.count())) {
+      await dialog.getByRole("button", { name: "Next month" }).click();
+    }
+    await noTimeDate.click();
+    await expect(
+      dialog.getByText("There are no available times on this date."),
+    ).toBeVisible();
     await first.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(learning).toBeFocused();
@@ -973,6 +984,7 @@ test("students send a matched swap and confirm both lessons through the browser"
           })
           .click();
       }
+      await expect(day).toHaveAttribute("data-availability", "available");
       await day.click();
       const time = dialog.getByRole("button", {
         name: new RegExp("^" + local.slice(11) + ","),
@@ -1008,7 +1020,19 @@ test("students send a matched swap and confirm both lessons through the browser"
     )!;
     await chooseSlot(learning, firstException);
     await chooseSlot(teaching, secondException);
+    await expect(learning.locator("time")).toHaveAttribute(
+      "datetime",
+      firstException,
+    );
+    await expect(teaching.locator("time")).toHaveAttribute(
+      "datetime",
+      secondException,
+    );
     await first.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(first.locator('[data-step="coins"]')).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     await first.getByRole("button", { name: "Continue", exact: true }).click();
     await first.getByRole("button", { name: "Send offer" }).click();
     await expect(

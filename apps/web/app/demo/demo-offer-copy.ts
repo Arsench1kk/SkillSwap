@@ -56,6 +56,11 @@ const offerCopy = {
   close: ["Close calendar", "Закрыть календарь", "Күнтізбені жабу"],
   today: ["Today", "Сегодня", "Бүгін"],
   time: ["Available times", "Доступное время", "Қолжетімді уақыт"],
+  datesWithTimes: [
+    "Dates with available time",
+    "Дни со свободным временем",
+    "Бос уақыты бар күндер",
+  ],
   timePlaceholder: [
     "Select a date to see times.",
     "Выберите дату, чтобы увидеть время.",

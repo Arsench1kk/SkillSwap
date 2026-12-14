@@ -549,16 +549,39 @@
   transition-property: none;
 }
 
-.day[aria-current="date"]::after {
-  position: absolute;
+.day[aria-current="date"] {
+  text-decoration: underline;
+}
+
+.day[data-availability="unavailable"]:not([aria-pressed="true"]) {
+  color: var(--ink-muted);
+  font-weight: var(--type-regular);
+}
+
+.day[data-availability="available"]::after,
+.dateLegend::before {
   content: "";
+  inline-size: var(--space-1);
+  block-size: var(--space-1);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.day[data-availability="available"]::after {
+  position: absolute;
   inset-inline: 50% auto;
   inset-block-end: var(--space-1);
   transform: translateX(-50%);
-  width: var(--space-1);
-  height: var(--space-1);
-  border-radius: 50%;
-  background: currentColor;
+}
+
+.dateLegend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--accent-tint-ink);
+  font-size: var(--type-meta-size);
+  line-height: var(--type-meta-line);
 }
 
 .day:disabled {

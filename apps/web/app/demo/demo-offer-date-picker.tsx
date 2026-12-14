@@ -274,6 +274,8 @@ export function DemoDatePicker({
           {Array.from({ length: days }, (_, index) => {
             const date = new Date(monthStart.getTime() + index * dayMs);
             const key = isoDay(date);
+            const inRange = key >= first && key <= last;
+            const hasTime = inRange && available(key).length > 0;
             return (
               <button
                 key={key}
@@ -290,11 +292,16 @@ export function DemoDatePicker({
                 type="button"
                 data-day={key}
                 tabIndex={key === focusedDay ? 0 : -1}
-                disabled={key < first || key > last}
+                disabled={!inRange}
+                data-availability={
+                  inRange ? (hasTime ? "available" : "unavailable") : undefined
+                }
                 aria-pressed={selectedDay === key}
                 aria-current={key === first ? "date" : undefined}
                 aria-label={
-                  labels.day(date) + (key === first ? ", " + t("today") : "")
+                  labels.day(date) +
+                  (key === first ? ", " + t("today") : "") +
+                  (inRange ? ", " + t(hasTime ? "time" : "noTimes") : "")
                 }
                 style={
                   index === 0 ? { gridColumnStart: offset + 1 } : undefined
@@ -311,6 +318,7 @@ export function DemoDatePicker({
             );
           })}
         </div>
+        <p className={styles.dateLegend}>{t("datesWithTimes")}</p>
         <section aria-labelledby={id + "-time"} className={styles.timeSection}>
           <h4 id={id + "-time"}>
             <Clock3 size={16} aria-hidden /> {t("time")}

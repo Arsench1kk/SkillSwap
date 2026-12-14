@@ -1590,3 +1590,10 @@ D2 использует `/api/account/requests/:id`, D3 —
 - D2 владеет настройкой продуктовых показателей, подтверждением когорты и времени начала наблюдений, интерпретацией и академическими доказательствами. Проверь границы Asia/Almaty, фильтрацию Showcase/QA и собственный аккаунт Grafana перед получением Viewer.
 - D6 и D1. Новые серверные параметры `SKILLSWAP_METRICS_REAL_ACCOUNT_IDS` и `SKILLSWAP_METRICS_REAL_SINCE` включают только подтверждённую когорту. Bearer и read-only exporter сохранены. Grafana получает одну SQL-выборку на refresh. Оригинальный технический dashboard и алерты приватные. Миграций нет. Публичный dashboard использует отдельный продуктовый JSON.
 - Развёртывание требует отдельного согласия владельца после CI. Проверки охватывают wallet/profile/account identity, дедупликацию, calendar DAU/MAU, исключения, неполное происхождение и зрелость retention. [Методика и rollout](../../product-demo/MONITORING.md).
+
+
+## D1-H072 — Academic Grafana evidence
+
+- D1 → D2 and D6. Follow-up to D2-H005 for the Final Exam. The source branch is codex/grafana-academic-overview, based on a2efd9c after PR #114. D2 remains the owner of metric interpretation and verified participant evidence.
+- Scope covers additive product aggregates in the existing monitoring exporter, targeted PostgreSQL tests and the academic Grafana model. No schema change. The endpoint and private technical dashboard retain their existing contract.
+- D2 and D1 validate the documented QA subset and private roster evidence using [Monitoring](../../product-demo/MONITORING.md). The academic dashboard uses fixed aggregate queries. D6 reviews CI, env documentation and the release evidence.

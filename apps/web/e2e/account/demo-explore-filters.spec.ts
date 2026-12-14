@@ -23,6 +23,21 @@ test("applied filters stay visible, can be removed one by one and lead to AI Mat
     },
   });
   await expect(signUp).toBeOK();
+  await expect(
+    await page.request.post("/api/demo/onboarding", {
+      data: {
+        displayName: "Explore Filter Student",
+        city: "astana",
+        languages: ["en"],
+        university: "",
+        bio: "",
+        teachSkills: [{ name: "Python", level: "intermediate" }],
+        learnSkills: [{ name: "Figma", level: "beginner" }],
+        availability: [{ day: "tue", start: "18:00", end: "19:00" }],
+        visible: false,
+      },
+    }),
+  ).toBeOK();
 
   const goal = `Nothing matches ${randomUUID().slice(0, 8)}`;
   await page.goto(

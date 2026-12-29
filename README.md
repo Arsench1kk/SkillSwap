@@ -1,14 +1,28 @@
-<img src="apps/web/public/landing/assets/identity/koi-favicon.svg" alt="SkillSwap koi mark" width="50" height="50">
+![SkillSwap — Knowledge grows together](docs/portfolio/SkillSwap.webp)
 
 # SkillSwap 2.0
 
-**Knowledge grows together.**
+Imagine a student who teaches Python and wants to learn Figma. A peer wants the opposite. SkillSwap helps university students in Almaty and Astana find each other, schedule both lessons and work on a shared board.
 
-SkillSwap helps university students in Almaty and Astana teach a skill, learn from a peer, and work through a specific task together. A learning agreement takes the pair from discovery and scheduling to shared work and feedback.
+[Open SkillSwap](https://skill-swap.app) · [Architecture](#architecture) · [Run locally](#getting-started) · [Team contributions](#team)
+
+## Product showcase
+
+| Landing | Home |
+| --- | --- |
+| ![Public SkillSwap landing and its blue koi artwork](docs/showcase/landing.jpg) | ![Signed-in SkillSwap Home with the learning dashboard](docs/showcase/home.jpg) |
+| **Marketplace** | **Learning Workspace** |
+| ![Marketplace with peer profiles and skill filters](docs/showcase/marketplace.jpg) | ![Participant lesson workspace with the agreed learning goal](docs/showcase/workspace.jpg) |
+| **Board** | **Wallet** |
+| ![Shared Board with an editable diagram](docs/showcase/board.jpg) | ![Wallet with SkillCoin balance and ledger](docs/showcase/wallet.jpg) |
+
+Screenshots show the running product with synthetic accounts and rehearsal data. [Capture provenance](docs/README.md#showcase).
+
+[Design system](docs/product-demo/DESIGN_SYSTEM.md) · [Search input fix in PR #121](https://github.com/Arsench1kk/SkillSwap/pull/121)
 
 ## Live product
 
-[Open SkillSwap](https://skill-swap.app). The hosted technical pilot runs on **Heroku v27** from [`71fec4ed545ea94b857318093208797f070bfe61`](https://github.com/Arsench1kk/SkillSwap/commit/71fec4ed545ea94b857318093208797f070bfe61). Registration is public and the workspace requires email verification. [Create an account](https://skill-swap.app/signup?entry=demo) or [sign in](https://skill-swap.app/login?entry=demo).
+The hosted technical pilot runs on **Heroku v27** from [`71fec4ed545ea94b857318093208797f070bfe61`](https://github.com/Arsench1kk/SkillSwap/commit/71fec4ed545ea94b857318093208797f070bfe61). Registration is public and the workspace requires email verification. [Create an account](https://skill-swap.app/signup?entry=demo) or [sign in](https://skill-swap.app/login?entry=demo).
 
 [**v2.0.1 · Mobile & Accessibility Update**](https://github.com/Arsench1kk/SkillSwap/releases/tag/v2.0.1) is the technical prerelease. It improves multilingual Excel recognition and restores availability editing on mobile.
 
@@ -22,19 +36,7 @@ SkillSwap helps university students in Almaty and Astana teach a skill, learn fr
 - **Collaborative learning.** Each agreement has a private thread, a lesson workspace, a shared Board and optional feedback. The lesson call interface is simulated. External meeting links are supported where configured.
 - **Trust.** Students control profile visibility. Reports and disputes go to an authorized reviewer with a recorded decision.
 
-## Product showcase
-
-Open Pages expresses reciprocal learning. Satin Pearl and the original blue koi mark carry that identity into the landing page’s Circle of Trust and the Pearl Flow workspace. [Design system](docs/product-demo/DESIGN_SYSTEM.md).
-
-| Landing | Home |
-| --- | --- |
-| ![Public SkillSwap landing and its blue koi artwork](docs/showcase/landing.jpg) | ![Signed-in SkillSwap Home with the learning dashboard](docs/showcase/home.jpg) |
-| **Marketplace** | **Learning Workspace** |
-| ![Marketplace with peer profiles and skill filters](docs/showcase/marketplace.jpg) | ![Participant lesson workspace with the agreed learning goal](docs/showcase/workspace.jpg) |
-| **Board** | **Wallet** |
-| ![Shared Board with an editable diagram](docs/showcase/board.jpg) | ![Wallet with SkillCoin balance and ledger](docs/showcase/wallet.jpg) |
-
-Screenshots show the running product with synthetic accounts and rehearsal data. [Capture provenance](docs/README.md#showcase).
+Open Pages expresses reciprocal learning. Satin Pearl and the original blue koi mark carry that identity into the landing page’s Circle of Trust and the Pearl Flow workspace.
 
 ## Architecture
 
